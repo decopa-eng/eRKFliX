@@ -64,7 +64,7 @@ private fun choices(tracks: Tracks, type: Int): List<TrackChoice> = buildList {
 /** Actual Media3 selection only: no external subtitle fetching or receiver-output claims. */
 @OptIn(UnstableApi::class)
 @Composable
-internal fun LocalTrackControls(player: Player) {
+internal fun LocalTrackControls(player: Player, subtitleDelayMs: Long, onDelayChange: (Long) -> Unit) {
     var open by remember(player) { mutableStateOf(false) }
     var tracks by remember(player) { mutableStateOf(player.currentTracks) }
     var failure by remember(player) { mutableStateOf(false) }
@@ -131,6 +131,20 @@ internal fun LocalTrackControls(player: Player) {
                             stringResource(R.string.erk_household_selected, choice.title) else choice.title)
                     }
                 }
+                Text(stringResource(R.string.erk_subtitle_delay), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.erk_subtitle_delay_value, subtitleDelayMs))
+                TextButton(
+                    enabled = subtitleDelayMs > -LocalSubtitleTiming.MAX_DELAY_MS,
+                    onClick = { onDelayChange(subtitleDelayMs - LocalSubtitleTiming.STEP_MS) },
+                ) { Text(stringResource(R.string.erk_subtitle_earlier)) }
+                TextButton(
+                    enabled = subtitleDelayMs < LocalSubtitleTiming.MAX_DELAY_MS,
+                    onClick = { onDelayChange(subtitleDelayMs + LocalSubtitleTiming.STEP_MS) },
+                ) { Text(stringResource(R.string.erk_subtitle_later)) }
+                TextButton(enabled = subtitleDelayMs != 0L, onClick = { onDelayChange(0L) }) {
+                    Text(stringResource(R.string.erk_subtitle_reset))
+                }
+                Text(stringResource(R.string.erk_subtitle_delay_scope), style = MaterialTheme.typography.bodySmall)
                 if (failure) Text(stringResource(R.string.erk_tracks_error), color = MaterialTheme.colorScheme.error)
                 Text(stringResource(R.string.erk_tracks_scope), style = MaterialTheme.typography.bodySmall)
             }

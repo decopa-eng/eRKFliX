@@ -64,7 +64,7 @@ internal fun localDocumentKey(uriText: String): HouseholdMediaKey {
 internal fun LocalDocumentPlayback(
     selection: LocalDocumentSelection,
     service: HouseholdProfileService,
-    createPlayer: (CoroutineScope) -> Player,
+    createPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
     onClose: () -> Unit,
 ) {
@@ -75,7 +75,11 @@ internal fun LocalDocumentPlayback(
     val subtitleRoot = remember(selection) { File(context.cacheDir, "erkvision-local-subtitles/" + UUID.randomUUID()) }
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     val media = remember(selection.uri) { localDocumentKey(selection.uri.toString()) }
-    val playerResult = remember(selection) { runCatching { createPlayer(scope) } }
+    val timing = remember(selection) { LocalSubtitleTiming() }
+    var subtitleDelayMs by remember(selection) { mutableStateOf(0L) }
+    val playerResult = remember(selection) {
+        runCatching { createPlayer(scope, timing::delayUs, timing::durationUs) }
+    }
     val player = playerResult.getOrNull()
     var presentation by remember(player) { mutableStateOf(LocalPresentationSettings()) }
     var savedPresentation by remember(player) { mutableStateOf<LocalPresentationSettings?>(null) }
@@ -229,7 +233,12 @@ internal fun LocalDocumentPlayback(
                     videoSize = size
                 }
 
+                override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
+                    timing.updateDurationMs(player.duration)
+                }
+
                 override fun onPlaybackStateChanged(playbackState: Int) {
+                    timing.updateDurationMs(player.duration)
                     if (playbackState == Player.STATE_ENDED && firstFrame) {
                         scope.launch { checkpoint() }
                     }
@@ -343,7 +352,9 @@ internal fun LocalDocumentPlayback(
             if (reopenAllowed) Text(stringResource(R.string.erk_local_access_saved), Modifier.padding(horizontal = 8.dp))
             if (grantFailed) Text(stringResource(R.string.erk_local_access_error), Modifier.padding(horizontal = 8.dp))
             Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
-            LocalTrackControls(player)
+            LocalTrackControls(player, subtitleDelayMs) { requested ->
+                subtitleDelayMs = timing.setDelayMs(requested)
+            }
             LocalPresentationControls(
                 player = player,
                 settings = presentation,

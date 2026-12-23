@@ -98,4 +98,10 @@
     <string name="erk_sidecar_open" translatable="false">Video ve altyazı dosyası aç</string>
     <string name="erk_sidecar_track" translatable="false">Harici altyazı</string>
     <string name="erk_sidecar_error" translatable="false">Altyazı okunamadı veya desteklenmiyor. Video altyazısız açılıyor.</string>
+    <string name="erk_subtitle_delay" translatable="false">Altyazı zamanlaması</string>
+    <string name="erk_subtitle_delay_value" translatable="false">Altyazı gecikmesi: %1$d ms</string>
+    <string name="erk_subtitle_earlier" translatable="false">250 ms erkene al</string>
+    <string name="erk_subtitle_later" translatable="false">250 ms geciktir</string>
+    <string name="erk_subtitle_reset" translatable="false">Gecikmeyi sıfırla</string>
+    <string name="erk_subtitle_delay_scope" translatable="false">Pozitif değer altyazıyı geciktirir. Bu ayar yalnızca mevcut oynatma oturumuna aittir.</string>
 </resources>

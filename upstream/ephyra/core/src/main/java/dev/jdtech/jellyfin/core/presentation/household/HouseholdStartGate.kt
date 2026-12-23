@@ -37,7 +37,7 @@ import kotlinx.coroutines.CoroutineScope
 fun HouseholdStartGate(
     service: HouseholdProfileService,
     serverReady: Boolean,
-    createLocalPlayer: (CoroutineScope) -> Player,
+    createLocalPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
     openExistingServer: Boolean = false,
     serverContent: @Composable () -> Unit,

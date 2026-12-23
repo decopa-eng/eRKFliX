@@ -3,7 +3,6 @@ package dev.jdtech.jellyfin.player.local.engine
 import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
-import androidx.media3.common.C
 import androidx.media3.common.Player
 import dev.jdtech.jellyfin.domain.playback.model.PlayerEngineId
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
@@ -44,7 +43,7 @@ class LocalDocumentPlayerFactory @Inject constructor(
         }
     }
 
-    fun create(scope: CoroutineScope): Player {
+    fun create(scope: CoroutineScope, subtitleDelayUs: () -> Long, durationUs: () -> Long): Player {
         // A local preview does not follow HTTP media references or carry server credentials.
         val client = OkHttpClient.Builder().addInterceptor {
             throw IOException("Network media is disabled in local document preview")
@@ -52,9 +51,9 @@ class LocalDocumentPlayerFactory @Inject constructor(
         return engines.getValue(PlayerEngineId.EXOPLAYER).create(
             PlayerEngineConfig(
                 httpClient = client,
-                subtitleDelayUs = { 0L },
-                itemDurationUs = { C.TIME_UNSET },
-                subtitleDelayUsFor = { 0L },
+                subtitleDelayUs = subtitleDelayUs,
+                itemDurationUs = durationUs,
+                subtitleDelayUsFor = { subtitleDelayUs() },
                 scope = scope,
             ),
         ).player
