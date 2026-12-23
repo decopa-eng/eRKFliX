@@ -214,6 +214,7 @@ internal fun LocalDocumentPlayback(
                 Text(stringResource(R.string.erk_local_first_frame, videoSize.width, videoSize.height), Modifier.padding(8.dp))
             }
             Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
+            LocalAudioDiagnostics(player)
             AndroidView(
                 factory = { context -> PlayerView(context).apply { this.player = player } },
                 modifier = Modifier.fillMaxWidth().weight(1f),
