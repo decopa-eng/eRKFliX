@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -244,7 +245,8 @@ internal fun LocalDocumentPlayback(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    // The activity is edge-to-edge; keep the Close control out of system bars and cutouts.
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Button(onClick = ::close, enabled = !closing && !favoriteBusy && !grantBusy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.erk_local_close))
         }
