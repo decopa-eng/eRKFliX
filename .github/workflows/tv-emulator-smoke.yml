@@ -47,6 +47,30 @@ jobs:
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
           python3 harness/ci/tv-profile-smoke.py --self-test
+      - name: Discover compatible Android TV image and ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
+          python3 - <<'PY'
+          import os, pathlib, re
+          catalog = pathlib.Path(os.environ["RUNNER_TEMP"], "sdk-list.txt").read_text()
+          candidates = []
+          for api, tag, abi in re.findall(r'system-images;android-(\d+);(android-tv|google-tv);(x86_64|x86)(?=\s|\|)', catalog):
+              if 28 <= int(api) <= 37:
+                  candidates.append((abi == "x86_64", int(api), tag, abi))
+          if not candidates:
+              print("TV catalog lines:", *[s for s in catalog.splitlines() if "android-tv" in s or "google-tv" in s], sep="\n")
+              raise SystemExit("No compatible Android TV image in SDK catalog")
+          _, api, tag, abi = max(candidates)
+          image = f"system-images;android-{api};{tag};{abi}"
+          print("Selected:", image)
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              print(f"TV_IMAGE={image}\nTV_ABI={abi}", file=out)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print(f"TV emulator image: {image}", file=out)
+          PY
       - name: Verify and select exact TV APK
         shell: bash
         env:
@@ -61,7 +85,7 @@ jobs:
           while IFS= read -r -d '' apk; do
             report="$("$aapt" dump badging "$apk")"
             if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
-               grep -q "^native-code:.*'x86_64'" <<< "$report"; then
+               grep -q "^native-code:.*'${TV_ABI}'" <<< "$report"; then
               matches+=("$apk")
             fi
           done < <(find preview-apks/tv -type f -name '*.apk' -print0)
@@ -72,14 +96,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
-          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
-          image="$(grep -oE 'system-images;android-(34|35);(android-tv|google-tv);x86_64' "$RUNNER_TEMP/sdk-list.txt" | sort -Vu | tail -1)"
-          test -n "$image" || { echo "No eligible Android TV x86_64 image in SDK catalog"; exit 1; }
-          echo "TV emulator image: $image" >> "$GITHUB_STEP_SUMMARY"
-          bash harness/ci/boot-android-emulator.sh "$image" erkvision-tv-smoke
+          bash harness/ci/boot-android-emulator.sh "$TV_IMAGE" erkvision-tv-smoke
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          adb shell pm list features | grep -q 'feature:android.software.leanback'
+          features="$(adb shell pm list features)"
+          grep -q 'feature:android.software.leanback' <<< "$features"
           adb shell wm size 1920x1080
           adb shell wm density 320
           adb shell settings put global window_animation_scale 0
