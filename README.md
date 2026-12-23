@@ -117,3 +117,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Expanded source evidence](docs/research/2026-12-23-expanded-source-evidence.md): 29 additional explicitly 4K-labeled groups from owner-supplied list, combined 67 row groups (not independent backends). Original 0/38 and expanded 0/29 native playback admission; CinemaOS client repository corroborated, Stellar/frameXTV documented iframe interfaces. Source-only gate remains blocked; no implementation.
 
 [Movi47 APK static evidence](docs/research/2026-12-23-movi47-apk-static-evidence.md): native Media3 calls confirmed in supplied APK, along with app-owned WebView calls. Group 61 is statically corroborated, not admitted; 0/67 verified native UHD sources. No APK or third-party code published.
+
+[CinemaOS pinned source audit](docs/research/2026-12-23-cinemaos-native-source-audit.md): 17 files inspected; native Media3/MPV and multi-source abstractions confirmed, full distribution WebView reference and dynamic loader identified. Group 54 remains unadmitted; 0/67. No code adoption or runtime test.

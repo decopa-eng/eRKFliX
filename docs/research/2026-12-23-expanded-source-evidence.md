@@ -66,3 +66,7 @@ Direct GitHub REST retrieval of cinema-os/CinemaOS-TV-App: archived=false; branc
 ## Subsequent evidence: Movi47
 
 Group 61 now has direct static evidence of native Media3 playback code and an application-owned WebView component. See [APK static evidence](2026-12-23-movi47-apk-static-evidence.md). APP_CLAIM is superseded by NATIVE_CODE_CONFIRMED / WEBVIEW_COMPONENT_PRESENT for this group; admission remains unverified. Other groups and baseline counts are unchanged.
+
+## Subsequent evidence: CinemaOS
+
+Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITECTURE / FULL_VARIANT_WEBVIEW_REFERENCE_PRESENT. See [pinned source audit](2026-12-23-cinemaos-native-source-audit.md). Generic addon protocol documented; no independent CinemaOS live source contract or native UHD playback demonstrated. Combined admission remains 0/67.
