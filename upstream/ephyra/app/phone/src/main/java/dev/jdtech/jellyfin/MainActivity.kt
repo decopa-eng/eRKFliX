@@ -20,6 +20,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.jdtech.jellyfin.application.catalog.service.DataChangeEvents
 import dev.jdtech.jellyfin.application.playback.service.PlaybackEvents
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.player.local.engine.LocalDocumentPlayerFactory
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
 import dev.jdtech.jellyfin.core.presentation.household.HouseholdStartGate
 import dev.jdtech.jellyfin.core.presentation.downloader.DownloadPumpService
@@ -57,6 +58,8 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var serverSession: Lazy<ServerSession>
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
+
+    @Inject lateinit var localDocumentPlayerFactory: LocalDocumentPlayerFactory
 
     @Inject lateinit var appPreferences: AppPreferences
 
@@ -106,6 +109,7 @@ class MainActivity : AppCompatActivity() {
                 if (!state.isLoading) {
                     HouseholdStartGate(
                         service = householdProfiles,
+                        createLocalPlayer = localDocumentPlayerFactory::create,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
                     ) {
                     CompositionLocalProvider(

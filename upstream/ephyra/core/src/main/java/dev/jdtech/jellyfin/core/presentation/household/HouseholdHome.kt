@@ -33,7 +33,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun HouseholdHome(service: HouseholdProfileService, onOpenServer: () -> Unit) {
+internal fun HouseholdHome(
+    service: HouseholdProfileService,
+    onOpenServer: () -> Unit,
+    pickerError: Boolean,
+    onOpenLocalFile: (String) -> Unit,
+) {
     var state by remember(service) { mutableStateOf<HouseholdProfiles?>(null) }
     var busy by remember(service) { mutableStateOf(true) }
     var failed by remember(service) { mutableStateOf(false) }
@@ -81,6 +86,7 @@ internal fun HouseholdHome(service: HouseholdProfileService, onOpenServer: () ->
             Text(stringResource(R.string.erk_household_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.erk_household_notice))
             if (busy) CircularProgressIndicator()
+            if (pickerError) Text(stringResource(R.string.erk_local_picker_error), color = MaterialTheme.colorScheme.error)
             if (failed) {
                 Text(stringResource(R.string.erk_household_error), color = MaterialTheme.colorScheme.error)
                 Button(enabled = !busy, onClick = { execute { service.snapshot() } }) {
@@ -130,6 +136,11 @@ internal fun HouseholdHome(service: HouseholdProfileService, onOpenServer: () ->
                 }
                 val active = snapshot.profiles.firstOrNull { it.id == snapshot.activeId }
                 if (active != null) {
+                    Button(
+                        enabled = !busy,
+                        onClick = { onOpenLocalFile(active.id) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.erk_local_open)) }
                     val viewing = snapshot.viewing.filter { it.profileId == active.id }
                     Text(stringResource(R.string.erk_household_counts, viewing.count { it.favorite }, viewing.count { it.positionMs > 0 || it.watched }))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

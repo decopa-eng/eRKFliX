@@ -21,6 +21,7 @@ import dev.jdtech.jellyfin.ce.ui.focus.DirectionKeyClock
 import dev.jdtech.jellyfin.ce.watchnext.WatchNextLink
 import dev.jdtech.jellyfin.ce.watchnext.WatchNextSync
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.player.local.engine.LocalDocumentPlayerFactory
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
 import dev.jdtech.jellyfin.core.presentation.household.HouseholdStartGate
 import dev.jdtech.jellyfin.core.presentation.localnetwork.LocalLocalNetworkBlock
@@ -45,6 +46,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var serverSession: Lazy<ServerSession>
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
+
+    @Inject lateinit var localDocumentPlayerFactory: LocalDocumentPlayerFactory
 
     @Inject lateinit var watchNextSync: WatchNextSync
 
@@ -102,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 if (!state.isLoading) {
                     HouseholdStartGate(
                         service = householdProfiles,
+                        createLocalPlayer = localDocumentPlayerFactory::create,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
                         openExistingServer = watchNextLink != null,
                     ) {

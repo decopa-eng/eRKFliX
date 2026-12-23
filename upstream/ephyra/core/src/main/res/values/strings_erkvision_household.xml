@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="erk_household_title" translatable="false">Aile profilleri</string>
-    <string name="erk_household_notice" translatable="false">Yerel profil merkezi. Bağımsız katalog ve oynatma henüz bağlı değil; Jellyfin hesapları ayrı yönetilir.</string>
+    <string name="erk_household_notice" translatable="false">Yerel profil merkezi. Kendi video dosyanızı açabilirsiniz. Bağımsız çevrimiçi katalog henüz bağlı değil; Jellyfin hesapları ayrı yönetilir.</string>
     <string name="erk_household_error" translatable="false">Profil işlemi başarısız. Mevcut kayıtlar otomatik silinmedi.</string>
     <string name="erk_household_retry" translatable="false">Yeniden oku</string>
     <string name="erk_household_selected" translatable="false">Seçili: %1$s</string>
@@ -15,4 +15,11 @@
     <string name="erk_household_delete_confirm" translatable="false">%1$s profili ve yalnızca bu profilin yerel izleme kayıtları silinecek. Jellyfin hesabı etkilenmez.</string>
     <string name="erk_household_open_server" translatable="false">Jellyfin modunu aç</string>
     <string name="erk_household_return" translatable="false">Yerel profil merkezine dön</string>
+    <string name="erk_local_open" translatable="false">Video dosyası aç</string>
+    <string name="erk_local_picker_error" translatable="false">Cihazda uygun dosya seçici yok veya dosyaya erişilemiyor.</string>
+    <string name="erk_local_close" translatable="false">Kapat ve konumu kaydet</string>
+    <string name="erk_local_error" translatable="false">Video açılamadı. Dosya erişimini ve biçimini kontrol edin.</string>
+    <string name="erk_local_save_error" translatable="false">Konum kaydedilemedi. Yeniden deneyin veya kaydetmeden çıkın.</string>
+    <string name="erk_local_exit_without_save" translatable="false">Kaydetmeden çık</string>
+    <string name="erk_local_output_unverified" translatable="false">Yerel oynatma önizlemesi · AVR çıkışı doğrulanmadı</string>
 </resources>
