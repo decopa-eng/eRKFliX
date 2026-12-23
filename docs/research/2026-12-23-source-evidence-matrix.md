@@ -1,0 +1,91 @@
+# Source evidence matrix — 2026-12-23
+
+Owner decision: **research before application implementation**. Record all material findings, evidence limitations and failures in this canonical repository. Do not begin application coding, catalog UI or provider adapters before the source feasibility decision. Existing diagnostic tools are research-only. VID-POL-001 and premium audio requirements remain unchanged.
+
+## Scope and method
+
+The original owner-selected 38 advertised-4K entries (37 named sites and one P-Stream group) were checked again using public homepage/document retrieval, not a browser execution environment. Flixer and Hexa remain excluded (1080p). Numbered mirrors and children of the fork group are not separately counted. This is not every 4K entry on the current FMHY page; subsequent entries are outside this fixed baseline. No media requests, extraction, access-control bypass, APK inspection or Android playback occurred in this pass. Retrieval failures are tool-specific, not proof of site downtime.
+
+Inventory reference: https://fmhy.net/video (streaming aggregator section, entries Vumeto through Vuflix).
+
+## Per-entry observations
+
+| # | Source | Checked URL | Evidence class | Observation | Native 2160p |
+|---:|---|---|---|---|---|
+| 1 | Vumeto | https://vumeto.live | META | Home identifies TMDB as metadata/artwork API; no media contract observed. | NOT VERIFIED |
+| 2 | 7Movies | https://7movies.mn | EMBED | Home API menu links to VidRift; published VidRift docs describe iframe. | NOT VERIFIED |
+| 3 | Catflix | https://catflix.mov | RESTRICTED | Home explicitly objects to third-party use of its services; no authorized direct interface established. | NOT VERIFIED |
+| 4 | PopcornMovies | https://popcornmovies.st | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 5 | BingeBox | https://bingebox.st | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 6 | Atlantic | https://atlantic.st | LIMITED | Only URL returned. | NOT VERIFIED |
+| 7 | fprime | https://fprime.at | LIMITED | Home requests JavaScript; no direct media contract in returned text. | NOT VERIFIED |
+| 8 | ShuttleTV | https://shuttletv.pk | LIMITED | Third-party link disclaimer; no media API established. | NOT VERIFIED |
+| 9 | SweetFox | https://sweetfox.st | LIMITED | Only branding returned. | NOT VERIFIED |
+| 10 | 111flix | https://111flix.net | LIMITED | Third-party link disclaimer. | NOT VERIFIED |
+| 11 | FlyStream | https://flystream.net | CHALLENGE | Anubis challenge returned; not bypassed. | NOT VERIFIED |
+| 12 | CineLite | https://cinelite.st | LIMITED | Only URL returned. | NOT VERIFIED |
+| 13 | Vivarium | https://vivarium.st | CHALLENGE | Anubis challenge returned; not bypassed. | NOT VERIFIED |
+| 14 | Sinya | https://sinya.st | CHALLENGE | Anubis challenge and automated-access restriction returned; not bypassed. | NOT VERIFIED |
+| 15 | ArrowTV | https://arrowtv.net | CATALOG | Catalog and 4K labels; related Cinezo link. No native playback evidence. | NOT VERIFIED |
+| 16 | Cinezo | https://www.cinezo.st | CATALOG | Catalog, ArrowTV cross-link; no native playback evidence. | NOT VERIFIED |
+| 17 | Cinejoy | https://cinejoy.pk | LIMITED | Only URL returned. | NOT VERIFIED |
+| 18 | Movy | https://movy.sc | EMBED | Footer API links to Vidy; documented iframe. | NOT VERIFIED |
+| 19 | Racz | https://www.racz.to | EMBED | Footer API links to Vidy; documented iframe. | NOT VERIFIED |
+| 20 | Way2Movies | https://way2movies.vip | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 21 | MoanaTV | https://moanatv.live | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 22 | Cuebox | https://cuebox.tv | LIMITED | Catalog shell requires JavaScript. | NOT VERIFIED |
+| 23 | Reelix | https://reelix.ac | CATALOG | Catalog and settings returned; no direct media contract established. | NOT VERIFIED |
+| 24 | RiveStream | https://www.rivestream.app | DOC_PARTIAL | Home and full docs inaccessible; indexed docs mention embed and stream/download API. Direct native contract unresolved. | NOT VERIFIED |
+| 25 | CorsFlix | https://watch.corsflix.net | CATALOG | Catalog returned; direct media contract not established. | NOT VERIFIED |
+| 26 | P-Stream Forks | https://thingfoil.github.io/providers/essentials/targets/ | NATIVE_ARCH | Library documents native playback target. Basement and Aether homepages returned JavaScript shells. No actual candidate playback. | NOT VERIFIED |
+| 27 | Sleepy | https://sleepy.lat | CATALOG | Catalog returned; direct media contract not established. | NOT VERIFIED |
+| 28 | MeowTV | https://meowtv.ru | LIMITED | Only URL returned. | NOT VERIFIED |
+| 29 | FlickyStream | https://flickystream.mov | LIMITED | Only URL returned. | NOT VERIFIED |
+| 30 | Nexa | https://nexa.mov | APP_CLAIM | Home advertises Android and Android TV apps. /apps returned a nonstandard encoded-text response; app implementation not inspected. | NOT VERIFIED |
+| 31 | Ghostflix | https://ghostflix.st | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 32 | WolfTV | https://wolftv.st | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 33 | Dulo | https://dulo.mov | MOVED | Page announces move to another domain; direct media contract unresolved. | NOT VERIFIED |
+| 34 | Spacedom | https://spacedom.live | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 35 | BingeBang | https://bingebang.sx | EMBED | Footer API links to BingeAPI; documented iframe. | NOT VERIFIED |
+| 36 | Chillflix | https://chillflix.lol | EMBED | Home API link leads to Player API page documenting iframe and browser messaging. | NOT VERIFIED |
+| 37 | Toflix | https://toflix.co | UNREACHABLE | Web retrieval failed. | NOT VERIFIED |
+| 38 | Vuflix | https://vuflix.co | CATALOG | Catalog returned; direct media contract not established. | NOT VERIFIED |
+
+## Evidence class counts
+
+- META: 1
+- EMBED: 5
+- RESTRICTED: 1
+- UNREACHABLE: 8
+- LIMITED: 10
+- CHALLENGE: 3
+- CATALOG: 6
+- DOC_PARTIAL: 1
+- NATIVE_ARCH: 1
+- APP_CLAIM: 1
+- MOVED: 1
+
+Total: 38. The five EMBED rows are incompatible with the no-WebView requirement **when using the documented interface**, not proven technically incapable by all possible methods. META is metadata only; NATIVE_ARCH and APP_CLAIM are not direct integration evidence. All other classes are unresolved or blocked. No candidate admitted. No actual audio codec or HDR properties verified for any candidate.
+
+## Corroborating primary documentation retrieved
+
+- https://vidrift.net/docs/ — iframe API; browser player control.
+- https://www.vidy.st/ — iframe and browser postMessage interface.
+- https://bingeapi.com/docs/ — iframe integration.
+- https://www.chillflix.lol/player-api — iframe and browser event interface, with an advertised 4K preference, not a measured 4K stream.
+- https://www.rivestream.app/embed/docs — indexed description mentions stream/download APIs, but full retrieval failed in this pass.
+- https://thingfoil.github.io/providers/essentials/targets/ — native player target in library documentation, not a test.
+- https://nexa.mov/ — first-party app platform claim.
+- https://basementx.pro/ and https://aether.st/ — JavaScript shell only.
+
+The 38 rows record observations rather than source-code audits. Public server-side source code and live media contracts were not established for each provider. Do not infer that related sites share identical backends merely from UI similarity.
+
+## Research completion gate
+
+1. For each candidate, establish a documented direct media contract or record a justified exclusion/blocked decision. Do not treat an inaccessible page as a pass or categorical failure.
+2. For an eligible source, use media that can legitimately be played in a third-party player and demonstrate Android Media3 native playback, selected and rendered video dimensions, first frame, 120-second stability, seek and available audio/subtitle selection.
+3. Verify actual audio tracks (codec, channels, language, bit rate when known), HDR profiles and, for advanced audio, the actual receiver format. Do not infer Atmos from ordinary E-AC-3 or TrueHD.
+4. Independently distinguish reference asset playback from candidate playback, and phone vs TV outcomes.
+5. Decide whether at least one candidate satisfies the core product goal; if none can be established, record a blocked/no-go outcome rather than beginning implementation on unsupported assumptions.
+
+Current result: **0/38 confirmed native 2160p, 0 candidate Android device tests, 0 verified candidate Atmos/HDR outputs. Research gate OPEN.** Previous FFmpeg reference tests and synthetic log-parser tests do not advance these candidate metrics. No code or APK is added by this commit.

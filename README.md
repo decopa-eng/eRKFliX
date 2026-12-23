@@ -89,3 +89,7 @@ Evidence record: test date, source provenance, device/model/OS, player version, 
 The owner requires high-quality audio alongside 4K native video: prioritize DD+ Atmos, TrueHD Atmos, DTS:X, DTS-HD MA, lossless/multichannel audio and compatible HDMI passthrough. Actual codec, object metadata, routed output and receiver confirmation are separate evidence gates. Preserve original tracks where supported; use clearly labeled compatible fallbacks. No provider or Android immersive playback is verified yet.
 
 See [premium audio research and reproducible 11-configuration local codec test](docs/research/2026-12-23-premium-audio.md). The tests demonstrate software decoding only, not Atmos rendering or Android playback.
+
+## Research-first decision (2026-12-23)
+
+Owner requires necessary source research and concrete evidence before application coding. All material findings and blockers must be recorded in this repository. See the [38-entry source evidence matrix](docs/research/2026-12-23-source-evidence-matrix.md) for the current per-candidate status. Research gate remains OPEN; 0/38 candidate native 2160p integrations proven. Do not implement the application while this decision remains unresolved.
