@@ -105,3 +105,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Parallel open-source research II](docs/research/2026-12-23-open-media-contracts.md): five more repository metadata checks, pinned ArchiveStream API/selector/native-player code inspection, two additional documented media interfaces (Internet Archive and Wikimedia), Blender 4K HDR reference film. Original 38-site native gate remains unverified; no application implementation.
 
 [Parallel research III — UHD reference assets](docs/research/2026-12-23-uhd-reference-assets.md): pinned Renesas test media blob inventory, open-film dimensions and proposed cinema-quality classification. Direct media retrieval failed; strict full-UHD gate and 0/38 original-source result unchanged.
+
+[Parallel research IV — device profile and source recheck](docs/research/2026-12-23-device-profile-and-source-recheck.md): pinned Jellyfin capability-profile inspection and open Media3 HDR-selection issue; proposed premium-playback regression criteria. Original source verification remains 0/38; no application coding.
