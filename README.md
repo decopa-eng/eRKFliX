@@ -107,3 +107,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Parallel research III — UHD reference assets](docs/research/2026-12-23-uhd-reference-assets.md): pinned Renesas test media blob inventory, open-film dimensions and proposed cinema-quality classification. Direct media retrieval failed; strict full-UHD gate and 0/38 original-source result unchanged.
 
 [Parallel research IV — device profile and source recheck](docs/research/2026-12-23-device-profile-and-source-recheck.md): pinned Jellyfin capability-profile inspection and open Media3 HDR-selection issue; proposed premium-playback regression criteria. Original source verification remains 0/38; no application coding.
+
+[Source evidence decision](docs/research/2026-12-23-source-evidence-decision.md): current FMHY scoring verified and third-party RiveStream Android TV WebView architecture confirmed from pinned source. Original-source implementation is NO-GO on current evidence; research blocked, not passed. Reopen on new direct media evidence. No application code.
