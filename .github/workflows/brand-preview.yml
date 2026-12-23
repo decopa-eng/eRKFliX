@@ -38,6 +38,14 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           ./gradlew --no-daemon :app:phone:assembleLibreDebug :app:tv:assembleDebug
+      - name: Test native TLS bundle serialization and player module
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon :player:local:testDebugUnitTest
       - name: Verify package identity and collect APKs
         shell: bash
         run: |
@@ -50,7 +58,8 @@ jobs:
             while IFS= read -r -d '' apk; do
               report="$("$aapt" dump badging "$apk")"
               grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
-              grep -q "^application-label:'eRKVISION'" <<< "$report"
+              printf '%s\n' "$report" | grep -E '^(package:|application-label:)' || true
+              grep -q "^application-label:'eRKVISION Debug'" <<< "$report"
               cp "$apk" "preview-apks/$target/"
               count=$((count + 1))
             done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)

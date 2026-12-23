@@ -314,6 +314,8 @@ class MPVPlayer(
         val cacheDir = File(context.cacheDir, "mpv")
 
         setupDirectories(context, configDir, cacheDir)
+        // Prepare trust before allocating the native player. Failure must not disable verification.
+        val tlsCaFile = MpvTlsTrust.caFile(cacheDir)
 
         // CE (#707): before this player's mpv, so that one never holds FFmpeg's log.
         ffmpegLog = MpvFfmpegLog.shared(context)
@@ -332,7 +334,8 @@ class MPVPlayer(
         mpvLib.setLogcatLevel(MPVLib.MpvLogLevel.MPV_LOG_LEVEL_NONE)
 
         // General
-        mpvLib.setOptionString("config", "yes")
+        // Do not allow an arbitrary mpv.conf to undo the managed transport-security options.
+        mpvLib.setOptionString("config", "no")
         mpvLib.setOptionString("config-dir", configDir.path)
         for (opt in arrayOf("gpu-shader-cache-dir", "icc-cache-dir")) mpvLib.setOptionString(
             opt,
@@ -355,8 +358,9 @@ class MPVPlayer(
         // the grain silently. Hardware decoders apply the grain themselves. mpv.conf overrides it.
         mpvLib.setOptionString("vd-lavc-film-grain", "cpu")
 
-        // TLS. Has to stay: the libmpv build has no CA bundle, and mpv 0.42 defaults to "yes".
-        mpvLib.setOptionString("tls-verify", "no")
+        // Use the platform default trust anchors for native HTTPS. Never retry with verification off.
+        mpvLib.setOptionString("tls-ca-file", tlsCaFile.absolutePath)
+        mpvLib.setOptionString("tls-verify", "yes")
 
         // Network through ffmpeg, not mpv 0.42's libcurl backend (on by default with FFmpeg 9).
         // The curl backend ignores network-timeout (#460) and logs its errors as "curl", which
