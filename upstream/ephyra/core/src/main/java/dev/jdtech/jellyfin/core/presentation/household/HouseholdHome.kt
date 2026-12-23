@@ -36,6 +36,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.res.stringResource
@@ -67,6 +69,7 @@ internal fun HouseholdHome(
     val saveFocus = remember { FocusRequester() }
     val nameFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    val isTv = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
 
     fun execute(action: suspend () -> HouseholdProfiles) {
         if (busy) return
@@ -82,6 +85,18 @@ internal fun HouseholdHome(
             } finally {
                 busy = false
             }
+        }
+    }
+
+    fun saveName() {
+        if (busy || name.isBlank()) return
+        val requested = name
+        val editing = renameId
+        execute {
+            val result = if (editing == null) service.create(requested) else service.rename(editing, requested)
+            name = ""
+            renameId = null
+            result
         }
     }
 
@@ -130,56 +145,57 @@ internal fun HouseholdHome(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { if (it.length <= 80) name = it },
-                    label = { Text(stringResource(R.string.erk_household_name)) },
-                    singleLine = true,
-                    enabled = !busy,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        keyboard?.hide()
-                        if (!busy && name.isNotBlank()) saveFocus.requestFocus()
-                    }),
-                    modifier = Modifier.fillMaxWidth()
-                        .focusRequester(nameFocus)
-                        .focusProperties {
-                            if (!busy && name.isNotBlank()) {
-                                down = saveFocus
-                                next = saveFocus
+                if (isTv) {
+                    TvHouseholdNameEditor(
+                        name = name,
+                        busy = busy,
+                        editing = renameId != null,
+                        onNameChange = { name = it },
+                        onSave = ::saveName,
+                        onCancel = { renameId = null; name = "" },
+                    )
+                } else {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { if (it.length <= 80) name = it },
+                        label = { Text(stringResource(R.string.erk_household_name)) },
+                        singleLine = true,
+                        enabled = !busy,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            keyboard?.hide()
+                            if (!busy && name.isNotBlank()) saveFocus.requestFocus()
+                        }),
+                        modifier = Modifier.fillMaxWidth()
+                            .focusRequester(nameFocus)
+                            .focusProperties {
+                                if (!busy && name.isNotBlank()) {
+                                    down = saveFocus
+                                    next = saveFocus
+                                }
                             }
+                            .onPreviewKeyEvent { event ->
+                                // Single-line name editing can consume DPAD_DOWN before ordinary
+                                // Compose focus search. Route it to the enabled explicit save action.
+                                if (event.key == Key.DirectionDown && !busy && name.isNotBlank()) {
+                                    if (event.type == KeyEventType.KeyDown) saveFocus.requestFocus()
+                                    true
+                                } else false
+                            },
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            enabled = !busy && name.isNotBlank(),
+                            modifier = Modifier.focusRequester(saveFocus).focusProperties { up = nameFocus },
+                            onClick = ::saveName,
+                        ) {
+                            Text(stringResource(if (renameId == null) R.string.erk_household_add else R.string.erk_household_save))
                         }
-                        .onPreviewKeyEvent { event ->
-                            // Single-line name editing can consume DPAD_DOWN before ordinary
-                            // Compose focus search. Route it to the enabled explicit save action.
-                            if (event.key == Key.DirectionDown && !busy && name.isNotBlank()) {
-                                if (event.type == KeyEventType.KeyDown) saveFocus.requestFocus()
-                                true
-                            } else false
-                        },
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        enabled = !busy && name.isNotBlank(),
-                        modifier = Modifier.focusRequester(saveFocus).focusProperties { up = nameFocus },
-                        onClick = {
-                            val requested = name
-                            val editing = renameId
-                            execute {
-                                val result = if (editing == null) service.create(requested)
-                                    else service.rename(editing, requested)
-                                name = ""
-                                renameId = null
-                                result
-                            }
-                        },
-                    ) {
-                        Text(stringResource(if (renameId == null) R.string.erk_household_add else R.string.erk_household_save))
+                        TextButton(
+                            enabled = !busy && renameId != null,
+                            onClick = { renameId = null; name = "" },
+                        ) { Text(stringResource(R.string.erk_household_cancel)) }
                     }
-                    TextButton(
-                        enabled = !busy && renameId != null,
-                        onClick = { renameId = null; name = "" },
-                    ) { Text(stringResource(R.string.erk_household_cancel)) }
                 }
                 val active = snapshot.profiles.firstOrNull { it.id == snapshot.activeId }
                 if (active != null) {

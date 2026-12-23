@@ -5,3 +5,7 @@ TV emulator run 51448719809 confirmed KVM boot, Android package manager and APK 
 ## Follow-up
 
 Runtime run 51454453577 on product 7894cd4 confirmed exact SmokeOne text, enabled Profil ekle label, and focus remaining in the EditText after directional traversal. The next correction intercepts hardware DPAD_DOWN in the nonblank enabled single-line name field before its text editing handler, explicitly requests save-button focus, and does not automatically create the profile. Other keys, blank fields and busy-state handling are preserved. The existing CI D-pad assertion remains unchanged. This is a source correction, not a proven runtime pass; verify actual focus and explicit center-key save on the next matching APK. Avatar changes remain included in the same development history.
+
+## Native TV name form
+
+Run 51459946585 on d1b4d61 still failed to move focus out of Compose EditText despite the earlier preview key interception. The TV-only form now uses a native Android EditText and explicit Buttons within a common native focus graph; next-focus IDs, DPAD_DOWN and IME Done request the enabled Save button, without submitting automatically. TV detection uses Android configuration UI mode; phone keeps its existing Compose form. Both use the same guarded save function. The native controls have a visible focused border. No coordinate-tap fallback or relaxed test. This is an alternative implementation after repeated observed failure, not proven root-cause elimination. Build and actual D-pad traversal remain pending.
