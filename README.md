@@ -103,3 +103,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Open-source comparison and direct source contracts](docs/research/2026-12-23-open-source-parallel-review.md): Just Player implementation evidence, Media3, Jellyfin, PeerTube, VLC, Nova, Kodi and mpv references. PeerTube and Jellyfin are separately documented source-platform options, not validated original FMHY candidates. No app coding or dependency adoption; native 2160p remains 0/38 for the selected sites.
 
 [Parallel open-source research II](docs/research/2026-12-23-open-media-contracts.md): five more repository metadata checks, pinned ArchiveStream API/selector/native-player code inspection, two additional documented media interfaces (Internet Archive and Wikimedia), Blender 4K HDR reference film. Original 38-site native gate remains unverified; no application implementation.
+
+[Parallel research III — UHD reference assets](docs/research/2026-12-23-uhd-reference-assets.md): pinned Renesas test media blob inventory, open-film dimensions and proposed cinema-quality classification. Direct media retrieval failed; strict full-UHD gate and 0/38 original-source result unchanged.
