@@ -52,6 +52,9 @@ def find_target(root, label):
     for node in matches:
         current = node
         while current is not None:
+            # A disabled control must never be treated as an enabled ancestor action.
+            if current.get("enabled") == "false":
+                break
             if current.get("clickable") == "true" and current.get("enabled") == "true":
                 pos = center(current.get("bounds", ""))
                 if pos:
@@ -402,6 +405,22 @@ def track_label(root, kind, selected):
     return None
 
 
+def presentation_selected(root, label):
+    # Require a disabled node on the label's own path, not merely absence of a tap target.
+    parents = {child: parent for parent in root.iter() for child in parent}
+    for node in root.iter("node"):
+        if node.get("text") != label:
+            continue
+        current = node
+        while current is not None and current.tag == "node":
+            if current.get("enabled") == "false":
+                return label
+            if current.get("clickable") == "true" or current.get("scrollable") == "true":
+                break
+            current = parents.get(current)
+    return None
+
+
 def dialog_find(label_fn):
     # Scroll inside the actual dialog viewport; never tap arbitrary fallback coordinates.
     for direction in (1, -1):
@@ -497,10 +516,7 @@ def run_presentation_controls():
 
     for label in ("Yakınlaştır (kenarları kırp)", "Büyük", "Oranı koru", "Normal"):
         dialog_tap(lambda root: label if find_target(root, label) else None)
-        def selected(root):
-            matches = [n for n in root.iter("node") if n.get("text") == label]
-            return label if matches and find_target(root, label) is None else None
-        dialog_find(selected)
+        dialog_find(lambda root: presentation_selected(root, label))
     print("PASS aspect and text subtitle size controls update their selected state", flush=True)
     tap("Tamam", scroll=False)
 
@@ -539,12 +555,7 @@ def run_profile_presentation(filename):
     tap("Görüntü ve oynatma ayarları", scroll=False)
     until(lambda: visible("Motorun bildirdiği hız: 1×"), "new session returns to normal speed")
     for label in ("Yakınlaştır (kenarları kırp)", "Büyük"):
-        def selected(root):
-            return label if any(n.get("text") == label and n.get("enabled") == "false"
-                                for n in root.iter("node")) or (
-                any(n.get("text") == label for n in root.iter("node")) and
-                find_target(root, label) is None) else None
-        dialog_find(selected)
+        dialog_find(lambda root: presentation_selected(root, label))
     tap("Tamam", scroll=False)
     tap("Kapat ve konumu kaydet", scroll=False)
     until(lambda: visible("Aile profilleri"), "close restored presentation")
@@ -788,6 +799,13 @@ class HarnessTests(unittest.TestCase):
         self.assertIsNone(picker_save_target(root("SAVE", "unrelated.app")))
         self.assertIsNone(picker_save_target(root("SAVE", enabled="false")))
         self.assertIsNone(picker_save_target(root("Save as")))
+
+    def test_selected_presentation_checks_disabled_control_not_ancestor(self):
+        root = ET.fromstring('<hierarchy><node clickable="true" enabled="true" bounds="[0,0][300,300]"><node clickable="false" enabled="false"><node text="Normal" enabled="true"/></node><node text="Büyük" enabled="true"/></node></hierarchy>')
+        self.assertEqual("Normal", presentation_selected(root, "Normal"))
+        self.assertIsNone(find_target(root, "Normal"))
+        self.assertIsNone(presentation_selected(root, "Büyük"))
+        self.assertIsNone(presentation_selected(root, "Missing"))
 
     def test_bounds(self):
         self.assertEqual(center("[0,2][10,12]"), (5, 7))
