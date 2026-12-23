@@ -94,3 +94,7 @@ Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITEC
 ## Subsequent evidence: supplied watched APKs
 
 [Static APK review](2026-12-23-watched-apk-static-review.md): TV and mobile binaries parsed, Media3/HLS components and actual WebView invocation sites confirmed. Group 40 now MEDIA3_HLS_COMPONENTS_CONFIRMED / WEBVIEW_INVOCATIONS_PRESENT, not admitted; no source or playback execution.
+
+## Subsequent evidence: watched semantic deobfuscation
+
+[Semantic role matching and signature verification](2026-12-23-watched-semantic-deobfuscation.md): eight unique cross-build framework-call signatures matched; APK v2 signature and content digest valid for both supplied binaries. Partial role recovery only; no independent media source or admission verified. 0/67 unchanged.
