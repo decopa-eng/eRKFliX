@@ -74,3 +74,26 @@ Selected exact MIME literal instruction counts:
 Exact framework-owner invocation counts: MediaCodecInfo.CodecCapabilities 13, VideoCapabilities 9, AudioCapabilities 2, Display.HdrCapabilities 1, Display.getHdrCapabilities 1, AudioTrack selected direct/offload capability methods 2, AudioManager selected direct playback/device query methods 3, selected MediaFormat accessor/mutator methods 43, selected MediaCodecInfo hardware/software/type capability methods 7, MediaCodecList 8, selected MediaCodec configure/create methods 4, selected AudioTrack timing methods 2, PlayerView.setPlayer 4. Counts include dependency code and do not demonstrate execution or application ownership. MIME identifiers establish recognition/code presence, not decoding, renderer selection, bitstream passthrough, specific HDR formats, TrueHD Atmos, DTS:X, lossless DTS-HD MA or actual UHD output. Android platform/device decoding and display support are separate (https://developer.android.com/media/media3/exoplayer/supported-formats).
 
 No source plugin acquired, no protected source inspection, media requests, runtime/device test, code adoption or application implementation. Group 6 remains NATIVE_CODE / EVIDENCE_PENDING. 4/67 groups with native-code evidence; 0/67 admitted. Remaining material input is the separate plugin artifact for compatibility/security review or a supported independent media contract and eligible test asset for source acceptance.
+
+## Follow-up: dynamic loading security associations
+
+2026-12-23: Repeated the exact declared-target DEX graph traversal on the supplied APK for a new targeted security-anchor inventory. 96,753 defined methods, 512,901 invoke sites, 322,074 unique caller-target pairs, 186,804 internal edges, zero instruction-boundary errors. Counts below cover all bundled code, not necessarily the external source plugin. No private endpoints, resolver paths or acquisition symbols extracted or published.
+
+| Selected anchor group | Invoke sites | Distinct caller methods | Loader common ancestors | Loader caller methods reaching group |
+| --- | ---: | ---: | ---: | ---: |
+| DexClassLoader constructor | 4 | 4 | — | — |
+| PackageInstaller exact owner | 1 | 1 | 23 | 2 |
+| File.setReadOnly/setWritable | 6 | 4 | 19 | 2 |
+| MessageDigest getInstance/update/digest/isEqual | 89 | 54 | 37 | 3 |
+| Signature initVerify/verify/update | 80 | 42 | 10 | 1 |
+| PackageManager selected package/signature queries | 26 | 24 | 30 | 2 |
+| SigningInfo exact owner | 4 | 2 | 30 | 2 |
+| Context selected private directory queries | 31 | 22 | 36 | 3 |
+| Method.invoke | 243 | 205 | 27 | 1 |
+| Selected WebView anchors | 20 | 15 | 0 | 0 |
+| PlayerView.setPlayer | 4 | 3 | 0 | 0 |
+| ZipFile selected constructor/read calls | 3 | 1 | 8 | 1 |
+
+Of the four methods containing DexClassLoader construction, three also contain selected private-directory calls, two also contain File.setReadOnly/setWritable calls, one also contains selected ZipFile calls, and none directly contain selected MessageDigest or Signature calls. Graph reachability includes seed methods and counts structural associations, not ordering, argument provenance, feasibility, verification success or enforcement. Zero shared ancestors for selected WebView or PlayerView anchors does not establish their independence; unresolved dispatch, reflection, callbacks and dynamic code remain limitations. Cannot attribute these loader sites to the separate source plugin or conclude secure loading, a vulnerability, or working media access. Android 14+ target requirements: dynamically loaded code must be read-only; integrity verification and avoiding unnecessary dynamic loading recommended. References: https://developer.android.com/about/versions/14/behavior-changes-14 and https://developer.android.com/privacy-and-security/risks/dynamic-code-loading .
+
+No external plugin artifact, runtime verification, media request or application implementation. Group 6 remains NATIVE_CODE / EVIDENCE_PENDING. 4/67 native-code evidence; 0/67 admitted. The next material input remains the unmodified separately distributed plugin if available through supported means, or a supported independent media interface with eligible test content. Do not repeatedly expand static metrics without new decision-relevant evidence.
