@@ -1,0 +1,85 @@
+# eRKFliX
+
+Personal-use native video player for Android phones and Android TV.
+
+## VID-POL-001 — Owner-approved scope (2026-12-23)
+
+- Single-user, private household use only.
+- No commercial distribution, subscriptions, Google Play publication, multi-user service or enterprise infrastructure.
+- Native playback is mandatory: no WebView, iframe playback or hidden browser.
+- Target real 2160p (4K), multiple audio tracks and external subtitles.
+- Prefer on-device operation without an additional backend; minimize unnecessary dependencies and complexity.
+- Source access must respect technical access controls; personal use does not establish content rights.
+- Do not report a provider as working until playback evidence exists.
+
+## Research baseline — 2026-12-23
+
+Status: **research only; no Android application, APK or provider adapter has been implemented or tested in this repository.**
+
+The following records consolidate the preceding conversation's public-documentation research. They are not independent live network or device tests performed for this commit. Revalidate documentation, availability and dependency versions before implementation.
+
+### Candidate inventory
+
+Original FMHY list: 40 entries (39 named sites and one P-Stream group); 38 entries advertised 4K, of which 37 are named sites. Flixer and Hexa were listed as 1080p and are out of the initial 4K investigation scope. Quality labels are third-party claims, not measured playback results. Numbered mirrors are not counted separately.
+
+| Candidate | Recorded finding | Native 4K evidence |
+| --- | --- | --- |
+| Nexa | Publisher advertises native Android/TV apps and 4K. Engine and third-party media contract not independently verified. | None |
+| P-Stream group | Earlier research identified a provider/player separation and native-player target in related public documentation. Main web project reportedly archived; exact revision and claims need revalidation. Basement and Aether are related candidates, not additional counted entries. | None |
+| RiveStream | Public embed documentation; direct native media interface not established. | None |
+| 7Movies | Reported link to VidRift embed service. | None |
+| Movy, Racz | Reported links to Vidy embed service. | None |
+| BingeBang | BingeAPI advertises HLS/MP4 and 4K; documented integration is embed-oriented. | None |
+| Chillflix | Reported embed player API. | None |
+| Vumeto | Metadata API reported; not evidence of a media API. | None |
+| Catflix | Prior research reported third-party integration restrictions; no verified direct interface. | None |
+| PopcornMovies, BingeBox, Atlantic, fprime, ShuttleTV, SweetFox, 111flix, FlyStream, CineLite, Vivarium, Sinya, ArrowTV, Cinezo, Cinejoy | Prior browsing was limited or inconclusive; no verified native media interface. | None |
+| Way2Movies, MoanaTV, Cuebox, Reelix, CorsFlix, Sleepy, MeowTV, FlickyStream, Ghostflix, WolfTV, Dulo, Spacedom, Toflix, Vuflix | Prior browsing was limited or inconclusive; no verified native media interface. | None |
+
+A website that plays video in a browser, an iframe API, a native first-party app, and a documented direct media interface are distinct evidence categories. Lack of a verified API does not prove technical impossibility. Do not bypass DRM, authentication or other access controls. No extraction endpoints, credentials or provider bypass code are included.
+
+### Public references to revalidate
+
+- Candidate inventory: https://fmhy.net/video
+- Nexa application claims: https://nexa.mov/apps
+- P-Stream project: https://github.com/p-stream/p-stream
+- RiveStream embed documentation: https://www.rivestream.app/embed/docs
+- Media3 release notes: https://developer.android.com/jetpack/androidx/releases/media3
+- Media3 supported formats: https://developer.android.com/media/media3/exoplayer/supported-formats
+- Media3 demo: https://developer.android.com/media/media3/exoplayer/demo-application
+- Media3 analytics: https://developer.android.com/media/media3/exoplayer/analytics
+- Compose for TV: https://developer.android.com/training/tv/playback/compose
+- Reference test assets: https://testassets.dashif.org/
+- Reference 4K demonstration: https://bitmovin.com/demos/4k
+
+## Proposed minimal architecture
+
+Kotlin + AndroidX Media3/ExoPlayer, shared playback and source contracts, Compose phone UI and TV D-pad/focus UI. Start with a single player engine. Add optional persistent storage only as needed for favorites and playback position. Use documented or user-supplied media URLs for native playback. Prefer HTTPS, standard HLS/DASH and progressive MP4/MKV; codec and HDR support depend on device capabilities and the actual stream. A separate libVLC/libmpv fallback is not justified without measured failures.
+
+Media3 1.11.2 was reported in the previous research as the stable version on 2026-12-21; verify against official release notes before pinning it. No dependency versions are pinned by this document.
+
+Native source contract should represent URI, media type, optional authorized request configuration, available subtitles/audio, and evidence provenance. Keep catalog metadata separate from playback. Never log secrets or signed query strings.
+
+## Evidence and acceptance
+
+| Gate | Acceptance criterion | Status |
+| --- | --- | --- |
+| G1 | Documented or user-authorized direct test media, no web player dependency | Pending |
+| G2 | Native Media3 playback renders a first frame | Pending |
+| G3 | Selected and rendered video resolution confirms 2160p; record codec and decoder | Pending |
+| G4 | 120 seconds uninterrupted playback; record startup time, buffering, dropped/rendered frames | Pending |
+| G5 | Seek, audio selection and subtitle selection work when tracks exist | Pending |
+| G6 | Actual Android phone and Android TV runs, including remote navigation | Pending |
+
+Provisional performance targets: first frame within 10 seconds and dropped frame ratio below 1% under a specified test network; these are targets, not measurements. Distinguish manifest-advertised resolution, selected format, rendered video size and display mode. Use Media3 AnalyticsListener and playback metrics. Test authorized reference assets first to isolate player failures from provider failures.
+
+Evidence record: test date, source provenance, device/model/OS, player version, stream type, selected/rendered dimensions, codec, decoder, elapsed playback, first-frame latency, rebuffer count/duration, dropped/rendered frames, seek/audio/subtitle result, and sanitized logs.
+
+## Current status and next steps
+
+- Advertised 4K candidates: 38 entries (including one group).
+- Independently demonstrated native 4K candidate providers: **0**.
+- Physical Android phone and TV playback tests: **0**.
+- Prior conversation reported FFmpeg/FFprobe and Java available but no Android SDK, ADB, Gradle or emulator in its execution environment. This commit does not repeat that environment inspection.
+- First establish native reference playback, then validate documented direct media interfaces individually. Do not begin elaborate catalog/UI work before this feasibility gate.
+- No hosted CI, release, APK, or provider implementation is introduced by this documentation commit.
