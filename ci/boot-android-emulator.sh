@@ -10,7 +10,20 @@ df -h .
 sdkmanager --install "platform-tools" "emulator" "$image"
 printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
 emulator -accel-check
-echo no | avdmanager create avd -n "$avd" -k "$image" --force
+# avdmanager and emulator must resolve the same explicit runner-local AVD home.
+export ANDROID_AVD_HOME="$RUNNER_TEMP/erkvision-avds"
+mkdir -p "$ANDROID_AVD_HOME"
+printf '%s\n' "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+printf 'no\n' | avdmanager create avd -n "$avd" -k "$image" --path "$ANDROID_AVD_HOME/$avd.avd" --force
+if [ ! -s "$ANDROID_AVD_HOME/$avd.ini" ] || [ ! -s "$ANDROID_AVD_HOME/$avd.avd/config.ini" ]; then
+  echo "AVD creation did not produce the expected files"
+  avdmanager list avd || true
+  find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
+  exit 1
+fi
+avd_list="$(emulator -list-avds)"
+printf '%s\n' "$avd_list"
+grep -Fxq "$avd" <<< "$avd_list"
 adb start-server
 # Use the installed platform-tools and keep the emulator alive across workflow steps.
 # swiftshader is the modern software-renderer mode; no snapshot from another runner.
