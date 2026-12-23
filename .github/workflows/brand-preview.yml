@@ -1,0 +1,67 @@
+name: eRKVISION brand preview
+on:
+  push:
+    branches: [development/erkvision]
+    paths:
+      - 'upstream/ephyra/**'
+      - '.github/workflows/brand-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-brand-preview
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/erkvision'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Fetch exact branch revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init project
+          cd project
+          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git hash-object assets/branding/erkvision_beyond_the_screen.png)" = 8f6631bd2db6bdfcf16d40109b7ef60d6b5ddb4a
+          test "$(git hash-object assets/branding/platinum_e_orbit_app_icon.png)" = d080f0ac28dd840a83332a6d845845ec9b91aec8
+          test "$(git hash-object upstream/ephyra/core/src/main/res/drawable-nodpi/erkvision_adaptive_foreground.png)" = 30305f06697dc2b768dd701d05e0103b6bc4b97f
+          test "$(git hash-object upstream/ephyra/core/src/main/res/mipmap-xhdpi/ic_banner.png)" = 6a1dcba70c60a11fd99226d27c0a68cb874d9cdb
+      - name: Assemble branded debug phone and TV APKs
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon :app:phone:assembleLibreDebug :app:tv:assembleDebug
+      - name: Verify package identity and collect APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preview-apks/phone preview-apks/tv
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          for target in phone tv; do
+            count=0
+            while IFS= read -r -d '' apk; do
+              report="$("$aapt" dump badging "$apk")"
+              grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
+              grep -q "^application-label:'eRKVISION'" <<< "$report"
+              cp "$apk" "preview-apks/$target/"
+              count=$((count + 1))
+            done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
+            test "$count" -gt 0
+            echo "$target: $count branded debug APK(s); package and default label verified" >> "$GITHUB_STEP_SUMMARY"
+          done
+          (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - name: Upload short-lived debug preview artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-brand-preview
+          path: preview-apks/
+          retention-days: 3
+          if-no-files-found: error

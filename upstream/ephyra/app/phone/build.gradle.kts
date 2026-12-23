@@ -65,7 +65,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "nl.midasvo.findroid.ce"
+        applicationId = "com.decopa.erkvision"
         minSdk = Versions.PHONE_MIN_SDK
         targetSdk = Versions.TARGET_SDK
 
@@ -162,7 +162,7 @@ androidComponents {
                     ?.identifier
             // CE-owned: "ephyra-" so the APKs carry the app name, not upstream's.
             output.outputFileName.set(
-                "ephyra-v${output.versionName.get()}-${variant.flavorName}-$abi.apk",
+                "erkvision-v${output.versionName.get()}-${variant.flavorName}-$abi.apk",
             )
         }
     }

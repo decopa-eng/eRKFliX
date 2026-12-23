@@ -1,0 +1,7 @@
+# Brand preview — development/erkvision
+
+This branch is derived from the byte-verified upstream reference on development/ephyra-base. This is a resource/identity preview, not a completed application, security clearance or source admission. The exact upstream reference remains unmodified on its own branch.
+
+The original two PNG masters are retained in assets/branding. The Android 432x432 adaptive foreground is a centered scaled crop of the approved emblem (decorative outer frame omitted to fit adaptive mask); the 320x180 TV banner is a proportionally resized complete approved wordmark. Foreground and banner Git blob identities match the locally generated derivatives. App launcher label is eRKVISION. New Android application ID com.decopa.erkvision (debug suffix .debug) avoids overwriting the upstream app; selected as a practical preview namespace, not a registered trademark or domain claim. Existing Kotlin namespaces and upstream attribution retained. Themed monochrome icon omitted in this preview rather than presenting old branding. Full in-app artwork, splash integration, device visual testing and runtime identity migration remain outstanding.
+
+CI builds phone libre and TV debug only, verifies installed package label and ID from each APK, and publishes short-lived reference artifacts. No release signing, provider integration, AVR acceptance, hidden browser or new media permissions. Existing upstream TLS, profile, and source-independent architecture findings remain open. Original-source admission remains 0/67.

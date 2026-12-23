@@ -66,7 +66,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "nl.midasvo.findroid.ce"
+        applicationId = "com.decopa.erkvision"
         minSdk = Versions.MIN_SDK
         targetSdk = Versions.TARGET_SDK
 
@@ -156,7 +156,7 @@ androidComponents {
                     ?.identifier
             // CE-owned: the phone name plus "-tv", so the TV APK says what it is (ADR 0006).
             output.outputFileName.set(
-                "ephyra-v${output.versionName.get()}-${variant.flavorName}-tv-$abi.apk",
+                "erkvision-v${output.versionName.get()}-${variant.flavorName}-tv-$abi.apk",
             )
         }
     }
