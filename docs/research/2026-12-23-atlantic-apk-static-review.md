@@ -47,3 +47,15 @@ Manifest declares REQUEST_INSTALL_PACKAGES, READ_PHONE_STATE, legacy external st
 ## Disposition
 
 Group 6 primary evidence upgraded from APP_CLAIM to NATIVE_CODE. This is component-level static evidence with actual ExoPlayer and PlayerView invocation sites. WebView and dynamic loading present. Supported independent media contract, WebView-free source acquisition, actual 2160p playback, HDR and premium output remain unverified. No source admission, no app coding. Combined admission 0/67. Windows mpv claim remains separate. Do not claim full obfuscation reversal.
+
+## Follow-up: compiled resource and manifest security policy
+
+Resolved manifest networkSecurityConfig resource ID 0x7f140005 through the compiled resources.arsc table to res/8G.xml, and its additional certificate resource 0x7f100001 to res/Ya.pem. Binary XML parsing confirms base-config cleartextTrafficPermitted=true and system, user and bundled certificate trust anchors. One domain-config also permits cleartext; no domain names or private interfaces recorded here. The bundled PEM contains one CA certificate, self-issued ISRG Root X1, SHA-256 96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6; consistent with Let's Encrypt published CA information. No runtime traffic, actual trust-manager behavior, TLS interception or certificate pinning bypass tested. Cleartext and user CA trust are broader than modern Android default configuration; not proof that actual traffic is insecure or that certificate checking is disabled.
+
+Manifest inventory: 7 activities, 14 services, 11 receivers, 3 providers (35 total), 6 explicitly exported and 29 explicitly non-exported. Five of six exported components declare permission requirements; remaining exported component is launcher MainActivity. PlaybackNotificationService and DownloadService are not exported. Non-exported FileProvider allows URI grants and declares scoped paths in packaged XML; no URI grant behavior or path traversal tests performed. 21 uses-permission declarations. No vulnerability verdict from declarations alone.
+
+Version metadata read directly from APK META-INF: Compose runtime 1.11.3, Activity 1.12.2, Core 1.16.0, Navigation Compose 2.9.0, Room runtime 2.7.1, WorkManager 2.10.1, WebKit 1.6.1, Credentials 1.5.0-rc01. Metadata is package evidence, not verified upstream dependency lock or CVE audit. Exact Media3 version still unknown.
+
+References: https://developer.android.com/privacy-and-security/security-config ; https://letsencrypt.org/documents/isrg-cp-cps-v6.3/ .
+
+Disposition unchanged: NATIVE_CODE / EVIDENCE_PENDING; 0/67 source admissions. No external plugin artifact, supported independent media contract, actual playback or application implementation. This follow-up resolves the prior network configuration uncertainty at resource level only. Recommend retaining stricter TLS defaults and avoiding unnecessary exported components and dynamic code loading in eRKFliX, if application implementation is later authorized.
