@@ -70,3 +70,7 @@ Group 61 now has direct static evidence of native Media3 playback code and an ap
 ## Subsequent evidence: CinemaOS
 
 Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITECTURE / FULL_VARIANT_WEBVIEW_REFERENCE_PRESENT. See [pinned source audit](2026-12-23-cinemaos-native-source-audit.md). Generic addon protocol documented; no independent CinemaOS live source contract or native UHD playback demonstrated. Combined admission remains 0/67.
+
+## Subsequent evidence: CinemaOS provider layer
+
+[Provider deep review](2026-12-23-cinemaos-provider-deep-review.md) establishes that playback eligibility can be true without a live media response, and plugin support differs between full and playstore variants. 17 additional files inspected; 41 upstream test annotations not executed. No group admission or playback evidence changed.
