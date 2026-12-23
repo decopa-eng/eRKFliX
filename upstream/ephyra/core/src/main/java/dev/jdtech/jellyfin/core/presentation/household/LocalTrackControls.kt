@@ -1,0 +1,142 @@
+package dev.jdtech.jellyfin.core.presentation.household
+
+import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
+import dev.jdtech.jellyfin.core.R
+
+internal fun localTrackTitle(
+    ordinal: Int,
+    language: String?,
+    label: String?,
+    mime: String?,
+    channels: Int,
+): String {
+    fun clean(value: String?) = value?.filterNot { it.isISOControl() }?.trim()?.take(80)
+        ?.takeIf { it.isNotBlank() }
+    return listOfNotNull(
+        ordinal.toString(),
+        clean(language)?.takeUnless { it.equals("und", ignoreCase = true) },
+        clean(label),
+        clean(mime),
+        channels.takeIf { it > 0 }?.let { "$it ch" },
+    ).joinToString(" · ")
+}
+
+@OptIn(UnstableApi::class)
+private data class TrackChoice(val group: Tracks.Group, val index: Int, val title: String)
+
+@OptIn(UnstableApi::class)
+private fun choices(tracks: Tracks, type: Int): List<TrackChoice> = buildList {
+    for (group in tracks.groups.filter { it.type == type }) {
+        for (index in 0 until group.length) {
+            if (!group.isTrackSupported(index)) continue
+            val format = group.getTrackFormat(index)
+            add(TrackChoice(group, index, localTrackTitle(
+                size + 1, format.language, format.label, format.sampleMimeType,
+                if (type == C.TRACK_TYPE_AUDIO) format.channelCount else 0,
+            )))
+        }
+    }
+}
+
+/** Actual Media3 selection only: no external subtitle fetching or receiver-output claims. */
+@OptIn(UnstableApi::class)
+@Composable
+internal fun LocalTrackControls(player: Player) {
+    var open by remember(player) { mutableStateOf(false) }
+    var tracks by remember(player) { mutableStateOf(player.currentTracks) }
+    var failure by remember(player) { mutableStateOf(false) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onTracksChanged(value: Tracks) { tracks = value }
+        }
+        player.addListener(listener)
+        tracks = player.currentTracks
+        onDispose { player.removeListener(listener) }
+    }
+    fun apply(type: Int, choice: TrackChoice? = null, disabled: Boolean = false) {
+        failure = false
+        try {
+            check(player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS))
+            val builder = player.trackSelectionParameters.buildUpon()
+                .clearOverridesOfType(type).setTrackTypeDisabled(type, disabled)
+            if (choice != null) {
+                val current = player.currentTracks.groups.firstOrNull {
+                    it.type == type && it.mediaTrackGroup == choice.group.mediaTrackGroup
+                }
+                check(current != null && choice.index in 0 until current.length &&
+                    current.isTrackSupported(choice.index))
+                builder.setOverrideForType(TrackSelectionOverride(current.mediaTrackGroup, choice.index))
+            }
+            player.trackSelectionParameters = builder.build()
+        } catch (_: Exception) {
+            failure = true
+        }
+    }
+    TextButton(onClick = { failure = false; open = true }) {
+        Text(stringResource(R.string.erk_tracks_open))
+    }
+    if (!open) return
+    val audio = choices(tracks, C.TRACK_TYPE_AUDIO)
+    val subtitles = choices(tracks, C.TRACK_TYPE_TEXT)
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.erk_tracks_open)) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.erk_tracks_audio), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { apply(C.TRACK_TYPE_AUDIO) }) {
+                    Text(stringResource(R.string.erk_tracks_audio_auto))
+                }
+                if (audio.isEmpty()) Text(stringResource(R.string.erk_tracks_none))
+                for (choice in audio) {
+                    TextButton(onClick = { apply(C.TRACK_TYPE_AUDIO, choice) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (choice.group.isTrackSelected(choice.index))
+                            stringResource(R.string.erk_household_selected, choice.title) else choice.title)
+                    }
+                }
+                Text(stringResource(R.string.erk_tracks_subtitles), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { apply(C.TRACK_TYPE_TEXT, disabled = true) }) {
+                    Text(stringResource(R.string.erk_tracks_subtitles_off))
+                }
+                TextButton(onClick = { apply(C.TRACK_TYPE_TEXT) }) {
+                    Text(stringResource(R.string.erk_tracks_subtitles_auto))
+                }
+                if (subtitles.isEmpty()) Text(stringResource(R.string.erk_tracks_none))
+                for (choice in subtitles) {
+                    TextButton(onClick = { apply(C.TRACK_TYPE_TEXT, choice) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (choice.group.isTrackSelected(choice.index))
+                            stringResource(R.string.erk_household_selected, choice.title) else choice.title)
+                    }
+                }
+                if (failure) Text(stringResource(R.string.erk_tracks_error), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.erk_tracks_scope), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { open = false }) { Text(stringResource(R.string.erk_tracks_done)) }
+        },
+    )
+}

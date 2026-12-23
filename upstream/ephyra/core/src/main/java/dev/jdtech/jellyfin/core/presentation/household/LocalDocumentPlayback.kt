@@ -281,6 +281,7 @@ internal fun LocalDocumentPlayback(
             if (reopenAllowed) Text(stringResource(R.string.erk_local_access_saved), Modifier.padding(horizontal = 8.dp))
             if (grantFailed) Text(stringResource(R.string.erk_local_access_error), Modifier.padding(horizontal = 8.dp))
             Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
+            LocalTrackControls(player)
             LocalAudioDiagnostics(player)
             AndroidView(
                 factory = { context -> PlayerView(context).apply { this.player = player } },

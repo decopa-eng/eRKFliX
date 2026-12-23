@@ -67,4 +67,14 @@
     <string name="erk_avatar_jade" translatable="false">Yeşim</string>
     <string name="erk_avatar_sapphire" translatable="false">Safir</string>
     <string name="erk_avatar_ruby" translatable="false">Yakut</string>
+    <string name="erk_tracks_open" translatable="false">Ses ve altyazı seçimi</string>
+    <string name="erk_tracks_audio" translatable="false">Ses parçaları</string>
+    <string name="erk_tracks_audio_auto" translatable="false">Otomatik ses</string>
+    <string name="erk_tracks_subtitles" translatable="false">Altyazı parçaları</string>
+    <string name="erk_tracks_subtitles_off" translatable="false">Altyazıyı kapat</string>
+    <string name="erk_tracks_subtitles_auto" translatable="false">Otomatik altyazı</string>
+    <string name="erk_tracks_none" translatable="false">Desteklenen parça bulunamadı.</string>
+    <string name="erk_tracks_error" translatable="false">Parça seçimi uygulanamadı.</string>
+    <string name="erk_tracks_scope" translatable="false">Seçimler bu oynatma oturumuna aittir. Seçili ses parçası AVR bitstream çıkışının kanıtı değildir.</string>
+    <string name="erk_tracks_done" translatable="false">Tamam</string>
 </resources>
