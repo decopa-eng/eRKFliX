@@ -24,13 +24,20 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import dev.jdtech.jellyfin.core.R
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAspect
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPresentation
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdSubtitleSize
 
-internal enum class LocalAspect { FIT, ZOOM, STRETCH }
-internal enum class LocalSubtitleSize(val fraction: Float) { SMALL(0.04f), NORMAL(0.0533f), LARGE(0.07f) }
-internal data class LocalPresentationSettings(
-    val aspect: LocalAspect = LocalAspect.FIT,
-    val subtitleSize: LocalSubtitleSize = LocalSubtitleSize.NORMAL,
-)
+internal typealias LocalAspect = HouseholdAspect
+internal typealias LocalSubtitleSize = HouseholdSubtitleSize
+internal typealias LocalPresentationSettings = HouseholdPresentation
+
+internal val LocalSubtitleSize.fraction: Float
+    get() = when (this) {
+        LocalSubtitleSize.SMALL -> 0.04f
+        LocalSubtitleSize.NORMAL -> 0.0533f
+        LocalSubtitleSize.LARGE -> 0.07f
+    }
 
 internal val localPlaybackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
 
@@ -59,13 +66,17 @@ private fun subtitleLabel(size: LocalSubtitleSize): Int = when (size) {
 internal fun speedLabel(speed: Float): String =
     speed.toString().trimEnd('0').trimEnd('.').replace('.', ',') + "×"
 
-/** Presentation options are deliberately scoped to this local playback session. */
+/** Speed is session-local. Aspect and subtitle size may be explicitly saved for this profile. */
 @OptIn(UnstableApi::class)
 @Composable
 internal fun LocalPresentationControls(
     player: Player,
     settings: LocalPresentationSettings,
     onSettingsChange: (LocalPresentationSettings) -> Unit,
+    savedSettings: LocalPresentationSettings?,
+    saving: Boolean,
+    saveFailed: Boolean,
+    onSave: () -> Unit,
 ) {
     var open by remember(player) { mutableStateOf(false) }
     var speed by remember(player) { mutableStateOf(player.playbackParameters.speed) }
@@ -131,6 +142,13 @@ internal fun LocalPresentationControls(
                         onClick = { onSettingsChange(settings.copy(subtitleSize = choice)) },
                     ) { Text(stringResource(subtitleLabel(choice))) }
                 }
+                TextButton(
+                    enabled = savedSettings != null && settings != savedSettings && !saving,
+                    onClick = onSave,
+                ) { Text(stringResource(R.string.erk_presentation_save)) }
+                if (saving) Text(stringResource(R.string.erk_presentation_saving))
+                else if (saveFailed) Text(stringResource(R.string.erk_presentation_save_failed), color = MaterialTheme.colorScheme.error)
+                else if (savedSettings != null && settings == savedSettings) Text(stringResource(R.string.erk_presentation_saved))
                 Text(stringResource(R.string.erk_presentation_scope), style = MaterialTheme.typography.bodySmall)
             }
         },

@@ -8,6 +8,7 @@ data class HouseholdProfile(
     val id: String,
     val name: String,
     val avatar: String = "",
+    val presentation: HouseholdPresentation = HouseholdPresentation(),
 ) {
     init {
         require(id.isNotBlank())

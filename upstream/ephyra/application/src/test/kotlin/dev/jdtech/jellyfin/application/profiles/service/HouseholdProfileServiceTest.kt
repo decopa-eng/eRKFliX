@@ -2,6 +2,9 @@ package dev.jdtech.jellyfin.application.profiles.service
 
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAvatar
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAspect
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPresentation
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdSubtitleSize
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import kotlinx.coroutines.runBlocking
@@ -180,6 +183,26 @@ class HouseholdProfileServiceTest {
         assertFailsWith<IllegalArgumentException> { service.setAvatar("missing", HouseholdAvatar.RUBY) }
         assertEquals(updated, service.snapshot())
         assertEquals(HouseholdAvatar.DEFAULT, HouseholdAvatar.fromKey("legacy-unknown"))
+    }
+
+    @Test
+    fun `presentation defaults are profile scoped and portable without changing viewing records`() = runBlocking {
+        var id = 0
+        val service = HouseholdProfileService(Store()) { (++id).toString() }
+        service.create("One")
+        service.create("Two")
+        service.select("2")
+        service.recordPlayback("1", HouseholdMediaKey("local-document", "a".repeat(64)), 42, false)
+        val before = service.snapshot()
+        val preference = HouseholdPresentation(HouseholdAspect.ZOOM, HouseholdSubtitleSize.LARGE)
+        val updated = service.setPresentation("1", preference)
+        assertEquals(preference, updated.profiles.first().presentation)
+        assertEquals(before.profiles.last(), updated.profiles.last())
+        assertEquals(before.viewing, updated.viewing)
+        assertEquals("2", updated.activeId)
+        assertFailsWith<IllegalArgumentException> { service.setPresentation("missing", preference) }
+        assertEquals(updated, service.snapshot())
+        assertEquals(updated, HouseholdProfileService(Store()).restoreEmptyHousehold(service.exportBackup()))
     }
 
     @Test

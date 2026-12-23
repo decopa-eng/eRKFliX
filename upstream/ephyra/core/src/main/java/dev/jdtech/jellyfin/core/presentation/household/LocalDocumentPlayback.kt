@@ -70,6 +70,9 @@ internal fun LocalDocumentPlayback(
     val playerResult = remember(selection) { runCatching { createPlayer(scope) } }
     val player = playerResult.getOrNull()
     var presentation by remember(player) { mutableStateOf(LocalPresentationSettings()) }
+    var savedPresentation by remember(player) { mutableStateOf<LocalPresentationSettings?>(null) }
+    var presentationSaving by remember(player) { mutableStateOf(false) }
+    var presentationSaveFailed by remember(player) { mutableStateOf(false) }
     var displayTitle by remember(selection.uri) { mutableStateOf<String?>(null) }
     var firstFrame by remember(player) { mutableStateOf(false) }
     var videoSize by remember(player) { mutableStateOf(VideoSize.UNKNOWN) }
@@ -120,7 +123,7 @@ internal fun LocalDocumentPlayback(
     }
 
     fun close() {
-        if (closing || favoriteBusy || grantBusy) return
+        if (closing || favoriteBusy || grantBusy || presentationSaving) return
         closing = true
         player?.pause()
         scope.launch {
@@ -179,6 +182,25 @@ internal fun LocalDocumentPlayback(
         }
     }
 
+    fun savePresentation() {
+        if (closing || presentationSaving || savedPresentation == null || presentation == savedPresentation) return
+        val requested = presentation
+        presentationSaving = true
+        presentationSaveFailed = false
+        scope.launch {
+            try {
+                val updated = service.setPresentation(selection.profileId, requested)
+                savedPresentation = updated.profiles.single { it.id == selection.profileId }.presentation
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                presentationSaveFailed = true
+            } finally {
+                presentationSaving = false
+            }
+        }
+    }
+
     BackHandler { close() }
 
     if (player != null) {
@@ -214,7 +236,11 @@ internal fun LocalDocumentPlayback(
         }
         LaunchedEffect(player, selection) {
             try {
-                val previous = service.snapshot().viewing.firstOrNull {
+                val snapshot = service.snapshot()
+                val profilePresentation = snapshot.profiles.single { it.id == selection.profileId }.presentation
+                presentation = profilePresentation
+                savedPresentation = profilePresentation
+                val previous = snapshot.viewing.firstOrNull {
                     it.profileId == selection.profileId && it.media == media
                 }
                 favorite = previous?.favorite ?: false
@@ -248,7 +274,7 @@ internal fun LocalDocumentPlayback(
 
     // The activity is edge-to-edge; keep the Close control out of system bars and cutouts.
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Button(onClick = ::close, enabled = !closing && !favoriteBusy && !grantBusy, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = ::close, enabled = !closing && !favoriteBusy && !grantBusy && !presentationSaving, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.erk_local_close))
         }
         displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
@@ -283,7 +309,15 @@ internal fun LocalDocumentPlayback(
             if (grantFailed) Text(stringResource(R.string.erk_local_access_error), Modifier.padding(horizontal = 8.dp))
             Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
             LocalTrackControls(player)
-            LocalPresentationControls(player, presentation) { presentation = it }
+            LocalPresentationControls(
+                player = player,
+                settings = presentation,
+                onSettingsChange = { presentation = it; presentationSaveFailed = false },
+                savedSettings = savedPresentation,
+                saving = presentationSaving,
+                saveFailed = presentationSaveFailed,
+                onSave = ::savePresentation,
+            )
             LocalAudioDiagnostics(player)
             AndroidView(
                 factory = { context -> PlayerView(context).apply { this.player = player } },

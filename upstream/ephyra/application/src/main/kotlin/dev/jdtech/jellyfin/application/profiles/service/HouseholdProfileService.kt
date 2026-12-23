@@ -5,6 +5,7 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAvatar
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdBackup
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfile
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPresentation
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
 import kotlin.uuid.Uuid
@@ -49,6 +50,14 @@ class HouseholdProfileService(
             require(state.profiles.any { it.id == profileId })
             state.copy(profiles = state.profiles.map {
                 if (it.id == profileId) it.copy(avatar = avatar.key) else it
+            })
+        }
+
+    suspend fun setPresentation(profileId: String, presentation: HouseholdPresentation): HouseholdProfiles =
+        store.update { state ->
+            require(state.profiles.any { it.id == profileId })
+            state.copy(profiles = state.profiles.map {
+                if (it.id == profileId) it.copy(presentation = presentation) else it
             })
         }
 

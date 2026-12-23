@@ -90,5 +90,9 @@
     <string name="erk_presentation_small" translatable="false">Küçük</string>
     <string name="erk_presentation_normal" translatable="false">Normal</string>
     <string name="erk_presentation_large" translatable="false">Büyük</string>
-    <string name="erk_presentation_scope" translatable="false">Bu ayarlar yalnızca mevcut yerel oynatma oturumuna uygulanır. Altyazı boyutu, metin tabanlı altyazılar içindir.</string>
+    <string name="erk_presentation_scope" translatable="false">Hız yalnızca bu oturuma aittir. Görüntü oranı ve metin altyazı boyutu isteğe bağlı olarak profil için kaydedilebilir.</string>
+    <string name="erk_presentation_save" translatable="false">Bu profil için kaydet</string>
+    <string name="erk_presentation_saving" translatable="false">Tercihler kaydediliyor</string>
+    <string name="erk_presentation_saved" translatable="false">Profil tercihleriyle aynı</string>
+    <string name="erk_presentation_save_failed" translatable="false">Profil tercihleri kaydedilemedi.</string>
 </resources>
