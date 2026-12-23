@@ -93,3 +93,7 @@ Current result: **0/38 confirmed native 2160p, 0 candidate Android device tests,
 ## Subsequent evidence: Nexa publisher notice
 
 2026-12-23: https://nexa.mov/apps was retrieved again. The readable body advertises fully native clients for Android/Android TV and desktop platforms, offline viewing and up to 4K. The same page exposes a Base64-encoded Russian-language copyright notice in the retrieved text. Its decoded plain-language meaning explicitly states that the project is not open source and prohibits copying/adapting original components and automated data collection without written permission. The homepage also describes third-party links. No supported independent media SDK or API was established in targeted public searches; unrelated same-name products and third-party circumvention tools are not supported contracts and were excluded. No media request, APK acquisition, bypass or playback performed. Update group 30 from APP_CLAIM to APP_CLAIM / PUBLISHER_RESTRICTION; remove it from priority independent integration absent publisher authorization. This does not establish that Nexa's own application cannot play media. Original 0/38 and combined 0/67 admissions unchanged. Prior evidence rows remain historical observations.
+
+## Subsequent owner direction: Nexa
+
+Retain Nexa in technical public-document compatibility research. Publisher restriction remains recorded separately from technical feasibility; no permission or live media access established. No source admission change.

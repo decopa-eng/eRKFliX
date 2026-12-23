@@ -127,3 +127,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Cross-platform source contract review](docs/research/2026-12-23-cross-platform-source-contract-review.md): pinned NuvioMobile source abstractions and CinemaOS Desktop README, no independent CinemaOS media contract established. 0/67 unchanged; no application implementation.
 
 [Expanded publisher recheck](docs/research/2026-12-23-expanded-publisher-recheck.md): watched TV/phone app distribution confirmed, distinct Movi47 phone build documented; no independent media contract or new admission. 0/67 unchanged.
+
+[Watched APK review](docs/research/2026-12-23-watched-apk-static-review.md): two owner-supplied APKs statically scanned (56,970 code-bearing methods); HLS factory construction and WebView invocations present. Nexa remains in technical research with permission status separate. 0/67 admitted.
