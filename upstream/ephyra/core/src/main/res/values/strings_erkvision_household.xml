@@ -60,4 +60,11 @@
     <string name="erk_backup_privacy" translatable="false">Yedek şifrelenmemiş JSON dosyasıdır; profil ve video adları ile izleme bilgilerini içerir. Güvenli bir konuma kaydedin. Medya dosyaları ve erişim izinleri taşınmaz.</string>
     <string name="erk_backup_exported" translatable="false">Profil yedeği kaydedildi.</string>
     <string name="erk_backup_restored" translatable="false">Profil yedeği yüklendi. Videoları yeniden seçmeniz gerekir.</string>
+    <string name="erk_avatar_edit" translatable="false">Profil simgesini değiştir</string>
+    <string name="erk_avatar_default" translatable="false">Varsayılan</string>
+    <string name="erk_avatar_gold" translatable="false">Altın</string>
+    <string name="erk_avatar_silver" translatable="false">Gümüş</string>
+    <string name="erk_avatar_jade" translatable="false">Yeşim</string>
+    <string name="erk_avatar_sapphire" translatable="false">Safir</string>
+    <string name="erk_avatar_ruby" translatable="false">Yakut</string>
 </resources>

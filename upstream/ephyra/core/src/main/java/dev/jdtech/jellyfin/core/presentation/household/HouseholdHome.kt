@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -118,7 +119,10 @@ internal fun HouseholdHome(
                         onClick = { execute { service.select(profile.id) } },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(if (active) stringResource(R.string.erk_household_selected, profile.name) else profile.name)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HouseholdAvatarBadge(profile)
+                            Text(if (active) stringResource(R.string.erk_household_selected, profile.name) else profile.name)
+                        }
                     }
                 }
                 OutlinedTextField(
@@ -169,6 +173,9 @@ internal fun HouseholdHome(
                         onClick = { onOpenLocalFile(active.id) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.erk_local_open)) }
+                    HouseholdAvatarControls(active, busy) { avatar ->
+                        execute { service.setAvatar(active.id, avatar) }
+                    }
                     val viewing = snapshot.viewing.filter { it.profileId == active.id }
                     Text(stringResource(R.string.erk_household_counts, viewing.count { it.favorite }, viewing.count { it.positionMs > 0 || it.watched }))
                     HouseholdViewingList(

@@ -1,0 +1,3 @@
+# Local household avatar selection
+
+Local profiles can choose six built-in monogram palettes. Stable keys use the existing optional avatar field; unknown legacy values render with the default palette without rewriting stored data. Selection targets the captured profile ID, preserves history, favorites and active selection, and round-trips through the existing portable metadata backup. No remote avatar fetching, image permissions, server account changes, external dependency or new asset. One service test added. UI/TV focus and new build require CI evidence. This is profile personalization, not PIN protection or full product visual acceptance.

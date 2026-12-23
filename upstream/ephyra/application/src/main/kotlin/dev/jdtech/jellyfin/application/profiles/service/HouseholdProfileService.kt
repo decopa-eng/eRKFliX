@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.application.profiles.service
 
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAvatar
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdBackup
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfile
@@ -41,6 +42,14 @@ class HouseholdProfileService(
         store.update { state ->
             require(state.profiles.any { it.id == profileId })
             state.copy(profiles = state.profiles.map { if (it.id == profileId) it.copy(name = name.trim()) else it })
+        }
+
+    suspend fun setAvatar(profileId: String, avatar: HouseholdAvatar): HouseholdProfiles =
+        store.update { state ->
+            require(state.profiles.any { it.id == profileId })
+            state.copy(profiles = state.profiles.map {
+                if (it.id == profileId) it.copy(avatar = avatar.key) else it
+            })
         }
 
     /** Call only after explicit profile deletion confirmation in the eventual UI. */

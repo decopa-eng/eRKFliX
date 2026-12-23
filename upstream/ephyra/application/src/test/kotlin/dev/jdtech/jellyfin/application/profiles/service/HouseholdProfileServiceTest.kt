@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.application.profiles.service
 
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAvatar
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import kotlinx.coroutines.runBlocking
@@ -158,6 +159,27 @@ class HouseholdProfileServiceTest {
         assertEquals(false, restored.viewing.single().reopenAllowed)
         assertFailsWith<IllegalArgumentException> { target.restoreEmptyHousehold(source.exportBackup()) }
         assertEquals(restored, target.snapshot())
+    }
+
+    @Test
+    fun `avatar selection preserves other profiles and viewing state and survives backup`() = runBlocking {
+        var id = 0
+        val service = HouseholdProfileService(Store()) { (++id).toString() }
+        service.create("One")
+        service.create("Two")
+        val media = HouseholdMediaKey("local-document", "a".repeat(64))
+        service.recordPlayback("1", media, 42, false)
+        val before = service.snapshot()
+        val updated = service.setAvatar("1", HouseholdAvatar.GOLD)
+        assertEquals("gold", updated.profiles.first().avatar)
+        assertEquals(before.profiles.last(), updated.profiles.last())
+        assertEquals(before.viewing, updated.viewing)
+        assertEquals(before.activeId, updated.activeId)
+        val restored = HouseholdProfileService(Store()).restoreEmptyHousehold(service.exportBackup())
+        assertEquals(updated, restored)
+        assertFailsWith<IllegalArgumentException> { service.setAvatar("missing", HouseholdAvatar.RUBY) }
+        assertEquals(updated, service.snapshot())
+        assertEquals(HouseholdAvatar.DEFAULT, HouseholdAvatar.fromKey("legacy-unknown"))
     }
 
     @Test
