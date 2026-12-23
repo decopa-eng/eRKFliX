@@ -22,4 +22,8 @@
     <string name="erk_local_save_error" translatable="false">Konum kaydedilemedi. Yeniden deneyin veya kaydetmeden çıkın.</string>
     <string name="erk_local_exit_without_save" translatable="false">Kaydetmeden çık</string>
     <string name="erk_local_output_unverified" translatable="false">Yerel oynatma önizlemesi · AVR çıkışı doğrulanmadı</string>
+    <string name="erk_local_favorite" translatable="false">Favorilere ekle</string>
+    <string name="erk_local_unfavorite" translatable="false">Favorilerden çıkar</string>
+    <string name="erk_local_favorite_error" translatable="false">Favori değişikliği kaydedilemedi.</string>
+    <string name="erk_local_first_frame" translatable="false">İlk görüntü alındı · Video boyutu: %1$d × %2$d</string>
 </resources>

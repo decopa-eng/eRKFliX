@@ -60,6 +60,28 @@ class HouseholdProfileServiceTest {
     }
 
     @Test
+    fun `local favorites and checkpoints remain independent across profiles`() = runBlocking {
+        var id = 0
+        val service = HouseholdProfileService(Store()) { (++id).toString() }
+        service.create("One")
+        service.create("Two")
+        val media = HouseholdMediaKey("local-document", "hash")
+        service.recordPlayback("1", media, 1234, false)
+        service.setFavorite("1", media, true)
+        service.select("2")
+        service.recordPlayback("2", media, 5678, false)
+        service.recordPlayback("1", media, 2222, false)
+        val records = service.snapshot().viewing.associateBy { it.profileId }
+        assertTrue(records.getValue("1").favorite)
+        assertEquals(2222L, records.getValue("1").positionMs)
+        assertEquals(false, records.getValue("2").favorite)
+        assertEquals(5678L, records.getValue("2").positionMs)
+        service.setFavorite("1", media, false)
+        assertEquals(2222L, service.snapshot().viewing.single { it.profileId == "1" }.positionMs)
+        assertEquals(false, service.snapshot().viewing.single { it.profileId == "1" }.favorite)
+    }
+
+    @Test
     fun `invalid state changes are rejected without modifying the store`() = runBlocking {
         val service = HouseholdProfileService(Store()) { "1" }
         service.create("One")

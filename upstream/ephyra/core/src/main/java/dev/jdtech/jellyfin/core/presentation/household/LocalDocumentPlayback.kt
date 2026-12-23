@@ -26,6 +26,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
@@ -38,6 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class LocalDocumentSelection(val profileId: String, val uri: Uri)
 
@@ -60,7 +62,11 @@ internal fun LocalDocumentPlayback(
     val media = remember(selection.uri) { localDocumentKey(selection.uri.toString()) }
     val playerResult = remember(selection) { runCatching { createPlayer(scope) } }
     val player = playerResult.getOrNull()
-    var ready by remember { mutableStateOf(false) }
+    var firstFrame by remember(player) { mutableStateOf(false) }
+    var videoSize by remember(player) { mutableStateOf(VideoSize.UNKNOWN) }
+    var favorite by remember(player) { mutableStateOf<Boolean?>(null) }
+    var favoriteBusy by remember(player) { mutableStateOf(false) }
+    var favoriteFailed by remember(player) { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
@@ -68,7 +74,7 @@ internal fun LocalDocumentPlayback(
 
     suspend fun checkpoint() {
         saveLock.withLock {
-            if (player == null || !ready || player.playerError != null) return@withLock
+            if (player == null || !firstFrame || player.playerError != null) return@withLock
             val ended = player.playbackState == Player.STATE_ENDED
             val position = if (ended) 0L else player.currentPosition.coerceAtLeast(0L)
             try {
@@ -83,12 +89,35 @@ internal fun LocalDocumentPlayback(
     }
 
     fun close() {
-        if (closing) return
+        if (closing || favoriteBusy) return
         closing = true
         player?.pause()
         scope.launch {
             checkpoint()
             if (saveFailed) closing = false else onClose()
+        }
+    }
+
+    fun toggleFavorite() {
+        val previous = favorite ?: return
+        if (favoriteBusy || closing) return
+        favoriteBusy = true
+        favoriteFailed = false
+        scope.launch {
+            try {
+                saveLock.withLock {
+                    val updated = service.setFavorite(selection.profileId, media, !previous)
+                    favorite = updated.viewing.single {
+                        it.profileId == selection.profileId && it.media == media
+                    }.favorite
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                favoriteFailed = true
+            } finally {
+                favoriteBusy = false
+            }
         }
     }
 
@@ -102,8 +131,25 @@ internal fun LocalDocumentPlayback(
                     scope.launch { checkpoint() }
                 }
             }
+            val listener = object : Player.Listener {
+                override fun onRenderedFirstFrame() {
+                    firstFrame = true
+                }
+
+                override fun onVideoSizeChanged(size: VideoSize) {
+                    videoSize = size
+                }
+
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_ENDED && firstFrame) {
+                        scope.launch { checkpoint() }
+                    }
+                }
+            }
+            player.addListener(listener)
             lifecycle.addObserver(observer)
             onDispose {
+                player.removeListener(listener)
                 lifecycle.removeObserver(observer)
                 player.release()
             }
@@ -113,22 +159,19 @@ internal fun LocalDocumentPlayback(
                 val previous = service.snapshot().viewing.firstOrNull {
                     it.profileId == selection.profileId && it.media == media
                 }
+                favorite = previous?.favorite ?: false
                 player.setMediaItem(MediaItem.fromUri(selection.uri), previous?.positionMs ?: 0L)
                 player.prepare()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) player.play()
-                while (true) {
-                    delay(1_000)
-                    if (player.playerError != null) {
-                        failed = true
-                        break
-                    }
-                    if (player.playbackState == Player.STATE_READY ||
-                        player.playbackState == Player.STATE_ENDED) {
-                        ready = true
-                        break
-                    }
+                val rendered = withTimeoutOrNull(30_000L) {
+                    while (!firstFrame && player.playerError == null) delay(250)
+                    firstFrame && player.playerError == null
+                } == true
+                if (!rendered) {
+                    failed = true
+                    player.pause()
                 }
-                while (ready && !failed) {
+                while (firstFrame && !failed) {
                     delay(10_000)
                     if (player.playerError != null) {
                         failed = true
@@ -145,7 +188,7 @@ internal fun LocalDocumentPlayback(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Button(onClick = ::close, enabled = !closing, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = ::close, enabled = !closing && !favoriteBusy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.erk_local_close))
         }
         if (player == null || failed) {
@@ -156,6 +199,20 @@ internal fun LocalDocumentPlayback(
             Button(onClick = onClose) { Text(stringResource(R.string.erk_local_exit_without_save)) }
         }
         if (player != null) {
+            val selectedFavorite = favorite
+            if (selectedFavorite != null) {
+                Button(
+                    onClick = ::toggleFavorite,
+                    enabled = !favoriteBusy && !closing,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(if (selectedFavorite) R.string.erk_local_unfavorite else R.string.erk_local_favorite))
+                }
+            }
+            if (favoriteFailed) Text(stringResource(R.string.erk_local_favorite_error), Modifier.padding(8.dp))
+            if (firstFrame && videoSize.width > 0 && videoSize.height > 0) {
+                Text(stringResource(R.string.erk_local_first_frame, videoSize.width, videoSize.height), Modifier.padding(8.dp))
+            }
             Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
             AndroidView(
                 factory = { context -> PlayerView(context).apply { this.player = player } },
