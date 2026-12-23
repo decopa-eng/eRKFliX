@@ -121,8 +121,7 @@ internal fun HouseholdHome(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("eRKVISION", style = MaterialTheme.typography.headlineLarge)
-            Text("BEYOND THE SCREEN", style = MaterialTheme.typography.labelLarge)
+            ErkHouseholdBrandHeader()
             Text(stringResource(R.string.erk_household_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.erk_household_notice))
             if (busy) CircularProgressIndicator()

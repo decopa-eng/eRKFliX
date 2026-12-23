@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -105,25 +106,31 @@ fun HouseholdStartGate(
     }
     val local = selection
     if (local != null) {
-        LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle) { selection = null }
+        ErkHouseholdTheme {
+            Surface(Modifier.fillMaxSize()) {
+                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle) { selection = null }
+            }
+        }
     } else if (!serverMode) {
-        HouseholdHome(
-            service = service,
-            onOpenServer = { serverMode = true },
-            pickerError = pickerError,
-            documentAccess = access,
-            onReopenLocalFile = { record ->
-                val uri = runCatching { access.find(record.media) }.getOrNull()
-                if (record.reopenAllowed && uri != null) {
-                    pickerError = false
-                    selection = LocalDocumentSelection(record.profileId, uri)
-                } else {
-                    pickerError = true
-                }
-            },
-            onOpenLocalFile = { pickVideo(it, false) },
-            onOpenLocalWithSubtitle = { pickVideo(it, true) },
-        )
+        ErkHouseholdTheme {
+            HouseholdHome(
+                service = service,
+                onOpenServer = { serverMode = true },
+                pickerError = pickerError,
+                documentAccess = access,
+                onReopenLocalFile = { record ->
+                    val uri = runCatching { access.find(record.media) }.getOrNull()
+                    if (record.reopenAllowed && uri != null) {
+                        pickerError = false
+                        selection = LocalDocumentSelection(record.profileId, uri)
+                    } else {
+                        pickerError = true
+                    }
+                },
+                onOpenLocalFile = { pickVideo(it, false) },
+                onOpenLocalWithSubtitle = { pickVideo(it, true) },
+            )
+        }
     } else if (serverReady) {
         serverContent()
     } else {

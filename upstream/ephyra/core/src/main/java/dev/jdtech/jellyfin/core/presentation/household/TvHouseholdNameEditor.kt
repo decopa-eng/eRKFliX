@@ -1,8 +1,10 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.text.InputFilter
 import android.text.InputType
 import android.view.KeyEvent
@@ -43,15 +45,19 @@ private class TvNameForm(context: Context) : LinearLayout(context) {
     }
 
     private fun focusStyle(view: View) {
-        fun update(focused: Boolean) {
-            view.background = GradientDrawable().apply {
-                setColor(if (focused) Color.rgb(67, 80, 103) else Color.rgb(39, 45, 55))
-                cornerRadius = dp(8).toFloat()
-                setStroke(dp(2), if (focused) Color.rgb(255, 213, 126) else Color.rgb(117, 129, 146))
-            }
+        fun background(fill: Int, stroke: Int) = GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = dp(8).toFloat()
+            setStroke(dp(2), stroke)
         }
-        update(false)
-        view.setOnFocusChangeListener { _, focused -> update(focused) }
+        view.background = StateListDrawable().apply {
+            addState(intArrayOf(-android.R.attr.state_enabled),
+                background(Color.rgb(22, 23, 26), Color.rgb(65, 65, 69)))
+            addState(intArrayOf(android.R.attr.state_focused),
+                background(Color.rgb(64, 53, 36), Color.rgb(216, 187, 131)))
+            addState(intArrayOf(),
+                background(Color.rgb(41, 42, 45), Color.rgb(140, 137, 131)))
+        }
         view.setPadding(dp(16), dp(10), dp(16), dp(10))
     }
 
@@ -75,7 +81,10 @@ private class TvNameForm(context: Context) : LinearLayout(context) {
         cancel.nextFocusLeftId = save.id
         for (button in listOf(save, cancel)) {
             button.isAllCaps = false
-            button.setTextColor(Color.WHITE)
+            button.setTextColor(ColorStateList(
+                arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
+                intArrayOf(Color.rgb(125, 125, 125), Color.rgb(230, 228, 224)),
+            ))
             button.isFocusable = true
             button.minHeight = dp(48)
             focusStyle(button)
