@@ -78,7 +78,7 @@ Eight documented iframe paths do not meet the zero-WebView requirement. Four gro
 | 51 | Shrooms | RETRIEVAL_FAILED | EVIDENCE_PENDING | NO | Homepage inaccessible. |
 | 52 | ZXCSTREAM | CATALOG_ONLY | EVIDENCE_PENDING | NO | Indexed catalog. |
 | 53 | StreamlyFun | RETRIEVAL_FAILED | EVIDENCE_PENDING | NO | Homepage inaccessible. |
-| 54 | CinemaOS | NATIVE_CODE | EVIDENCE_PENDING | NO | Pinned native TV source code reviewed; full flavor browser compatibility component; no independent media contract. |
+| 54 | CinemaOS | NATIVE_CODE | EVIDENCE_PENDING | NO | Pinned TV source confirms dual native engines, device-aware buffer/HDR/audio policies; custom AARs and full-flavor browser/plugin boundary. No supported independent media contract or UHD run. |
 | 55 | Stellar | DOCUMENTED_IFRAME | DOCUMENTED_PATH_INCOMPATIBLE | NO | Public publisher API describes iframe integration; terms restrict automated scraping. |
 | 56 | Kaizoku | CATALOG_ONLY | EVIDENCE_PENDING | NO | Readable catalog. |
 | 57 | HiveX | CATALOG_ONLY | EVIDENCE_PENDING | NO | Indexed changelog describes browser media engine selection and subtitle fixes. |
@@ -107,3 +107,5 @@ Validation: 67 sequential unique IDs, 67 unique group labels, 11 mutually exclus
 2026-12-23 update: Atlantic distribution trust evidence refined; category counts and admission unchanged.
 
 2026-12-23 update: [Atlantic APK review](2026-12-23-atlantic-apk-static-review.md) upgrades group 6 to NATIVE_CODE; admission unchanged.
+
+2026-12-23 update: [CinemaOS native engine deep review](2026-12-23-cinemaos-native-engine-deep-review.md) adds source-backed playback policies, limitations and test inventory. Category counts and admission unchanged.
