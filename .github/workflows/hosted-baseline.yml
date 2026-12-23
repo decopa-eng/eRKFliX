@@ -1,0 +1,137 @@
+name: Hosted baseline setup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/hosted-baseline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-baseline-setup
+  cancel-in-progress: false
+env:
+  UPSTREAM_REV: ac1cf95ec391a6ebad946643bb712ac12f896b89
+  UPSTREAM_TREE: 46f634ac57814830e3aca82051ae2c19cf842586
+jobs:
+  smoke:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify standard hosted runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_OS" = Linux
+          test "$RUNNER_ARCH" = X64
+          git --version
+          python3 --version
+          test -d "$JAVA_HOME_21_X64"
+          "$JAVA_HOME_21_X64/bin/java" -version
+          test -d "$ANDROID_HOME"
+          df -h .
+          echo "Standard Ubuntu runner ready" >> "$GITHUB_STEP_SUMMARY"
+
+  import-reference:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch and verify immutable source, without executing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init baseline
+          cd baseline
+          git remote add origin https://github.com/decopa-eng/eRKVision.git
+          git fetch --no-tags origin refs/heads/main
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if git ls-remote --exit-code --heads origin refs/heads/development/ephyra-base; then
+            echo "Existing development branch; refusing replacement"
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
+          git remote add upstream https://github.com/midasvo/ephyra.git
+          git fetch --no-tags upstream "$UPSTREAM_REV"
+          test "$(git rev-parse FETCH_HEAD)" = "$UPSTREAM_REV"
+          test "$(git rev-parse "$UPSTREAM_REV^{tree}")" = "$UPSTREAM_TREE"
+          git cat-file -e "$UPSTREAM_REV:LICENSE"
+          test ! -e upstream/ephyra
+          git read-tree --prefix=upstream/ephyra/ "$UPSTREAM_TREE"
+          tree="$(git write-tree)"
+          test "$(git rev-parse "$tree:upstream/ephyra")" = "$UPSTREAM_TREE"
+          export GIT_AUTHOR_NAME='github-actions[bot]'
+          export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
+          export GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          commit="$(printf '%s\n' 'import: preserve pinned Ephyra reference and upstream history' | git commit-tree "$tree" -p "$GITHUB_SHA" -p "$UPSTREAM_REV")"
+          git update-ref refs/heads/development/ephyra-base "$commit"
+          printf '%s\n' "$commit" > "$RUNNER_TEMP/import-commit"
+      - name: Publish only the new reference branch
+        shell: bash
+        env:
+          PUSH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd baseline
+          commit="$(cat "$RUNNER_TEMP/import-commit")"
+          test "$(git rev-parse "$commit:upstream/ephyra")" = "$UPSTREAM_TREE"
+          auth="$(printf 'x-access-token:%s' "$PUSH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" push --force-with-lease=refs/heads/development/ephyra-base: origin "$commit:refs/heads/development/ephyra-base"
+          unset auth PUSH_TOKEN
+          test "$(git ls-remote --heads origin refs/heads/development/ephyra-base | cut -f1)" = "$commit"
+          echo "Imported exact tree: $UPSTREAM_TREE; commit: $commit" >> "$GITHUB_STEP_SUMMARY"
+
+  baseline-build:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout verified public upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init ephyra
+          cd ephyra
+          git fetch --depth=1 --no-tags https://github.com/midasvo/ephyra.git "$UPSTREAM_REV"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$UPSTREAM_REV"
+          test "$(git rev-parse HEAD^{tree})" = "$UPSTREAM_TREE"
+      - name: Build upstream libre phone and TV (reference only)
+        shell: bash
+        working-directory: ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon :app:phone:assembleLibreDebug :app:tv:assembleDebug
+      - name: Upstream unit tests
+        shell: bash
+        working-directory: ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon testDebugUnitTest --continue
+      - name: Summarize available test reports
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET, os
+          counts = dict(tests=0, failures=0, errors=0, skipped=0)
+          files = list(pathlib.Path("ephyra").glob("**/build/test-results/**/TEST-*.xml"))
+          for path in files:
+              suite = ET.parse(path).getroot()
+              for k in counts:
+                  counts[k] += int(suite.get(k, "0"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print(f"Upstream reference XML files: {len(files)}; {counts}", file=out)
+          PY

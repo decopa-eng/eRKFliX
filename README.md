@@ -163,3 +163,7 @@ The owner requires original bitstream passthrough to an AVR and limits personal-
 [Server-independent architecture assessment](docs/project/ephyra-source-independent-architecture.md): pinned 18-file targeted review, concrete startup/profile coupling and proposed local-profile/source boundaries; source-first gate unchanged, no implementation or binary logo upload.
 
 [Baseline import handoff](docs/project/bootstrap-handoff.md): tested local atomic import package; live GitHub binary/tree transfer pending network access. No source admission or implementation claim.
+
+## VID-CI-001 — Hosted CI authorization (2026-12-23)
+
+Owner authorizes free standard GitHub-hosted runners for this public repository. [Runner policy and baseline workflow](docs/project/hosted-runner-policy.md). Supersedes prior no-hosted-CI restrictions for eRKVISION only. No paid/larger runners or local self-hosted attachment. Physical AVR/HDR and source admission remain separate.
