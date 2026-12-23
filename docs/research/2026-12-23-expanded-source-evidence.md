@@ -102,3 +102,7 @@ Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITEC
 ## Subsequent evidence: three-APK static call graph
 
 [Method-call graph evidence](2026-12-23-apk-call-graph-evidence.md): 218162 code-bearing methods and 1429792 invoke sites across watched TV, watched mobile and Movi47 TV. Shared WebView/HLS ancestors in watched; one declared-target association in mobile. Static graph is not runtime data flow or evidence of usable source access. Groups 40 and 61 remain unadmitted; 0/67 unchanged.
+
+## Subsequent evidence: Movi47 phone build distinction
+
+2026-12-23: Publisher https://movi47.site/app was directly retrieved and advertises Android phone v1.2.1, 14.8 MB, Android 7.0+. The older indexed https://movi47.site/download page describes phone v1.0.0, 3.7 MB, explicitly as a WebView-based shell. This is separate from the supplied and inspected 15,774,406-byte TV 1.0.0 APK. Neither phone APK has been acquired or statically analyzed. Do not extrapolate the old phone architecture to v1.2.1 or the TV build. Publisher https://cinemaos.me/apps again states third-party content sourcing, and targeted searches for watched and Movi47 supported independent media API documentation yielded no such contract. No new media or device test, source admission or application code. Combined 0/67 remains unchanged.

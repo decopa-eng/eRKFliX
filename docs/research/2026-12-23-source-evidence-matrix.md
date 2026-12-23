@@ -97,3 +97,7 @@ Current result: **0/38 confirmed native 2160p, 0 candidate Android device tests,
 ## Subsequent owner direction: Nexa
 
 Retain Nexa in technical public-document compatibility research. Publisher restriction remains recorded separately from technical feasibility; no permission or live media access established. No source admission change.
+
+## Subsequent evidence: RiveStream documentation clarification
+
+2026-12-23: Current search-indexed page content from https://watch.rivestream.app/embed/docs and https://www.rivestream.app/embed/docs exposes four sections: Embed, Torrent, Aggregator and Download. The code examples in all four sections are iframe-based. The direct web open of the alternate docs still returned an inaccessible-page error, so the evidence is the search-indexed publisher document body, not a successful direct origin fetch. No endpoint execution, media request or playback attempted. The earlier DOC_PARTIAL status is superseded for the observed documented interfaces by EMBED_DOCUMENTATION_CONFIRMED / INDEPENDENT_CONTRACT_UNKNOWN. This is not proof that every possible interface is browser-only. The original five and two expanded EMBED groups plus RiveStream give eight groups with observed iframe-oriented integration documentation. No source admission change.
