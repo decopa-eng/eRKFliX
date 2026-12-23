@@ -159,3 +159,5 @@ The owner requires original bitstream passthrough to an AVR and limits personal-
 [91-feature Ephyra gap assessment](docs/project/ephyra-feature-gap-v1.1.md): pinned targeted code/documentation review; all 91 IDs mapped, no completed runtime requirements, AVR and independent source gaps remain. No app import or source admission.
 
 [Native output and dependency pre-import review](docs/project/ephyra-native-dependency-audit.md): EP-01 TLS validation disabled in upstream MPV configuration, EP-02 Direct Play versus AVR output distinction, EP-03 route capability gap, dependency and identity checks, exact upstream CI job metadata. No code imported; source gate unchanged.
+
+[Server-independent architecture assessment](docs/project/ephyra-source-independent-architecture.md): pinned 18-file targeted review, concrete startup/profile coupling and proposed local-profile/source boundaries; source-first gate unchanged, no implementation or binary logo upload.
