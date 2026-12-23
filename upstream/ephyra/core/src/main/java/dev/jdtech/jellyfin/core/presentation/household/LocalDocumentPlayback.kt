@@ -254,6 +254,7 @@ internal fun LocalDocumentPlayback(
         }
         LaunchedEffect(player, selection) {
             try {
+                require(service.canAccess(selection.profileId)) { "Profile is locked" }
                 val snapshot = service.snapshot()
                 val profilePresentation = snapshot.profiles.single { it.id == selection.profileId }.presentation
                 presentation = profilePresentation

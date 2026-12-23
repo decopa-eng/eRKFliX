@@ -104,4 +104,15 @@
     <string name="erk_subtitle_later" translatable="false">250 ms geciktir</string>
     <string name="erk_subtitle_reset" translatable="false">Gecikmeyi sıfırla</string>
     <string name="erk_subtitle_delay_scope" translatable="false">Pozitif değer altyazıyı geciktirir. Bu ayar yalnızca mevcut oynatma oturumuna aittir.</string>
+    <string name="erk_pin_protected" translatable="false">PIN</string>
+    <string name="erk_pin_locked" translatable="false">Bu profil kilitli. İzleme kayıtlarını açmak için PIN girin.</string>
+    <string name="erk_pin_unlock" translatable="false">Profil kilidini aç</string>
+    <string name="erk_pin_change" translatable="false">PIN ayarla veya değiştir</string>
+    <string name="erk_pin_remove" translatable="false">PIN korumasını kaldır</string>
+    <string name="erk_pin_lock" translatable="false">Profili kilitle</string>
+    <string name="erk_pin_current" translatable="false">Mevcut PIN</string>
+    <string name="erk_pin_new" translatable="false">Yeni PIN</string>
+    <string name="erk_pin_confirm" translatable="false">Yeni PIN tekrar</string>
+    <string name="erk_pin_limit" translatable="false">4–6 rakam kullanın. Beş hatalı denemeden sonra 30 saniye beklenir. Bu koruma cihaz şifrelemesi değildir.</string>
+    <string name="erk_pin_backup_blocked" translatable="false">PIN korumalı profil varken şifrelenmemiş ev yedeği alınamaz.</string>
 </resources>

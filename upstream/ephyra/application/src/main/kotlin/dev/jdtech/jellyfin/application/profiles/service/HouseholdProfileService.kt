@@ -5,66 +5,160 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAvatar
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdBackup
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfile
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPin
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPresentation
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class HouseholdProfileService(
     private val store: HouseholdProfileStore,
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
+    private val mutex = Mutex()
+    @Volatile private var unlocked: Pair<String, HouseholdPin>? = null
+    private val _unlockedProfileId = MutableStateFlow<String?>(null)
+    val unlockedProfileId = _unlockedProfileId.asStateFlow()
+
+    private data class Attempts(val count: Int, val blockedAt: Long? = null)
+    private val attempts = mutableMapOf<String, Attempts>()
+
+    private fun session(profile: HouseholdProfile?) {
+        unlocked = profile?.pin?.let { profile.id to it }
+        _unlockedProfileId.value = unlocked?.first
+    }
+
+    fun isAccessible(profile: HouseholdProfile): Boolean =
+        profile.pin == null || unlocked == (profile.id to profile.pin)
+
+    suspend fun canAccess(profileId: String): Boolean = mutex.withLock {
+        store.read().profiles.firstOrNull { it.id == profileId }?.let(::isAccessible) == true
+    }
+
+    private fun requireAccessible(state: HouseholdProfiles, profileId: String): HouseholdProfile {
+        val profile = state.profiles.firstOrNull { it.id == profileId }
+            ?: throw IllegalArgumentException("Unknown profile")
+        require(isAccessible(profile)) { "Profile is locked" }
+        return profile
+    }
+
+    private suspend fun mutate(transform: (HouseholdProfiles) -> HouseholdProfiles): HouseholdProfiles =
+        mutex.withLock { store.update(transform) }
+
+    private suspend fun verify(profile: HouseholdProfile, pin: String) {
+        val credential = requireNotNull(profile.pin)
+        val now = System.nanoTime()
+        val prior = attempts[profile.id]
+        val blockedAt = prior?.blockedAt
+        if (blockedAt != null && now - blockedAt < 30_000_000_000L) {
+            throw IllegalArgumentException("PIN attempts temporarily limited")
+        }
+        val count = if (blockedAt == null) prior?.count ?: 0 else 0
+        if (!withContext(Dispatchers.Default) { ProfilePinHasher.verify(pin, credential.salt, credential.hash) }) {
+            attempts[profile.id] = Attempts(count + 1, if (count + 1 >= 5) System.nanoTime() else null)
+            throw IllegalArgumentException("Incorrect PIN")
+        }
+        attempts.remove(profile.id)
+    }
+
+    suspend fun unlockAndSelect(profileId: String, pin: String): HouseholdProfiles = mutex.withLock {
+        val profile = store.read().profiles.single { it.id == profileId }
+        verify(profile, pin)
+        val next = store.update { state ->
+            require(state.profiles.single { it.id == profileId }.pin == profile.pin)
+            state.copy(activeId = profileId)
+        }
+        session(next.profiles.single { it.id == profileId })
+        next
+    }
+
+    suspend fun lockActive(): HouseholdProfiles = mutex.withLock {
+        session(null)
+        store.read()
+    }
+
+    /** Existing PIN is required even if the current session is already unlocked. */
+    suspend fun changePin(profileId: String, currentPin: String?, newPin: String?): HouseholdProfiles = mutex.withLock {
+        val before = store.read()
+        require(before.activeId == profileId)
+        val profile = requireAccessible(before, profileId)
+        if (profile.pin != null) verify(profile, currentPin.orEmpty())
+        if (newPin != null) require(ProfilePinHasher.isValid(newPin)) { "PIN must be 4 to 6 digits" }
+        val nextPin = newPin?.let {
+            withContext(Dispatchers.Default) {
+                val salt = ProfilePinHasher.newSalt()
+                HouseholdPin(salt, ProfilePinHasher.hash(it, salt))
+            }
+        }
+        val next = store.update { state ->
+            require(state.activeId == profileId && state.profiles.single { it.id == profileId }.pin == profile.pin)
+            state.copy(profiles = state.profiles.map { if (it.id == profileId) it.copy(pin = nextPin) else it })
+        }
+        attempts.remove(profileId)
+        session(next.profiles.single { it.id == profileId })
+        next
+    }
+
     suspend fun snapshot(): HouseholdProfiles = store.read()
 
-    suspend fun exportBackup(): ByteArray = HouseholdBackup.encode(store.read())
+    suspend fun exportBackup(): ByteArray = mutex.withLock { HouseholdBackup.encode(store.read()) }
 
     /** Never overwrite an existing household or trust permissions in an imported backup. */
     suspend fun restoreEmptyHousehold(bytes: ByteArray): HouseholdProfiles {
         val imported = HouseholdBackup.decode(bytes)
-        return store.update { current ->
+        return mutate { current ->
             require(current.profiles.isEmpty() && current.viewing.isEmpty()) { "Household is not empty" }
             imported
         }
     }
 
     suspend fun create(name: String, avatar: String = ""): HouseholdProfiles =
-        store.update { state ->
+        mutate { state ->
             val profile = HouseholdProfile(newId(), name.trim(), avatar)
             state.copy(profiles = state.profiles + profile, activeId = state.activeId ?: profile.id)
         }
 
-    suspend fun select(profileId: String): HouseholdProfiles =
-        store.update { state ->
-            require(state.profiles.any { it.id == profileId })
+    suspend fun select(profileId: String): HouseholdProfiles = mutex.withLock {
+        val next = store.update { state ->
+            requireAccessible(state, profileId)
             state.copy(activeId = profileId)
         }
+        session(next.profiles.single { it.id == profileId })
+        next
+    }
 
     suspend fun rename(profileId: String, name: String): HouseholdProfiles =
-        store.update { state ->
-            require(state.profiles.any { it.id == profileId })
+        mutate { state ->
+            requireAccessible(state, profileId)
             state.copy(profiles = state.profiles.map { if (it.id == profileId) it.copy(name = name.trim()) else it })
         }
 
     suspend fun setAvatar(profileId: String, avatar: HouseholdAvatar): HouseholdProfiles =
-        store.update { state ->
-            require(state.profiles.any { it.id == profileId })
+        mutate { state ->
+            requireAccessible(state, profileId)
             state.copy(profiles = state.profiles.map {
                 if (it.id == profileId) it.copy(avatar = avatar.key) else it
             })
         }
 
     suspend fun setPresentation(profileId: String, presentation: HouseholdPresentation): HouseholdProfiles =
-        store.update { state ->
-            require(state.profiles.any { it.id == profileId })
+        mutate { state ->
+            requireAccessible(state, profileId)
             state.copy(profiles = state.profiles.map {
                 if (it.id == profileId) it.copy(presentation = presentation) else it
             })
         }
 
     /** Call only after explicit profile deletion confirmation in the eventual UI. */
-    suspend fun delete(profileId: String): HouseholdProfiles =
-        store.update { state ->
-            require(state.profiles.any { it.id == profileId })
+    suspend fun delete(profileId: String): HouseholdProfiles = mutex.withLock {
+        val next = store.update { state ->
+            requireAccessible(state, profileId)
             val remaining = state.profiles.filterNot { it.id == profileId }
             state.copy(
                 profiles = remaining,
@@ -72,6 +166,10 @@ class HouseholdProfileService(
                 viewing = state.viewing.filterNot { it.profileId == profileId },
             )
         }
+        attempts.remove(profileId)
+        if (unlocked?.first == profileId) session(null)
+        next
+    }
 
     /** Capture profileId at playback start, never infer it from the currently selected profile. */
     suspend fun recordPlayback(
@@ -94,7 +192,8 @@ class HouseholdProfileService(
     }
 
     suspend fun setReopenAllowed(profileId: String, media: HouseholdMediaKey, allowed: Boolean): HouseholdProfiles =
-        store.update { state ->
+        mutate { state ->
+            requireAccessible(state, profileId)
             require(media.provider == "local-document")
             require(state.viewing.any { it.profileId == profileId && it.media == media })
             state.copy(viewing = state.viewing.map {
@@ -113,8 +212,8 @@ class HouseholdProfileService(
         profileId: String,
         media: HouseholdMediaKey,
         transform: (HouseholdViewingState) -> HouseholdViewingState,
-    ): HouseholdProfiles = store.update { state ->
-        require(state.profiles.any { it.id == profileId })
+    ): HouseholdProfiles = mutate { state ->
+        requireAccessible(state, profileId)
         val previous = state.viewing.firstOrNull { it.profileId == profileId && it.media == media }
             ?: HouseholdViewingState(profileId, media)
         val next = transform(previous)

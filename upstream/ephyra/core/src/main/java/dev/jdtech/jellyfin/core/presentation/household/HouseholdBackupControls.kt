@@ -89,8 +89,9 @@ internal fun HouseholdBackupControls(
         }
     }
 
+    val protected = state.profiles.any { it.pin != null }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(enabled = !busy && state.profiles.isNotEmpty(), onClick = { confirmExport = true }) {
+        TextButton(enabled = !busy && state.profiles.isNotEmpty() && !protected, onClick = { confirmExport = true }) {
             Text(stringResource(R.string.erk_backup_export))
         }
         TextButton(enabled = !busy && state.profiles.isEmpty(), onClick = {
@@ -98,6 +99,7 @@ internal fun HouseholdBackupControls(
         }) { Text(stringResource(R.string.erk_backup_restore)) }
     }
     Text(stringResource(R.string.erk_backup_limit), style = MaterialTheme.typography.bodySmall)
+    if (protected) Text(stringResource(R.string.erk_pin_backup_blocked), style = MaterialTheme.typography.bodySmall)
     if (pickerFailed) Text(stringResource(R.string.erk_local_picker_error), color = MaterialTheme.colorScheme.error)
     status?.let { Text(stringResource(it), Modifier.padding(vertical = 4.dp)) }
     if (confirmExport) {

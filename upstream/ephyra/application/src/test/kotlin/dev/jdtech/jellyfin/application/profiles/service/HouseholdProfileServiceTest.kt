@@ -206,6 +206,51 @@ class HouseholdProfileServiceTest {
     }
 
     @Test
+    fun `protected profile locks on switch and process restart and blocks mutation and plaintext backup`() = runBlocking {
+        val store = Store()
+        var id = 0
+        val service = HouseholdProfileService(store) { (++id).toString() }
+        service.create("One")
+        service.create("Two")
+        val media = HouseholdMediaKey("local-document", "a".repeat(64))
+        service.recordPlayback("1", media, 1234, false)
+        service.changePin("1", null, "123456")
+        assertTrue(service.canAccess("1"))
+        assertTrue(service.snapshot().profiles.first().pin != null)
+        assertFailsWith<IllegalArgumentException> { service.exportBackup() }
+        service.select("2")
+        assertEquals(false, service.canAccess("1"))
+        assertFailsWith<IllegalArgumentException> { service.select("1") }
+        assertFailsWith<IllegalArgumentException> { service.recordPlayback("1", media, 20, true) }
+        assertFailsWith<IllegalArgumentException> { service.setFavorite("1", media, true) }
+        assertFailsWith<IllegalArgumentException> { service.delete("1") }
+        assertFailsWith<IllegalArgumentException> { service.unlockAndSelect("1", "000000") }
+        service.unlockAndSelect("1", "123456")
+        val restarted = HouseholdProfileService(store)
+        assertEquals(false, restarted.canAccess("1"))
+        assertEquals("1", restarted.snapshot().activeId)
+        assertFailsWith<IllegalArgumentException> { restarted.rename("1", "Changed") }
+        restarted.unlockAndSelect("1", "123456")
+        assertFailsWith<IllegalArgumentException> { restarted.changePin("1", "000000", null) }
+        restarted.changePin("1", "123456", null)
+        assertTrue(restarted.canAccess("1"))
+        assertEquals(1234L, restarted.snapshot().viewing.single().positionMs)
+        assertTrue(restarted.exportBackup().isNotEmpty())
+    }
+
+    @Test
+    fun `five wrong PINs limit subsequent attempts and lock does not erase records`() = runBlocking {
+        val service = HouseholdProfileService(Store()) { "one" }
+        service.create("One")
+        service.changePin("one", null, "1234")
+        service.lockActive()
+        repeat(5) { assertFailsWith<IllegalArgumentException> { service.unlockAndSelect("one", "0000") } }
+        assertFailsWith<IllegalArgumentException> { service.unlockAndSelect("one", "1234") }
+        assertEquals(false, service.canAccess("one"))
+        assertEquals("one", service.snapshot().activeId)
+    }
+
+    @Test
     fun `invalid state changes are rejected without modifying the store`() = runBlocking {
         val service = HouseholdProfileService(Store()) { "1" }
         service.create("One")

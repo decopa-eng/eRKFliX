@@ -26,6 +26,7 @@ object HouseholdBackup {
     }
 
     private fun validate(state: HouseholdProfiles) {
+        require(state.profiles.none { it.pin != null }) { "Plaintext backups cannot contain protected profiles" }
         require(state.profiles.size <= 256 && state.viewing.size <= 20_000)
         require(state.profiles.all { it.id.length <= 128 && it.id.none { c -> c.isISOControl() || c == '/' || c == '\\' || c == ':' } })
         require(state.viewing.all {

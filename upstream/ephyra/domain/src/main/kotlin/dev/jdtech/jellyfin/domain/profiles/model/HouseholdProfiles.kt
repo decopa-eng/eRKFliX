@@ -9,6 +9,7 @@ data class HouseholdProfile(
     val name: String,
     val avatar: String = "",
     val presentation: HouseholdPresentation = HouseholdPresentation(),
+    val pin: HouseholdPin? = null,
 ) {
     init {
         require(id.isNotBlank())

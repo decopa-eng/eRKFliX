@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,8 @@ internal fun HouseholdHome(
     var name by remember { mutableStateOf("") }
     var renameId by remember { mutableStateOf<String?>(null) }
     var deleteId by remember { mutableStateOf<String?>(null) }
+    var pinRequest by remember { mutableStateOf<HouseholdPinRequest?>(null) }
+    val unlockedId by service.unlockedProfileId.collectAsState()
     val scope = rememberCoroutineScope()
     val saveFocus = remember { FocusRequester() }
     val nameFocus = remember { FocusRequester() }
@@ -137,12 +140,16 @@ internal fun HouseholdHome(
                     val active = snapshot.activeId == profile.id
                     Button(
                         enabled = !busy,
-                        onClick = { execute { service.select(profile.id) } },
+                        onClick = {
+                            if (service.isAccessible(profile)) execute { service.select(profile.id) }
+                            else pinRequest = HouseholdPinRequest(profile, HouseholdPinAction.UNLOCK)
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             HouseholdAvatarBadge(profile)
                             Text(if (active) stringResource(R.string.erk_household_selected, profile.name) else profile.name)
+                            if (profile.pin != null) Text(stringResource(R.string.erk_pin_protected))
                         }
                     }
                 }
@@ -199,7 +206,26 @@ internal fun HouseholdHome(
                     }
                 }
                 val active = snapshot.profiles.firstOrNull { it.id == snapshot.activeId }
-                if (active != null) {
+                if (active != null && active.pin != null &&
+                    (unlockedId != active.id || !service.isAccessible(active))) {
+                    Text(stringResource(R.string.erk_pin_locked))
+                    Button(enabled = !busy, onClick = {
+                        pinRequest = HouseholdPinRequest(active, HouseholdPinAction.UNLOCK)
+                    }) { Text(stringResource(R.string.erk_pin_unlock)) }
+                } else if (active != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(enabled = !busy, onClick = {
+                            pinRequest = HouseholdPinRequest(active, HouseholdPinAction.CHANGE)
+                        }) { Text(stringResource(R.string.erk_pin_change)) }
+                        if (active.pin != null) {
+                            TextButton(enabled = !busy, onClick = {
+                                pinRequest = HouseholdPinRequest(active, HouseholdPinAction.REMOVE)
+                            }) { Text(stringResource(R.string.erk_pin_remove)) }
+                            TextButton(enabled = !busy, onClick = { execute { service.lockActive() } }) {
+                                Text(stringResource(R.string.erk_pin_lock))
+                            }
+                        }
+                    }
                     Button(
                         enabled = !busy,
                         onClick = { onOpenLocalFile(active.id) },
@@ -249,7 +275,19 @@ internal fun HouseholdHome(
         }
     }
 
-    val target = state?.profiles?.firstOrNull { it.id == deleteId }
+    pinRequest?.let { request ->
+        HouseholdPinDialog(request, onDismiss = { pinRequest = null }) { current, replacement ->
+            pinRequest = null
+            execute {
+                when (request.action) {
+                    HouseholdPinAction.UNLOCK -> service.unlockAndSelect(request.profile.id, requireNotNull(current))
+                    HouseholdPinAction.CHANGE, HouseholdPinAction.REMOVE ->
+                        service.changePin(request.profile.id, current, replacement)
+                }
+            }
+        }
+    }
+    val target = state?.profiles?.firstOrNull { it.id == deleteId }?.takeIf(service::isAccessible)
     if (target != null) {
         AlertDialog(
             onDismissRequest = { deleteId = null },
