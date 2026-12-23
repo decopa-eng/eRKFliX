@@ -53,7 +53,8 @@ def dump_ui(root, reason):
 
 
 def key(code):
-    adb("shell", "input", "keyevent", str(code))
+    # Explicitly inject a remote-control source, not the default keyboard source.
+    adb("shell", "input", "dpad", "keyevent", str(code))
     time.sleep(0.25)
 
 
