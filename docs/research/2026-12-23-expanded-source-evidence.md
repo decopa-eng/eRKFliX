@@ -86,3 +86,7 @@ Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITEC
 ## Subsequent evidence: watched distribution
 
 [Publisher recheck](2026-12-23-expanded-publisher-recheck.md) confirms group 40 publishes TV and phone apps. CATALOG is superseded by APP_DISTRIBUTION_CONFIRMED / ENGINE_UNKNOWN. No APK inspection, live media response or admission.
+
+## Subsequent evidence: watched APK acquisition attempt
+
+2026-12-23: Publisher downloads page was successfully retrieved and again confirms a TV APK and a separate phone APK. The TV APK link could not be retrieved by the web tool. Local curl against the publisher downloads page returned exit 6 (DNS resolution failure), HTTP 000, zero bytes. The direct file download tool also failed. No APK bytes were acquired and no manifest, DEX, signature, engine, or source path inspection occurred. This is an acquisition-environment failure, not evidence that the publisher's binary or service is unavailable to other clients. Group 40 remains APP_DISTRIBUTION_CONFIRMED / ENGINE_UNKNOWN; combined admission remains 0/67. The concrete next input is the owner-supplied unmodified TV APK, if available. No new report proliferation or application implementation.
