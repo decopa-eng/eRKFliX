@@ -5,6 +5,7 @@ on:
     paths:
       - 'upstream/ephyra/**'
       - '.github/workflows/brand-preview.yml'
+      - 'ci/run-preview-unit-tests.sh'
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,86 +46,8 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          # Keep every test mandatory. Only retry the observed Maven dependency rate limit,
-          # not assertion failures, compilation errors, or other failing Gradle tasks.
-          for attempt in 1 2; do
-            log="$RUNNER_TEMP/erkvision-unit-tests-$attempt.log"
-            if ./gradlew --no-daemon --console=plain :domain:test :application:test :data:testDebugUnitTest :player:local:testDebugUnitTest :architecture:test :core:testDebugUnitTest --continue 2>&1 | tee "$log"; then
-              exit 0
-            else
-              result=$?
-            fi
-            failed_tasks="$(grep -E '^> Task .* FAILED
-      - name: Verify package identity and collect APKs
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p preview-apks/phone preview-apks/tv
-          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
-          test -x "$aapt"
-          for target in phone tv; do
-            count=0
-            while IFS= read -r -d '' apk; do
-              report="$("$aapt" dump badging "$apk")"
-              grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
-              printf '%s\n' "$report" | grep -E '^(package:|application-label:)' || true
-              grep -q "^application-label:'eRKVISION Debug'" <<< "$report"
-              cp "$apk" "preview-apks/$target/"
-              count=$((count + 1))
-            done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
-            test "$count" -gt 0
-            echo "$target: $count branded debug APK(s); package and default label verified" >> "$GITHUB_STEP_SUMMARY"
-          done
-          (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
-      - name: Upload short-lived debug preview artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: erkvision-brand-preview
-          path: preview-apks/
-          retention-days: 3
-          if-no-files-found: error
- "$log" || true)"
-            if [ "$attempt" -eq 1 ] &&
-               grep -Fq 'Received status code 429 from server' "$log" &&
-               grep -Fq 'Could not download nativeruntime-dist-compat-1.0.20.jar' "$log" &&
-               [ -n "$failed_tasks" ] &&
-               ! grep -Evq '^> Task :(data|player:local|core):hiltAggregateDeps[A-Za-z]*UnitTest FAILED
-      - name: Verify package identity and collect APKs
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p preview-apks/phone preview-apks/tv
-          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
-          test -x "$aapt"
-          for target in phone tv; do
-            count=0
-            while IFS= read -r -d '' apk; do
-              report="$("$aapt" dump badging "$apk")"
-              grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
-              printf '%s\n' "$report" | grep -E '^(package:|application-label:)' || true
-              grep -q "^application-label:'eRKVISION Debug'" <<< "$report"
-              cp "$apk" "preview-apks/$target/"
-              count=$((count + 1))
-            done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
-            test "$count" -gt 0
-            echo "$target: $count branded debug APK(s); package and default label verified" >> "$GITHUB_STEP_SUMMARY"
-          done
-          (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
-      - name: Upload short-lived debug preview artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: erkvision-brand-preview
-          path: preview-apks/
-          retention-days: 3
-          if-no-files-found: error
- <<< "$failed_tasks"; then
-              echo "Maven dependency rate limited; one bounded retry after cooldown. No tests waived."
-              sleep 60
-            else
-              exit "$result"
-            fi
-          done
-          exit 1
+          bash -n ../../ci/run-preview-unit-tests.sh
+          bash ../../ci/run-preview-unit-tests.sh
       - name: Verify package identity and collect APKs
         shell: bash
         run: |
