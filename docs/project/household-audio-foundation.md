@@ -1,0 +1,7 @@
+# Household profile and original-audio foundation
+
+2026-12-24. Development-only code, not complete app acceptance. Household profile data classes, transactional store port and service separate local identity from Jellyfin; provider/item/edition keys distinguish viewing records. Single-process app-private snapshot adapter uses same-directory atomic replacement and fsync of file content; corruption is surfaced rather than resetting. This is not yet bound into Hilt, navigation, playback or UI; no local startup claim. Store must be supplied an app-private location and one app-scoped instance; multi-process concurrency, power-loss directory durability, encryption/backup, PIN, pairing, and sync not implemented. No tokens or PINs belong in snapshot. Three service and three storage tests authored. No new dependencies.
+
+OriginalAudioPolicy is an isolated fail-closed rule with four tests, not yet attached to player/route probing or Jellyfin negotiation. Strictly separates candidate from fresh receiver evidence (the adapter must bind evidence to actual playback and route). Rejects transcode unknown/true, differing format, non-HDMI, unsupported exact format, processing/speed changes, lossless formats on ordinary ARC. No receiver or HDMI output tested.
+
+Existing brand/TLS preview run remains independent. CI adds domain/application/data/player and architecture test tasks. Results not yet known. No source admission (0/67), no private stream or browser integration, no release. Scope unchanged.

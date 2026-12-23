@@ -1,0 +1,64 @@
+package dev.jdtech.jellyfin.application.profiles.service
+
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfile
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
+import kotlin.uuid.Uuid
+
+class HouseholdProfileService(
+    private val store: HouseholdProfileStore,
+    private val newId: () -> String = { Uuid.random().toString() },
+) {
+    suspend fun snapshot(): HouseholdProfiles = store.read()
+
+    suspend fun create(name: String, avatar: String = ""): HouseholdProfiles =
+        store.update { state ->
+            val profile = HouseholdProfile(newId(), name.trim(), avatar)
+            state.copy(profiles = state.profiles + profile, activeId = state.activeId ?: profile.id)
+        }
+
+    suspend fun select(profileId: String): HouseholdProfiles =
+        store.update { state ->
+            require(state.profiles.any { it.id == profileId })
+            state.copy(activeId = profileId)
+        }
+
+    suspend fun rename(profileId: String, name: String): HouseholdProfiles =
+        store.update { state ->
+            require(state.profiles.any { it.id == profileId })
+            state.copy(profiles = state.profiles.map { if (it.id == profileId) it.copy(name = name.trim()) else it })
+        }
+
+    /** Call only after explicit profile deletion confirmation in the eventual UI. */
+    suspend fun delete(profileId: String): HouseholdProfiles =
+        store.update { state ->
+            require(state.profiles.any { it.id == profileId })
+            val remaining = state.profiles.filterNot { it.id == profileId }
+            state.copy(
+                profiles = remaining,
+                activeId = if (state.activeId == profileId) remaining.firstOrNull()?.id else state.activeId,
+                viewing = state.viewing.filterNot { it.profileId == profileId },
+            )
+        }
+
+    /** Capture profileId at playback start, never infer it from the currently selected profile. */
+    suspend fun recordPlayback(profileId: String, media: HouseholdMediaKey, positionMs: Long, watched: Boolean) =
+        changeViewing(profileId, media) { it.copy(positionMs = positionMs, watched = watched) }
+
+    suspend fun setFavorite(profileId: String, media: HouseholdMediaKey, favorite: Boolean) =
+        changeViewing(profileId, media) { it.copy(favorite = favorite) }
+
+    private suspend fun changeViewing(
+        profileId: String,
+        media: HouseholdMediaKey,
+        transform: (HouseholdViewingState) -> HouseholdViewingState,
+    ): HouseholdProfiles = store.update { state ->
+        require(state.profiles.any { it.id == profileId })
+        val previous = state.viewing.firstOrNull { it.profileId == profileId && it.media == media }
+            ?: HouseholdViewingState(profileId, media)
+        val next = transform(previous)
+        state.copy(viewing = state.viewing.filterNot { it.profileId == profileId && it.media == media } + next)
+    }
+}
