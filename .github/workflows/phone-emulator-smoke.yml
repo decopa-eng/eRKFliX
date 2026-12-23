@@ -75,6 +75,9 @@ jobs:
           git init source-metadata
           git -C source-metadata fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           test "$(git -C source-metadata rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdBackupControls.kt"; then
+            echo "EXPECT_HOUSEHOLD_BACKUP=1" >> "$GITHUB_ENV"
+          fi
           if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt"; then
             if ! command -v ffmpeg >/dev/null 2>&1; then
               sudo apt-get update

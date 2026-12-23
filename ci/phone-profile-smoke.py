@@ -196,6 +196,8 @@ def run():
         run_local_video(Path(os.environ["SMOKE_VIDEO"]))
     else:
         print("NOT APPLICABLE: local video not present in source revision", flush=True)
+    if os.environ.get("EXPECT_HOUSEHOLD_BACKUP") == "1":
+        run_household_backup()
 
 
 
@@ -366,7 +368,125 @@ def run_reopen_access(profile_id, filename):
     print("PASS forget access persists and history remains", flush=True)
 
 
+
+def document_picker_visible():
+    root = tree()
+    return root is not None and any(
+        "documentsui" in (n.get("package") or "").lower() for n in root.iter("node")
+    )
+
+
+def open_downloads():
+    # The stock English-language CI picker may already be in Downloads.
+    if visible("Downloads"):
+        return
+    tap("Show roots", scroll=False)
+    tap("Downloads", scroll=False)
+
+
+def backup_expected(state):
+    """Normalize only the documented portable-state differences."""
+    portable = json.loads(json.dumps(state))
+    portable["viewing"] = [
+        dict(v, reopenAllowed=False)
+        for v in portable.get("viewing", [])
+        if v["media"]["provider"] == "local-document"
+    ]
+    return normalize_backup(portable)
+
+
+def normalize_backup(state):
+    value = json.loads(json.dumps(state))
+    value.setdefault("schemaVersion", 1)
+    value.setdefault("profiles", [])
+    value.setdefault("activeId", None)
+    value.setdefault("viewing", [])
+    for item in value["profiles"]:
+        item.setdefault("avatar", "")
+    for item in value["viewing"]:
+        item.setdefault("reopenAllowed", False)
+    return value
+
+
+def run_household_backup():
+    # Destructive reset is deliberately limited to a clean, synthetic CI emulator.
+    assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL", "").startswith("emulator-")
+    original = snapshot()
+    assert original and original.get("profiles")
+    expected = backup_expected(original)
+    filename = "erkvision-household.json"
+    remote = "/sdcard/Download/" + filename
+    adb("shell", "rm", "-f", remote)
+
+    tap("Profil yedeği al")
+    until(lambda: visible("Yedek şifrelenmemiş JSON dosyasıdır; profil ve video adları ile izleme bilgilerini içerir. Güvenli bir konuma kaydedin. Medya dosyaları ve erişim izinleri taşınmaz."), "plaintext backup warning")
+    tap("Profil yedeği al", scroll=False)
+    until(document_picker_visible, "Android CreateDocument picker")
+    open_downloads()
+    tap("Save", scroll=False)
+    until(lambda: visible("Profil yedeği kaydedildi."), "backup export success", seconds=60)
+
+    def read_export():
+        result = adb("shell", "cat", remote, check=False)
+        if result.returncode:
+            return None
+        try:
+            return json.loads(result.stdout)
+        except json.JSONDecodeError:
+            return None
+
+    exported = until(read_export, "actual JSON backup on emulator storage")
+    assert normalize_backup(exported) == expected
+    assert all(not v.get("reopenAllowed", False) for v in exported.get("viewing", []))
+    assert snapshot() == original
+    print("PASS actual Android backup export preserves original and strips access flags", flush=True)
+
+    # A populated household must not offer an enabled restore action.
+    root = until(tree, "backup controls")
+    assert find_target(root, "Profil yedeğini yükle") is None
+    print("PASS restore unavailable for nonempty household", flush=True)
+
+    invalid = "erkvision-invalid-backup.json"
+    invalid_path = "/sdcard/Download/" + invalid
+    # Write fixed invalid synthetic JSON into the disposable emulator's Downloads.
+    # No interpolation of real profile data or credentials.
+    adb("shell", "printf '%s' '{invalid' > " + invalid_path)
+    adb("shell", "pm", "clear", PACKAGE)
+    launch()
+    assert snapshot() is None or not snapshot().get("profiles")
+
+    def choose_backup(name):
+        tap("Profil yedeğini yükle")
+        until(document_picker_visible, "Android OpenDocument backup picker")
+        if not visible(name):
+            open_downloads()
+        tap(name, scroll=False)
+
+    choose_backup(invalid)
+    until(lambda: visible("Profil işlemi başarısız. Mevcut kayıtlar otomatik silinmedi."), "invalid backup rejected")
+    assert snapshot() is None or not snapshot().get("profiles")
+    print("PASS malformed backup does not modify empty household", flush=True)
+
+    choose_backup(filename)
+    until(lambda: visible("Profil yedeği yüklendi. Videoları yeniden seçmeniz gerekir."), "backup restore success", seconds=60)
+    restored = expect_state(lambda s: normalize_backup(s) == expected, "exact restored portable snapshot")
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    assert normalize_backup(snapshot()) == normalize_backup(restored)
+    print("PASS backup restored through Android picker and persists after restart", flush=True)
+
+
 class HarnessTests(unittest.TestCase):
+    def test_portable_backup_comparison(self):
+        initial = {"profiles": [{"id": "one", "name": "One"}], "activeId": "one",
+                   "viewing": [{"profileId": "one", "media": {"provider": "local-document", "item": "a"},
+                                "reopenAllowed": True}, {"profileId": "one", "media": {"provider": "jellyfin", "item": "b"}}]}
+        expected = backup_expected(initial)
+        self.assertEqual(1, len(expected["viewing"]))
+        self.assertFalse(expected["viewing"][0]["reopenAllowed"])
+        self.assertTrue(initial["viewing"][0]["reopenAllowed"])
+        self.assertEqual(expected, normalize_backup(expected))
+
     def test_bounds(self):
         self.assertEqual(center("[0,2][10,12]"), (5, 7))
         self.assertIsNone(center("[2,2][2,8]"))
