@@ -22,7 +22,7 @@ Personal-use native video player for Android phones and Android TV.
 
 ## Brand and upstream strategy — 2026-12-23
 
-[VID-ADR-001: approved development strategy](docs/project/adr-001-upstream-strategy.md): Ephyra primary base, CinemaOS premium playback reference, official Jellyfin client compatibility reference, original eRKVISION UI, targeted new modules. No upstream import yet. [Approved logo inventory and integrity manifest](assets/branding/README.md): two original PNG masters; binary upload pending. Historical research uses the former project name and remains intact.
+[VID-ADR-001: approved development strategy](docs/project/adr-001-upstream-strategy.md): Ephyra primary base, CinemaOS premium playback reference, official Jellyfin client compatibility reference, original eRKVISION UI, targeted new modules. No upstream import yet. [Approved logo inventory and integrity manifest](assets/branding/README.md): two original PNG masters committed and verified. Historical research uses the former project name and remains intact.
 
 ## Research baseline — 2026-12-23
 
@@ -167,3 +167,9 @@ The owner requires original bitstream passthrough to an AVR and limits personal-
 ## VID-CI-001 — Hosted CI authorization (2026-12-23)
 
 Owner authorizes free standard GitHub-hosted runners for this public repository. [Runner policy and baseline workflow](docs/project/hosted-runner-policy.md). Supersedes prior no-hosted-CI restrictions for eRKVISION only. No paid/larger runners or local self-hosted attachment. Physical AVR/HDR and source admission remain separate.
+
+## Approved brand artwork
+
+![eRKVISION — BEYOND THE SCREEN](assets/branding/erkvision_beyond_the_screen.png)
+
+![eRKVISION application icon](assets/branding/platinum_e_orbit_app_icon.png)
