@@ -83,3 +83,9 @@ Evidence record: test date, source provenance, device/model/OS, player version, 
 - Prior conversation reported FFmpeg/FFprobe and Java available but no Android SDK, ADB, Gradle or emulator in its execution environment. This commit does not repeat that environment inspection.
 - First establish native reference playback, then validate documented direct media interfaces individually. Do not begin elaborate catalog/UI work before this feasibility gate.
 - No hosted CI, release, APK, or provider implementation is introduced by this documentation commit.
+
+## Premium audio requirement (2026-12-23)
+
+The owner requires high-quality audio alongside 4K native video: prioritize DD+ Atmos, TrueHD Atmos, DTS:X, DTS-HD MA, lossless/multichannel audio and compatible HDMI passthrough. Actual codec, object metadata, routed output and receiver confirmation are separate evidence gates. Preserve original tracks where supported; use clearly labeled compatible fallbacks. No provider or Android immersive playback is verified yet.
+
+See [premium audio research and reproducible 11-configuration local codec test](docs/research/2026-12-23-premium-audio.md). The tests demonstrate software decoding only, not Atmos rendering or Android playback.
