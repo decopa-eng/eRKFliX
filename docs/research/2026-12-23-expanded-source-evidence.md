@@ -82,3 +82,7 @@ Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITEC
 ## Subsequent evidence: cross-platform source contract review
 
 [Cross-platform review](2026-12-23-cross-platform-source-contract-review.md) confirms comparable NuvioMobile source abstractions and CinemaOS Desktop's documented libmpv playback. No new live source evidence or admission.
+
+## Subsequent evidence: watched distribution
+
+[Publisher recheck](2026-12-23-expanded-publisher-recheck.md) confirms group 40 publishes TV and phone apps. CATALOG is superseded by APP_DISTRIBUTION_CONFIRMED / ENGINE_UNKNOWN. No APK inspection, live media response or admission.
