@@ -30,3 +30,7 @@ Phone run 51447093636 successfully generated its synthetic video; TV run 5144709
 ## Local library access acceptance extension
 
 Exact source-tree feature checks now enable viewing-record title assertion and explicit local-document reopening test. Reopen revisions receive a 180-second synthetic fixture to accommodate extra UI checks. After opt-in, the test verifies the profile flag, closes playback, force-stops the debug app, reopens the same record without the Android picker, requires a rendered frame and advancing checkpoint, then forgets access and verifies that history persists but direct reopen disappears after restart. This checks user-facing behavior, not independent enumeration of OS URI grants, cross-profile OS isolation or crash-atomic grant cleanup. No real user data or media providers. Test code is pending actual matching APK/emulator execution; existing running jobs retain their original harness revision.
+
+## TV input diagnostics
+
+Run 51448719809 booted Google TV API 36 x86_64, installed the APK and entered the household screen; failed on D-pad focus for Profil ekle. The harness now checks that the exact synthetic name is present in an editable accessibility node before and after IME exit, invokes Enter for a visible IME and retains explicit D-pad save. On failure it logs the synthetic screen labels, enabled and focus states. An additional fixture test checks editable-name matching. This distinguishes keyboard failures from focus traversal failures, not a workaround using coordinate taps. Fresh runtime evidence still required.

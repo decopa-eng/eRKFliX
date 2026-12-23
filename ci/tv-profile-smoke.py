@@ -35,6 +35,24 @@ def focus_signature(root):
                  for n in root.iter("node") if n.get("focused") == "true")
 
 
+def entered_name(root, name):
+    return root is not None and any(
+        n.get("class") == "android.widget.EditText" and n.get("text") == name
+        for n in root.iter("node")
+    )
+
+
+def dump_ui(root, reason):
+    # Synthetic CI emulator only. Preserve the actual labels and focus states on failure.
+    print("TV UI diagnostic:", reason, flush=True)
+    if root is not None:
+        for n in root.iter("node"):
+            if n.get("text") or n.get("content-desc") or n.get("focused") == "true":
+                print({k: n.get(k) for k in
+                       ("text", "content-desc", "class", "focused", "enabled", "bounds")},
+                      flush=True)
+
+
 def key(code):
     adb("shell", "input", "keyevent", str(code))
     time.sleep(0.25)
@@ -57,6 +75,7 @@ def focus(label, editable=False):
             if signature in seen:
                 break
             seen.add(signature)
+    dump_ui(root, "D-pad could not focus: " + label)
     raise AssertionError("D-pad could not focus: " + label)
 
 
@@ -69,9 +88,21 @@ def enter_name(name):
     focus("Profil adı", editable=True)
     key(23)
     adb("shell", "input", "text", name)
+    try:
+        until(lambda: entered_name(tree(), name), "TV editable field contains " + name, seconds=20)
+    except AssertionError:
+        dump_ui(tree(), "name entry failed before save")
+        raise
+    print("PASS TV name input: " + name, flush=True)
     ime = adb("shell", "dumpsys", "input_method").stdout
     if re.search(r"(?:mInputShown|mIsInputViewShown)=true", ime):
-        key(4)
+        key(66)  # Done/Enter for the single-line field; never bypass explicit save.
+        ime = adb("shell", "dumpsys", "input_method").stdout
+        if re.search(r"(?:mInputShown|mIsInputViewShown)=true", ime):
+            key(4)
+    if not entered_name(tree(), name):
+        dump_ui(tree(), "name not present after IME exit")
+        raise AssertionError("TV name disappeared after IME exit")
 
 
 def run():
@@ -116,6 +147,12 @@ class FocusTests(unittest.TestCase):
     def test_unfocused_or_disabled_is_not_a_match(self):
         root = ET.fromstring('<hierarchy><node focused="false" text="Profili sil"/><node focused="true" enabled="false" text="Profili sil"/></hierarchy>')
         self.assertFalse(focused_matches(root, "Profili sil"))
+
+    def test_entered_name_requires_editable_field(self):
+        root = ET.fromstring('<hierarchy><node class="android.widget.TextView" text="SmokeOne"/><node class="android.widget.EditText" text="SmokeTwo"/></hierarchy>')
+        self.assertFalse(entered_name(root, "SmokeOne"))
+        self.assertTrue(entered_name(root, "SmokeTwo"))
+        self.assertFalse(entered_name(None, "SmokeTwo"))
 
     def test_editable_focus_and_signature(self):
         root = ET.fromstring('<hierarchy><node focused="true" enabled="true" class="android.widget.EditText" bounds="[1,2][3,4]"/></hierarchy>')
