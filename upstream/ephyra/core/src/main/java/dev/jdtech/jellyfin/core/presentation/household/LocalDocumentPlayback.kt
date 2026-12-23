@@ -69,6 +69,7 @@ internal fun LocalDocumentPlayback(
     val media = remember(selection.uri) { localDocumentKey(selection.uri.toString()) }
     val playerResult = remember(selection) { runCatching { createPlayer(scope) } }
     val player = playerResult.getOrNull()
+    var presentation by remember(player) { mutableStateOf(LocalPresentationSettings()) }
     var displayTitle by remember(selection.uri) { mutableStateOf<String?>(null) }
     var firstFrame by remember(player) { mutableStateOf(false) }
     var videoSize by remember(player) { mutableStateOf(VideoSize.UNKNOWN) }
@@ -282,11 +283,15 @@ internal fun LocalDocumentPlayback(
             if (grantFailed) Text(stringResource(R.string.erk_local_access_error), Modifier.padding(horizontal = 8.dp))
             Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
             LocalTrackControls(player)
+            LocalPresentationControls(player, presentation) { presentation = it }
             LocalAudioDiagnostics(player)
             AndroidView(
                 factory = { context -> PlayerView(context).apply { this.player = player } },
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                update = { it.player = player },
+                update = { view ->
+                    view.player = player
+                    presentation.applyTo(view)
+                },
                 onRelease = { it.player = null },
             )
         }

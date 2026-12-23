@@ -1,0 +1,141 @@
+package dev.jdtech.jellyfin.core.presentation.household
+
+import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import dev.jdtech.jellyfin.core.R
+
+internal enum class LocalAspect { FIT, ZOOM, STRETCH }
+internal enum class LocalSubtitleSize(val fraction: Float) { SMALL(0.04f), NORMAL(0.0533f), LARGE(0.07f) }
+internal data class LocalPresentationSettings(
+    val aspect: LocalAspect = LocalAspect.FIT,
+    val subtitleSize: LocalSubtitleSize = LocalSubtitleSize.NORMAL,
+)
+
+internal val localPlaybackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f)
+
+@OptIn(UnstableApi::class)
+internal fun LocalPresentationSettings.applyTo(view: PlayerView) {
+    val mode = when (aspect) {
+        LocalAspect.FIT -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        LocalAspect.ZOOM -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        LocalAspect.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+    }
+    if (view.resizeMode != mode) view.resizeMode = mode
+    view.subtitleView?.setFractionalTextSize(subtitleSize.fraction)
+}
+
+private fun aspectLabel(aspect: LocalAspect): Int = when (aspect) {
+    LocalAspect.FIT -> R.string.erk_presentation_fit
+    LocalAspect.ZOOM -> R.string.erk_presentation_zoom
+    LocalAspect.STRETCH -> R.string.erk_presentation_stretch
+}
+private fun subtitleLabel(size: LocalSubtitleSize): Int = when (size) {
+    LocalSubtitleSize.SMALL -> R.string.erk_presentation_small
+    LocalSubtitleSize.NORMAL -> R.string.erk_presentation_normal
+    LocalSubtitleSize.LARGE -> R.string.erk_presentation_large
+}
+
+internal fun speedLabel(speed: Float): String =
+    speed.toString().trimEnd('0').trimEnd('.').replace('.', ',') + "×"
+
+/** Presentation options are deliberately scoped to this local playback session. */
+@OptIn(UnstableApi::class)
+@Composable
+internal fun LocalPresentationControls(
+    player: Player,
+    settings: LocalPresentationSettings,
+    onSettingsChange: (LocalPresentationSettings) -> Unit,
+) {
+    var open by remember(player) { mutableStateOf(false) }
+    var speed by remember(player) { mutableStateOf(player.playbackParameters.speed) }
+    var speedAvailable by remember(player) {
+        mutableStateOf(player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH))
+    }
+    var failed by remember(player) { mutableStateOf(false) }
+
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                speed = playbackParameters.speed
+            }
+            override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
+                speedAvailable = availableCommands.contains(Player.COMMAND_SET_SPEED_AND_PITCH)
+            }
+        }
+        player.addListener(listener)
+        speed = player.playbackParameters.speed
+        speedAvailable = player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH)
+        onDispose { player.removeListener(listener) }
+    }
+
+    TextButton(onClick = { failed = false; open = true }) {
+        Text(stringResource(R.string.erk_presentation_open))
+    }
+    if (!open) return
+
+    AlertDialog(
+        onDismissRequest = { open = false },
+        title = { Text(stringResource(R.string.erk_presentation_open)) },
+        text = {
+            Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.erk_presentation_speed), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.erk_presentation_actual_speed, speedLabel(speed)))
+                for (choice in localPlaybackSpeeds) {
+                    TextButton(
+                        enabled = speedAvailable && choice != speed,
+                        onClick = {
+                            failed = false
+                            try {
+                                check(player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH))
+                                player.setPlaybackSpeed(choice)
+                            } catch (_: Exception) {
+                                failed = true
+                            }
+                        },
+                    ) { Text(speedLabel(choice)) }
+                }
+                if (failed) Text(stringResource(R.string.erk_presentation_speed_error), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.erk_presentation_audio_warning))
+                Text(stringResource(R.string.erk_presentation_aspect), style = MaterialTheme.typography.titleMedium)
+                for (choice in LocalAspect.entries) {
+                    TextButton(
+                        enabled = choice != settings.aspect,
+                        onClick = { onSettingsChange(settings.copy(aspect = choice)) },
+                    ) { Text(stringResource(aspectLabel(choice))) }
+                }
+                Text(stringResource(R.string.erk_presentation_subtitle_size), style = MaterialTheme.typography.titleMedium)
+                for (choice in LocalSubtitleSize.entries) {
+                    TextButton(
+                        enabled = choice != settings.subtitleSize,
+                        onClick = { onSettingsChange(settings.copy(subtitleSize = choice)) },
+                    ) { Text(stringResource(subtitleLabel(choice))) }
+                }
+                Text(stringResource(R.string.erk_presentation_scope), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { open = false }) { Text(stringResource(R.string.erk_tracks_done)) }
+        },
+    )
+}

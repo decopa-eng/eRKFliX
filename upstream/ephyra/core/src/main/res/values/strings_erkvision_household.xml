@@ -77,4 +77,18 @@
     <string name="erk_tracks_error" translatable="false">Parça seçimi uygulanamadı.</string>
     <string name="erk_tracks_scope" translatable="false">Seçimler bu oynatma oturumuna aittir. Seçili ses parçası AVR bitstream çıkışının kanıtı değildir.</string>
     <string name="erk_tracks_done" translatable="false">Tamam</string>
+    <string name="erk_presentation_open" translatable="false">Görüntü ve oynatma ayarları</string>
+    <string name="erk_presentation_speed" translatable="false">Oynatma hızı</string>
+    <string name="erk_presentation_actual_speed" translatable="false">Motorun bildirdiği hız: %1$s</string>
+    <string name="erk_presentation_speed_error" translatable="false">Oynatma hızı değiştirilemedi.</string>
+    <string name="erk_presentation_audio_warning" translatable="false">Hız değişimi ses işleme gerektirebilir. Orijinal AVR bitstream aktarımı doğrulanmadı.</string>
+    <string name="erk_presentation_aspect" translatable="false">Görüntü oranı</string>
+    <string name="erk_presentation_fit" translatable="false">Oranı koru</string>
+    <string name="erk_presentation_zoom" translatable="false">Yakınlaştır (kenarları kırp)</string>
+    <string name="erk_presentation_stretch" translatable="false">Ekranı doldur (oranı değiştir)</string>
+    <string name="erk_presentation_subtitle_size" translatable="false">Metin altyazı boyutu</string>
+    <string name="erk_presentation_small" translatable="false">Küçük</string>
+    <string name="erk_presentation_normal" translatable="false">Normal</string>
+    <string name="erk_presentation_large" translatable="false">Büyük</string>
+    <string name="erk_presentation_scope" translatable="false">Bu ayarlar yalnızca mevcut yerel oynatma oturumuna uygulanır. Altyazı boyutu, metin tabanlı altyazılar içindir.</string>
 </resources>
