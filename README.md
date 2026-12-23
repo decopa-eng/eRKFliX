@@ -97,3 +97,7 @@ Owner requires necessary source research and concrete evidence before applicatio
 ### Source research follow-up
 
 [Unresolved candidate documentation search (18 candidates)](docs/research/2026-12-23-unresolved-candidate-search.md): supplemental third-party integration and publisher-page observations; no new candidate admitted. Confirmed native 2160p remains 0/38. Research gate remains blocked; no application implementation.
+
+### Parallel open-source research
+
+[Open-source comparison and direct source contracts](docs/research/2026-12-23-open-source-parallel-review.md): Just Player implementation evidence, Media3, Jellyfin, PeerTube, VLC, Nova, Kodi and mpv references. PeerTube and Jellyfin are separately documented source-platform options, not validated original FMHY candidates. No app coding or dependency adoption; native 2160p remains 0/38 for the selected sites.
