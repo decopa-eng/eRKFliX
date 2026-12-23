@@ -1,0 +1,64 @@
+# Expanded source evidence — 2026-12-23
+
+Owner supplied a continuation of the original FMHY video list and requested investigation of its 4K entries. Source feasibility remains the sole priority; application/player implementation is deferred.
+
+## Scope and counting
+
+The supplied Markdown contains 23 explicitly 4K-labeled aggregator rows and 6 explicitly 4K-labeled dedicated-server rows, plus Basement and Aether already represented by the original P-Stream group. Thus 29 new rows, 35 named site options (excluding numbered mirrors/beta), 43 listed media-site addresses when numbered mirrors and beta are counted. Combined baseline is 67 row groups (38 + 29), not 67 independent backends. Willow is labeled 1080p with a separate 4K guide; track separately as conditional, not as a confirmed 4K entry. Multi-server rows do not explicitly specify 4K in the supplied excerpt. No 1080p-only or 720p-only entries admitted.
+
+## Public documentation and homepage discovery
+
+All 29 rows received targeted public documentation search queries; readable public results or retrieval attempts are recorded below. Numbered mirrors and named alternatives are grouped for counting, not assumed to share implementation. No playback, media URL extraction, account creation, protected endpoint access or APK execution took place. An inaccessible web retrieval is not a site outage.
+
+| ID | Group (supplied label) | Observation | Disposition |
+| --- | --- | --- | --- |
+| 39 | RIVO | Terms describe metadata via TMDB and links to third parties; no supported media contract established. | META |
+| 40 | watched | Readable catalog. | CATALOG |
+| 41 | Reeflix | Robots restriction on public search retrieval; no bypass. | RESTRICTED_RETRIEVAL |
+| 42 | Lightflix / Afterdusk | Lightflix terms describe embedded players and restrict automated scraping; Afterdusk homepage inaccessible. | RESTRICTED |
+| 43 | NUUH | Homepage inaccessible. | UNREACHABLE |
+| 44 | Bingr / SnugTV | Bingr help distinguishes own browser player and embedded partner player; terms restrict API reverse engineering. SnugTV homepage inaccessible. | RESTRICTED |
+| 45 | ThugTV / iMovies | ThugTV catalog and third-party provider disclaimer; iMovies inaccessible. | CATALOG |
+| 46 | Reelby | Homepage inaccessible. | UNREACHABLE |
+| 47 | Koddo | Indexed settings describe subtitle UI; no media contract. | CATALOG |
+| 48 | SvStream / Nomorflix / DioStream | First two returned no readable lines; DioStream indexed catalog. | LIMITED |
+| 49 | Daoban | Homepage inaccessible. | UNREACHABLE |
+| 50 | TaroFlix / Cinetaro | TaroFlix publisher catalog and third-party disclaimer; Cinetaro inaccessible. | CATALOG |
+| 51 | Shrooms | Homepage inaccessible. | UNREACHABLE |
+| 52 | ZXCSTREAM | Indexed catalog. | CATALOG |
+| 53 | StreamlyFun | Homepage inaccessible. | UNREACHABLE |
+| 54 | CinemaOS | Four listed domains inaccessible in homepage retrieval; indexed publisher download page and linked Android TV/desktop repositories. Android TV repository verified below. | APP_REPO |
+| 55 | Stellar | Public publisher API describes iframe integration; terms restrict automated scraping. | EMBED |
+| 56 | Kaizoku | Readable catalog. | CATALOG |
+| 57 | HiveX | Indexed changelog describes browser media engine selection and subtitle fixes. | CATALOG |
+| 58 | Cyneva | Homepage inaccessible. | UNREACHABLE |
+| 59 | frameXTV | Public publisher API describes HTML5 iframe and postMessage. | EMBED |
+| 60 | Mapple | Homepage inaccessible. | UNREACHABLE |
+| 61 | Movi47 | Publisher About page claims its own native player and Android app; no verified source contract. | APP_CLAIM |
+| 62 | Cno / Beta / Flicx | Cno and Flicx readable catalogs, beta inaccessible; no media contract. | CATALOG |
+| 63 | Bikiniflix | Homepage inaccessible. | UNREACHABLE |
+| 64 | NEPU | All three listed homepages inaccessible. | UNREACHABLE |
+| 65 | TungTube / Kinora | Both listed homepages inaccessible. | UNREACHABLE |
+| 66 | LE MOVIE | Readable catalog. | CATALOG |
+| 67 | ShowBox | Publisher FAQ describes app and Chromecast support; terms restrict reverse engineering; no supported third-party media contract verified. | RESTRICTED |
+
+## CinemaOS repository corroboration
+
+Direct GitHub REST retrieval of cinema-os/CinemaOS-TV-App: archived=false; branch cinemaos; SPDX GPL-3.0; pushed_at 2026-12-23T17:36:51Z. README read at commit 8aadcf6f1d1c17c4391d569e0458a56d6dd62776, blob 1f958561577c353e157027c0c56b3be8f3cc0ef6. README explicitly identifies Kotlin, Jetpack Compose, TV Material 3, Media3, upstream NuvioTV and website account synchronization. It is documentary evidence of the client architecture only. Source implementation, external media contract, media rights and actual device playback are not verified. Similar-name unrelated CinemaOS products are excluded.
+
+## Public evidence references
+
+- https://rivo.st/terms
+- https://bingr.st/help and https://bingr.st/legal/terms
+- https://lightflix.app/zh-CN/terms
+- https://stellar.rip/en/api and https://stellar.rip/nl/terms
+- https://framextv.app/api
+- https://www.movi47.site/about
+- https://hivex.stream/discover
+- https://www.showbox.media/terms_of_use and https://www.showbox.media/faq_list
+- https://github.com/cinema-os/CinemaOS-TV-App/blob/8aadcf6f1d1c17c4391d569e0458a56d6dd62776/README.md
+- https://github.com/fmhy/FMHY/wiki/Streaming
+
+## Decision
+
+0/29 newly added groups demonstrated native 2160p; combined original and expanded baseline 0/67. No verified supported direct media contract with eligible test content for these new candidates. No candidate is admitted. No Android playback, HDR, Atmos or Turkish audio validation. Original 38 dispositions preserved; no implementation. This is a public evidence pass, not an exhaustive mirror/security/source-code audit. Source-only research remains blocked on new supported direct-media evidence.

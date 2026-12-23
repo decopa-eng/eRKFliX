@@ -113,3 +113,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Official native test vectors and execution readiness](docs/research/2026-12-23-official-native-test-vectors.md): verified Google 4K/60fps demo entry and Axinom clear UHD multitrack reference documentation, rechecked network and Android environment blockers. Original 0/38 gate unchanged; no application coding.
 
 [Source-only priority decision](docs/research/2026-12-23-source-only-priority.md): owner directed all research to original-source feasibility first; 0 admitted, 3 documentary follow-up candidates, 7 insufficient documented approaches, 28 unresolved. No unrelated player research or application coding until the source gate is resolved.
+
+[Expanded source evidence](docs/research/2026-12-23-expanded-source-evidence.md): 29 additional explicitly 4K-labeled groups from owner-supplied list, combined 67 row groups (not independent backends). Original 0/38 and expanded 0/29 native playback admission; CinemaOS client repository corroborated, Stellar/frameXTV documented iframe interfaces. Source-only gate remains blocked; no implementation.
