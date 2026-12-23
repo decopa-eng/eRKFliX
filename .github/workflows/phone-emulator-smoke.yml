@@ -108,6 +108,9 @@ jobs:
               printf '1\n00:00:00,000 --> 00:01:59,000\nSynthetic subtitle\n' > "$RUNNER_TEMP/smoke-track.srt"
               ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -f lavfi -i sine=frequency=880:sample_rate=48000 -i "$RUNNER_TEMP/smoke-track.srt" -map 0:v:0 -map 1:a:0 -map 2:a:0 -map 3:s:0 -t 120 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -c:s mov_text -metadata:s:a:0 language=eng -metadata:s:a:1 language=tur -metadata:s:s:0 language=tur -movflags +faststart "$RUNNER_TEMP/smoke-tracks.mp4"
               echo "EXPECT_LOCAL_TRACKS=1" >> "$GITHUB_ENV"
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPresentationControls.kt"; then
+                echo "EXPECT_LOCAL_PRESENTATION=1" >> "$GITHUB_ENV"
+              fi
               echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks.mp4" >> "$GITHUB_ENV"
             fi
             echo "EXPECT_LOCAL_VIDEO=1" >> "$GITHUB_ENV"

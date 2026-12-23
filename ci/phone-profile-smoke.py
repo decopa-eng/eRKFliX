@@ -466,8 +466,31 @@ def run_tracks_only():
     assert not visible("Seçili: " + subtitle)
     print("PASS embedded subtitle disabled", flush=True)
     tap("Tamam", scroll=False)
+    if os.environ.get("EXPECT_LOCAL_PRESENTATION") == "1":
+        run_presentation_controls()
     tap("Kapat ve konumu kaydet", scroll=False)
     until(lambda: visible("Aile profilleri"), "return after track selection")
+
+
+def run_presentation_controls():
+    tap("Görüntü ve oynatma ayarları", scroll=False)
+    until(lambda: visible("Motorun bildirdiği hız: 1×"), "default native playback speed")
+    dialog_tap(lambda root: "1,5×" if find_target(root, "1,5×") else None)
+    dialog_find(lambda root: "Motorun bildirdiği hız: 1,5×" if any(
+        n.get("text") == "Motorun bildirdiği hız: 1,5×" for n in root.iter("node")) else None)
+    dialog_tap(lambda root: "1×" if find_target(root, "1×") else None)
+    dialog_find(lambda root: "Motorun bildirdiği hız: 1×" if any(
+        n.get("text") == "Motorun bildirdiği hız: 1×" for n in root.iter("node")) else None)
+    print("PASS native playback speed changes and returns to normal", flush=True)
+
+    for label in ("Yakınlaştır (kenarları kırp)", "Büyük", "Oranı koru", "Normal"):
+        dialog_tap(lambda root: label if find_target(root, label) else None)
+        def selected(root):
+            matches = [n for n in root.iter("node") if n.get("text") == label]
+            return label if matches and find_target(root, label) is None else None
+        dialog_find(selected)
+    print("PASS aspect and text subtitle size controls update their selected state", flush=True)
+    tap("Tamam", scroll=False)
 
 
 def run_avatar_only():
