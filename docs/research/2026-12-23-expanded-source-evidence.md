@@ -98,3 +98,7 @@ Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITEC
 ## Subsequent evidence: watched semantic deobfuscation
 
 [Semantic role matching and signature verification](2026-12-23-watched-semantic-deobfuscation.md): eight unique cross-build framework-call signatures matched; APK v2 signature and content digest valid for both supplied binaries. Partial role recovery only; no independent media source or admission verified. 0/67 unchanged.
+
+## Subsequent evidence: three-APK static call graph
+
+[Method-call graph evidence](2026-12-23-apk-call-graph-evidence.md): 218162 code-bearing methods and 1429792 invoke sites across watched TV, watched mobile and Movi47 TV. Shared WebView/HLS ancestors in watched; one declared-target association in mobile. Static graph is not runtime data flow or evidence of usable source access. Groups 40 and 61 remain unadmitted; 0/67 unchanged.

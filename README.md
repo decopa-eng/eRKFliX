@@ -129,3 +129,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Expanded publisher recheck](docs/research/2026-12-23-expanded-publisher-recheck.md): watched TV/phone app distribution confirmed, distinct Movi47 phone build documented; no independent media contract or new admission. 0/67 unchanged.
 
 [Watched APK review](docs/research/2026-12-23-watched-apk-static-review.md): two owner-supplied APKs statically scanned (56,970 code-bearing methods); HLS factory construction and WebView invocations present. Nexa remains in technical research with permission status separate. 0/67 admitted.
+
+[Three-APK call graph](docs/research/2026-12-23-apk-call-graph-evidence.md): whole-DEX declared-target analysis of three supplied binaries, 557760 unique internal edges, documented WebView/HLS association and limitations. No live source admission or application coding.
