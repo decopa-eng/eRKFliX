@@ -44,11 +44,31 @@ class HouseholdProfileService(
         }
 
     /** Capture profileId at playback start, never infer it from the currently selected profile. */
-    suspend fun recordPlayback(profileId: String, media: HouseholdMediaKey, positionMs: Long, watched: Boolean) =
-        changeViewing(profileId, media) { it.copy(positionMs = positionMs, watched = watched) }
+    suspend fun recordPlayback(
+        profileId: String,
+        media: HouseholdMediaKey,
+        positionMs: Long,
+        watched: Boolean,
+        displayTitle: String? = null,
+    ) = changeViewing(profileId, media) {
+        it.copy(positionMs = positionMs, watched = watched, displayTitle = cleanDisplayTitle(displayTitle) ?: it.displayTitle)
+    }
 
-    suspend fun setFavorite(profileId: String, media: HouseholdMediaKey, favorite: Boolean) =
-        changeViewing(profileId, media) { it.copy(favorite = favorite) }
+    suspend fun setFavorite(
+        profileId: String,
+        media: HouseholdMediaKey,
+        favorite: Boolean,
+        displayTitle: String? = null,
+    ) = changeViewing(profileId, media) {
+        it.copy(favorite = favorite, displayTitle = cleanDisplayTitle(displayTitle) ?: it.displayTitle)
+    }
+
+    private fun cleanDisplayTitle(value: String?): String? {
+        val title = value?.filterNot { it.isISOControl() }?.trim()?.take(180)?.trim()
+            ?.takeIf { it.isNotBlank() } ?: return null
+        // The title is a display name, never a source URL or filesystem path.
+        return title.takeUnless { it.contains("://") || it.contains('/') || it.contains('\\') }
+    }
 
     private suspend fun changeViewing(
         profileId: String,

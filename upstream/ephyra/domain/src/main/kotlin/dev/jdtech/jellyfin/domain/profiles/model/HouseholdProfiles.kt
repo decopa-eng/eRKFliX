@@ -35,9 +35,11 @@ data class HouseholdViewingState(
     val positionMs: Long = 0,
     val favorite: Boolean = false,
     val watched: Boolean = false,
+    val displayTitle: String? = null,
 ) {
     init {
         require(profileId.isNotBlank() && positionMs >= 0)
+        require(displayTitle == null || (displayTitle.isNotBlank() && displayTitle.length <= 180 && displayTitle.none { it.isISOControl() }))
     }
 }
 

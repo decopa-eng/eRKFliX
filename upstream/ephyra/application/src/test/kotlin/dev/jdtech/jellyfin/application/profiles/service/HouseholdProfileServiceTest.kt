@@ -82,6 +82,35 @@ class HouseholdProfileServiceTest {
     }
 
     @Test
+    fun `document display names remain profile scoped and survive checkpoints without a title`() = runBlocking {
+        var id = 0
+        val service = HouseholdProfileService(Store()) { (++id).toString() }
+        service.create("One")
+        service.create("Two")
+        val media = HouseholdMediaKey("local-document", "hash")
+        service.recordPlayback("1", media, 1000, false, "  Movie.mp4  ")
+        service.setFavorite("1", media, true)
+        service.recordPlayback("1", media, 2000, false, "content://private/path")
+        service.recordPlayback("2", media, 3000, false, "Other.mp4")
+        val records = service.snapshot().viewing.associateBy { it.profileId }
+        assertEquals("Movie.mp4", records.getValue("1").displayTitle)
+        assertEquals("Other.mp4", records.getValue("2").displayTitle)
+        assertTrue(records.getValue("1").favorite)
+        assertEquals(2000L, records.getValue("1").positionMs)
+    }
+
+    @Test
+    fun `document display title is bounded and excludes raw paths`() = runBlocking {
+        val service = HouseholdProfileService(Store()) { "one" }
+        service.create("One")
+        val media = HouseholdMediaKey("local-document", "hash")
+        service.recordPlayback("one", media, 100, false, "/private/movie.mp4")
+        assertEquals(null, service.snapshot().viewing.single().displayTitle)
+        service.setFavorite("one", media, true, "a".repeat(250) + "\n")
+        assertEquals(180, service.snapshot().viewing.single().displayTitle?.length)
+    }
+
+    @Test
     fun `invalid state changes are rejected without modifying the store`() = runBlocking {
         val service = HouseholdProfileService(Store()) { "1" }
         service.create("One")

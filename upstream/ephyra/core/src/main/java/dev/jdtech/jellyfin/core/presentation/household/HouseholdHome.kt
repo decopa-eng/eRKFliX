@@ -143,6 +143,7 @@ internal fun HouseholdHome(
                     ) { Text(stringResource(R.string.erk_local_open)) }
                     val viewing = snapshot.viewing.filter { it.profileId == active.id }
                     Text(stringResource(R.string.erk_household_counts, viewing.count { it.favorite }, viewing.count { it.positionMs > 0 || it.watched }))
+                    HouseholdViewingList(active.id, viewing)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             enabled = !busy,

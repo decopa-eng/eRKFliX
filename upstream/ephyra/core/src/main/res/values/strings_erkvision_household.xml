@@ -33,4 +33,15 @@
     <string name="erk_audio_no_hdmi" translatable="false">Android HDMI/ARC/eARC çıkışı bildirmiyor veya bilgi alınamadı.</string>
     <string name="erk_audio_advertised" translatable="false">%1$s bildirilen kodlamalar: %2$s</string>
     <string name="erk_audio_not_verified" translatable="false">Bildirilen cihaz yetenekleri aktif ses rotası veya AVR bitstream kanıtı değildir. TrueHD Atmos ve DTS:X nesne bilgisi doğrulanmadı.</string>
+    <string name="erk_records_show" translatable="false">Video kayıtlarını göster</string>
+    <string name="erk_records_hide" translatable="false">Video kayıtlarını gizle</string>
+    <string name="erk_records_all" translatable="false">Tüm kayıtlar</string>
+    <string name="erk_records_favorites" translatable="false">Favoriler</string>
+    <string name="erk_records_empty" translatable="false">Bu profilde kayıt yok.</string>
+    <string name="erk_records_unnamed" translatable="false">Video %1$s</string>
+    <string name="erk_records_watched" translatable="false">İzlendi</string>
+    <string name="erk_records_position" translatable="false">Kaldığı yer: %1$s</string>
+    <string name="erk_records_is_favorite" translatable="false">Favori</string>
+    <string name="erk_records_more" translatable="false">Daha fazla göster</string>
+    <string name="erk_records_reselect" translatable="false">Oynatmak için video dosyasını yeniden seçin.</string>
 </resources>

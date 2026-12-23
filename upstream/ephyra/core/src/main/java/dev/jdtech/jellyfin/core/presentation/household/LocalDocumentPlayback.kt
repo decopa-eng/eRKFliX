@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -35,11 +37,13 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 
 internal data class LocalDocumentSelection(val profileId: String, val uri: Uri)
 
@@ -59,9 +63,11 @@ internal fun LocalDocumentPlayback(
 ) {
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val resolver = LocalContext.current.contentResolver
     val media = remember(selection.uri) { localDocumentKey(selection.uri.toString()) }
     val playerResult = remember(selection) { runCatching { createPlayer(scope) } }
     val player = playerResult.getOrNull()
+    var displayTitle by remember(selection.uri) { mutableStateOf<String?>(null) }
     var firstFrame by remember(player) { mutableStateOf(false) }
     var videoSize by remember(player) { mutableStateOf(VideoSize.UNKNOWN) }
     var favorite by remember(player) { mutableStateOf<Boolean?>(null) }
@@ -72,13 +78,32 @@ internal fun LocalDocumentPlayback(
     var closing by remember { mutableStateOf(false) }
     val saveLock = remember { Mutex() }
 
+    LaunchedEffect(selection.uri, resolver) {
+        // Query only the user-selected document's display name, not a filesystem path.
+        displayTitle = try {
+            withContext(Dispatchers.IO) {
+                resolver.query(selection.uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (index >= 0 && cursor.moveToFirst()) {
+                        cursor.getString(index)?.filterNot { it.isISOControl() }?.trim()?.take(180)
+                            ?.takeIf { it.isNotBlank() && !it.contains("://") && !it.contains('/') && !it.contains('\\') }
+                    } else null
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     suspend fun checkpoint() {
         saveLock.withLock {
             if (player == null || !firstFrame || player.playerError != null) return@withLock
             val ended = player.playbackState == Player.STATE_ENDED
             val position = if (ended) 0L else player.currentPosition.coerceAtLeast(0L)
             try {
-                service.recordPlayback(selection.profileId, media, position, ended)
+                service.recordPlayback(selection.profileId, media, position, ended, displayTitle)
                 saveFailed = false
             } catch (e: CancellationException) {
                 throw e
@@ -106,7 +131,7 @@ internal fun LocalDocumentPlayback(
         scope.launch {
             try {
                 saveLock.withLock {
-                    val updated = service.setFavorite(selection.profileId, media, !previous)
+                    val updated = service.setFavorite(selection.profileId, media, !previous, displayTitle)
                     favorite = updated.viewing.single {
                         it.profileId == selection.profileId && it.media == media
                     }.favorite
@@ -191,6 +216,7 @@ internal fun LocalDocumentPlayback(
         Button(onClick = ::close, enabled = !closing && !favoriteBusy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.erk_local_close))
         }
+        displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
         if (player == null || failed) {
             Text(stringResource(R.string.erk_local_error), Modifier.padding(16.dp))
         }
