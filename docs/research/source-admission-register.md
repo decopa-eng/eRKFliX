@@ -12,8 +12,8 @@ Consolidated on 2026-12-23 from the two research matrices at commit `aabeebc0707
 | DOCUMENTED_IFRAME | 8 |
 | PUBLISHER_RESTRICTION | 4 |
 | ACCESS_BARRIER | 4 |
-| NATIVE_CODE | 3 |
-| APP_CLAIM | 2 |
+| NATIVE_CODE | 4 |
+| APP_CLAIM | 1 |
 | METADATA_ONLY | 2 |
 | NATIVE_ARCH_CONTINUITY_RISK | 1 |
 | RELOCATION | 1 |
@@ -30,7 +30,7 @@ Eight documented iframe paths do not meet the zero-WebView requirement. Four gro
 | 3 | Catflix | PUBLISHER_RESTRICTION | PERMISSION_OR_SUPPORTED_CONTRACT_REQUIRED | NO | Home explicitly objects to third-party use of its services; no authorized direct interface established. |
 | 4 | PopcornMovies | RETRIEVAL_FAILED | EVIDENCE_PENDING | NO | Web retrieval failed. |
 | 5 | BingeBox | RETRIEVAL_FAILED | EVIDENCE_PENDING | NO | Web retrieval failed. |
-| 6 | Atlantic | APP_CLAIM | EVIDENCE_PENDING | NO | Indexed v1.0.18 retains separate source plugin; three releases declare the same signer fingerprint (not binary-verified). Windows mpv claim; Android engine, plugin trust and supported independent contract unknown. |
+| 6 | Atlantic | NATIVE_CODE | EVIDENCE_PENDING | NO | Supplied v1.0.18 APK hash and v2 signer match publisher claims; ExoPlayer/PlayerView invokes, WebView and dynamic code loading present. Plugin and independent media contract unknown. |
 | 7 | fprime | LIMITED_EVIDENCE | EVIDENCE_PENDING | NO | Home requests JavaScript; no direct media contract in returned text. |
 | 8 | ShuttleTV | LIMITED_EVIDENCE | EVIDENCE_PENDING | NO | Third-party link disclaimer; no media API established. |
 | 9 | SweetFox | LIMITED_EVIDENCE | EVIDENCE_PENDING | NO | Only branding returned. |
@@ -105,3 +105,5 @@ Validation: 67 sequential unique IDs, 67 unique group labels, 11 mutually exclus
 2026-12-23 update: Atlantic row refined from the subsequent desktop-engine and Android-release evidence in the original matrix. Category counts and admission unchanged.
 
 2026-12-23 update: Atlantic distribution trust evidence refined; category counts and admission unchanged.
+
+2026-12-23 update: [Atlantic APK review](2026-12-23-atlantic-apk-static-review.md) upgrades group 6 to NATIVE_CODE; admission unchanged.
