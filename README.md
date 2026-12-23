@@ -1,4 +1,8 @@
-# eRKFliX
+# eRKVISION
+
+**BEYOND THE SCREEN**
+
+Formerly eRKFliX. Canonical repository: [decopa-eng/eRKVision](https://github.com/decopa-eng/eRKVision).
 
 Personal-use native video player for Android phones and Android TV.
 
@@ -15,6 +19,10 @@ Personal-use native video player for Android phones and Android TV.
 ## VID-SCOPE-001 — Owner-approved functional scope v1.1
 
 [Canonical 91-feature register and acceptance intent](docs/project/feature-scope-v1.1.md). The owner accepted 86 baseline features and eight selected additions (three overlaps, five new requirements). Includes household automatic synchronization, phone remote, Turkish voice search, Jellyfin (Plex and Emby deferred), AI recommendations, Turkish subtitle translation, automatic subtitle synchronization and PiP. Feature definition approved; source-first implementation restriction remains. Original candidate admission 0/67.
+
+## Brand and upstream strategy — 2026-12-23
+
+[VID-ADR-001: approved development strategy](docs/project/adr-001-upstream-strategy.md): Ephyra primary base, CinemaOS premium playback reference, official Jellyfin client compatibility reference, original eRKVISION UI, targeted new modules. No upstream import yet. [Approved logo inventory and integrity manifest](assets/branding/README.md): two original PNG masters; binary upload pending. Historical research uses the former project name and remains intact.
 
 ## Research baseline — 2026-12-23
 
