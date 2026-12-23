@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,6 +26,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
@@ -50,6 +57,9 @@ internal fun HouseholdHome(
     var renameId by remember { mutableStateOf<String?>(null) }
     var deleteId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val saveFocus = remember { FocusRequester() }
+    val nameFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     fun execute(action: suspend () -> HouseholdProfiles) {
         if (busy) return
@@ -115,11 +125,22 @@ internal fun HouseholdHome(
                     label = { Text(stringResource(R.string.erk_household_name)) },
                     singleLine = true,
                     enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        keyboard?.hide()
+                        if (!busy && name.isNotBlank()) saveFocus.requestFocus()
+                    }),
+                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).focusProperties {
+                        if (!busy && name.isNotBlank()) {
+                            down = saveFocus
+                            next = saveFocus
+                        }
+                    },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         enabled = !busy && name.isNotBlank(),
+                        modifier = Modifier.focusRequester(saveFocus).focusProperties { up = nameFocus },
                         onClick = {
                             val requested = name
                             val editing = renameId
