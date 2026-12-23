@@ -173,3 +173,5 @@ Owner authorizes free standard GitHub-hosted runners for this public repository.
 ![eRKVISION — BEYOND THE SCREEN](assets/branding/erkvision_beyond_the_screen.png)
 
 ![eRKVISION application icon](assets/branding/platinum_e_orbit_app_icon.png)
+
+[Hosted baseline and branding evidence](docs/project/hosted-runner-results.md): original PNGs committed, upstream phone/TV assembly and unit-test tasks succeeded, separate branded debug preview branch and CI started. Full feature implementation and device acceptance remain pending.
