@@ -60,3 +60,7 @@ Phone run 51456198324 on product 0fcc47a passed four profile creation and persis
 ## Local presentation acceptance extension
 
 For exact source revisions containing LocalPresentationControls, the independent track fixture case also changes the speed to 1.5x, requires the actual Media3 playback-parameter label, returns to 1x, then chooses zoom and large text, restores fit and normal text, and checks the corresponding UI selected state. This does not independently measure rendered aspect, subtitle glyph size, speed by wall clock, or physical audio output. Runtime result remains pending. No new test job or build cancellation introduced.
+
+## Explicit profile presentation acceptance
+
+For matching product revisions containing HouseholdPresentation, the independent track fixture test additionally saves zoom and large text for the captured active profile, compares persisted profile rows with the exact expected change, sets session speed to 1.5x without persisting it, closes, force-stops and reopens. The subsequent session must report 1x speed and restored presentation selections. Other profile rows must remain unchanged. These are new assertions, not measured rendering or physical audio output. Actual runtime result pending.

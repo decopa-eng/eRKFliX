@@ -470,6 +470,8 @@ def run_tracks_only():
         run_presentation_controls()
     tap("Kapat ve konumu kaydet", scroll=False)
     until(lambda: visible("Aile profilleri"), "return after track selection")
+    if os.environ.get("EXPECT_PROFILE_PRESENTATION") == "1":
+        run_profile_presentation(filename)
 
 
 def run_presentation_controls():
@@ -491,6 +493,53 @@ def run_presentation_controls():
         dialog_find(selected)
     print("PASS aspect and text subtitle size controls update their selected state", flush=True)
     tap("Tamam", scroll=False)
+
+
+def run_profile_presentation(filename):
+    before = snapshot()
+    target = before["activeId"]
+    expected = json.loads(json.dumps(before["profiles"]))
+    chosen = next(p for p in expected if p["id"] == target)
+    chosen["presentation"] = {"aspect": "ZOOM", "subtitleSize": "LARGE"}
+
+    choose_video(filename)
+    until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+          "presentation fixture rendered", seconds=35)
+    tap("Görüntü ve oynatma ayarları", scroll=False)
+    for label in ("Yakınlaştır (kenarları kırp)", "Büyük"):
+        dialog_tap(lambda root: label if find_target(root, label) else None)
+    dialog_tap(lambda root: "Bu profil için kaydet" if find_target(root, "Bu profil için kaydet") else None)
+    updated = expect_state(lambda state: state["profiles"] == expected,
+                           "only captured profile presentation persisted")
+    assert updated["activeId"] == target
+    dialog_find(lambda root: "Profil tercihleriyle aynı" if any(
+        n.get("text") == "Profil tercihleriyle aynı" for n in root.iter("node")) else None)
+    dialog_tap(lambda root: "1,5×" if find_target(root, "1,5×") else None)
+    dialog_find(lambda root: "Motorun bildirdiği hız: 1,5×" if any(
+        n.get("text") == "Motorun bildirdiği hız: 1,5×" for n in root.iter("node")) else None)
+    tap("Tamam", scroll=False)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "close after saving profile presentation")
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    assert snapshot()["profiles"] == expected
+    choose_video(filename)
+    until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+          "reopened presentation fixture rendered", seconds=35)
+    tap("Görüntü ve oynatma ayarları", scroll=False)
+    until(lambda: visible("Motorun bildirdiği hız: 1×"), "new session returns to normal speed")
+    for label in ("Yakınlaştır (kenarları kırp)", "Büyük"):
+        def selected(root):
+            return label if any(n.get("text") == label and n.get("enabled") == "false"
+                                for n in root.iter("node")) or (
+                any(n.get("text") == label for n in root.iter("node")) and
+                find_target(root, label) is None) else None
+        dialog_find(selected)
+    tap("Tamam", scroll=False)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "close restored presentation")
+    assert snapshot()["profiles"] == expected
+    print("PASS profile presentation persists across restart, other profile unchanged and speed resets", flush=True)
 
 
 def run_avatar_only():

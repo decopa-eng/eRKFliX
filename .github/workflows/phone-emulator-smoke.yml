@@ -110,6 +110,9 @@ jobs:
               echo "EXPECT_LOCAL_TRACKS=1" >> "$GITHUB_ENV"
               if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPresentationControls.kt"; then
                 echo "EXPECT_LOCAL_PRESENTATION=1" >> "$GITHUB_ENV"
+                if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/profiles/model/HouseholdPresentation.kt"; then
+                  echo "EXPECT_PROFILE_PRESENTATION=1" >> "$GITHUB_ENV"
+                fi
               fi
               echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks.mp4" >> "$GITHUB_ENV"
             fi
