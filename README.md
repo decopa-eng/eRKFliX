@@ -93,3 +93,7 @@ See [premium audio research and reproducible 11-configuration local codec test](
 ## Research-first decision (2026-12-23)
 
 Owner requires necessary source research and concrete evidence before application coding. All material findings and blockers must be recorded in this repository. See the [38-entry source evidence matrix](docs/research/2026-12-23-source-evidence-matrix.md) for the current per-candidate status. Research gate remains OPEN; 0/38 candidate native 2160p integrations proven. Do not implement the application while this decision remains unresolved.
+
+### Source research follow-up
+
+[Unresolved candidate documentation search (18 candidates)](docs/research/2026-12-23-unresolved-candidate-search.md): supplemental third-party integration and publisher-page observations; no new candidate admitted. Confirmed native 2160p remains 0/38. Research gate remains blocked; no application implementation.
