@@ -62,3 +62,7 @@ Direct GitHub REST retrieval of cinema-os/CinemaOS-TV-App: archived=false; branc
 ## Decision
 
 0/29 newly added groups demonstrated native 2160p; combined original and expanded baseline 0/67. No verified supported direct media contract with eligible test content for these new candidates. No candidate is admitted. No Android playback, HDR, Atmos or Turkish audio validation. Original 38 dispositions preserved; no implementation. This is a public evidence pass, not an exhaustive mirror/security/source-code audit. Source-only research remains blocked on new supported direct-media evidence.
+
+## Subsequent evidence: Movi47
+
+Group 61 now has direct static evidence of native Media3 playback code and an application-owned WebView component. See [APK static evidence](2026-12-23-movi47-apk-static-evidence.md). APP_CLAIM is superseded by NATIVE_CODE_CONFIRMED / WEBVIEW_COMPONENT_PRESENT for this group; admission remains unverified. Other groups and baseline counts are unchanged.
