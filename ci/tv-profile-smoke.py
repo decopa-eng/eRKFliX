@@ -76,6 +76,18 @@ def focus(label, editable=False):
                 break
             seen.add(signature)
     dump_ui(root, "D-pad could not focus: " + label)
+    # Capture actual window and IME state on the disposable CI device.
+    # No fallback click, key injection or synthetic success.
+    for command in (("window", "windows"), ("input_method",), ("input",)):
+        try:
+            info = adb("shell", "dumpsys", *command, check=False).stdout
+            lines = [line.strip() for line in info.splitlines()
+                     if any(key in line for key in ("mCurrentFocus", "mFocusedApp", "mInputShown",
+                         "mIsInputViewShown", "mServedView", "FocusedWindow", "FocusedApplications",
+                         "FocusedWindows", "mCurMethodId", "mShowRequested", "DispatchEnabled"))]
+            print("TV focus diagnostic", command[0], lines[:80], flush=True)
+        except Exception as error:
+            print("TV focus diagnostic unavailable", type(error).__name__, flush=True)
     raise AssertionError("D-pad could not focus: " + label)
 
 

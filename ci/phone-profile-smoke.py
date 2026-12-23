@@ -465,6 +465,16 @@ def run_tracks_only():
     dialog_find(lambda root: subtitle if find_target(root, subtitle) else None)
     assert not visible("Seçili: " + subtitle)
     print("PASS embedded subtitle disabled", flush=True)
+    if os.environ.get("EXPECT_LOCAL_SUBTITLE_TIMING") == "1":
+        def delay_label(value):
+            label = f"Altyazı gecikmesi: {value} ms"
+            return lambda root: label if any(n.get("text") == label for n in root.iter("node")) else None
+        dialog_find(delay_label(0))
+        for action, value in (("250 ms geciktir", 250), ("250 ms erkene al", 0),
+                              ("250 ms erkene al", -250), ("Gecikmeyi sıfırla", 0)):
+            dialog_tap(lambda root: action if find_target(root, action) else None)
+            dialog_find(delay_label(value))
+        print("PASS manual subtitle delay controls report signed steps and reset", flush=True)
     tap("Tamam", scroll=False)
     if os.environ.get("EXPECT_LOCAL_PRESENTATION") == "1":
         run_presentation_controls()
