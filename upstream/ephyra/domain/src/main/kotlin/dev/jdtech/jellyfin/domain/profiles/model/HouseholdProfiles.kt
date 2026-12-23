@@ -36,6 +36,7 @@ data class HouseholdViewingState(
     val favorite: Boolean = false,
     val watched: Boolean = false,
     val displayTitle: String? = null,
+    val reopenAllowed: Boolean = false,
 ) {
     init {
         require(profileId.isNotBlank() && positionMs >= 0)

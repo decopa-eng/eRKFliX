@@ -27,9 +27,16 @@ internal fun positionLabel(positionMs: Long): String {
     return if (hours == 0L) "$minutes:$remainder" else "$hours:$minutes:$remainder"
 }
 
-/** View records only; opening a video still requires a fresh Android document selection. */
+/** Reopening requires both this profile's explicit opt-in and a current OS read grant. */
 @Composable
-internal fun HouseholdViewingList(profileId: String, viewing: List<HouseholdViewingState>) {
+internal fun HouseholdViewingList(
+    profileId: String,
+    viewing: List<HouseholdViewingState>,
+    busy: Boolean,
+    canReopen: (HouseholdViewingState) -> Boolean,
+    onReopen: (HouseholdViewingState) -> Unit,
+    onForget: (HouseholdViewingState) -> Unit,
+) {
     var expanded by remember(profileId) { mutableStateOf(false) }
     var favoritesOnly by remember(profileId) { mutableStateOf(false) }
     var limit by remember(profileId) { mutableStateOf(20) }
@@ -61,6 +68,16 @@ internal fun HouseholdViewingList(profileId: String, viewing: List<HouseholdView
                 else stringResource(R.string.erk_records_position, positionLabel(record.positionMs))
             Text(status, style = MaterialTheme.typography.bodySmall)
             if (record.favorite) Text(stringResource(R.string.erk_records_is_favorite))
+            if (record.reopenAllowed) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { onReopen(record) }, enabled = !busy && canReopen(record)) {
+                        Text(stringResource(R.string.erk_records_reopen))
+                    }
+                    TextButton(onClick = { onForget(record) }, enabled = !busy) {
+                        Text(stringResource(R.string.erk_records_forget_access))
+                    }
+                }
+            }
         }
     }
     if (records.size > limit) {

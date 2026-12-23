@@ -43,5 +43,11 @@
     <string name="erk_records_position" translatable="false">Kaldığı yer: %1$s</string>
     <string name="erk_records_is_favorite" translatable="false">Favori</string>
     <string name="erk_records_more" translatable="false">Daha fazla göster</string>
-    <string name="erk_records_reselect" translatable="false">Oynatmak için video dosyasını yeniden seçin.</string>
+    <string name="erk_records_reselect" translatable="false">Erişimi kaydedilmemiş videoları yeniden seçin. Dosya erişimi Android tarafından kaldırılabilir.</string>
+    <string name="erk_records_reopen" translatable="false">Yeniden oynat</string>
+    <string name="erk_records_forget_access" translatable="false">Erişimi unut</string>
+    <string name="erk_records_grant_cleanup_error" translatable="false">Profil kaydı güncellendi fakat Android dosya izni kaldırılamadı.</string>
+    <string name="erk_local_remember_access" translatable="false">Bu videonun erişimini hatırla</string>
+    <string name="erk_local_access_saved" translatable="false">Bu profil için yeniden oynatma erişimi kaydedildi.</string>
+    <string name="erk_local_access_error" translatable="false">Kalıcı dosya erişimi alınamadı; videoyu yeniden seçebilirsiniz.</string>
 </resources>

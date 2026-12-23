@@ -64,6 +64,7 @@ internal fun LocalDocumentPlayback(
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val resolver = LocalContext.current.contentResolver
+    val access = remember(resolver) { LocalDocumentAccess(resolver) }
     val media = remember(selection.uri) { localDocumentKey(selection.uri.toString()) }
     val playerResult = remember(selection) { runCatching { createPlayer(scope) } }
     val player = playerResult.getOrNull()
@@ -73,6 +74,9 @@ internal fun LocalDocumentPlayback(
     var favorite by remember(player) { mutableStateOf<Boolean?>(null) }
     var favoriteBusy by remember(player) { mutableStateOf(false) }
     var favoriteFailed by remember(player) { mutableStateOf(false) }
+    var reopenAllowed by remember(player) { mutableStateOf(false) }
+    var grantBusy by remember(player) { mutableStateOf(false) }
+    var grantFailed by remember(player) { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
@@ -114,7 +118,7 @@ internal fun LocalDocumentPlayback(
     }
 
     fun close() {
-        if (closing || favoriteBusy) return
+        if (closing || favoriteBusy || grantBusy) return
         closing = true
         player?.pause()
         scope.launch {
@@ -142,6 +146,33 @@ internal fun LocalDocumentPlayback(
                 favoriteFailed = true
             } finally {
                 favoriteBusy = false
+            }
+        }
+    }
+
+    fun rememberAccess() {
+        if (!firstFrame || player == null || grantBusy || closing || reopenAllowed) return
+        grantBusy = true
+        grantFailed = false
+        scope.launch {
+            var newlyRetained = false
+            try {
+                saveLock.withLock {
+                    // Create/preserve the viewing record before opt-in. No URI enters the snapshot.
+                    val ended = player.playbackState == Player.STATE_ENDED
+                    service.recordPlayback(selection.profileId, media, if (ended) 0L else player.currentPosition.coerceAtLeast(0L), ended, displayTitle)
+                    newlyRetained = access.retain(selection.uri)
+                    service.setReopenAllowed(selection.profileId, media, true)
+                    reopenAllowed = true
+                }
+            } catch (e: CancellationException) {
+                // The opt-in transaction may already be committed; do not revoke its grant on cancellation.
+                throw e
+            } catch (_: Exception) {
+                if (newlyRetained) runCatching { access.release(selection.uri) }
+                grantFailed = true
+            } finally {
+                grantBusy = false
             }
         }
     }
@@ -185,6 +216,7 @@ internal fun LocalDocumentPlayback(
                     it.profileId == selection.profileId && it.media == media
                 }
                 favorite = previous?.favorite ?: false
+                reopenAllowed = previous?.reopenAllowed == true && runCatching { access.find(media) != null }.getOrDefault(false)
                 player.setMediaItem(MediaItem.fromUri(selection.uri), previous?.positionMs ?: 0L)
                 player.prepare()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) player.play()
@@ -213,7 +245,7 @@ internal fun LocalDocumentPlayback(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Button(onClick = ::close, enabled = !closing && !favoriteBusy, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = ::close, enabled = !closing && !favoriteBusy && !grantBusy, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.erk_local_close))
         }
         displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
@@ -239,6 +271,13 @@ internal fun LocalDocumentPlayback(
             if (firstFrame && videoSize.width > 0 && videoSize.height > 0) {
                 Text(stringResource(R.string.erk_local_first_frame, videoSize.width, videoSize.height), Modifier.padding(8.dp))
             }
+            if (firstFrame && !reopenAllowed) {
+                androidx.compose.material3.TextButton(onClick = ::rememberAccess, enabled = !grantBusy && !closing) {
+                    Text(stringResource(R.string.erk_local_remember_access))
+                }
+            }
+            if (reopenAllowed) Text(stringResource(R.string.erk_local_access_saved), Modifier.padding(horizontal = 8.dp))
+            if (grantFailed) Text(stringResource(R.string.erk_local_access_error), Modifier.padding(horizontal = 8.dp))
             Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
             LocalAudioDiagnostics(player)
             AndroidView(

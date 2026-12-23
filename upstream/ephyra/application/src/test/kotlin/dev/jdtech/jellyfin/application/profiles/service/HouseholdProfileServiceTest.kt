@@ -111,6 +111,41 @@ class HouseholdProfileServiceTest {
     }
 
     @Test
+    fun `reopen opt in is profile scoped and preserves checkpoint and favorite`() = runBlocking {
+        var id = 0
+        val service = HouseholdProfileService(Store()) { (++id).toString() }
+        service.create("One")
+        service.create("Two")
+        val media = HouseholdMediaKey("local-document", "hash")
+        service.recordPlayback("1", media, 1234, false)
+        service.recordPlayback("2", media, 2222, false)
+        service.setFavorite("1", media, true)
+        service.setReopenAllowed("1", media, true)
+        service.recordPlayback("1", media, 1500, false)
+        val records = service.snapshot().viewing.associateBy { it.profileId }
+        assertTrue(records.getValue("1").reopenAllowed)
+        assertEquals(false, records.getValue("2").reopenAllowed)
+        service.setReopenAllowed("1", media, false)
+        val record = service.snapshot().viewing.single { it.profileId == "1" }
+        assertEquals(false, record.reopenAllowed)
+        assertEquals(1500L, record.positionMs)
+        assertTrue(record.favorite)
+    }
+
+    @Test
+    fun `reopen opt in cannot create a record or grant remote source access`() = runBlocking {
+        val service = HouseholdProfileService(Store()) { "one" }
+        service.create("One")
+        assertFailsWith<IllegalArgumentException> {
+            service.setReopenAllowed("one", HouseholdMediaKey("local-document", "missing"), true)
+        }
+        val remote = HouseholdMediaKey("jellyfin", "item")
+        service.recordPlayback("one", remote, 123, false)
+        assertFailsWith<IllegalArgumentException> { service.setReopenAllowed("one", remote, true) }
+        assertEquals(false, service.snapshot().viewing.single().reopenAllowed)
+    }
+
+    @Test
     fun `invalid state changes are rejected without modifying the store`() = runBlocking {
         val service = HouseholdProfileService(Store()) { "1" }
         service.create("One")

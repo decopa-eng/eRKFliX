@@ -63,6 +63,15 @@ class HouseholdProfileService(
         it.copy(favorite = favorite, displayTitle = cleanDisplayTitle(displayTitle) ?: it.displayTitle)
     }
 
+    suspend fun setReopenAllowed(profileId: String, media: HouseholdMediaKey, allowed: Boolean): HouseholdProfiles =
+        store.update { state ->
+            require(media.provider == "local-document")
+            require(state.viewing.any { it.profileId == profileId && it.media == media })
+            state.copy(viewing = state.viewing.map {
+                if (it.profileId == profileId && it.media == media) it.copy(reopenAllowed = allowed) else it
+            })
+        }
+
     private fun cleanDisplayTitle(value: String?): String? {
         val title = value?.filterNot { it.isISOControl() }?.trim()?.take(180)?.trim()
             ?.takeIf { it.isNotBlank() } ?: return null

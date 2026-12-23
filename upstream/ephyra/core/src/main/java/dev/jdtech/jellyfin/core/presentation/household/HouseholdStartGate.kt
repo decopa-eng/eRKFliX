@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
@@ -38,7 +39,9 @@ fun HouseholdStartGate(
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
     var selection by remember { mutableStateOf<LocalDocumentSelection?>(null) }
-    var requestedProfile by remember { mutableStateOf<String?>(null) }
+    var requestedProfile by rememberSaveable { mutableStateOf<String?>(null) }
+    val resolver = LocalContext.current.contentResolver
+    val access = remember(resolver) { LocalDocumentAccess(resolver) }
     var pickerError by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val profileId = requestedProfile
@@ -56,6 +59,16 @@ fun HouseholdStartGate(
             service = service,
             onOpenServer = { serverMode = true },
             pickerError = pickerError,
+            documentAccess = access,
+            onReopenLocalFile = { record ->
+                val uri = runCatching { access.find(record.media) }.getOrNull()
+                if (record.reopenAllowed && uri != null) {
+                    pickerError = false
+                    selection = LocalDocumentSelection(record.profileId, uri)
+                } else {
+                    pickerError = true
+                }
+            },
             onOpenLocalFile = { profileId ->
                 requestedProfile = profileId
                 pickerError = false

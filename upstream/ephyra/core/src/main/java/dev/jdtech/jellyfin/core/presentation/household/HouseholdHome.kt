@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -38,10 +39,13 @@ internal fun HouseholdHome(
     onOpenServer: () -> Unit,
     pickerError: Boolean,
     onOpenLocalFile: (String) -> Unit,
+    documentAccess: LocalDocumentAccess,
+    onReopenLocalFile: (HouseholdViewingState) -> Unit,
 ) {
     var state by remember(service) { mutableStateOf<HouseholdProfiles?>(null) }
     var busy by remember(service) { mutableStateOf(true) }
     var failed by remember(service) { mutableStateOf(false) }
+    var grantCleanupFailed by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var renameId by remember { mutableStateOf<String?>(null) }
     var deleteId by remember { mutableStateOf<String?>(null) }
@@ -86,6 +90,7 @@ internal fun HouseholdHome(
             Text(stringResource(R.string.erk_household_title), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.erk_household_notice))
             if (busy) CircularProgressIndicator()
+            if (grantCleanupFailed) Text(stringResource(R.string.erk_records_grant_cleanup_error), color = MaterialTheme.colorScheme.error)
             if (pickerError) Text(stringResource(R.string.erk_local_picker_error), color = MaterialTheme.colorScheme.error)
             if (failed) {
                 Text(stringResource(R.string.erk_household_error), color = MaterialTheme.colorScheme.error)
@@ -143,7 +148,24 @@ internal fun HouseholdHome(
                     ) { Text(stringResource(R.string.erk_local_open)) }
                     val viewing = snapshot.viewing.filter { it.profileId == active.id }
                     Text(stringResource(R.string.erk_household_counts, viewing.count { it.favorite }, viewing.count { it.positionMs > 0 || it.watched }))
-                    HouseholdViewingList(active.id, viewing)
+                    HouseholdViewingList(
+                        profileId = active.id,
+                        viewing = viewing,
+                        busy = busy,
+                        canReopen = { record ->
+                            record.reopenAllowed && runCatching { documentAccess.find(record.media) != null }.getOrDefault(false)
+                        },
+                        onReopen = onReopenLocalFile,
+                        onForget = { record ->
+                            execute {
+                                val next = service.setReopenAllowed(record.profileId, record.media, false)
+                                if (runCatching { documentAccess.releaseIfUnused(record.media, next) }.isFailure) {
+                                    grantCleanupFailed = true
+                                }
+                                next
+                            }
+                        },
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             enabled = !busy,
@@ -172,7 +194,13 @@ internal fun HouseholdHome(
                 TextButton(onClick = {
                     deleteId = null
                     execute {
+                        val removed = state?.viewing.orEmpty().filter { it.profileId == target.id && it.reopenAllowed }
                         val result = service.delete(target.id)
+                        for (record in removed) {
+                            if (runCatching { documentAccess.releaseIfUnused(record.media, result) }.isFailure) {
+                                grantCleanupFailed = true
+                            }
+                        }
                         if (renameId == target.id) { renameId = null; name = "" }
                         result
                     }
