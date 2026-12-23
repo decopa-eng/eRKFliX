@@ -111,3 +111,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Source evidence decision](docs/research/2026-12-23-source-evidence-decision.md): current FMHY scoring verified and third-party RiveStream Android TV WebView architecture confirmed from pinned source. Original-source implementation is NO-GO on current evidence; research blocked, not passed. Reopen on new direct media evidence. No application code.
 
 [Official native test vectors and execution readiness](docs/research/2026-12-23-official-native-test-vectors.md): verified Google 4K/60fps demo entry and Axinom clear UHD multitrack reference documentation, rechecked network and Android environment blockers. Original 0/38 gate unchanged; no application coding.
+
+[Source-only priority decision](docs/research/2026-12-23-source-only-priority.md): owner directed all research to original-source feasibility first; 0 admitted, 3 documentary follow-up candidates, 7 insufficient documented approaches, 28 unresolved. No unrelated player research or application coding until the source gate is resolved.
