@@ -1,0 +1,63 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "labels": [
+    "dependencies"
+  ],
+  "dependencyDashboard": true,
+  "extends": [
+    "config:recommended",
+    "schedule:weekly",
+    ":semanticCommits"
+  ],
+  "packageRules": [
+    {
+      "description": "Group Kotlin and KSP updates together",
+      "groupName": "kotlin",
+      "matchPackageNames": [
+        "/org.jetbrains.kotlin.*/",
+        "/com.google.devtools.ksp/"
+      ]
+    },
+    {
+      "description": "Group GitHub Actions workflow updates together",
+      "groupName": "github-actions",
+      "matchManagers": [
+        "github-actions"
+      ]
+    },
+    {
+      "description": "Group Ruby / Fastlane dependencies together",
+      "groupName": "fastlane",
+      "matchManagers": [
+        "bundler"
+      ]
+    },
+    {
+      "description": "Ignore Java version updates in GitHub Actions (pinned to JDK 21 LTS)",
+      "matchPackageNames": [
+        "java-jdk"
+      ],
+      "enabled": false
+    },
+    {
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automerge": true
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Never auto-merge libmpv: every bump needs docs/mpv-checklist.md on a device (see the libmpv-release skill)",
+      "matchPackageNames": [
+        "io.github.midasvo:libmpv"
+      ],
+      "automerge": false
+    }
+  ]
+}

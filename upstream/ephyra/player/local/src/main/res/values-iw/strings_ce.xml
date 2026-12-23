@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">פרק %1$d</string>
+    <string name="player_controls_chapters">פרקים</string>
+    <string name="select_chapter">פרקים</string>
+    <string name="select_video_quality">בחר איכות וידאו</string>
+    <string name="still_watching_continue">כן, המשך לנגן</string>
+    <string name="still_watching_message">יושהה בעוד %1$d שניות אם אין תגובה.</string>
+    <string name="still_watching_pause">עצור</string>
+    <string name="still_watching_title">האם אתה עדיין צופה?</string>
+    <string name="video_quality_original">איכות מקורית</string>
+    <string name="player_controls_previous">הפרק הקודם</string>
+    <string name="player_ends_at">מסתיים ב-%1$s</string>
+    <string name="player_error_title">לא ניתן להפעיל את הסרטון הזה</string>
+    <string name="player_up_next">הבא בתור</string>
+    <string name="sleep_timer">טיימר שינה</string>
+    <string name="sleep_timer_off">כבוי</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d דקה</item>
+        <item quantity="two">%d דקות</item>
+        <item quantity="other">%d דקות</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">סוף הפרק הזה</string>
+    <string name="sleep_timer_pauses_in">השהיה בעוד %1$s</string>
+    <string name="player_up_next_play_now">הפעלה עכשיו</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">מתחיל בעוד %d שנייה</item>
+        <item quantity="two">מתחיל בעוד %d שניות</item>
+        <item quantity="other">מתחיל בעוד %d שניות</item>
+    </plurals>
+    <string name="ce_track_forced">מאולצות</string>
+    <string name="ce_player_connection_lost">החיבור אבד. ההפעלה תימשך כשהרשת תחזור.</string>
+    <string name="ce_player_try_again">נסה שוב</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">השהיית כתוביות</string>
+    <string name="ce_subtitle_sync">סנכרון כתוביות</string>
+    <string name="ce_capture_spoken_line">לכידת שורה מדוברת</string>
+    <string name="ce_capture_line_hint">הקש כאשר נאמרת שורה כדי להתאים אותה לכתוביות</string>
+    <string name="ce_no_cues_found">לא נמצאו שורות כתוביות ליד מיקום זה</string>
+    <string name="ce_reset">איפוס</string>
+    <string name="ce_recapture_spoken_line">לכידה מחדש</string>
+    <string name="ce_dialogue_near_position">דיאלוג ליד %1$s:</string>
+    <string name="ce_loading_dialogue">טוען דיאלוג…</string>
+    <string name="ce_decrease_delay">הקטנת השהיה</string>
+    <string name="ce_increase_delay">הגדלת השהיה</string>
+    <string name="ce_now_playing_original">מנגן את המקור</string>
+    <string name="ce_now_playing_converted">הומר על ידי השרת</string>
+    <string name="ce_now_playing_download">מנגן את ההורדה</string>
+    <string name="ce_now_playing_up_to">עד %1$s</string>
+    <string name="ce_tv_track_audio">שמע: %1$s</string>
+    <string name="ce_tv_track_subtitles">כתוביות: %1$s</string>
+    <string name="ce_subtitle_load_from_device">טעינה מהמכשיר</string>
+    <string name="ce_subtitle_file_unreadable">לא ניתן לקרוא את הקובץ</string>
+    <string name="ce_subtitle_file_not_subtitle">זה לא קובץ כתוביות (SRT, ASS, SSA או VTT)</string>
+</resources>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Глава %1$d</string>
+    <string name="player_controls_chapters">Глави</string>
+    <string name="select_chapter">Глави</string>
+    <string name="select_video_quality">Избор на качество на видеото</string>
+    <string name="still_watching_continue">Да, продължаване на възпроизвеждането</string>
+    <string name="still_watching_message">Поставяне на пауза след %1$ds при липса на отговор.</string>
+    <string name="still_watching_pause">Спиране</string>
+    <string name="still_watching_title">Все още ли гледате?</string>
+    <string name="video_quality_original">Оригинално качество</string>
+    <string name="player_controls_previous">Предишен епизод</string>
+    <string name="player_ends_at">Свършва в %1$s</string>
+    <string name="player_error_title">Видеоклипът не може да се възпроизведе</string>
+    <string name="player_up_next">Следва</string>
+    <string name="sleep_timer">Таймер за сън</string>
+    <string name="sleep_timer_off">Изключен</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d минута</item>
+        <item quantity="other">%d минути</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Края на този епизод</string>
+    <string name="sleep_timer_pauses_in">Пауза след %1$s</string>
+    <string name="player_up_next_play_now">Пусни сега</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Започва след %d секунда</item>
+        <item quantity="other">Започва след %d секунди</item>
+    </plurals>
+    <string name="ce_track_forced">Принудителни</string>
+    <string name="ce_player_connection_lost">Връзката е прекъсната. Възпроизвеждането ще продължи, когато мрежата се върне.</string>
+    <string name="ce_player_try_again">Опитай отново</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Забавяне на субтитрите</string>
+    <string name="ce_subtitle_sync">Синхронизиране на субтитрите</string>
+    <string name="ce_capture_spoken_line">Заснемане на изречена реплика</string>
+    <string name="ce_capture_line_hint">Докоснете при изричане на реплика, за да я напаснете със субтитрите</string>
+    <string name="ce_no_cues_found">Не са намерени субтитри близо до тази позиция</string>
+    <string name="ce_reset">Нулиране</string>
+    <string name="ce_recapture_spoken_line">Повторно заснемане</string>
+    <string name="ce_dialogue_near_position">Реплики близо до %1$s:</string>
+    <string name="ce_loading_dialogue">Зареждане на реплики…</string>
+    <string name="ce_decrease_delay">Намаляване на забавянето</string>
+    <string name="ce_increase_delay">Увеличаване на забавянето</string>
+    <string name="ce_now_playing_original">Възпроизвежда се оригиналът</string>
+    <string name="ce_now_playing_converted">Преобразувано от сървъра</string>
+    <string name="ce_now_playing_download">Възпроизвежда се изтегленият файл</string>
+    <string name="ce_now_playing_up_to">до %1$s</string>
+    <string name="ce_tv_track_audio">Аудио: %1$s</string>
+    <string name="ce_tv_track_subtitles">Субтитри: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Зареждане от устройството</string>
+    <string name="ce_subtitle_file_unreadable">Този файл не може да бъде прочетен</string>
+    <string name="ce_subtitle_file_not_subtitle">Това не е файл със субтитри (SRT, ASS, SSA или VTT)</string>
+</resources>

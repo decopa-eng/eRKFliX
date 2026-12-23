@@ -1,0 +1,16 @@
+package dev.jdtech.jellyfin.domain.downloads.rule
+
+import dev.jdtech.jellyfin.domain.common.rule.Ticks
+
+/**
+ * Estimates the size in bytes of a download transcoded down to a quality cap.
+ *
+ * The server only reports the original file's size, and a live transcode streams output of unknown
+ * length, so the cap ([maxBitrate], bits/sec) times the runtime is the best guess. Returns 0 when
+ * the runtime is unknown.
+ */
+fun estimateCappedDownloadSize(runtimeTicks: Long, maxBitrate: Int): Long {
+    if (runtimeTicks <= 0L || maxBitrate <= 0) return 0L
+    val durationSeconds = Ticks.toSeconds(runtimeTicks)
+    return (maxBitrate / 8.0 * durationSeconds).toLong()
+}

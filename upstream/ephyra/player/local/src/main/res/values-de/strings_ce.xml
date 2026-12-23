@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Kapitel %1$d</string>
+    <string name="player_controls_chapters">Kapitel</string>
+    <string name="select_chapter">Kapitel</string>
+    <string name="select_video_quality">Videoqualität auswählen</string>
+    <string name="still_watching_continue">Ja, weiterspielen</string>
+    <string name="still_watching_message">Pause in %1$ds, wenn keine Rückmeldung erfolgt.</string>
+    <string name="still_watching_pause">Anhalten</string>
+    <string name="still_watching_title">Schaust du noch?</string>
+    <string name="video_quality_original">Originalqualität</string>
+    <string name="player_controls_previous">Vorherige Folge</string>
+    <string name="player_ends_at">Endet um %1$s</string>
+    <string name="player_error_title">Dieses Video kann nicht abgespielt werden</string>
+    <string name="player_up_next">Als Nächstes</string>
+    <string name="sleep_timer">Sleep-Timer</string>
+    <string name="sleep_timer_off">Aus</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Ende dieser Folge</string>
+    <string name="sleep_timer_pauses_in">Pausiert in %1$s</string>
+    <string name="player_up_next_play_now">Jetzt abspielen</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Startet in %d Sekunde</item>
+        <item quantity="other">Startet in %d Sekunden</item>
+    </plurals>
+    <string name="ce_track_forced">Erzwungen</string>
+    <string name="ce_player_connection_lost">Verbindung verloren. Die Wiedergabe geht weiter, sobald das Netzwerk wieder da ist.</string>
+    <string name="ce_player_try_again">Erneut versuchen</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Untertitelverzögerung</string>
+    <string name="ce_subtitle_sync">Untertitelsynchronisierung</string>
+    <string name="ce_capture_spoken_line">Gesprochene Zeile erfassen</string>
+    <string name="ce_capture_line_hint">Tippen, wenn eine Zeile gesprochen wird, um sie mit den Untertiteln abzugleichen</string>
+    <string name="ce_no_cues_found">Keine Untertitelzeilen in der Nähe dieser Position gefunden</string>
+    <string name="ce_reset">Zurücksetzen</string>
+    <string name="ce_recapture_spoken_line">Erneut erfassen</string>
+    <string name="ce_dialogue_near_position">Dialog bei %1$s:</string>
+    <string name="ce_loading_dialogue">Dialog wird geladen…</string>
+    <string name="ce_decrease_delay">Verzögerung verringern</string>
+    <string name="ce_increase_delay">Verzögerung erhöhen</string>
+    <string name="ce_now_playing_original">Original wird abgespielt</string>
+    <string name="ce_now_playing_converted">Vom Server umgewandelt</string>
+    <string name="ce_now_playing_download">Download wird abgespielt</string>
+    <string name="ce_now_playing_up_to">bis zu %1$s</string>
+    <string name="ce_tv_track_audio">Audio: %1$s</string>
+    <string name="ce_tv_track_subtitles">Untertitel: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Vom Gerät laden</string>
+    <string name="ce_subtitle_file_unreadable">Diese Datei konnte nicht gelesen werden</string>
+    <string name="ce_subtitle_file_not_subtitle">Dies ist keine Untertiteldatei (SRT, ASS, SSA oder VTT)</string>
+</resources>

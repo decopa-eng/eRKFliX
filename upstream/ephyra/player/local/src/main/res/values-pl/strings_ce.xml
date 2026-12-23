@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Rozdział %1$d</string>
+    <string name="player_controls_chapters">Rozdziały</string>
+    <string name="select_chapter">Rozdziały</string>
+    <string name="select_video_quality">Wybierz jakość wideo</string>
+    <string name="still_watching_continue">Tak, odtwarzaj dalej</string>
+    <string name="still_watching_message">Wstrzymanie za %1$ds w przypadku braku odpowiedzi.</string>
+    <string name="still_watching_pause">Zatrzymaj</string>
+    <string name="still_watching_title">Czy nadal oglądasz?</string>
+    <string name="video_quality_original">Jakość oryginalna</string>
+    <string name="player_controls_previous">Poprzedni odcinek</string>
+    <string name="player_ends_at">Koniec o %1$s</string>
+    <string name="player_error_title">Nie można odtworzyć tego filmu</string>
+    <string name="player_up_next">Następne</string>
+    <string name="sleep_timer">Wyłącznik czasowy</string>
+    <string name="sleep_timer_off">Wyłączony</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minuta</item>
+        <item quantity="few">%d minuty</item>
+        <item quantity="many">%d minut</item>
+        <item quantity="other">%d minuty</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Koniec tego odcinka</string>
+    <string name="sleep_timer_pauses_in">Pauza za %1$s</string>
+    <string name="player_up_next_play_now">Odtwórz teraz</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Start za %d sekundę</item>
+        <item quantity="few">Start za %d sekundy</item>
+        <item quantity="many">Start za %d sekund</item>
+        <item quantity="other">Start za %d sekundy</item>
+    </plurals>
+    <string name="ce_track_forced">Wymuszone</string>
+    <string name="ce_player_connection_lost">Utracono połączenie. Odtwarzanie będzie kontynuowane po powrocie sieci.</string>
+    <string name="ce_player_try_again">Spróbuj ponownie</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Opóźnienie napisów</string>
+    <string name="ce_subtitle_sync">Synchronizacja napisów</string>
+    <string name="ce_capture_spoken_line">Przechwyć wypowiedzianą kwestię</string>
+    <string name="ce_capture_line_hint">Stuknij, gdy kwestia zostanie wypowiedziana, aby dopasować ją do napisów</string>
+    <string name="ce_no_cues_found">Nie znaleziono linii dialogowych w pobliżu tej pozycji</string>
+    <string name="ce_reset">Resetuj</string>
+    <string name="ce_recapture_spoken_line">Przechwyć ponownie</string>
+    <string name="ce_dialogue_near_position">Kwestia w okolicy %1$s:</string>
+    <string name="ce_loading_dialogue">Wczytywanie dialogu…</string>
+    <string name="ce_decrease_delay">Zmniejsz opóźnienie</string>
+    <string name="ce_increase_delay">Zwiększ opóźnienie</string>
+    <string name="ce_now_playing_original">Odtwarzanie oryginału</string>
+    <string name="ce_now_playing_converted">Przekonwertowane przez serwer</string>
+    <string name="ce_now_playing_download">Odtwarzanie pobranego pliku</string>
+    <string name="ce_now_playing_up_to">do %1$s</string>
+    <string name="ce_tv_track_audio">Dźwięk: %1$s</string>
+    <string name="ce_tv_track_subtitles">Napisy: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Wczytaj z urządzenia</string>
+    <string name="ce_subtitle_file_unreadable">Nie udało się odczytać tego pliku</string>
+    <string name="ce_subtitle_file_not_subtitle">To nie jest plik napisów (SRT, ASS, SSA lub VTT)</string>
+</resources>

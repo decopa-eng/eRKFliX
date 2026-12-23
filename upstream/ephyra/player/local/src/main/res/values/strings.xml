@@ -1,0 +1,83 @@
+<resources>
+    <string name="select_audio_track">Select audio track</string>
+    <string name="select_subtitle_track">Select subtitle track</string>
+    <string name="select_playback_speed">Select playback speed</string>
+    <string name="select_video_quality">Select video quality</string>
+    <string name="video_quality_original">Original quality</string>
+    <string name="select_chapter">Chapters</string>
+    <string name="player_controls_chapters">Chapters</string>
+    <string name="chapter_number">Chapter %1$d</string>
+    <string name="select_a_version">"Select a version"</string>
+    <string name="external">External</string>
+    <string name="none">None</string>
+    <string name="player_controls_picture_in_picture">Enter picture-in-picture</string>
+    <string name="player_controls_lock">Locks the player</string>
+    <string name="player_controls_skip_back">Skip back</string>
+    <string name="player_controls_play_pause">Play pause</string>
+    <string name="player_controls_rewind">Rewind</string>
+    <string name="player_controls_exit">Exit player</string>
+    <string name="player_controls_fast_forward">Fast forward</string>
+    <string name="player_controls_skip_forward">Skip forward</string>
+    <string name="player_trickplay">Trickplay</string>
+    <string name="player_controls_progress">Progress bar</string>
+    <string name="player_controls_skip_intro">Skip intro</string>
+    <string name="player_controls_skip_outro">Skip outro</string>
+    <string name="player_controls_next_episode">Next episode</string>
+    <string name="player_controls_skip_recap">Skip recap</string>
+    <string name="player_controls_skip_preview">Skip preview</string>
+    <string name="player_controls_skip_commercial">Skip commercial</string>
+    <string name="player_controls_skip_unknown">Skip</string>
+    <string name="still_watching_title">Are you still watching?</string>
+    <string name="still_watching_message">Pausing in %1$ds if there\'s no response.</string>
+    <string name="still_watching_continue">Yes, keep playing</string>
+    <string name="still_watching_pause">Stop</string>
+    <string name="player_ends_at">Ends at %1$s</string>
+    <string name="player_up_next">Up next</string>
+    <string name="player_controls_previous">Previous episode</string>
+    <string name="player_error_title">Can\'t play this video</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_timer_off">Off</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">End of this episode</string>
+    <string name="sleep_timer_pauses_in">Pauses in %1$s</string>
+    <!-- CE (#272): the "Up next" card at the end of an episode. -->
+    <string name="player_up_next_play_now">Play now</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Starts in %d second</item>
+        <item quantity="other">Starts in %d seconds</item>
+    </plurals>
+    <!-- CE (#451): a forced subtitle track in the track dialog. -->
+    <string name="ce_track_forced">Forced</string>
+    <!-- CE (#450): the phone player while it waits for the network to load again. -->
+    <string name="ce_player_connection_lost">Connection lost. Playback continues when the network is back.</string>
+    <!-- CE (#463): the TV player's dialog when playback stopped: load again. -->
+    <string name="ce_player_try_again">Try again</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Subtitle delay</string>
+    <string name="ce_subtitle_sync">Subtitle sync</string>
+    <string name="ce_capture_spoken_line">Capture spoken line</string>
+    <string name="ce_capture_line_hint">Tap when a line is spoken to match with subtitle dialogue</string>
+    <string name="ce_no_cues_found">No subtitle lines found near this position</string>
+    <string name="ce_reset">Reset</string>
+    <string name="ce_recapture_spoken_line">Recapture</string>
+    <string name="ce_dialogue_near_position">Dialogue near %1$s:</string>
+    <string name="ce_loading_dialogue">Loading dialogue…</string>
+    <string name="ce_decrease_delay">Decrease delay</string>
+    <string name="ce_increase_delay">Increase delay</string>
+    <!-- CE (#1016): the line in the player's quality dialog that says what plays now, followed by the video size and the bitrate ("Playing the original · 1080p · 5 Mbps"). -->
+    <string name="ce_now_playing_original">Playing the original</string>
+    <string name="ce_now_playing_converted">Converted by the server</string>
+    <string name="ce_now_playing_download">Playing the download</string>
+    <!-- CE (#1016): the most a stream converted by the server carries, such as "up to 4 Mbps". -->
+    <string name="ce_now_playing_up_to">up to %1$s</string>
+    <!-- CE (#1216): shown for a moment when a remote button switches the track in the TV player ("Audio: English - AAC stereo"). -->
+    <string name="ce_tv_track_audio">Audio: %1$s</string>
+    <string name="ce_tv_track_subtitles">Subtitles: %1$s</string>
+    <!-- CE (#853): the subtitle sheet's entry that loads a subtitle file from the device, and why a file did not load. -->
+    <string name="ce_subtitle_load_from_device">Load from device</string>
+    <string name="ce_subtitle_file_unreadable">Could not read this file</string>
+    <string name="ce_subtitle_file_not_subtitle">This is not a subtitle file (SRT, ASS, SSA or VTT)</string>
+</resources>

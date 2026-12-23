@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">챕터 %1$d</string>
+    <string name="player_controls_chapters">챕터</string>
+    <string name="select_chapter">챕터</string>
+    <string name="select_video_quality">비디오 화질 선택</string>
+    <string name="still_watching_continue">계속 시청</string>
+    <string name="still_watching_message">응답이 없으면 %1$d초 후에 일시정지됩니다.</string>
+    <string name="still_watching_pause">중지</string>
+    <string name="still_watching_title">아직 시청 중이신가요?</string>
+    <string name="video_quality_original">원본 화질</string>
+    <string name="player_controls_previous">이전 에피소드</string>
+    <string name="player_ends_at">%1$s에 종료</string>
+    <string name="player_error_title">이 동영상을 재생할 수 없습니다</string>
+    <string name="player_up_next">다음 항목</string>
+    <string name="sleep_timer">취침 타이머</string>
+    <string name="sleep_timer_off">끄기</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="other">%d분</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">이 에피소드가 끝날 때</string>
+    <string name="sleep_timer_pauses_in">%1$s 후 일시정지</string>
+    <string name="player_up_next_play_now">지금 재생</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="other">%d초 후 시작</item>
+    </plurals>
+    <string name="ce_track_forced">강제</string>
+    <string name="ce_player_connection_lost">연결이 끊겼습니다. 네트워크가 돌아오면 재생이 계속됩니다.</string>
+    <string name="ce_player_try_again">다시 시도</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">자막 지연</string>
+    <string name="ce_subtitle_sync">자막 동기화</string>
+    <string name="ce_capture_spoken_line">대사 캡처</string>
+    <string name="ce_capture_line_hint">대사가 나올 때 탭하여 자막과 동기화합니다</string>
+    <string name="ce_no_cues_found">이 위치 근처에서 자막을 찾을 수 없습니다</string>
+    <string name="ce_reset">초기화</string>
+    <string name="ce_recapture_spoken_line">다시 캡처</string>
+    <string name="ce_dialogue_near_position">%1$s 부근 대사:</string>
+    <string name="ce_loading_dialogue">대사 불러오는 중…</string>
+    <string name="ce_decrease_delay">지연 줄이기</string>
+    <string name="ce_increase_delay">지연 늘리기</string>
+    <string name="ce_now_playing_original">원본 재생 중</string>
+    <string name="ce_now_playing_converted">서버에서 변환됨</string>
+    <string name="ce_now_playing_download">다운로드한 파일 재생 중</string>
+    <string name="ce_now_playing_up_to">최대 %1$s</string>
+    <string name="ce_tv_track_audio">오디오: %1$s</string>
+    <string name="ce_tv_track_subtitles">자막: %1$s</string>
+    <string name="ce_subtitle_load_from_device">기기에서 불러오기</string>
+    <string name="ce_subtitle_file_unreadable">이 파일을 읽을 수 없습니다</string>
+    <string name="ce_subtitle_file_not_subtitle">자막 파일(SRT, ASS, SSA, VTT)이 아닙니다</string>
+</resources>

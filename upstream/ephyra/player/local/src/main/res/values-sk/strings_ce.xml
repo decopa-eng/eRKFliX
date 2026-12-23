@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Kapitola %1$d</string>
+    <string name="player_controls_chapters">Kapitoly</string>
+    <string name="select_chapter">Kapitoly</string>
+    <string name="select_video_quality">Vybrať kvalitu videa</string>
+    <string name="still_watching_continue">Áno, pokračovať</string>
+    <string name="still_watching_message">Prehrávanie sa pozastaví o %1$ds, ak neodpoviete.</string>
+    <string name="still_watching_pause">Zastaviť</string>
+    <string name="still_watching_title">Stále sledujete?</string>
+    <string name="video_quality_original">Pôvodná kvalita</string>
+    <string name="player_controls_previous">Predchádzajúca epizóda</string>
+    <string name="player_ends_at">Končí o %1$s</string>
+    <string name="player_error_title">Toto video nie je možné prehrať</string>
+    <string name="player_up_next">Ďalej</string>
+    <string name="sleep_timer">Časovač vypnutia</string>
+    <string name="sleep_timer_off">Vypnuté</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minúta</item>
+        <item quantity="few">%d minúty</item>
+        <item quantity="many">%d minúty</item>
+        <item quantity="other">%d minút</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Koniec tejto epizódy</string>
+    <string name="sleep_timer_pauses_in">Pozastaví sa o %1$s</string>
+    <string name="player_up_next_play_now">Prehrať hneď</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Začne o %d sekundu</item>
+        <item quantity="few">Začne o %d sekundy</item>
+        <item quantity="many">Začne o %d sekundy</item>
+        <item quantity="other">Začne o %d sekúnd</item>
+    </plurals>
+    <string name="ce_track_forced">Vynútené</string>
+    <string name="ce_player_connection_lost">Pripojenie sa stratilo. Prehrávanie bude pokračovať, keď sa sieť vráti.</string>
+    <string name="ce_player_try_again">Skúsiť znova</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Oneskorenie titulkov</string>
+    <string name="ce_subtitle_sync">Synchronizácia titulkov</string>
+    <string name="ce_capture_spoken_line">Zachytiť hovorený riadok</string>
+    <string name="ce_capture_line_hint">Klepnite pri vyslovení riadka pre zosúladenie s titulkami</string>
+    <string name="ce_no_cues_found">V blízkosti tejto pozície sa nenašli žiadne riadky titulkov</string>
+    <string name="ce_reset">Resetovať</string>
+    <string name="ce_recapture_spoken_line">Znova zachytiť</string>
+    <string name="ce_dialogue_near_position">Dialóg v blízkosti %1$s:</string>
+    <string name="ce_loading_dialogue">Načítava sa dialóg…</string>
+    <string name="ce_decrease_delay">Znížiť oneskorenie</string>
+    <string name="ce_increase_delay">Zvýšiť oneskorenie</string>
+    <string name="ce_now_playing_original">Prehráva sa originál</string>
+    <string name="ce_now_playing_converted">Prekódované serverom</string>
+    <string name="ce_now_playing_download">Prehráva sa stiahnutý súbor</string>
+    <string name="ce_now_playing_up_to">až %1$s</string>
+    <string name="ce_tv_track_audio">Zvuk: %1$s</string>
+    <string name="ce_tv_track_subtitles">Titulky: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Načítať zo zariadenia</string>
+    <string name="ce_subtitle_file_unreadable">Tento súbor sa nepodarilo prečítať</string>
+    <string name="ce_subtitle_file_not_subtitle">Toto nie je súbor s titulkami (SRT, ASS, SSA alebo VTT)</string>
+</resources>

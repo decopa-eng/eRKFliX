@@ -1,0 +1,7 @@
+Download home videos and music videos, and see your downloads on Home while the server is away.
+
+- Home videos and music videos can be downloaded, with sections of their own.
+- Home shows your downloads when the server can't be reached.
+- Approve a Quick Connect code from the profile sheet.
+- Fixes to the download order and to the mpv player.
+- Installing an older version no longer wipes your saved data.

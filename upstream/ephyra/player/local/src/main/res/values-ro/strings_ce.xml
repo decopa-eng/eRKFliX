@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Capitolul %1$d</string>
+    <string name="player_controls_chapters">Capitole</string>
+    <string name="select_chapter">Capitole</string>
+    <string name="select_video_quality">Selectează calitatea video</string>
+    <string name="still_watching_continue">Da, continuă redarea</string>
+    <string name="still_watching_message">Se pune pauză în %1$ds dacă nu există răspuns.</string>
+    <string name="still_watching_pause">Oprește</string>
+    <string name="still_watching_title">Încă vizionezi?</string>
+    <string name="video_quality_original">Calitate originală</string>
+    <string name="player_controls_previous">Episodul anterior</string>
+    <string name="player_ends_at">Se termină la %1$s</string>
+    <string name="player_error_title">Acest videoclip nu poate fi redat</string>
+    <string name="player_up_next">Urmează</string>
+    <string name="sleep_timer">Temporizator de somn</string>
+    <string name="sleep_timer_off">Dezactivat</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minut</item>
+        <item quantity="few">%d minute</item>
+        <item quantity="other">%d de minute</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Sfârșitul acestui episod</string>
+    <string name="sleep_timer_pauses_in">Se întrerupe în %1$s</string>
+    <string name="player_up_next_play_now">Redă acum</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Începe în %d secundă</item>
+        <item quantity="few">Începe în %d secunde</item>
+        <item quantity="other">Începe în %d de secunde</item>
+    </plurals>
+    <string name="ce_track_forced">Forțate</string>
+    <string name="ce_player_connection_lost">Conexiunea s-a pierdut. Redarea continuă când revine rețeaua.</string>
+    <string name="ce_player_try_again">Încearcă din nou</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Decalaj subtitrare</string>
+    <string name="ce_subtitle_sync">Sincronizare subtitrare</string>
+    <string name="ce_capture_spoken_line">Înregistrează replica rostită</string>
+    <string name="ce_capture_line_hint">Atinge când este rostită o replică pentru a o potrivi cu subtitrarea</string>
+    <string name="ce_no_cues_found">Nu s-au găsit linii de subtitrare în apropierea acestei poziții</string>
+    <string name="ce_reset">Resetare</string>
+    <string name="ce_recapture_spoken_line">Reînregistrează</string>
+    <string name="ce_dialogue_near_position">Dialog în apropiere de %1$s:</string>
+    <string name="ce_loading_dialogue">Se încarcă dialogul…</string>
+    <string name="ce_decrease_delay">Redu decalajul</string>
+    <string name="ce_increase_delay">Crește decalajul</string>
+    <string name="ce_now_playing_original">Se redă originalul</string>
+    <string name="ce_now_playing_converted">Convertit de server</string>
+    <string name="ce_now_playing_download">Se redă fișierul descărcat</string>
+    <string name="ce_now_playing_up_to">până la %1$s</string>
+    <string name="ce_tv_track_audio">Audio: %1$s</string>
+    <string name="ce_tv_track_subtitles">Subtitrări: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Încarcă de pe dispozitiv</string>
+    <string name="ce_subtitle_file_unreadable">Fișierul nu a putut fi citit</string>
+    <string name="ce_subtitle_file_not_subtitle">Acesta nu este un fișier de subtitrare (SRT, ASS, SSA sau VTT)</string>
+</resources>

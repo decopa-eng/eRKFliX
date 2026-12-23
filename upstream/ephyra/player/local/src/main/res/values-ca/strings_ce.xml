@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Capítol %1$d</string>
+    <string name="player_controls_chapters">Capítols</string>
+    <string name="select_chapter">Capítols</string>
+    <string name="select_video_quality">Selecciona la qualitat del vídeo</string>
+    <string name="still_watching_continue">Sí, continua reproduint</string>
+    <string name="still_watching_message">Es posarà en pausa en %1$ds si no hi ha resposta.</string>
+    <string name="still_watching_pause">Atura</string>
+    <string name="still_watching_title">Encara ho estàs mirant?</string>
+    <string name="video_quality_original">Qualitat original</string>
+    <string name="player_controls_previous">Episodi anterior</string>
+    <string name="player_ends_at">Acaba a les %1$s</string>
+    <string name="player_error_title">No es pot reproduir aquest vídeo</string>
+    <string name="player_up_next">A continuació</string>
+    <string name="sleep_timer">Temporitzador de son</string>
+    <string name="sleep_timer_off">Desactivat</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minut</item>
+        <item quantity="other">%d minuts</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Final d\'aquest episodi</string>
+    <string name="sleep_timer_pauses_in">Es posa en pausa d\'aquí a %1$s</string>
+    <string name="player_up_next_play_now">Reprodueix ara</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Comença d\'aquí a %d segon</item>
+        <item quantity="other">Comença d\'aquí a %d segons</item>
+    </plurals>
+    <string name="ce_track_forced">Forçats</string>
+    <string name="ce_player_connection_lost">S\'ha perdut la connexió. La reproducció continuarà quan torni la xarxa.</string>
+    <string name="ce_player_try_again">Torna-ho a provar</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Retard dels subtítols</string>
+    <string name="ce_subtitle_sync">Sincronització de subtítols</string>
+    <string name="ce_capture_spoken_line">Captura la frase dits</string>
+    <string name="ce_capture_line_hint">Toqueu quan es digui una frase per sincronitzar-la amb el diàleg</string>
+    <string name="ce_no_cues_found">No s\'han trobat línies de subtítols a prop d\'aquesta posició</string>
+    <string name="ce_reset">Restableix</string>
+    <string name="ce_recapture_spoken_line">Torna a capturar</string>
+    <string name="ce_dialogue_near_position">Diàleg a prop de %1$s:</string>
+    <string name="ce_loading_dialogue">S\'està carregant el diàleg…</string>
+    <string name="ce_decrease_delay">Redueix el retard</string>
+    <string name="ce_increase_delay">Augmenta el retard</string>
+    <string name="ce_now_playing_original">Reproduint l\'original</string>
+    <string name="ce_now_playing_converted">Convertit pel servidor</string>
+    <string name="ce_now_playing_download">Reproduint la baixada</string>
+    <string name="ce_now_playing_up_to">fins a %1$s</string>
+    <string name="ce_tv_track_audio">Àudio: %1$s</string>
+    <string name="ce_tv_track_subtitles">Subtítols: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Carrega des del dispositiu</string>
+    <string name="ce_subtitle_file_unreadable">No s\'ha pogut llegir aquest fitxer</string>
+    <string name="ce_subtitle_file_not_subtitle">Aquest no és un fitxer de subtítols (SRT, ASS, SSA o VTT)</string>
+</resources>

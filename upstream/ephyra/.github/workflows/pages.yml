@@ -1,0 +1,204 @@
+name: Pages
+
+# Publishes the Ephyra site to GitHub Pages at https://midasvo.nl/ephyra/ (the custom domain of
+# midasvo.github.io). Needs Settings → Pages → Source set to "GitHub Actions".
+#
+# - site/ (the landing page and the privacy policy that Google Play links to) is published as it
+#   is, at the root, with the screenshots of images/screenshots/ beside it.
+# - devsite/ (Astro Starlight) is the documentation: guide/ (using Ephyra, with its feature lists
+#   from docs/features.yaml) and dev/ (#928: the repository's Markdown and the LikeC4 model in
+#   docs/architecture/model/). `npm run pages` composes it all the same way locally.
+#
+# - fdroid/repo/ is Ephyra's own F-Droid repository (#1191): the libre APKs of the latest two
+#   stable releases, taken from GitHub Releases and signed into an index by
+#   .github/scripts/fdroid-repo/build.py. Every deploy builds it again from the releases, so a
+#   docs-only deploy keeps it, and a rerun of an older release cannot roll it back. A failed
+#   check stops the run before the deploy, and the last deployment stays live.
+#
+# It also checks that the README's radar (images/readme/) is what docs/features.yaml gives, and
+# that the whole site fits in GitHub Pages' 1 GB.
+#
+# A pull request that touches either builds them, so a broken page or model fails before the merge;
+# only a push to main, a manual run or a successful Release run deploys. A pull request that
+# changes the F-Droid script or this workflow builds the repository with a throwaway key: no
+# secret reaches a pull request.
+
+on:
+  workflow_dispatch:
+  # After a release's APKs are on GitHub (release.yml), so the F-Droid repository gets them.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  push:
+    branches:
+      - main
+    paths: &pages-paths
+      - "site/**"
+      - "devsite/**"
+      - "docs/**"
+      - "images/screenshots/**"
+      - "images/readme/**"
+      - "CLAUDE.md"
+      - ".github/workflows/pages.yml"
+      - ".github/scripts/fdroid-repo/**"
+      - "fastlane/metadata/**"
+  pull_request:
+    branches:
+      - main
+    paths: *pages-paths
+
+permissions:
+  contents: read
+
+# A pull request's runs replace each other. Every publishing run (a push to main or a manual run)
+# shares one group and waits its turn, so the site is deployed in the order the runs started.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages-publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build sites
+    # A failed release published no APKs: leave the site as it is.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # A pull request compares with its base to see whether it touches the F-Droid script.
+          # A quoted '0': a bare 0 is false in an expression, and the fallback 1 would win.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: devsite/package-lock.json
+
+      - name: Install the development site's tools
+        working-directory: devsite
+        run: npm ci
+
+      - name: Validate the architecture model
+        working-directory: devsite
+        run: npm run check-model
+
+      - name: Check that the README's radar matches docs/features.yaml
+        working-directory: devsite
+        run: npm run readme-assets -- --check
+
+      - name: Build the documentation site
+        working-directory: devsite
+        run: npm run build
+
+      - name: Put the sites together
+        working-directory: devsite
+        run: node scripts/compose.mjs "$RUNNER_TEMP/pages"
+
+      # Every file of site/ is in the result as it is: nothing the build wrote replaced one.
+      - name: Check that site/ is published unchanged
+        run: |
+          cd site
+          find . -type f -print0 | while IFS= read -r -d '' f; do
+            cmp "$f" "$RUNNER_TEMP/pages/$f"
+          done
+
+      - name: Test the F-Droid script
+        run: python3 -m unittest discover -s .github/scripts/fdroid-repo -v
+
+      # Publishing runs always build the repository, unless the variable FDROID_REPO is "off". A
+      # pull request does only when it changes the script or this workflow, with a throwaway key.
+      - name: Decide whether to build the F-Droid repository
+        id: fdroid
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+          SWITCH: ${{ vars.FDROID_REPO }}
+        run: |
+          changed=""
+          if [ "$EVENT" = "pull_request" ]; then
+            # Outside the if below, so a failed diff fails the step (bash -e skips conditions).
+            changed=$(git diff --name-only "origin/$BASE...HEAD")
+          fi
+          if [ "$SWITCH" = "off" ]; then
+            echo "::warning::The F-Droid repository is switched off (repository variable FDROID_REPO); the site is deployed without it."
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" != "pull_request" ]; then
+            echo "mode=signed" >> "$GITHUB_OUTPUT"
+          elif grep -qE '^(\.github/scripts/fdroid-repo/|\.github/workflows/pages\.yml$)' <<< "$changed"; then
+            echo "mode=dry-run" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=none" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python
+        if: steps.fdroid.outputs.mode != 'none'
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.15"
+
+      - name: Install fdroidserver
+        if: steps.fdroid.outputs.mode != 'none'
+        run: pip install fdroidserver==2.4.6
+
+      # The APKs of a release never change: keep them between runs instead of downloading
+      # 400 MB on every deploy. The script checks each against the release's checksums anyway.
+      - name: Restore the APK cache
+        if: steps.fdroid.outputs.mode != 'none'
+        uses: actions/cache@v6
+        with:
+          path: .fdroid-apk-cache
+          key: fdroid-apks-${{ github.run_id }}
+          restore-keys: fdroid-apks-
+
+      - name: Build the F-Droid repository (throwaway key)
+        if: steps.fdroid.outputs.mode == 'dry-run'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 .github/scripts/fdroid-repo/build.py "$RUNNER_TEMP/pages/fdroid" \
+            --platforms "${{ vars.FDROID_PLATFORMS || 'phone,tv' }}" --skip-tags "${{ vars.FDROID_SKIP_TAGS }}" --throwaway-key
+
+      - name: Build the F-Droid repository
+        if: steps.fdroid.outputs.mode == 'signed'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          KEYSTORE_BASE64: ${{ secrets.FDROID_REPO_KEYSTORE_BASE64 }}
+          FDROID_REPO_KEYSTORE_PASSWORD: ${{ secrets.FDROID_REPO_KEYSTORE_PASSWORD }}
+          FDROID_REPO_KEY_ALIAS: ${{ secrets.FDROID_REPO_KEY_ALIAS }}
+        run: |
+          export FDROID_REPO_KEYSTORE="$RUNNER_TEMP/fdroid-repo.p12"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$FDROID_REPO_KEYSTORE"
+          python3 .github/scripts/fdroid-repo/build.py "$RUNNER_TEMP/pages/fdroid" \
+            --platforms "${{ vars.FDROID_PLATFORMS || 'phone,tv' }}" --skip-tags "${{ vars.FDROID_SKIP_TAGS }}"
+          rm -f "$FDROID_REPO_KEYSTORE"
+
+      - name: Check the size of the site
+        run: python3 .github/scripts/fdroid-repo/build.py --check-size "$RUNNER_TEMP/pages"
+
+      - name: Upload site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/pages
+
+  deploy:
+    name: Deploy site
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

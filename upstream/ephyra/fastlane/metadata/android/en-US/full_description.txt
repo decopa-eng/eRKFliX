@@ -1,0 +1,20 @@
+Ephyra is a native Jellyfin client for Android phones and Android TV, and a community-driven fork of Findroid. It provides a native user interface to browse and play movies and series from your Jellyfin server. Ephyra was formerly called Findroid CE.
+
+To use this app you must have a Jellyfin server.
+
+What Ephyra adds:
+- Resumable download engine with SD card and quality selection
+- Redesigned downloads screen, bulk downloads, and Smart Downloads
+- Downloads that play without a connection, with no offline mode to switch on
+- Dolby Vision direct play and improved audio codec handling (Atmos, ffmpeg fallback)
+- Version picker before playing and video quality selector during playback
+- Subtitle styling (colors, size, fonts) and wide format support (PGS, VobSub, SSA/ASS)
+- Per-series audio and subtitle track memory
+- Chapter list and media segment skipping (intro/outro)
+- Background audio playback
+- Google Cast (Chromecast) on phones and tablets, with a remote control player (in the variant with Google Play services)
+- Library enhancements including hide-watched filter
+
+Based on Findroid by Jarne Demeulemeester.
+
+Thanks for using Ephyra!

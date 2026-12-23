@@ -1,0 +1,133 @@
+[
+    {
+        "request": "GET /QuickConnect/Enabled",
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "json": true
+    },
+    {
+        "request": "POST /Users/AuthenticateByName {\"Username\":\"contract\"}",
+        "status": 200,
+        "contentType": "application/json; charset=utf-8",
+        "json": {
+            "User": {
+                "Name": "contract",
+                "ServerId": "00000000000000000000000000000002",
+                "Id": "00000000000000000000000000000001",
+                "HasPassword": true,
+                "HasConfiguredPassword": true,
+                "HasConfiguredEasyPassword": false,
+                "EnableAutoLogin": false,
+                "LastLoginDate": "2026-12-01T16:44:20.484138Z",
+                "LastActivityDate": "2026-12-01T16:44:20.484138Z",
+                "Configuration": {
+                    "PlayDefaultAudioTrack": true,
+                    "SubtitleLanguagePreference": "",
+                    "DisplayMissingEpisodes": false,
+                    "GroupedFolders": [],
+                    "SubtitleMode": "Default",
+                    "DisplayCollectionsView": false,
+                    "EnableLocalPassword": false,
+                    "OrderedViews": [],
+                    "LatestItemsExcludes": [],
+                    "MyMediaExcludes": [],
+                    "HidePlayedInLatest": true,
+                    "RememberAudioSelections": true,
+                    "RememberSubtitleSelections": true,
+                    "EnableNextEpisodeAutoPlay": true,
+                    "CastReceiverId": "F007D354"
+                },
+                "Policy": {
+                    "IsAdministrator": false,
+                    "IsHidden": true,
+                    "EnableCollectionManagement": false,
+                    "EnableSubtitleManagement": false,
+                    "EnableLyricManagement": false,
+                    "IsDisabled": false,
+                    "BlockedTags": [],
+                    "AllowedTags": [],
+                    "EnableUserPreferenceAccess": true,
+                    "AccessSchedules": [],
+                    "BlockUnratedItems": [],
+                    "EnableRemoteControlOfOtherUsers": false,
+                    "EnableSharedDeviceControl": true,
+                    "EnableRemoteAccess": true,
+                    "EnableLiveTvManagement": false,
+                    "EnableLiveTvAccess": true,
+                    "EnableMediaPlayback": true,
+                    "EnableAudioPlaybackTranscoding": true,
+                    "EnableVideoPlaybackTranscoding": true,
+                    "EnablePlaybackRemuxing": true,
+                    "ForceRemoteSourceTranscoding": false,
+                    "EnableContentDeletion": false,
+                    "EnableContentDeletionFromFolders": [],
+                    "EnableContentDownloading": true,
+                    "EnableSyncTranscoding": true,
+                    "EnableMediaConversion": true,
+                    "EnabledDevices": [],
+                    "EnableAllDevices": true,
+                    "EnabledChannels": [],
+                    "EnableAllChannels": true,
+                    "EnabledFolders": [],
+                    "EnableAllFolders": true,
+                    "InvalidLoginAttemptCount": 0,
+                    "LoginAttemptsBeforeLockout": -1,
+                    "MaxActiveSessions": 0,
+                    "EnablePublicSharing": true,
+                    "BlockedMediaFolders": [],
+                    "BlockedChannels": [],
+                    "RemoteClientBitrateLimit": 0,
+                    "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
+                    "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
+                    "SyncPlayAccess": "CreateAndJoinGroups"
+                }
+            },
+            "SessionInfo": {
+                "PlayState": {
+                    "CanSeek": false,
+                    "IsPaused": false,
+                    "IsMuted": false,
+                    "RepeatMode": "RepeatNone",
+                    "PlaybackOrder": "Default"
+                },
+                "AdditionalUsers": [],
+                "Capabilities": {
+                    "PlayableMediaTypes": [],
+                    "SupportedCommands": [],
+                    "SupportsMediaControl": false,
+                    "SupportsPersistentIdentifier": true
+                },
+                "RemoteEndPoint": "127.0.0.1",
+                "PlayableMediaTypes": [],
+                "Id": "000000000000c581b89609ff0c617337",
+                "UserId": "00000000000000000000000000000001",
+                "UserName": "contract",
+                "Client": "Ephyra contract tests",
+                "LastActivityDate": "2026-12-01T16:44:20.4848599Z",
+                "LastPlaybackCheckIn": "0001-01-01T00:00:00.0000000Z",
+                "DeviceName": "contract",
+                "DeviceId": "ephyra-contract-login",
+                "ApplicationVersion": "1",
+                "IsActive": true,
+                "SupportsMediaControl": false,
+                "SupportsRemoteControl": false,
+                "NowPlayingQueue": [],
+                "HasCustomDeviceName": false,
+                "ServerId": "00000000000000000000000000000002",
+                "SupportedCommands": []
+            },
+            "AccessToken": "000000000000c5792dfd73d4760ad4b5",
+            "ServerId": "00000000000000000000000000000002"
+        }
+    },
+    {
+        "request": "POST /QuickConnect/Authorize?code=999999",
+        "status": 404,
+        "contentType": "text/plain",
+        "text": "Error processing request."
+    },
+    {
+        "request": "POST /Sessions/Logout",
+        "status": 204
+    }
+]

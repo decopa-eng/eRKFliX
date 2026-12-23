@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Bab %1$d</string>
+    <string name="player_controls_chapters">Bab</string>
+    <string name="select_chapter">Bab</string>
+    <string name="select_video_quality">Pilih kualitas video</string>
+    <string name="still_watching_continue">Ya, lanjutkan pemutaran</string>
+    <string name="still_watching_message">Menjeda dalam %1$dd jika tidak ada respons.</string>
+    <string name="still_watching_pause">Berhenti</string>
+    <string name="still_watching_title">Apakah Anda masih menonton?</string>
+    <string name="video_quality_original">Kualitas asli</string>
+    <string name="player_controls_previous">Episode sebelumnya</string>
+    <string name="player_ends_at">Berakhir pukul %1$s</string>
+    <string name="player_error_title">Video ini tidak dapat diputar</string>
+    <string name="player_up_next">Berikutnya</string>
+    <string name="sleep_timer">Timer tidur</string>
+    <string name="sleep_timer_off">Mati</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="other">%d menit</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Akhir episode ini</string>
+    <string name="sleep_timer_pauses_in">Dijeda dalam %1$s</string>
+    <string name="player_up_next_play_now">Putar sekarang</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="other">Dimulai dalam %d detik</item>
+    </plurals>
+    <string name="ce_track_forced">Paksa</string>
+    <string name="ce_player_connection_lost">Koneksi terputus. Pemutaran berlanjut saat jaringan kembali.</string>
+    <string name="ce_player_try_again">Coba lagi</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Penundaan subtitle</string>
+    <string name="ce_subtitle_sync">Sinkronisasi subtitle</string>
+    <string name="ce_capture_spoken_line">Rekam kalimat terucap</string>
+    <string name="ce_capture_line_hint">Ketuk saat kalimat diucapkan untuk mencocokkan dengan dialog subtitle</string>
+    <string name="ce_no_cues_found">Tidak ada baris subtitle yang ditemukan di dekat posisi ini</string>
+    <string name="ce_reset">Atur ulang</string>
+    <string name="ce_recapture_spoken_line">Rekam ulang</string>
+    <string name="ce_dialogue_near_position">Dialog dekat %1$s:</string>
+    <string name="ce_loading_dialogue">Memuat dialog…</string>
+    <string name="ce_decrease_delay">Kurangi penundaan</string>
+    <string name="ce_increase_delay">Tambah penundaan</string>
+    <string name="ce_now_playing_original">Memutar file asli</string>
+    <string name="ce_now_playing_converted">Dikonversi oleh server</string>
+    <string name="ce_now_playing_download">Memutar file unduhan</string>
+    <string name="ce_now_playing_up_to">hingga %1$s</string>
+    <string name="ce_tv_track_audio">Audio: %1$s</string>
+    <string name="ce_tv_track_subtitles">Subtitel: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Muat dari perangkat</string>
+    <string name="ce_subtitle_file_unreadable">File ini tidak dapat dibaca</string>
+    <string name="ce_subtitle_file_not_subtitle">Ini bukan file subtitle (SRT, ASS, SSA, atau VTT)</string>
+</resources>

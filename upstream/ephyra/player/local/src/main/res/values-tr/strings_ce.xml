@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Bölüm %1$d</string>
+    <string name="player_controls_chapters">Bölümler</string>
+    <string name="select_chapter">Bölümler</string>
+    <string name="select_video_quality">Video kalitesini seçin</string>
+    <string name="still_watching_continue">Evet, oynatmaya devam et</string>
+    <string name="still_watching_message">Yanıt verilmezse %1$ds içinde duraklatılacak.</string>
+    <string name="still_watching_pause">Durdur</string>
+    <string name="still_watching_title">Hâlâ izliyor musunuz?</string>
+    <string name="video_quality_original">Orijinal kalite</string>
+    <string name="player_controls_previous">Önceki bölüm</string>
+    <string name="player_ends_at">Bitiş: %1$s</string>
+    <string name="player_error_title">Bu video oynatılamıyor</string>
+    <string name="player_up_next">Sıradaki</string>
+    <string name="sleep_timer">Uyku zamanlayıcısı</string>
+    <string name="sleep_timer_off">Kapalı</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d dakika</item>
+        <item quantity="other">%d dakika</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Bu bölümün sonu</string>
+    <string name="sleep_timer_pauses_in">%1$s sonra duraklatılır</string>
+    <string name="player_up_next_play_now">Şimdi oynat</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">%d saniye içinde başlıyor</item>
+        <item quantity="other">%d saniye içinde başlıyor</item>
+    </plurals>
+    <string name="ce_track_forced">Zorunlu</string>
+    <string name="ce_player_connection_lost">Bağlantı kesildi. Ağ geri geldiğinde oynatma devam edecek.</string>
+    <string name="ce_player_try_again">Tekrar dene</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Altyazı gecikmesi</string>
+    <string name="ce_subtitle_sync">Altyazı senkronizasyonu</string>
+    <string name="ce_capture_spoken_line">Konuşulan satırı yakala</string>
+    <string name="ce_capture_line_hint">Altyazı diyaloğuyla eşleştirmek için bir satır konuşulduğunda dokunun</string>
+    <string name="ce_no_cues_found">Bu konumun yakınında altyazı satırı bulunamadı</string>
+    <string name="ce_reset">Sıfırla</string>
+    <string name="ce_recapture_spoken_line">Yeniden yakala</string>
+    <string name="ce_dialogue_near_position">%1$s yakınındaki diyalog:</string>
+    <string name="ce_loading_dialogue">Diyalog yükleniyor…</string>
+    <string name="ce_decrease_delay">Gecikmeyi azalt</string>
+    <string name="ce_increase_delay">Gecikmeyi artır</string>
+    <string name="ce_now_playing_original">Orijinal oynatılıyor</string>
+    <string name="ce_now_playing_converted">Sunucu tarafından dönüştürüldü</string>
+    <string name="ce_now_playing_download">İndirilen dosya oynatılıyor</string>
+    <string name="ce_now_playing_up_to">en fazla %1$s</string>
+    <string name="ce_tv_track_audio">Ses: %1$s</string>
+    <string name="ce_tv_track_subtitles">Altyazı: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Cihazdan yükle</string>
+    <string name="ce_subtitle_file_unreadable">Bu dosya okunamadı</string>
+    <string name="ce_subtitle_file_not_subtitle">Bu bir altyazı dosyası değil (SRT, ASS, SSA veya VTT)</string>
+</resources>

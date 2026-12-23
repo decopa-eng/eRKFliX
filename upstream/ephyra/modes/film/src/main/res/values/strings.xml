@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="next_up">Next Up</string>
+    <string name="continue_watching">Continue Watching</string>
+    <string name="latest_library">Latest %1$s</string>
+    <string name="search_placeholder">Search movies and TV shows</string>
+    <string name="home_suggestions_title">Suggestions</string>
+    <!-- CE (#142) -->
+    <string name="home_rows_move_up">Move up</string>
+    <string name="home_rows_move_down">Move down</string>
+    <!-- CE (#403): upstream's es-419 and es-MX translations read "Continar viendo" -->
+    <string name="ce_continue_watching">Continue Watching</string>
+</resources>

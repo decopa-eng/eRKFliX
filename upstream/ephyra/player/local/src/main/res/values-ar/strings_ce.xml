@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">الفصل %1$d</string>
+    <string name="player_controls_chapters">الفصول</string>
+    <string name="select_chapter">الفصول</string>
+    <string name="select_video_quality">تحديد جودة الفيديو</string>
+    <string name="still_watching_continue">نعم، تابع التشغيل</string>
+    <string name="still_watching_message">سيتم الإيقاف المؤقت بعد %1$d ثوانٍ إذا لم تكن هناك استجابة.</string>
+    <string name="still_watching_pause">إيقاف</string>
+    <string name="still_watching_title">هل ما زلت تشاهد؟</string>
+    <string name="video_quality_original">الجودة الأصلية</string>
+    <string name="player_controls_previous">الحلقة السابقة</string>
+    <string name="player_ends_at">ينتهي في %1$s</string>
+    <string name="player_error_title">يتعذّر تشغيل هذا الفيديو</string>
+    <string name="player_up_next">التالي</string>
+    <string name="sleep_timer">مؤقت النوم</string>
+    <string name="sleep_timer_off">إيقاف</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="zero">%d دقيقة</item>
+        <item quantity="one">%d دقيقة</item>
+        <item quantity="two">%d دقيقتان</item>
+        <item quantity="few">%d دقائق</item>
+        <item quantity="many">%d دقيقة</item>
+        <item quantity="other">%d دقيقة</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">نهاية هذه الحلقة</string>
+    <string name="sleep_timer_pauses_in">إيقاف مؤقت بعد %1$s</string>
+    <string name="player_up_next_play_now">شغّل الآن</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="zero">يبدأ بعد %d ثانية</item>
+        <item quantity="one">يبدأ بعد %d ثانية</item>
+        <item quantity="two">يبدأ بعد %d ثانية</item>
+        <item quantity="few">يبدأ بعد %d ثوانٍ</item>
+        <item quantity="many">يبدأ بعد %d ثانية</item>
+        <item quantity="other">يبدأ بعد %d ثانية</item>
+    </plurals>
+    <string name="ce_track_forced">إجباري</string>
+    <string name="ce_player_connection_lost">انقطع الاتصال. سيستمر التشغيل عند عودة الشبكة.</string>
+    <string name="ce_player_try_again">حاول مجددًا</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">تأخير الترجمة</string>
+    <string name="ce_subtitle_sync">مزامنة الترجمة</string>
+    <string name="ce_capture_spoken_line">التقاط السطر المنطوق</string>
+    <string name="ce_capture_line_hint">اضغط عند نطق السطر لمطابقته مع نص الترجمة</string>
+    <string name="ce_no_cues_found">لم يتم العثور على أسطر ترجمة بالقرب من هذا الموضع</string>
+    <string name="ce_reset">إعادة تعيين</string>
+    <string name="ce_recapture_spoken_line">إعادة الالتقاط</string>
+    <string name="ce_dialogue_near_position">الحوار بالقرب من %1$s:</string>
+    <string name="ce_loading_dialogue">جارٍ تحميل الحوار…</string>
+    <string name="ce_decrease_delay">تقليل التأخير</string>
+    <string name="ce_increase_delay">زيادة التأخير</string>
+    <string name="ce_now_playing_original">تشغيل الملف الأصلي</string>
+    <string name="ce_now_playing_converted">تم التحويل بواسطة الخادم</string>
+    <string name="ce_now_playing_download">تشغيل الملف المُنزَّل</string>
+    <string name="ce_now_playing_up_to">حتى %1$s</string>
+    <string name="ce_tv_track_audio">الصوت: %1$s</string>
+    <string name="ce_tv_track_subtitles">الترجمة: %1$s</string>
+    <string name="ce_subtitle_load_from_device">تحميل من الجهاز</string>
+    <string name="ce_subtitle_file_unreadable">تعذّرت قراءة هذا الملف</string>
+    <string name="ce_subtitle_file_not_subtitle">هذا ليس ملف ترجمة (SRT أو ASS أو SSA أو VTT)</string>
+</resources>

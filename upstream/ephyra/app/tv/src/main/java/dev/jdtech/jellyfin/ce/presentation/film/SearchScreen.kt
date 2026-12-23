@@ -1,0 +1,356 @@
+package dev.jdtech.jellyfin.ce.presentation.film
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon as M3Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text as M3Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
+import dev.jdtech.jellyfin.ce.ui.TvSafeArea
+import dev.jdtech.jellyfin.ce.ui.components.TvLoadError
+import dev.jdtech.jellyfin.ce.ui.focus.FocusPosition
+import dev.jdtech.jellyfin.ce.ui.focus.RestoreFocus
+import dev.jdtech.jellyfin.ce.ui.focus.focusPosition
+import dev.jdtech.jellyfin.ce.ui.focus.rememberFocusPosition
+import dev.jdtech.jellyfin.core.R as CoreR
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyEpisodes
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyMovies
+import dev.jdtech.jellyfin.core.presentation.session.LocalServerSession
+import dev.jdtech.jellyfin.domain.catalog.model.BoxSet
+import dev.jdtech.jellyfin.domain.catalog.model.Episode
+import dev.jdtech.jellyfin.domain.catalog.model.Item
+import dev.jdtech.jellyfin.domain.catalog.model.ItemKind
+import dev.jdtech.jellyfin.domain.catalog.model.Movie
+import dev.jdtech.jellyfin.domain.catalog.model.Show
+import dev.jdtech.jellyfin.domain.common.model.ItemId
+import dev.jdtech.jellyfin.domain.common.model.asString
+import dev.jdtech.jellyfin.film.presentation.search.SearchAction
+import dev.jdtech.jellyfin.film.presentation.search.SearchState
+import dev.jdtech.jellyfin.film.presentation.search.SearchViewModel
+import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
+import dev.jdtech.jellyfin.presentation.theme.spacings
+import dev.jdtech.jellyfin.ui.components.Direction
+import dev.jdtech.jellyfin.ui.components.ItemCard
+
+/**
+ * CE search screen (G4), a drawer destination (ADR 0002). Results update while typing and come in
+ * one row per kind. Down leaves the text field for the results, and focus comes back to the result
+ * that was opened (ADR 0003).
+ */
+@Composable
+fun SearchScreen(
+    navigateToItem: (item: Item) -> Unit,
+    viewModel: SearchViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsState()
+
+    LaunchedEffect(true) { viewModel.setup(itemKinds = SearchGroup.entries.map { it.kind }) }
+
+    SearchScreenLayout(
+        // CE (#866): never a frame of the previous user's results after a switch.
+        state = state.shownTo(LocalServerSession.current.userId),
+        onAction = { action ->
+            when (action) {
+                is SearchAction.OnItemClick -> navigateToItem(action.item)
+                else -> Unit
+            }
+            viewModel.onAction(action)
+        },
+    )
+}
+
+/** The result rows, in screen order. */
+private enum class SearchGroup(val kind: ItemKind, @StringRes val title: Int) {
+    MOVIES(ItemKind.MOVIE, CoreR.string.movies_label),
+    SHOWS(ItemKind.SERIES, CoreR.string.shows_label),
+    EPISODES(ItemKind.EPISODE, CoreR.string.episodes_label),
+    COLLECTIONS(ItemKind.BOX_SET, CoreR.string.collections_label),
+    // CE (#1076): music videos and home videos are rows of their own.
+    MUSIC_VIDEOS(ItemKind.MUSIC_VIDEO, CoreR.string.ce_music_videos_label),
+    HOME_VIDEOS(ItemKind.VIDEO, CoreR.string.ce_home_videos_label);
+
+    fun matches(item: Item): Boolean =
+        when (this) {
+            MOVIES,
+            MUSIC_VIDEOS,
+            HOME_VIDEOS -> item is Movie && item.kind == kind
+            SHOWS -> item is Show
+            EPISODES -> item is Episode
+            COLLECTIONS -> item is BoxSet
+        }
+}
+
+private const val ROW_FIELD = 0
+
+/** Focus row of a result group: one row per [SearchGroup], after the text field. */
+private fun SearchGroup.row() = ROW_FIELD + 1 + ordinal
+
+@Composable
+internal fun SearchScreenLayout(
+    state: SearchState,
+    onAction: (SearchAction) -> Unit,
+    listState: LazyListState = rememberLazyListState(),
+    focusPosition: FocusPosition = rememberFocusPosition(row = ROW_FIELD, column = 0),
+) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    var query by rememberSaveable { mutableStateOf("") }
+    // Not saveable: on the first visit the keyboard opens right away, on a return it doesn't.
+    var editing by remember { mutableStateOf(query.isEmpty()) }
+    var fieldFocused by remember { mutableStateOf(false) }
+    // #417: set by Retry, so focus goes to the first result once the retry finds something. Typing
+    // clears it. (When Retry goes away, Compose hands focus to the field first.)
+    var retried by remember { mutableStateOf(false) }
+
+    LaunchedEffect(editing) { if (editing) keyboardController?.show() }
+
+    // CE (#866): after a user switch the state is SearchState.shownTo's placeholder, and the field
+    // still holds the query. Nothing else searches it again for the new user, so this does. The
+    // placeholder always names its user; a first search still running has none, and runs on.
+    LaunchedEffect(state.userId) {
+        val user = state.userId
+        if (user != null && state.loading && state.query.isEmpty() && query.isNotBlank()) {
+            onAction(SearchAction.Search(query))
+        }
+    }
+
+    // The search for the text in the field failed. It stays while a Retry loads, so focus stays on
+    // Retry. A failed search keeps the previous query's items: those are not shown with it.
+    val error = state.error?.takeIf { query.isNotBlank() && state.query == query }
+    val groups =
+        remember(state.items, error) {
+            SearchGroup.entries
+                .map { group ->
+                    group to if (error != null) emptyList() else state.items.filter(group::matches)
+                }
+                .filter { (_, items) -> items.isNotEmpty() }
+        }
+    // Down and the keyboard's Search key leave the field for the results or for Retry.
+    val canLeaveField = groups.isNotEmpty() || error != null
+
+    LaunchedEffect(groups) {
+        if (!retried || groups.isEmpty()) return@LaunchedEffect
+        retried = false
+        val (group, items) = groups.first()
+        focusPosition.save(group.row(), 0, items.first().id.asString())
+        // The text field is list item 0, the groups follow it.
+        listState.scrollToItem(1)
+        repeat(RETRY_FOCUS_FRAMES) {
+            withFrameNanos {}
+            if (focusPosition.requestFocus()) return@LaunchedEffect
+        }
+    }
+
+    LazyColumn(
+        state = listState,
+        // The safe area is padding on the items, not on the list: the rows of cards run to the
+        // screen edge, so they don't clip the focus ring and halo of their first and last card.
+        contentPadding = PaddingValues(vertical = TvSafeArea.vertical),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.medium),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "field") {
+            OutlinedTextField(
+                value = query,
+                onValueChange = {
+                    query = it
+                    retried = false
+                    onAction(SearchAction.Search(it))
+                },
+                placeholder = { M3Text(stringResource(CoreR.string.search_hint)) },
+                leadingIcon = {
+                    M3Icon(
+                        painter = painterResource(CoreR.drawable.ic_search),
+                        contentDescription = null,
+                    )
+                },
+                singleLine = true,
+                // The IME shows itself when an input session starts, so moving up from the
+                // results would open it. A read-only field starts no session: OK makes it
+                // editable and opens the keyboard.
+                readOnly = !editing,
+                keyboardOptions =
+                    KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                keyboardActions =
+                    KeyboardActions(
+                        onSearch = {
+                            keyboardController?.hide()
+                            if (canLeaveField) focusManager.moveFocus(FocusDirection.Down)
+                        },
+                    ),
+                modifier =
+                    Modifier.padding(horizontal = TvSafeArea.horizontal)
+                        .fillMaxWidth()
+                        .focusPosition(focusPosition, ROW_FIELD, 0)
+                        .onFocusChanged {
+                            // It also reports "not focused" when attached: only act on a loss.
+                            if (fieldFocused && !it.isFocused) editing = false
+                            fieldFocused = it.isFocused
+                        }
+                        .onPreviewKeyEvent { event ->
+                            when {
+                                !editing && event.key.isOk() -> {
+                                    if (event.type == KeyEventType.KeyUp) editing = true
+                                    true
+                                }
+                                // Down always leaves the field for the results (or Retry), also
+                                // with text.
+                                event.type == KeyEventType.KeyDown &&
+                                    event.key == Key.DirectionDown &&
+                                    canLeaveField -> {
+                                    keyboardController?.hide()
+                                    focusManager.moveFocus(FocusDirection.Down)
+                                }
+                                else -> false
+                            }
+                        }
+                        .testTag(SEARCH_FIELD_TAG),
+            )
+        }
+
+        if (groups.isEmpty()) {
+            item(key = "status") {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    when {
+                        // #417: the reason in plain words and Retry. It doesn't take focus: the
+                        // keyboard may still be open in the field.
+                        error != null ->
+                            TvLoadError(
+                                error = error,
+                                onRetry = {
+                                    retried = true
+                                    onAction(SearchAction.Search(query))
+                                },
+                                takeFocus = false,
+                            )
+                        query.isBlank() || state.loading || state.query != query -> Unit
+                        else ->
+                            Text(
+                                text = stringResource(CoreR.string.no_search_results),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                    }
+                }
+            }
+        }
+
+        groups.forEach { (group, items) ->
+            item(key = group.name) {
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.small)) {
+                    Text(
+                        text = stringResource(group.title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(horizontal = TvSafeArea.horizontal),
+                    )
+                    LazyRow(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(MaterialTheme.spacings.default),
+                        // Room for the focused card to scale up, and the safe area.
+                        contentPadding =
+                            PaddingValues(
+                                horizontal = TvSafeArea.horizontal,
+                                vertical = MaterialTheme.spacings.small,
+                            ),
+                        modifier = Modifier.focusRestorer().testTag(searchRowTag(group.kind)),
+                    ) {
+                        itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+                            ItemCard(
+                                item = item,
+                                direction =
+                                    if (group == SearchGroup.EPISODES) Direction.HORIZONTAL
+                                    else Direction.VERTICAL,
+                                onClick = { onAction(SearchAction.OnItemClick(item)) },
+                                modifier =
+                                    Modifier.focusPosition(
+                                            focusPosition,
+                                            group.row(),
+                                            index,
+                                            item.id.asString(),
+                                        )
+                                        .testTag(searchCardTag(item.id)),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The results live in the ViewModel, so they are there right away when the screen comes back.
+    RestoreFocus(position = focusPosition, ready = true) { position ->
+        val index = groups.indexOfFirst { (group, _) -> group.row() == position.row }
+        if (index < 0) {
+            // The row is gone (no results of that kind any more): back to the text field.
+            position.save(ROW_FIELD, 0)
+            return@RestoreFocus
+        }
+        val items = groups[index].second
+        position.resolve(position.row, items.size) { i -> items[i].id.asString() }
+        // The text field is list item 0, the groups follow it.
+        listState.scrollToItem(1 + index)
+    }
+}
+
+/** About a second at 60 fps, for the first result row to be laid out after a Retry. */
+private const val RETRY_FOCUS_FRAMES = 60
+
+private fun Key.isOk() = this == Key.DirectionCenter || this == Key.Enter || this == Key.NumPadEnter
+
+internal const val SEARCH_FIELD_TAG = "ce_search_field"
+
+internal fun searchRowTag(kind: ItemKind) = "ce_search_row_${kind.serialName}"
+
+internal fun searchCardTag(id: ItemId) = "ce_search_card_${id.asString()}"
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun SearchScreenLayoutPreview() {
+    FindroidTheme {
+        SearchScreenLayout(
+            state = SearchState(query = "", items = dummyMovies + dummyEpisodes),
+            onAction = {},
+        )
+    }
+}

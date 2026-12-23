@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Kapitel %1$d</string>
+    <string name="player_controls_chapters">Kapitel</string>
+    <string name="select_chapter">Kapitel</string>
+    <string name="select_video_quality">Välj videokvalitet</string>
+    <string name="still_watching_continue">Ja, fortsätt spela</string>
+    <string name="still_watching_message">Pausar om %1$ds om inget svar ges.</string>
+    <string name="still_watching_pause">Stoppa</string>
+    <string name="still_watching_title">Tittar du fortfarande?</string>
+    <string name="video_quality_original">Ursprunglig kvalitet</string>
+    <string name="player_controls_previous">Föregående avsnitt</string>
+    <string name="player_ends_at">Slutar %1$s</string>
+    <string name="player_error_title">Det går inte att spela upp videon</string>
+    <string name="player_up_next">Härnäst</string>
+    <string name="sleep_timer">Sovtimer</string>
+    <string name="sleep_timer_off">Av</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minut</item>
+        <item quantity="other">%d minuter</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Slutet av det här avsnittet</string>
+    <string name="sleep_timer_pauses_in">Pausar om %1$s</string>
+    <string name="player_up_next_play_now">Spela nu</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Börjar om %d sekund</item>
+        <item quantity="other">Börjar om %d sekunder</item>
+    </plurals>
+    <string name="ce_track_forced">Tvingade</string>
+    <string name="ce_player_connection_lost">Anslutningen bröts. Uppspelningen fortsätter när nätverket är tillbaka.</string>
+    <string name="ce_player_try_again">Försök igen</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Undertextfördröjning</string>
+    <string name="ce_subtitle_sync">Undertextsynkronisering</string>
+    <string name="ce_capture_spoken_line">Fånga talad rad</string>
+    <string name="ce_capture_line_hint">Tryck när en rad sägs för att matcha med undertextdialogen</string>
+    <string name="ce_no_cues_found">Inga undertextrader hittades nära den här positionen</string>
+    <string name="ce_reset">Återställ</string>
+    <string name="ce_recapture_spoken_line">Fånga igen</string>
+    <string name="ce_dialogue_near_position">Dialog nära %1$s:</string>
+    <string name="ce_loading_dialogue">Läser in dialog…</string>
+    <string name="ce_decrease_delay">Minska fördröjning</string>
+    <string name="ce_increase_delay">Öka fördröjning</string>
+    <string name="ce_now_playing_original">Spelar originalet</string>
+    <string name="ce_now_playing_converted">Konverterad av servern</string>
+    <string name="ce_now_playing_download">Spelar nedladdningen</string>
+    <string name="ce_now_playing_up_to">upp till %1$s</string>
+    <string name="ce_tv_track_audio">Ljud: %1$s</string>
+    <string name="ce_tv_track_subtitles">Undertexter: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Läs in från enheten</string>
+    <string name="ce_subtitle_file_unreadable">Det gick inte att läsa filen</string>
+    <string name="ce_subtitle_file_not_subtitle">Det här är inte en undertextfil (SRT, ASS, SSA eller VTT)</string>
+</resources>

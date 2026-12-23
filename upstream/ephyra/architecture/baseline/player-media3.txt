@@ -1,0 +1,8 @@
+# R27 (#970, ADR 0003): the files of player/local outside engine, mapping, presentation and di that
+# name media3 (PlayerRulesMedia3Test). One path from the repository root per line. Exact: a line
+# that no longer applies fails until it is deleted. A new line needs its issue and reason here,
+# given in the PR that adds it.
+#
+# #970 (step 18): the media session's service. It holds media3's session for the background, and
+# the app's manifest names its class, so it stays in the module's root package.
+player/local/src/main/java/dev/jdtech/jellyfin/player/local/PlaybackService.kt

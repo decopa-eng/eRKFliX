@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Poglavje %1$d</string>
+    <string name="player_controls_chapters">Poglavja</string>
+    <string name="select_chapter">Poglavja</string>
+    <string name="select_video_quality">Izberite kakovost videa</string>
+    <string name="still_watching_continue">Da, nadaljuj s predvajanjem</string>
+    <string name="still_watching_message">Začasna ustavitev čez %1$ds, če ni odziva.</string>
+    <string name="still_watching_pause">Ustavi</string>
+    <string name="still_watching_title">Ali še vedno gledate?</string>
+    <string name="video_quality_original">Izvirna kakovost</string>
+    <string name="player_controls_previous">Prejšnja epizoda</string>
+    <string name="player_ends_at">Konča se ob %1$s</string>
+    <string name="player_error_title">Tega videoposnetka ni mogoče predvajati</string>
+    <string name="player_up_next">Naslednje</string>
+    <string name="sleep_timer">Časovnik za spanje</string>
+    <string name="sleep_timer_off">Izklopljeno</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minuta</item>
+        <item quantity="two">%d minuti</item>
+        <item quantity="few">%d minute</item>
+        <item quantity="other">%d minut</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Konec te epizode</string>
+    <string name="sleep_timer_pauses_in">Premor čez %1$s</string>
+    <string name="player_up_next_play_now">Predvajaj zdaj</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Začne se čez %d sekundo</item>
+        <item quantity="two">Začne se čez %d sekundi</item>
+        <item quantity="few">Začne se čez %d sekunde</item>
+        <item quantity="other">Začne se čez %d sekund</item>
+    </plurals>
+    <string name="ce_track_forced">Vsiljeni</string>
+    <string name="ce_player_connection_lost">Povezava je prekinjena. Predvajanje se bo nadaljevalo, ko bo omrežje spet na voljo.</string>
+    <string name="ce_player_try_again">Poskusi znova</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Zakasnitev podnapisov</string>
+    <string name="ce_subtitle_sync">Sinhronizacija podnapisov</string>
+    <string name="ce_capture_spoken_line">Ujemi izgovorjeno vrstico</string>
+    <string name="ce_capture_line_hint">Dotaknite se, ko je vrstica izgovorjena, da jo uskladite s podnapisi</string>
+    <string name="ce_no_cues_found">V bližini tega položaja ni bilo mogoče najti vrstic podnapisov</string>
+    <string name="ce_reset">Ponastavi</string>
+    <string name="ce_recapture_spoken_line">Znova ujemi</string>
+    <string name="ce_dialogue_near_position">Dialog blizu %1$s:</string>
+    <string name="ce_loading_dialogue">Nalaganje dialoga…</string>
+    <string name="ce_decrease_delay">Zmanjšaj zakasnitev</string>
+    <string name="ce_increase_delay">Povečaj zakasnitev</string>
+    <string name="ce_now_playing_original">Predvaja se izvirnik</string>
+    <string name="ce_now_playing_converted">Pretvorjeno na strežniku</string>
+    <string name="ce_now_playing_download">Predvaja se prenesena datoteka</string>
+    <string name="ce_now_playing_up_to">do %1$s</string>
+    <string name="ce_tv_track_audio">Zvok: %1$s</string>
+    <string name="ce_tv_track_subtitles">Podnapisi: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Naloži iz naprave</string>
+    <string name="ce_subtitle_file_unreadable">Te datoteke ni bilo mogoče prebrati</string>
+    <string name="ce_subtitle_file_not_subtitle">To ni datoteka s podnapisi (SRT, ASS, SSA ali VTT)</string>
+</resources>

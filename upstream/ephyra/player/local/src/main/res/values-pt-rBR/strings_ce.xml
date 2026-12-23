@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Capítulo %1$d</string>
+    <string name="player_controls_chapters">Capítulos</string>
+    <string name="select_chapter">Capítulos</string>
+    <string name="select_video_quality">Selecionar qualidade do vídeo</string>
+    <string name="still_watching_continue">Sim, continuar reproduzindo</string>
+    <string name="still_watching_message">Pausando em %1$ds se não houver resposta.</string>
+    <string name="still_watching_pause">Parar</string>
+    <string name="still_watching_title">Ainda está assistindo?</string>
+    <string name="video_quality_original">Qualidade original</string>
+    <string name="player_controls_previous">Episódio anterior</string>
+    <string name="player_ends_at">Termina às %1$s</string>
+    <string name="player_error_title">Não é possível reproduzir este vídeo</string>
+    <string name="player_up_next">A seguir</string>
+    <string name="sleep_timer">Timer de desligamento</string>
+    <string name="sleep_timer_off">Desligado</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Fim deste episódio</string>
+    <string name="sleep_timer_pauses_in">Pausa em %1$s</string>
+    <string name="player_up_next_play_now">Reproduzir agora</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Começa em %d segundo</item>
+        <item quantity="many">Começa em %d segundos</item>
+        <item quantity="other">Começa em %d segundos</item>
+    </plurals>
+    <string name="ce_track_forced">Forçadas</string>
+    <string name="ce_player_connection_lost">Conexão perdida. A reprodução continua quando a rede voltar.</string>
+    <string name="ce_player_try_again">Tentar novamente</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Atraso das legendas</string>
+    <string name="ce_subtitle_sync">Sincronização de legendas</string>
+    <string name="ce_capture_spoken_line">Capturar fala falada</string>
+    <string name="ce_capture_line_hint">Toque quando uma fala for dita para sincronizar com as legendas</string>
+    <string name="ce_no_cues_found">Nenhuma fala encontrada perto desta posição</string>
+    <string name="ce_reset">Redefinir</string>
+    <string name="ce_recapture_spoken_line">Recapturar</string>
+    <string name="ce_dialogue_near_position">Fala perto de %1$s:</string>
+    <string name="ce_loading_dialogue">Carregando fala…</string>
+    <string name="ce_decrease_delay">Diminuir atraso</string>
+    <string name="ce_increase_delay">Aumentar atraso</string>
+    <string name="ce_now_playing_original">Reproduzindo o original</string>
+    <string name="ce_now_playing_converted">Convertido pelo servidor</string>
+    <string name="ce_now_playing_download">Reproduzindo o download</string>
+    <string name="ce_now_playing_up_to">até %1$s</string>
+    <string name="ce_tv_track_audio">Áudio: %1$s</string>
+    <string name="ce_tv_track_subtitles">Legendas: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Carregar do dispositivo</string>
+    <string name="ce_subtitle_file_unreadable">Não foi possível ler este arquivo</string>
+    <string name="ce_subtitle_file_not_subtitle">Este não é um arquivo de legendas (SRT, ASS, SSA ou VTT)</string>
+</resources>

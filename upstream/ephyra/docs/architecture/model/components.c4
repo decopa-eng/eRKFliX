@@ -1,0 +1,367 @@
+// Components inside some modules, written by hand (#928). Each component and port links to its
+// source, and each arrow between two of them is a call that source makes: check-docs.py
+// (.claude/skills/start-work/scripts/) fails when a link points at nothing or when a source does
+// not name what its arrow points at. Kept to the parts that explain the module; the guides in
+// docs/areas/ have the rest, and the elements of an area with a guide link to it.
+
+model {
+  extend ephyra.domain {
+    mediaServer = port 'MediaServer' {
+      description 'One server: session, the catalog by role (items, itemLists, itemExtras, info), userData, playback. domain/server/port/MediaServer.kt'
+      link https://github.com/midasvo/ephyra/blob/main/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/server/port/MediaServer.kt 'Source'
+    }
+    playbackPort = port 'PlaybackPort' {
+      description 'Playback info, stream URLs, reports to the server. domain/playback/port/PlaybackPort.kt'
+      link https://github.com/midasvo/ephyra/blob/main/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/playback/port/PlaybackPort.kt 'Source'
+    }
+    serverConnector = port 'ServerConnector' {
+      description 'Finding a server and signing in, before there is a session. domain/server/port/ServerConnector.kt'
+      link https://github.com/midasvo/ephyra/blob/main/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/server/port/ServerConnector.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    activeServer = component 'ActiveServerHolder' {
+      description 'The server in use as one ActiveServer (type, address, token, user), switched whole (rule R16). domain/server/port/ActiveServer.kt'
+      link https://github.com/midasvo/ephyra/blob/main/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/server/port/ActiveServer.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    downloadState = component 'DownloadState' {
+      description 'Whether a source is a finished download; the only place that names the .download suffix (rule R13). domain/downloads/model/DownloadState.kt'
+      link https://github.com/midasvo/ephyra/blob/main/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/downloads/model/DownloadState.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+    playState = component 'PlayState' {
+      description 'Played, favourite, resume position, the sync merge (rule R14). domain/userdata/model/PlayState.kt'
+      link https://github.com/midasvo/ephyra/blob/main/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/userdata/model/PlayState.kt 'Source'
+    }
+
+    mediaServer -> playbackPort 'its playback port'
+  }
+
+  extend ephyra.application {
+    downloader = port 'Downloader' {
+      description 'Download, cancel, delete an item, in our own types (#970: a start result, an engine status); the download queue calls it. application/downloads/port/Downloader.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/port/Downloader.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+    playbackReporter = component 'PlaybackReporter' {
+      description 'Start, progress and stop reports to the server, in their order (#970: a service of application since step 13; the player hands it a ReportedStream). application/playback/service/PlaybackReporter.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/service/PlaybackReporter.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/playback-reporting/ 'Guide: playback reporting'
+    }
+    resolvePlayback = component 'ResolvePlayback' {
+      description 'What to play: a download first, else the server\'s sources, with the target and the cap the player settings have (#970: a use case of application since step 15; it gives a ResolvedStream). application/playback/service/ResolvePlayback.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/service/ResolvePlayback.kt 'Source'
+    }
+    playQueue = component 'PlayQueue' {
+      description 'The play queue of the local player and Cast: what is queued, which item plays, previous and next, the next season, shuffle, and where the first item starts (#970: a service of application since step 17). It hands out items; PlaylistManager makes the player\'s items of them. application/playback/service/PlayQueue.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/service/PlayQueue.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/player/ 'Guide: player'
+    }
+    streamSwitches = component 'StreamSwitches' {
+      description 'The quality and transcode-audio switches of the local player: the newest wins, a failed one undoes what it stored, a pick is stored for the network in use, and an item asked for on the other network has the queue asked for again (#970: a service of application since step 18). The player makes its items with new streams and reloads. application/playback/service/StreamSwitches.kt, QueueRebuild.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/service/StreamSwitches.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/player/ 'Guide: player'
+    }
+    trackPreferences = component 'Track choice' {
+      description 'Which audio and subtitle tracks play, and a track picked by hand remembered per series or for the open player (#970: a service of application since step 16, TrackPreferences; the audio a transcode is asked for is TranscodeAudio). application/playback/service/TrackPreferences.kt, TranscodeAudio.kt; the matching is a rule in the domain module, playback/rule/SeriesTrackPreference.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/service/TrackPreferences.kt 'Source: TrackPreferences.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/service/TranscodeAudio.kt 'Source: TranscodeAudio.kt'
+      link https://github.com/midasvo/ephyra/blob/main/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/playback/rule/SeriesTrackPreference.kt 'Source: SeriesTrackPreference.kt'
+      link https://midasvo.nl/ephyra/dev/areas/subtitles-and-tracks/ 'Guide: subtitles and tracks'
+    }
+    downloadQueue = component 'DownloadQueue' {
+      description 'The download scheduler (#970, ADR 0003 step 6: a service in application): entries, slots, retries, restore after process death. application/downloads/service/DownloadQueue.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/service/DownloadQueue.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+    downloadPumpPort = port 'DownloadPump' {
+      description 'What keeps the app alive while the download queue has work; downloads implements it, with the failure notice, the words and the log. application/downloads/port/DownloadPump.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/port/DownloadPump.kt 'Source'
+    }
+    mediaRepositoryImpl = component 'MediaRepositoryImpl' {
+      description 'The server in use with the stores (#966: in application): stored fallback, local sources, write then report. application/catalog/service/MediaRepositoryImpl.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/catalog/service/MediaRepositoryImpl.kt 'Source'
+    }
+    itemCatalog = port 'ItemCatalog' {
+      description 'A role of the repository (#967): one item, the seasons and episodes of a show, people. application/catalog/port/ItemCatalog.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/catalog/port/ItemCatalog.kt 'Source'
+    }
+    itemLists = port 'ItemLists' {
+      description 'A role of the repository (#967): libraries, library items, favourites, search, the rows of Home. application/catalog/port/ItemLists.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/catalog/port/ItemLists.kt 'Source'
+    }
+    playbackMedia = port 'PlaybackMedia' {
+      description 'A role of the repository (#967): sources, segments, trickplay, chapter images. application/playback/port/PlaybackMedia.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/port/PlaybackMedia.kt 'Source'
+    }
+    playbackReports = port 'PlaybackReports' {
+      description 'A role of the repository (#967): the play session, start, progress and stop. application/playback/port/PlaybackReports.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/port/PlaybackReports.kt 'Source'
+    }
+    seriesTrackPreferences = port 'SeriesTrackPreferences' {
+      description 'A role of the repository (#967): the tracks picked by hand per series. application/playback/port/SeriesTrackPreferences.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/playback/port/SeriesTrackPreferences.kt 'Source'
+    }
+    storedUsers = port 'StoredUsers' {
+      description 'A role of the server store (#967): the saved users and the current one, in Room. application/server/port/StoredUsers.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/server/port/StoredUsers.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    downloadedItemRows = port 'DownloadedItemRows' {
+      description 'A role of the download store (#967): the item rows a download writes, in Room. application/downloads/port/DownloadedItemRows.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/port/DownloadedItemRows.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+    pendingUserDataStore = port 'PendingUserDataStore' {
+      description 'User data written while the server was away, waiting for the sync. application/userdata/port/PendingUserDataStore.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/userdata/port/PendingUserDataStore.kt 'Source'
+    }
+    downloadSettings = port 'DownloadSettings' {
+      description 'The download settings, implemented over AppPreferences in core. application/downloads/port/DownloadSettings.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/port/DownloadSettings.kt 'Source'
+    }
+    downloadQueuePort = port 'DownloadQueuePort' {
+      description 'The download queue boundary for ViewModels; implemented in downloads and bound as no-op in app/tv. application/downloads/port/DownloadQueuePort.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/port/DownloadQueuePort.kt 'Source'
+    }
+    downloadDeleter = port 'DownloadDeleter' {
+      description 'Deletes a downloaded item source; implemented by Downloader in downloads and bound as no-op in app/tv. application/downloads/port/DownloadDeleter.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/port/DownloadDeleter.kt 'Source'
+    }
+    smartDownloadChecker = port 'SmartDownloadChecker' {
+      description 'Runs smart-download checks after sync; implemented by SmartDownloads in downloads and bound as no-op in app/tv. application/downloads/port/SmartDownloadChecker.kt'
+      link https://github.com/midasvo/ephyra/blob/main/application/src/main/kotlin/dev/jdtech/jellyfin/application/downloads/port/SmartDownloadChecker.kt 'Source'
+    }
+  }
+
+  extend ephyra.playerLocal {
+    playerViewModel = component 'PlayerViewModel' {
+      description 'The player screen\'s state and actions. presentation/PlayerViewModel.kt'
+      link https://github.com/midasvo/ephyra/blob/main/player/local/src/main/java/dev/jdtech/jellyfin/player/local/presentation/PlayerViewModel.kt 'Source'
+    }
+    playlistManager = component 'PlaylistManager' {
+      description 'The play queue as the player\'s items: resolves the stream of each item PlayQueue hands out and builds its PlayerItem; Cast takes it too. domain/PlaylistManager.kt'
+      link https://github.com/midasvo/ephyra/blob/main/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/PlaylistManager.kt 'Source'
+    }
+    playerEngine = port 'PlayerEngine' {
+      description 'The engine port: builds a media3 Player. engine/PlayerEngine.kt; rule R6 keeps the engines apart'
+      link https://github.com/midasvo/ephyra/blob/main/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/PlayerEngine.kt 'Source'
+    }
+    exoEngine = component 'ExoPlayer engine' {
+      description 'media3 ExoPlayer, subtitle delay and image subtitles. engine/exo/'
+      link https://github.com/midasvo/ephyra/tree/main/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/subtitles-and-tracks/ 'Guide: subtitles and tracks'
+    }
+    mpvEngine = component 'mpv engine' {
+      description 'libmpv behind media3\'s Player. engine/mpv/'
+      link https://github.com/midasvo/ephyra/tree/main/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/mpv 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/subtitles-and-tracks/ 'Guide: subtitles and tracks'
+    }
+    playbackService = component 'PlaybackService' {
+      description 'Holds the media session for the notification and the lock screen while playing. PlaybackService.kt'
+      link https://github.com/midasvo/ephyra/blob/main/player/local/src/main/java/dev/jdtech/jellyfin/player/local/PlaybackService.kt 'Source'
+    }
+
+    playerViewModel -> playlistManager 'next, previous, the items of a switch'
+    playerViewModel -> playerEngine 'builds the player'
+    playerViewModel -> playbackService 'hands it the media session'
+    exoEngine -> playerEngine 'implements'
+    mpvEngine -> playerEngine 'implements'
+  }
+
+  ephyra.playerLocal.playerViewModel -> ephyra.application.trackPreferences 'which tracks play, a pick by hand'
+  ephyra.playerLocal.playlistManager -> ephyra.application.trackPreferences 'the audio of a transcode'
+  ephyra.application.trackPreferences -> ephyra.application.seriesTrackPreferences 'series track choices'
+  ephyra.application.trackPreferences -> ephyra.application.resolvePlayback 'asks again with the audio'
+  ephyra.playerLocal.playerViewModel -> ephyra.application.playbackMedia 'segments, trickplay, chapters'
+  ephyra.playerLocal.playerViewModel -> ephyra.application.resolvePlayback 'the cap of the network in use'
+  ephyra.playerLocal.playerViewModel -> ephyra.application.streamSwitches 'a quality or audio pick, the item that plays'
+  ephyra.application.streamSwitches -> ephyra.application.resolvePlayback 'the cap per network, stored and undone'
+  ephyra.playerLocal.playlistManager -> ephyra.application.resolvePlayback 'opens an item'
+  ephyra.application.resolvePlayback -> ephyra.application.playbackMedia 'getPlaybackSources'
+  ephyra.playerLocal.playlistManager -> ephyra.application.playQueue 'the queue, previous, next'
+  ephyra.application.playQueue -> ephyra.application.itemCatalog 'episodes'
+  ephyra.application.playQueue -> ephyra.application.resolvePlayback 'the first item\'s sources and cap'
+  ephyra.playerLocal.playerViewModel -> ephyra.application.playbackReporter 'position, pause, stop'
+  ephyra.application.playbackReporter -> ephyra.application.playbackReports 'reports, user data'
+  ephyra.application.resolvePlayback -> ephyra.domain.downloadState 'a finished download first'
+
+  extend ephyra.downloads {
+    link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+
+    downloaderImpl = component 'DownloaderImpl' {
+      description 'Stores the item in Room, starts the engine, finalizes and deletes. utils/DownloaderImpl.kt'
+      link https://github.com/midasvo/ephyra/blob/main/downloads/src/main/java/dev/jdtech/jellyfin/utils/DownloaderImpl.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+    downloadQueueAndroid = component 'DownloadQueueAndroid' {
+      description 'The Android side of the download queue (ADR 0003 step 6): the pump service, the failure notification, the words, the log. core/presentation/downloader/DownloadQueueAndroid.kt'
+      link https://github.com/midasvo/ephyra/blob/main/downloads/src/main/java/dev/jdtech/jellyfin/core/presentation/downloader/DownloadQueueAndroid.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+    downloadPump = component 'DownloadPumpService' {
+      description 'Foreground service that keeps the process alive while the queue has work. core/presentation/downloader/DownloadPumpService.kt'
+      link https://github.com/midasvo/ephyra/blob/main/downloads/src/main/java/dev/jdtech/jellyfin/core/presentation/downloader/DownloadPumpService.kt 'Source'
+    }
+    mediaDownloadEngine = component 'MediaDownloadEngine' {
+      description 'Fetches a file over OkHttp, resumes a cut-off one. utils/download/MediaDownloadEngine.kt'
+      link https://github.com/midasvo/ephyra/blob/main/downloads/src/main/java/dev/jdtech/jellyfin/utils/download/MediaDownloadEngine.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+    smartDownloads = component 'SmartDownloads' {
+      description 'Keeps the next episodes of what you watch, removes watched ones. core/presentation/downloader/SmartDownloads.kt'
+      link https://github.com/midasvo/ephyra/blob/main/downloads/src/main/java/dev/jdtech/jellyfin/core/presentation/downloader/SmartDownloads.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+
+    downloadQueueAndroid -> downloadPump 'starts it while there is work'
+    downloaderImpl -> mediaDownloadEngine 'starts and cancels transfers'
+  }
+
+  ephyra.application.downloadQueue -> ephyra.application.downloadPumpPort 'starts it while there is work'
+  ephyra.downloads.downloadQueueAndroid -> ephyra.application.downloadPumpPort 'implements'
+  ephyra.downloads.smartDownloads -> ephyra.application.downloadQueue 'queues the next episodes'
+  ephyra.downloads.downloaderImpl -> ephyra.application.downloader 'implements'
+  ephyra.application.downloadQueue -> ephyra.application.downloader 'starts, polls, cancels downloads'
+  ephyra.downloads.smartDownloads -> ephyra.application.downloader 'deletes watched episodes'
+
+  ephyra.downloads.downloaderImpl -> ephyra.application.downloadedItemRows 'writes the item rows'
+  ephyra.downloads.downloaderImpl -> ephyra.application.playbackMedia 'sources, segments, trickplay'
+  ephyra.downloads.downloaderImpl -> ephyra.application.downloadSettings 'mobile data, roaming'
+  ephyra.application.downloadQueue -> ephyra.application.downloadSettings 'how many at once, where'
+  ephyra.downloads.smartDownloads -> ephyra.application.itemCatalog 'next episodes'
+
+  extend ephyra.serverJellyfin {
+    jellyfinMediaServer = component 'JellyfinMediaServer' {
+      description 'MediaServer over the Jellyfin SDK: catalog, user data, playback, session. server/jellyfin/JellyfinMediaServer.kt'
+      link https://github.com/midasvo/ephyra/blob/main/server/jellyfin/src/main/java/dev/jdtech/jellyfin/server/jellyfin/JellyfinMediaServer.kt 'Source'
+    }
+    jellyfinPlayback = component 'JellyfinPlayback' {
+      description 'PlaybackPort: playback info, stream URLs, reports. server/jellyfin/JellyfinPlayback.kt'
+      link https://github.com/midasvo/ephyra/blob/main/server/jellyfin/src/main/java/dev/jdtech/jellyfin/server/jellyfin/JellyfinPlayback.kt 'Source'
+    }
+    jellyfinDeviceProfiles = component 'JellyfinDeviceProfiles' {
+      description 'What this device plays, so the server knows what to transcode. server/jellyfin/JellyfinDeviceProfiles.kt'
+      link https://github.com/midasvo/ephyra/blob/main/server/jellyfin/src/main/java/dev/jdtech/jellyfin/server/jellyfin/JellyfinDeviceProfiles.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/subtitles-and-tracks/ 'Guide: subtitles and tracks'
+    }
+    jellyfinServerConnector = component 'JellyfinServerConnector' {
+      description 'ServerConnector for Jellyfin: discovery, addresses, login, Quick Connect. server/jellyfin/JellyfinServerConnector.kt'
+      link https://github.com/midasvo/ephyra/blob/main/server/jellyfin/src/main/java/dev/jdtech/jellyfin/server/jellyfin/JellyfinServerConnector.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    jellyfinApi = component 'JellyfinApi' {
+      description 'The one SDK client of the app. api/JellyfinApi.kt'
+      link https://github.com/midasvo/ephyra/blob/main/server/jellyfin/src/main/java/dev/jdtech/jellyfin/api/JellyfinApi.kt 'Source'
+    }
+
+    jellyfinMediaServer -> jellyfinPlayback 'its playback port'
+    jellyfinPlayback -> jellyfinDeviceProfiles 'the profile it sends'
+    jellyfinPlayback -> jellyfinApi 'calls'
+    jellyfinServerConnector -> jellyfinApi 'calls'
+    jellyfinApi -> jellyfin 'HTTP API'
+  }
+
+  ephyra.serverJellyfin.jellyfinMediaServer -> ephyra.domain.mediaServer 'implements'
+  ephyra.serverJellyfin.jellyfinPlayback -> ephyra.domain.playbackPort 'implements'
+  ephyra.serverJellyfin.jellyfinServerConnector -> ephyra.domain.serverConnector 'implements'
+
+  extend ephyra.data {
+    roomServerStore = component 'RoomServerStore' {
+      description 'The roles of the server store over Room. database/RoomServerStore.kt'
+      link https://github.com/midasvo/ephyra/blob/main/data/src/main/java/dev/jdtech/jellyfin/database/RoomServerStore.kt 'Source'
+    }
+    roomDownloadStore = component 'RoomDownloadStore' {
+      description 'The roles of the download store over Room. database/RoomDownloadStore.kt'
+      link https://github.com/midasvo/ephyra/blob/main/data/src/main/java/dev/jdtech/jellyfin/database/RoomDownloadStore.kt 'Source'
+    }
+    roomPendingUserDataStore = component 'RoomPendingUserDataStore' {
+      description 'PendingUserDataStore over Room. database/RoomPendingUserDataStore.kt'
+      link https://github.com/midasvo/ephyra/blob/main/data/src/main/java/dev/jdtech/jellyfin/database/RoomPendingUserDataStore.kt 'Source'
+    }
+  }
+
+  ephyra.application.mediaRepositoryImpl -> ephyra.application.itemCatalog 'implements'
+  ephyra.application.mediaRepositoryImpl -> ephyra.application.itemLists 'implements'
+  ephyra.application.mediaRepositoryImpl -> ephyra.application.playbackMedia 'implements'
+  ephyra.application.mediaRepositoryImpl -> ephyra.application.playbackReports 'implements'
+  ephyra.application.mediaRepositoryImpl -> ephyra.application.seriesTrackPreferences 'implements'
+  ephyra.application.mediaRepositoryImpl -> ephyra.domain.mediaServer 'calls the server in use'
+  ephyra.application.mediaRepositoryImpl -> ephyra.domain.playState 'user data rules'
+  ephyra.data.roomServerStore -> ephyra.application.storedUsers 'implements'
+  ephyra.data.roomDownloadStore -> ephyra.application.downloadedItemRows 'implements'
+  ephyra.data.roomPendingUserDataStore -> ephyra.application.pendingUserDataStore 'implements'
+
+  extend ephyra.core {
+    currentMediaServer = component 'CurrentMediaServer' {
+      description 'The MediaServer of the server in use: the adapter for its type. core/server/CurrentMediaServer.kt'
+      link https://github.com/midasvo/ephyra/blob/main/core/src/main/java/dev/jdtech/jellyfin/core/server/CurrentMediaServer.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    serverSessionKeeper = component 'ServerSessionKeeper' {
+      description 'Keeps the server\'s session open, signs out a revoked token. core/session/ServerSessionKeeper.kt'
+      link https://github.com/midasvo/ephyra/blob/main/core/src/main/java/dev/jdtech/jellyfin/core/session/ServerSessionKeeper.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    serverReachability = component 'ServerReachability' {
+      description 'Whether the server in use answers; phones show the unreachable banner. core/reachability/'
+      link https://github.com/midasvo/ephyra/tree/main/core/src/main/java/dev/jdtech/jellyfin/core/reachability 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    userDataSync = component 'UserDataSync' {
+      description 'Starts the sync at app start, after a write, when the server is back. work/UserDataSync.kt'
+      link https://github.com/midasvo/ephyra/blob/main/core/src/main/java/dev/jdtech/jellyfin/work/UserDataSync.kt 'Source'
+    }
+    syncWorker = component 'SyncWorker' {
+      description 'Sends the waiting user data, merges the server\'s, refreshes downloads. work/SyncWorker.kt'
+      link https://github.com/midasvo/ephyra/blob/main/core/src/main/java/dev/jdtech/jellyfin/work/SyncWorker.kt 'Source'
+    }
+    downloaderViewModel = component 'DownloaderViewModel' {
+      description 'The queue\'s entries as DownloaderState for the item screens. core/presentation/downloader/DownloaderViewModel.kt'
+      link https://github.com/midasvo/ephyra/blob/main/core/src/main/java/dev/jdtech/jellyfin/core/presentation/downloader/DownloaderViewModel.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/downloads/ 'Guide: downloads'
+    }
+
+    userDataSync -> syncWorker 'enqueues'
+    userDataSync -> serverReachability 'restarts when the server is back'
+  }
+
+  ephyra.core.currentMediaServer -> ephyra.domain.mediaServer 'implements'
+  ephyra.core.currentMediaServer -> ephyra.domain.activeServer 'reads the server in use'
+  ephyra.core.serverSessionKeeper -> ephyra.application.storedUsers 'signs out a revoked user'
+  ephyra.core.userDataSync -> ephyra.application.pendingUserDataStore 'anything waiting?'
+  ephyra.core.syncWorker -> ephyra.application.pendingUserDataStore 'sends and clears the rows'
+  ephyra.core.syncWorker -> ephyra.domain.playState 'merges with the server'
+  ephyra.application.downloader -> ephyra.application.downloadDeleter 'extends'
+  ephyra.application.downloadQueue -> ephyra.application.downloadQueuePort 'implements'
+  ephyra.downloads.smartDownloads -> ephyra.application.smartDownloadChecker 'implements'
+  ephyra.core.syncWorker -> ephyra.application.smartDownloadChecker 'checks after a sync'
+  ephyra.core.downloaderViewModel -> ephyra.application.downloadQueuePort 'entries, enqueue, remove'
+  ephyra.core.downloaderViewModel -> ephyra.application.downloadDeleter 'deletes'
+
+  extend ephyra.setup {
+    link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+
+    setupViewModels = component 'Setup view models' {
+      description 'Add server, addresses, login, servers, users, permission. setup/presentation/'
+      link https://github.com/midasvo/ephyra/tree/main/setup/src/main/java/dev/jdtech/jellyfin/setup/presentation 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+    setupRepository = port 'SetupRepository' {
+      description 'What the setup screens ask for. setup/domain/SetupRepository.kt'
+      link https://github.com/midasvo/ephyra/blob/main/setup/src/main/java/dev/jdtech/jellyfin/setup/domain/SetupRepository.kt 'Source'
+    }
+    setupRepositoryImpl = component 'SetupRepositoryImpl' {
+      description 'Servers, addresses and users; talks to a server through its connector. setup/data/SetupRepositoryImpl.kt'
+      link https://github.com/midasvo/ephyra/blob/main/setup/src/main/java/dev/jdtech/jellyfin/setup/data/SetupRepositoryImpl.kt 'Source'
+      link https://midasvo.nl/ephyra/dev/areas/setup-and-servers/ 'Guide: setup and servers'
+    }
+
+    setupViewModels -> setupRepository 'servers, users, login'
+    setupRepositoryImpl -> setupRepository 'implements'
+  }
+
+  ephyra.setup.setupRepositoryImpl -> ephyra.domain.serverConnector 'finds a server, signs in'
+  ephyra.setup.setupRepositoryImpl -> ephyra.application.storedUsers 'saves servers and users'
+  ephyra.setup.setupRepositoryImpl -> ephyra.domain.activeServer 'switches the server in use'
+}

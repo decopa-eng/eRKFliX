@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Розділ %1$d</string>
+    <string name="player_controls_chapters">Розділи</string>
+    <string name="select_chapter">Розділи</string>
+    <string name="select_video_quality">Вибрати якість відео</string>
+    <string name="still_watching_continue">Так, продовжувати</string>
+    <string name="still_watching_message">Пауза через %1$d с за відсутності відповіді.</string>
+    <string name="still_watching_pause">Зупинити</string>
+    <string name="still_watching_title">Ви ще дивитеся?</string>
+    <string name="video_quality_original">Оригінальна якість</string>
+    <string name="player_controls_previous">Попередня серія</string>
+    <string name="player_ends_at">Закінчиться о %1$s</string>
+    <string name="player_error_title">Не вдається відтворити це відео</string>
+    <string name="player_up_next">Далі</string>
+    <string name="sleep_timer">Таймер сну</string>
+    <string name="sleep_timer_off">Вимк.</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d хвилина</item>
+        <item quantity="few">%d хвилини</item>
+        <item quantity="many">%d хвилин</item>
+        <item quantity="other">%d хвилини</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Кінець цієї серії</string>
+    <string name="sleep_timer_pauses_in">Пауза через %1$s</string>
+    <string name="player_up_next_play_now">Дивитися зараз</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Почнеться через %d секунду</item>
+        <item quantity="few">Почнеться через %d секунди</item>
+        <item quantity="many">Почнеться через %d секунд</item>
+        <item quantity="other">Почнеться через %d секунди</item>
+    </plurals>
+    <string name="ce_track_forced">Примусові</string>
+    <string name="ce_player_connection_lost">З’єднання втрачено. Відтворення продовжиться, коли мережа повернеться.</string>
+    <string name="ce_player_try_again">Спробувати ще раз</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Затримка субтитрів</string>
+    <string name="ce_subtitle_sync">Синхронізація субтитрів</string>
+    <string name="ce_capture_spoken_line">Захопити сказану фразу</string>
+    <string name="ce_capture_line_hint">Торкніться при виголошенні фрази для зіставлення із субтитрами</string>
+    <string name="ce_no_cues_found">Поруч із цією позицією не знайдено рядків субтитрів</string>
+    <string name="ce_reset">Скинути</string>
+    <string name="ce_recapture_spoken_line">Захопити знову</string>
+    <string name="ce_dialogue_near_position">Діалог поблизу %1$s:</string>
+    <string name="ce_loading_dialogue">Завантаження діалогу…</string>
+    <string name="ce_decrease_delay">Зменшити затримку</string>
+    <string name="ce_increase_delay">Збільшити затримку</string>
+    <string name="ce_now_playing_original">Відтворюється оригінал</string>
+    <string name="ce_now_playing_converted">Перетворено сервером</string>
+    <string name="ce_now_playing_download">Відтворюється завантажений файл</string>
+    <string name="ce_now_playing_up_to">до %1$s</string>
+    <string name="ce_tv_track_audio">Аудіо: %1$s</string>
+    <string name="ce_tv_track_subtitles">Субтитри: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Завантажити з пристрою</string>
+    <string name="ce_subtitle_file_unreadable">Не вдалося прочитати цей файл</string>
+    <string name="ce_subtitle_file_not_subtitle">Це не файл субтитрів (SRT, ASS, SSA або VTT)</string>
+</resources>

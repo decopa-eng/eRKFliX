@@ -1,0 +1,284 @@
+<resources>
+    <string name="app_name" translatable="false">Ephyra</string>
+    <string name="app_description">Third-party native Jellyfin app</string>
+    <string name="jellyfin_banner">Jellyfin banner</string>
+    <string name="remove">Remove</string>
+    <string name="cancel">Cancel</string>
+    <string name="discard">Discard</string>
+    <string name="title_home">Home</string>
+    <string name="title_media">My media</string>
+    <string name="title_favorite">Favorites</string>
+    <string name="title_settings">Settings</string>
+    <string name="title_download">Downloads</string>
+    <string name="view_all">View all</string>
+    <string name="error_loading_data">Error loading data</string>
+    <string name="error_loading_data_body">Check your connection and try again.</string>
+    <string name="show_stacktrace">Show stacktrace</string>
+    <string name="retry">Retry</string>
+    <string name="genres">Genres</string>
+    <string name="director">Director</string>
+    <string name="writers">Writers</string>
+    <string name="cast_amp_crew"><![CDATA[Cast & Crew]]></string>
+    <string name="seasons">Seasons</string>
+    <string name="play_button_description">Play the media</string>
+    <string name="trailer_button_description">Watch the trailer</string>
+    <string name="check_button_description">Mark as watched or unwatched</string>
+    <string name="favorite_button_description">Favorite</string>
+    <string name="episode_watched_indicator">Episode watched indicator</string>
+    <string name="downloaded_indicator">Downloaded indicator</string>
+    <string name="episode_name">%1$d. %2$s</string>
+    <string name="episode_name_with_end">%1$d-%2$d. %3$s</string>
+    <string name="episode_name_extended">S%1$d:E%2$d - %3$s</string>
+    <string name="episode_name_extended_with_end">S%1$d:E%2$d-%3$d - %4$s</string>
+    <string name="season_number">Season %1$d</string>
+    <string name="episode_number">Episode %1$d</string>
+    <string name="episode_number_short">E%1$d</string>
+    <string name="next_up">Next Up</string>
+    <string name="libraries">Libraries</string>
+    <string name="series_poster">Series poster</string>
+    <string name="collection_no_media">This collection does not contain any media</string>
+    <string name="no_favorites">You have no favorites</string>
+    <string name="favorites_empty_body">Select the heart icon on any movie, show, or episode to add it to your favorites.</string>
+    <string name="no_downloads">You have nothing downloaded</string>
+    <string name="search">Search</string>
+    <string name="no_search_results">No search results</string>
+    <string name="device_name">Device name</string>
+    <string name="error_preparing_player_items">Error preparing player items.</string>
+    <string name="view_details">View details</string>
+    <string name="view_details_underlined"><u>View details</u></string>
+    <string name="unknown_error">Unknown error</string>
+  	<string name="search_hint">Search movies, shows, episodes…</string>
+    <string name="download_button_description">Download</string>
+    <string name="person_detail_title">Details</string>
+    <string name="movies_label">Movies</string>
+    <string name="shows_label">TV Shows</string>
+    <string name="episodes_label">Episodes</string>
+    <string name="collections_label">Collections</string>
+    <string name="resume">Resume</string>
+    <string name="restart">Restart</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="season_episode_number">S%1$d E%2$d</string>
+    <string name="ends_at">Ends at %1$s</string>
+    <string name="year_range_continuing">%1$d – present</string>
+    <string name="hide">Hide</string>
+    <string name="toggle_watched">Hide watched</string>
+    <string name="copy_text_action">Copy text</string>
+    <string name="copied_text_label">Copied text</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_order">Sort order</string>
+    <string name="close">Close</string>
+    <string name="share">Share</string>
+    <string name="image_description_poster">%1$s poster</string>
+    <string name="image_description_backdrop">%1$s backdrop</string>
+    <string name="sort_by_options_0">Title</string>
+    <string name="sort_by_options_1">IMDB Rating</string>
+    <string name="sort_by_options_2">Parental Rating</string>
+    <string name="sort_by_options_3">Date Added</string>
+    <string name="sort_by_options_4">Date Played</string>
+    <string name="sort_by_options_5">Release Date</string>
+    <string name="sort_by_options_6">Random</string>
+    <string name="ascending">Ascending</string>
+    <string name="descending">Descending</string>
+    <string name="runtime_minutes">%1$d mins</string>
+    <string name="runtime_minutes_left">%1$d mins left</string>
+    <string name="select_video_version_title">Select version</string>
+    <string name="track_selection">[%1$s] %2$s (%3$s)</string>
+    <string name="add">Add</string>
+    <string name="size">Size</string>
+    <string name="video">Video</string>
+    <string name="audio">Audio</string>
+    <string name="subtitle">Subtitles</string>
+    <string name="subtitle_chip_text">CC</string>
+    <string name="temp">temp</string>
+    <string name="offline_mode">Offline Mode</string>
+    <string name="offline_mode_icon">Offline Mode icon</string>
+    <string name="offline_mode_go_online">Go online</string>
+    <string name="offline">Offline</string>
+    <string name="downloading_error">Error while downloading</string>
+    <string name="download_error_network">Network error — check your connection</string>
+    <string name="download_error_server_unreachable">Can\'t reach the Jellyfin server</string>
+    <string name="download_error_timeout">Connection timed out</string>
+    <!-- CE (#377): a screen failed to load because the server answered with an HTTP error. %1$d is the status, such as 503. -->
+    <string name="ce_error_server_status">The server answered with an error (HTTP %1$d). Try again later.</string>
+    <string name="not_enough_storage">This item requires %1$s of free storage but only %2$s is available</string>
+    <string name="no_server_connection">No connection to the Jellyfin server, to watch offline enable Offline Mode</string>
+    <string name="select_storage_location">Select storage location</string>
+    <string name="storage_unavailable">Storage location is unavailable</string>
+    <string name="internal">Internal</string>
+    <string name="external">External</string>
+    <string name="storage_name">%1$s (%2$d MB free)</string>
+    <string name="downloaded_to">Saved to: %s</string>
+    <string name="select_seasons">Select seasons</string>
+    <string name="download_quality">Download quality</string>
+    <string name="download_quality_original">Original quality</string>
+    <string name="preparing_download">Preparing download</string>
+    <string name="cancel_download">Cancel download</string>
+    <string name="cancel_download_message">Are you sure you want to cancel the download?</string>
+    <string name="delete_download">Delete download</string>
+    <string name="delete_download_message">Are you sure you want to delete this download from you device?</string>
+    <string name="stop_download">Stop download</string>
+    <string name="privacy_policy_notice">By using Findroid you agree with the <a href='https://raw.githubusercontent.com/jarnedemeulemeester/findroid/main/PRIVACY'>Privacy Policy</a> which states that we do not collect any data</string>
+    <string name="live_tv">Live TV</string>
+    <string name="play">Play</string>
+    <string name="watch_trailer">Watch trailer</string>
+    <string name="mark_as_played">Mark as played</string>
+    <string name="unmark_as_played">Unmark as played</string>
+    <string name="add_to_favorites">Add to favorites</string>
+    <string name="remove_from_favorites">Remove from favorites</string>
+    <string name="not_set">Not set</string>
+    <string name="none">None</string>
+    <string name="manage_servers">Manage servers</string>
+    <string name="download_queued">Waiting…</string>
+    <string name="download_pending">Pending…</string>
+    <string name="download_paused">Paused</string>
+    <string name="download_downloading">Downloading…</string>
+    <string name="download_failed">Failed to download</string>
+    <string name="download_completed">Completed</string>
+    <string name="download_summary_downloaded">%1$d of %2$d downloaded</string>
+    <string name="download_summary_downloading">Downloading %1$d of %2$d…</string>
+    <string name="retry_download">Retry download</string>
+    <string name="download_cancelled">Download of %1$s cancelled</string>
+    <string name="undo">Undo</string>
+    <string name="downloads_downloading">Downloading</string>
+    <string name="downloads_show_all">Show all %1$d</string>
+    <string name="downloads_show_less">Show less</string>
+    <string name="download_waiting_for_network">Waiting for network</string>
+    <string name="download_preparing_on_server">Preparing on server</string>
+    <string name="download_bytes_of">%1$s of %2$s</string>
+    <string name="download_time_left_under_minute">Under 1 min left</string>
+    <string name="download_time_left_minutes">%1$d min left</string>
+    <string name="download_time_left_hours">%1$d h %2$d min left</string>
+    <plurals name="downloaded_episode_count">
+        <item quantity="one">%d episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <string name="downloads_storage_summary">%1$s of downloads · %2$s free</string>
+    <string name="storage_legend_other">Other</string>
+    <string name="storage_legend_free">Free</string>
+    <string name="storage_sd_card">SD card</string>
+    <string name="sort_recently_downloaded">Recently downloaded</string>
+    <string name="downloads_empty_title">No downloads yet</string>
+    <string name="downloads_empty_body">Download movies and episodes to watch without a connection, on a plane, a train, or anywhere else.</string>
+    <string name="browse_library">Browse library</string>
+    <string name="nothing_here_yet">Nothing here yet</string>
+    <string name="home_empty_body">Recently added titles and what you\'re watching will show up here.</string>
+    <string name="library_no_unwatched">Nothing unwatched here</string>
+    <string name="show_watched">Show watched</string>
+    <string name="select">Select</string>
+    <string name="downloads_selected_count">%1$d selected</string>
+    <string name="download_removed">Removed %1$s</string>
+    <plurals name="downloads_removed">
+        <item quantity="one">Removed %d download</item>
+        <item quantity="other">Removed %d downloads</item>
+    </plurals>
+    <string name="downloads_remove_all">Remove all downloads</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_size">Size</string>
+    <string name="remove_download">Remove download</string>
+    <string name="download_started">Started downloading %1$d episodes</string>
+    <string name="download_started_with_skipped">Started downloading %1$d episodes, %2$d already downloaded</string>
+    <string name="download_started_with_errors">Started %1$d downloads, %2$d failed</string>
+    <string name="download_all_already_downloaded">All episodes are already downloaded</string>
+    <string name="episodes_downloaded_count">%1$d/%2$d downloaded</string>
+    <string name="navigate_back">Go back</string>
+    <string name="play_from_beginning">Play from beginning</string>
+    <string name="cancel_download_button">Cancel download</string>
+    <string name="download_failed_indicator">Download failed</string>
+    <string name="downloading_indicator">Downloading</string>
+    <string name="person_image_description">Photo of %1$s</string>
+    <!-- CE (#334): the server revoked the login. %1$s is the server name. -->
+    <string name="ce_session_revoked">%1$s signed you out. Sign in again to continue.</string>
+    <!-- CE (#332): metadata the server already sends, on the detail pages -->
+    <string name="item_critic_rating">Rotten Tomatoes score</string>
+    <string name="item_studios">Studios</string>
+    <string name="item_networks">Networks</string>
+    <string name="item_airs">Airs %1$s</string>
+    <string name="item_airs_daily">daily</string>
+    <string name="item_watch_count">Watched %1$d×</string>
+    <string name="item_watch_count_last">Watched %1$d× · last on %2$s</string>
+    <string name="item_open_on">Open on %1$s</string>
+    <string name="item_trailer_number">Trailer %1$d</string>
+    <string name="item_extras">Extras</string>
+    <string name="item_included_in">Included in</string>
+    <string name="item_more_like_this">More like this</string>
+    <string name="ce_media_info">Media info</string>
+    <!-- CE (#441): what a screen reader says for the Home profile button, the watched tick and
+         the unwatched count on a card. -->
+    <string name="ce_home_profile">Profile</string>
+    <string name="ce_watched">Watched</string>
+    <plurals name="ce_unwatched_count">
+        <item quantity="one">%d unwatched</item>
+        <item quantity="other">%d unwatched</item>
+    </plurals>
+    <string name="ce_delete_download_message">Are you sure you want to delete this download from your device?</string>
+    <!-- CE (#546): the failed downloads in the Downloads header, "Downloading · 2 · 3 failed" -->
+    <plurals name="ce_downloads_failed_count">
+        <item quantity="one">%d failed</item>
+        <item quantity="other">%d failed</item>
+    </plurals>
+
+    <!-- CE: Google Cast (proprietary variant) -->
+    <string name="ce_cast_sheet_title">Cast to a device</string>
+    <string name="ce_cast_searching">Looking for devices…</string>
+    <string name="ce_cast_wifi_hint">Make sure the TV is on and on the same Wi-Fi network as this device.</string>
+    <string name="ce_cast_none_found">No devices found</string>
+    <string name="ce_cast_search_again">Search again</string>
+    <string name="ce_cast_connecting">Connecting…</string>
+    <string name="ce_cast_connecting_to">Connecting to %1$s</string>
+    <string name="ce_cast_connect_failed">Couldn\'t connect to %1$s</string>
+    <string name="ce_cast_connected">Connected</string>
+    <string name="ce_cast_connected_to">Connected to %1$s</string>
+    <string name="ce_cast_reconnecting">Reconnecting…</string>
+    <string name="ce_cast_reconnecting_to">Reconnecting to %1$s…</string>
+    <string name="ce_cast_disconnect">Disconnect</string>
+    <string name="ce_cast_disconnected_from">Disconnected from %1$s</string>
+    <string name="ce_cast_starting_on">Starting on %1$s…</string>
+    <string name="ce_cast_pick_something">Pick something to play</string>
+    <string name="ce_cast_nothing_playing_hint">Nothing is playing. Press Play on a movie or an episode to watch it on %1$s.</string>
+    <string name="ce_cast_playback_failed">Couldn\'t play this on %1$s</string>
+    <string name="ce_cast_finished">Finished</string>
+    <string name="ce_cast_play_again">Play again</string>
+    <string name="ce_cast_pause">Pause</string>
+    <string name="ce_cast_volume">Volume</string>
+    <string name="ce_cast_unavailable_title">Casting isn\'t available</string>
+    <string name="ce_cast_unavailable_play_services">Casting needs Google Play services, which this device doesn\'t have or which is out of date.</string>
+    <string name="ce_cast_unavailable_offline">Casting needs a connection to the server.</string>
+    <!-- CE: Google Cast, labels of a track in the audio and subtitle lists -->
+    <string name="ce_track_default">Default</string>
+    <string name="ce_track_original">Original</string>
+    <string name="ce_track_sdh">SDH</string>
+    <string name="ce_track_number">Track %1$d</string>
+    <!-- CE (#281): under "Can't reach the Jellyfin server", when something is downloaded -->
+    <string name="ce_server_unreachable_downloads">Your downloads still play.</string>
+    <!-- CE (#775): the "server off" icon that stands in for the dismissed banner; a tap shows it -->
+    <string name="ce_server_banner_show">Can\'t reach the server. Show details</string>
+    <!-- CE (#775): over Favorites, Media, a library and search while the server is away -->
+    <string name="ce_downloads_only">Showing downloads only</string>
+    <!-- CE (#775): Favorites while the server is away, when none of the favourites are downloaded -->
+    <string name="ce_favorites_none_downloaded">No downloaded favorites</string>
+    <string name="ce_favorites_none_downloaded_body">Your other favorites come back with the server.</string>
+
+    <!-- CE (#636): a season or show download asks this when some of its episodes are watched.
+         %1$d is the number of episodes that choice downloads. -->
+    <string name="ce_download_choice_title">Download which episodes?</string>
+    <string name="ce_download_choice_message">You\'ve already watched some of these episodes.</string>
+    <string name="ce_download_choice_unwatched">Unwatched only (%1$d)</string>
+    <string name="ce_download_choice_all">All episodes (%1$d)</string>
+
+    <!-- CE (#618): "Hide spoilers" is on. The first two take the place of an unwatched episode's
+         title on its page and of its overview; the last is what a screen reader says a press and
+         hold does. -->
+    <string name="ce_spoiler_title_hidden">Title hidden</string>
+    <string name="ce_spoiler_overview_hidden">Hidden until you watch this episode. Press and hold to reveal it.</string>
+    <string name="ce_spoiler_reveal">Reveal</string>
+    <string name="ce_cast_amp_crew">Cast &amp; Crew</string>
+    <string name="ce_music_videos_label">Music Videos</string>
+    <string name="ce_home_videos_label">Home Videos</string>
+    <string name="ce_videos_label">Videos</string>
+    <string name="ce_database_open_error">Ephyra could not open your saved data. If you installed an older version, update Ephyra.</string>
+    <string name="ce_download_option_file">File on the server</string>
+    <string name="ce_download_option_converted">Converted from %1$s</string>
+    <string name="ce_download_option_converted_single">Converted by the server</string>
+    <string name="ce_download_option_dolby_vision" translatable="false">Dolby Vision</string>
+    <string name="ce_download_option_first_episode">Sizes are for the first episode. The other episodes take the same version.</string>
+</resources>

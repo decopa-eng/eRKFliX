@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="theme">
+        <item>@string/theme_system</item>
+        <item>@string/theme_light</item>
+        <item>@string/theme_dark</item>
+    </string-array>
+    <string-array name="theme_values" translatable="false">
+        <item>system</item>
+        <item>light</item>
+        <item>dark</item>
+    </string-array>
+    <string-array name="player_backend_names">
+        <item>@string/ce_player_backend_exoplayer</item>
+        <item>@string/ce_player_backend_mpv</item>
+    </string-array>
+    <string-array name="player_backends" translatable="false">
+        <item>exoplayer</item>
+        <item>mpv</item>
+    </string-array>
+    <string-array name="mpv_hwdec" translatable="false">
+        <item>no</item>
+        <item>mediacodec</item>
+        <item>mediacodec-copy</item>
+    </string-array>
+    <string-array name="mpv_vos" translatable="false">
+        <item>gpu</item>
+        <item>gpu-next</item>
+    </string-array>
+    <string-array name="mpv_aos" translatable="false">
+        <item>audiotrack</item>
+        <item>opensles</item>
+        <item>aaudio</item>
+    </string-array>
+    <string-array name="player_gestures_hold">
+        <item>@string/player_gestures_hold_chapter</item>
+        <item>@string/player_gestures_hold_speed</item>
+        <item>@string/player_gestures_hold_disabled</item>
+    </string-array>
+    <string-array name="player_gestures_hold_values" translatable="false">
+        <item>chapter</item>
+        <item>speed</item>
+        <item>disabled</item>
+    </string-array>
+    <string-array name="player_autoplay_next">
+        <item>@string/player_autoplay_next_server</item>
+        <item>@string/player_autoplay_next_on</item>
+        <item>@string/player_autoplay_next_off</item>
+    </string-array>
+    <string-array name="player_autoplay_next_values" translatable="false">
+        <item>server</item>
+        <item>on</item>
+        <item>off</item>
+    </string-array>
+    <!-- #769: for a server without its own setting to follow. -->
+    <string-array name="ce_player_autoplay_next_local">
+        <item>@string/player_autoplay_next_on</item>
+        <item>@string/player_autoplay_next_off</item>
+    </string-array>
+    <string-array name="ce_player_autoplay_next_local_values" translatable="false">
+        <item>on</item>
+        <item>off</item>
+    </string-array>
+    <string-array name="media_segments_auto_skip">
+        <item>@string/ce_media_segments_auto_skip_pip</item>
+        <item>@string/ce_media_segments_auto_skip_always</item>
+    </string-array>
+    <string-array name="media_segments_auto_skip_values" translatable="false">
+        <item>pip</item>
+        <item>always</item>
+    </string-array>
+    <string-array name="media_segments_type">
+        <item>@string/media_segments_type_intro</item>
+        <item>@string/media_segments_type_outro</item>
+        <item>@string/media_segments_type_recap</item>
+        <item>@string/media_segments_type_preview</item>
+        <item>@string/media_segments_type_commercial</item>
+        <item>@string/media_segments_type_unknown</item>
+    </string-array>
+    <string-array name="media_segments_type_values" translatable="false">
+        <item>INTRO</item>
+        <item>OUTRO</item>
+        <item>RECAP</item>
+        <item>PREVIEW</item>
+        <item>COMMERCIAL</item>
+        <item>UNKNOWN</item>
+    </string-array>
+    <string-array name="subtitle_edge_types">
+        <item>@string/subtitle_edge_type_none</item>
+        <item>@string/subtitle_edge_type_outline</item>
+        <item>@string/subtitle_edge_type_drop_shadow</item>
+        <item>@string/subtitle_edge_type_depressed</item>
+        <item>@string/subtitle_edge_type_raised</item>
+    </string-array>
+    <string-array name="subtitle_edge_type_values" translatable="false">
+        <item>none</item>
+        <item>outline</item>
+        <item>drop_shadow</item>
+        <item>depressed</item>
+        <item>raised</item>
+    </string-array>
+    <string-array name="subtitle_font_families">
+        <item>@string/subtitle_font_default</item>
+        <item>@string/subtitle_font_serif</item>
+        <item>@string/subtitle_font_sans_serif</item>
+        <item>@string/subtitle_font_monospace</item>
+    </string-array>
+    <string-array name="subtitle_font_family_values" translatable="false">
+        <item>default</item>
+        <item>serif</item>
+        <item>sans_serif</item>
+        <item>monospace</item>
+    </string-array>
+    <string-array name="subtitle_foreground_colors">
+        <item>@string/subtitle_color_white</item>
+        <item>@string/subtitle_color_yellow</item>
+        <item>@string/subtitle_color_red</item>
+        <item>@string/subtitle_color_cyan</item>
+        <item>@string/subtitle_color_green</item>
+        <item>@string/subtitle_color_black</item>
+    </string-array>
+    <string-array name="subtitle_foreground_color_values" translatable="false">
+        <item>#FFFFFFFF</item>
+        <item>#FFFFFF00</item>
+        <item>#FFFF0000</item>
+        <item>#FF00FFFF</item>
+        <item>#FF00FF00</item>
+        <item>#FF000000</item>
+    </string-array>
+    <string-array name="subtitle_background_colors">
+        <item>@string/subtitle_color_translucent_black</item>
+        <item>@string/subtitle_color_black</item>
+        <item>@string/subtitle_color_translucent_white</item>
+        <item>@string/subtitle_color_white</item>
+        <item>@string/subtitle_color_transparent</item>
+    </string-array>
+    <string-array name="subtitle_background_color_values" translatable="false">
+        <item>#80000000</item>
+        <item>#FF000000</item>
+        <item>#80FFFFFF</item>
+        <item>#FFFFFFFF</item>
+        <item>#00000000</item>
+    </string-array>
+    <string-array name="subtitle_edge_colors">
+        <item>@string/subtitle_color_black</item>
+        <item>@string/subtitle_color_white</item>
+        <item>@string/subtitle_color_yellow</item>
+        <item>@string/subtitle_color_red</item>
+    </string-array>
+    <string-array name="subtitle_edge_color_values" translatable="false">
+        <item>#FF000000</item>
+        <item>#FFFFFFFF</item>
+        <item>#FFFFFF00</item>
+        <item>#FFFF0000</item>
+    </string-array>
+    <string-array name="media_segments_action">
+        <item>@string/media_segments_action_skip</item>
+        <item>@string/media_segments_action_ask</item>
+        <item>@string/media_segments_action_ignore</item>
+    </string-array>
+    <string-array name="player_tv_seek_steps">
+        <item>@string/player_tv_seek_step_5</item>
+        <item>@string/player_tv_seek_step_10</item>
+        <item>@string/player_tv_seek_step_15</item>
+        <item>@string/player_tv_seek_step_30</item>
+        <item>@string/player_tv_seek_step_60</item>
+    </string-array>
+    <string-array name="player_tv_seek_steps_values" translatable="false">
+        <item>5000</item>
+        <item>10000</item>
+        <item>15000</item>
+        <item>30000</item>
+        <item>60000</item>
+    </string-array>
+    <string-array name="media_segments_action_values" translatable="false">
+        <item>SKIP</item>
+        <item>ASK</item>
+        <item>IGNORE</item>
+    </string-array>
+    <string-array name="pref_tv_screensaver_sources">
+        <item>@string/pref_tv_screensaver_source_random</item>
+        <item>@string/pref_tv_screensaver_source_recently_added</item>
+    </string-array>
+    <string-array name="pref_tv_screensaver_sources_values" translatable="false">
+        <item>random</item>
+        <item>recently_added</item>
+    </string-array>
+    <string-array name="pref_tv_screensaver_intervals">
+        <item>@string/player_tv_seek_step_10</item>
+        <item>@string/player_tv_seek_step_15</item>
+        <item>@string/pref_tv_screensaver_interval_20s</item>
+        <item>@string/player_tv_seek_step_30</item>
+        <item>@string/player_tv_seek_step_60</item>
+    </string-array>
+    <string-array name="pref_tv_screensaver_intervals_values" translatable="false">
+        <item>10</item>
+        <item>15</item>
+        <item>20</item>
+        <item>30</item>
+        <item>60</item>
+    </string-array>
+    <!-- CE (#1240): the values are PosterSize's stored values. -->
+    <string-array name="ce_poster_size">
+        <item>@string/ce_poster_size_small</item>
+        <item>@string/ce_poster_size_medium</item>
+    </string-array>
+    <string-array name="ce_poster_size_values" translatable="false">
+        <item>small</item>
+        <item>medium</item>
+    </string-array>
+</resources>

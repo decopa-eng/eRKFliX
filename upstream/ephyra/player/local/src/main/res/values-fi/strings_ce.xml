@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Luku %1$d</string>
+    <string name="player_controls_chapters">Luvut</string>
+    <string name="select_chapter">Luvut</string>
+    <string name="select_video_quality">Valitse videon laatu</string>
+    <string name="still_watching_continue">Kyllä, jatka toistoa</string>
+    <string name="still_watching_message">Keskeytetään %1$ds kuluttua, jos vastausta ei saada.</string>
+    <string name="still_watching_pause">Lopeta</string>
+    <string name="still_watching_title">Katseletko vielä?</string>
+    <string name="video_quality_original">Alkuperäinen laatu</string>
+    <string name="player_controls_previous">Edellinen jakso</string>
+    <string name="player_ends_at">Päättyy klo %1$s</string>
+    <string name="player_error_title">Tätä videota ei voi toistaa</string>
+    <string name="player_up_next">Seuraavaksi</string>
+    <string name="sleep_timer">Uniajastin</string>
+    <string name="sleep_timer_off">Pois</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minuutti</item>
+        <item quantity="other">%d minuuttia</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Tämän jakson loppu</string>
+    <string name="sleep_timer_pauses_in">Keskeytyy %1$s kuluttua</string>
+    <string name="player_up_next_play_now">Toista nyt</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">Alkaa %d sekunnin kuluttua</item>
+        <item quantity="other">Alkaa %d sekunnin kuluttua</item>
+    </plurals>
+    <string name="ce_track_forced">Pakotetut</string>
+    <string name="ce_player_connection_lost">Yhteys katkesi. Toisto jatkuu, kun verkko palaa.</string>
+    <string name="ce_player_try_again">Yritä uudelleen</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Tekstityksen viive</string>
+    <string name="ce_subtitle_sync">Tekstityksen synkronointi</string>
+    <string name="ce_capture_spoken_line">Tallenna puhuttu lause</string>
+    <string name="ce_capture_line_hint">Napauta, kun vuorosana lausutaan, sovittaaksesi tekstitykseen</string>
+    <string name="ce_no_cues_found">Tämän kohdan läheltä ei löytynyt tekstitysrivejä</string>
+    <string name="ce_reset">Palauta</string>
+    <string name="ce_recapture_spoken_line">Tallenna uudelleen</string>
+    <string name="ce_dialogue_near_position">Vuorosana kohdassa %1$s:</string>
+    <string name="ce_loading_dialogue">Ladataan vuorosanoja…</string>
+    <string name="ce_decrease_delay">Vähennä viivettä</string>
+    <string name="ce_increase_delay">Lisää viivettä</string>
+    <string name="ce_now_playing_original">Toistetaan alkuperäinen</string>
+    <string name="ce_now_playing_converted">Palvelimen muuntama</string>
+    <string name="ce_now_playing_download">Toistetaan lataus</string>
+    <string name="ce_now_playing_up_to">enintään %1$s</string>
+    <string name="ce_tv_track_audio">Ääni: %1$s</string>
+    <string name="ce_tv_track_subtitles">Tekstitykset: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Lataa laitteelta</string>
+    <string name="ce_subtitle_file_unreadable">Tiedostoa ei voitu lukea</string>
+    <string name="ce_subtitle_file_not_subtitle">Tämä ei ole tekstitystiedosto (SRT, ASS, SSA tai VTT)</string>
+</resources>

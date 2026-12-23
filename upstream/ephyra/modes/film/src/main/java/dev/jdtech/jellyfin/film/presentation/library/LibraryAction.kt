@@ -1,0 +1,15 @@
+package dev.jdtech.jellyfin.film.presentation.library
+
+import dev.jdtech.jellyfin.domain.catalog.model.Item
+import dev.jdtech.jellyfin.domain.catalog.model.SortBy
+import dev.jdtech.jellyfin.domain.catalog.model.SortOrder
+
+sealed interface LibraryAction {
+    data class OnItemClick(val item: Item) : LibraryAction
+
+    data object OnBackClick : LibraryAction
+
+    data class ChangeSorting(val sortBy: SortBy, val sortOrder: SortOrder) : LibraryAction
+
+    data class ToggleWatchedFilter(val enabled: Boolean) : LibraryAction
+}

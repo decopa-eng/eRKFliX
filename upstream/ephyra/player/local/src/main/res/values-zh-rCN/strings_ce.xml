@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">第 %1$d 章</string>
+    <string name="player_controls_chapters">章节</string>
+    <string name="select_chapter">章节</string>
+    <string name="select_video_quality">选择视频画质</string>
+    <string name="still_watching_continue">是，继续播放</string>
+    <string name="still_watching_message">若无响应，将在 %1$d 秒后暂停。</string>
+    <string name="still_watching_pause">停止</string>
+    <string name="still_watching_title">您还在观看吗？</string>
+    <string name="video_quality_original">原始画质</string>
+    <string name="player_controls_previous">上一集</string>
+    <string name="player_ends_at">%1$s 结束</string>
+    <string name="player_error_title">无法播放此视频</string>
+    <string name="player_up_next">接下来播放</string>
+    <string name="sleep_timer">睡眠定时器</string>
+    <string name="sleep_timer_off">关闭</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="other">%d 分钟</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">本集结束时</string>
+    <string name="sleep_timer_pauses_in">%1$s 后暂停</string>
+    <string name="player_up_next_play_now">立即播放</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="other">%d 秒后开始</item>
+    </plurals>
+    <string name="ce_track_forced">强制</string>
+    <string name="ce_player_connection_lost">连接已断开。网络恢复后将继续播放。</string>
+    <string name="ce_player_try_again">重试</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">字幕延迟</string>
+    <string name="ce_subtitle_sync">字幕同步</string>
+    <string name="ce_capture_spoken_line">捕获台词</string>
+    <string name="ce_capture_line_hint">在台词说出时点击以匹配字幕对话</string>
+    <string name="ce_no_cues_found">此位置附近未找到字幕台词</string>
+    <string name="ce_reset">重置</string>
+    <string name="ce_recapture_spoken_line">重新捕获</string>
+    <string name="ce_dialogue_near_position">%1$s 附近的台词：</string>
+    <string name="ce_loading_dialogue">正在加载台词…</string>
+    <string name="ce_decrease_delay">减少延迟</string>
+    <string name="ce_increase_delay">增加延迟</string>
+    <string name="ce_now_playing_original">正在播放原始文件</string>
+    <string name="ce_now_playing_converted">已由服务器转换</string>
+    <string name="ce_now_playing_download">正在播放下载的文件</string>
+    <string name="ce_now_playing_up_to">最高 %1$s</string>
+    <string name="ce_tv_track_audio">音频：%1$s</string>
+    <string name="ce_tv_track_subtitles">字幕：%1$s</string>
+    <string name="ce_subtitle_load_from_device">从设备加载</string>
+    <string name="ce_subtitle_file_unreadable">无法读取此文件</string>
+    <string name="ce_subtitle_file_not_subtitle">这不是字幕文件（SRT、ASS、SSA 或 VTT）</string>
+</resources>

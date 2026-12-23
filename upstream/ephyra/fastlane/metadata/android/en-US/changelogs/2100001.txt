@@ -1,0 +1,7 @@
+Fixes for the player and for Android TV.
+
+- ExoPlayer: videos the decoder can't handle are converted by the server.
+- ExoPlayer: a tunneled mkv tells the display its frame rate.
+- mpv: Next and Previous keep the pause, forced subtitles follow the audio language, and an item that stands still at its end ends.
+- Back after changing server no longer passes an extra Users screen.
+- Installing an older version no longer wipes your saved data.

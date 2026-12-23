@@ -1,0 +1,132 @@
+package dev.jdtech.jellyfin.presentation.film
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.MaterialTheme
+import dev.jdtech.jellyfin.ce.ui.TvSafeArea
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyHomeSection
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyHomeSuggestions
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyHomeView
+import dev.jdtech.jellyfin.domain.catalog.model.Episode
+import dev.jdtech.jellyfin.domain.catalog.model.ItemKind
+import dev.jdtech.jellyfin.domain.catalog.model.Movie
+import dev.jdtech.jellyfin.domain.catalog.model.Show
+import dev.jdtech.jellyfin.domain.common.model.ItemId
+import dev.jdtech.jellyfin.film.presentation.home.HomeAction
+import dev.jdtech.jellyfin.film.presentation.home.HomeState
+import dev.jdtech.jellyfin.film.presentation.home.HomeViewModel
+import dev.jdtech.jellyfin.presentation.film.components.HomeCarousel
+import dev.jdtech.jellyfin.presentation.film.components.HomeSection
+import dev.jdtech.jellyfin.presentation.film.components.HomeView
+import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
+import dev.jdtech.jellyfin.presentation.theme.spacings
+
+@Composable
+fun HomeScreen(
+    navigateToMovie: (itemId: ItemId) -> Unit,
+    navigateToShow: (itemId: ItemId) -> Unit,
+    navigateToPlayer: (itemId: ItemId, itemKind: ItemKind) -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+    isLoading: (Boolean) -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(true) { viewModel.loadDataIfNeeded() }
+
+    LaunchedEffect(state.isLoading) { isLoading(state.isLoading) }
+
+    HomeScreenLayout(
+        state = state,
+        onAction = { action ->
+            when (action) {
+                is HomeAction.OnItemClick -> {
+                    when (action.item) {
+                        is Movie -> navigateToMovie(action.item.id)
+                        is Show -> navigateToShow(action.item.id)
+                        is Episode -> {
+                            navigateToPlayer(action.item.id, ItemKind.EPISODE)
+                        }
+                    }
+                }
+                else -> Unit
+            }
+            viewModel.onAction(action)
+        },
+    )
+}
+
+@Composable
+private fun HomeScreenLayout(state: HomeState, onAction: (HomeAction) -> Unit) {
+    val itemsPadding = PaddingValues(horizontal = TvSafeArea.horizontal)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = TvSafeArea.vertical, bottom = TvSafeArea.vertical),
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.large),
+    ) {
+        state.suggestionsSection?.let { section ->
+            item(key = section.id) {
+                HomeCarousel(
+                    items = section.items,
+                    onAction = onAction,
+                    modifier = Modifier.animateItem().padding(itemsPadding),
+                )
+            }
+        }
+        state.resumeSection?.let { section ->
+            item(key = section.id) {
+                HomeSection(
+                    section = section.homeSection,
+                    itemsPadding = itemsPadding,
+                    onAction = onAction,
+                    modifier = Modifier.animateItem(),
+                )
+            }
+        }
+        state.nextUpSection?.let { section ->
+            item(key = section.id) {
+                HomeSection(
+                    section = section.homeSection,
+                    itemsPadding = itemsPadding,
+                    onAction = onAction,
+                    modifier = Modifier.animateItem(),
+                )
+            }
+        }
+        items(state.views, key = { it.id }) { view ->
+            HomeView(
+                view = view,
+                itemsPadding = itemsPadding,
+                onAction = onAction,
+                modifier = Modifier.animateItem(),
+            )
+        }
+    }
+}
+
+@Preview(device = "id:tv_1080p")
+@Composable
+private fun HomeScreenLayoutPreview() {
+    FindroidTheme {
+        HomeScreenLayout(
+            state =
+                HomeState(
+                    suggestionsSection = dummyHomeSuggestions,
+                    resumeSection = dummyHomeSection,
+                    views = listOf(dummyHomeView),
+                ),
+            onAction = {},
+        )
+    }
+}

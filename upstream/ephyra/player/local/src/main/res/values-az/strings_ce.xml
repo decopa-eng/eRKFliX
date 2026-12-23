@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">Fəsil %1$d</string>
+    <string name="player_controls_chapters">Fəsillər</string>
+    <string name="select_chapter">Fəsillər</string>
+    <string name="select_video_quality">Video keyfiyyətini seçin</string>
+    <string name="still_watching_continue">Bəli, oxutmağa davam et</string>
+    <string name="still_watching_message">Cavab verilməsə %1$d saniyəyə fasilə veriləcək.</string>
+    <string name="still_watching_pause">Dayandır</string>
+    <string name="still_watching_title">Hələ də baxırsınız?</string>
+    <string name="video_quality_original">Orijinal keyfiyyət</string>
+    <string name="player_controls_previous">Əvvəlki bölüm</string>
+    <string name="player_ends_at">%1$s-da bitir</string>
+    <string name="player_error_title">Bu videonu oynatmaq mümkün deyil</string>
+    <string name="player_up_next">Növbəti</string>
+    <string name="sleep_timer">Yuxu taymeri</string>
+    <string name="sleep_timer_off">Söndür</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="other">%d dəqiqə</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Bu seriyanın sonu</string>
+    <string name="sleep_timer_pauses_in">%1$s sonra fasilə</string>
+    <string name="player_up_next_play_now">İndi oynat</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="other">%d saniyəyə başlayır</item>
+    </plurals>
+    <string name="ce_track_forced">Məcburi</string>
+    <string name="ce_player_connection_lost">Bağlantı kəsildi. Şəbəkə qayıdanda oxutma davam edəcək.</string>
+    <string name="ce_player_try_again">Yenidən cəhd et</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Altyazı gecikməsi</string>
+    <string name="ce_subtitle_sync">Altyazı sinxronizasiyası</string>
+    <string name="ce_capture_spoken_line">Danışılan sətri qeyd et</string>
+    <string name="ce_capture_line_hint">Altyazı mətni ilə uyğunlaşdırmaq üçün sətir deyiləndə toxunun</string>
+    <string name="ce_no_cues_found">Bu mövqenin yaxınlığında altyazı sətri tapılmadı</string>
+    <string name="ce_reset">Sıfırla</string>
+    <string name="ce_recapture_spoken_line">Yenidən qeyd et</string>
+    <string name="ce_dialogue_near_position">%1$s yaxınlığındakı dialoq:</string>
+    <string name="ce_loading_dialogue">Dialoq yüklənir…</string>
+    <string name="ce_decrease_delay">Gecikməni azalt</string>
+    <string name="ce_increase_delay">Gecikməni artır</string>
+    <string name="ce_now_playing_original">Orijinal oxudulur</string>
+    <string name="ce_now_playing_converted">Server tərəfindən çevrilib</string>
+    <string name="ce_now_playing_download">Yükləmə oxudulur</string>
+    <string name="ce_now_playing_up_to">%1$s-a qədər</string>
+    <string name="ce_tv_track_audio">Səs: %1$s</string>
+    <string name="ce_tv_track_subtitles">Altyazılar: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Cihazdan yüklə</string>
+    <string name="ce_subtitle_file_unreadable">Bu fayl oxuna bilmədi</string>
+    <string name="ce_subtitle_file_not_subtitle">Bu, altyazı faylı deyil (SRT, ASS, SSA və ya VTT)</string>
+</resources>

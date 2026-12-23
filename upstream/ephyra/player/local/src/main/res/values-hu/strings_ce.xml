@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">%1$d. fejezet</string>
+    <string name="player_controls_chapters">Fejezetek</string>
+    <string name="select_chapter">Fejezetek</string>
+    <string name="select_video_quality">Videóminőség kiválasztása</string>
+    <string name="still_watching_continue">Igen, lejátszás folytatása</string>
+    <string name="still_watching_message">Szüneteltetés %1$d mp múlva, ha nem érkezik válasz.</string>
+    <string name="still_watching_pause">Leállítás</string>
+    <string name="still_watching_title">Még mindig nézed?</string>
+    <string name="video_quality_original">Eredeti minőség</string>
+    <string name="player_controls_previous">Előző epizód</string>
+    <string name="player_ends_at">Vége: %1$s</string>
+    <string name="player_error_title">Ez a videó nem játszható le</string>
+    <string name="player_up_next">Következő</string>
+    <string name="sleep_timer">Elalvási időzítő</string>
+    <string name="sleep_timer_off">Ki</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d perc</item>
+        <item quantity="other">%d perc</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">Az epizód végén</string>
+    <string name="sleep_timer_pauses_in">Szünet %1$s múlva</string>
+    <string name="player_up_next_play_now">Lejátszás most</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">%d másodperc múlva indul</item>
+        <item quantity="other">%d másodperc múlva indul</item>
+    </plurals>
+    <string name="ce_track_forced">Kényszerített</string>
+    <string name="ce_player_connection_lost">Megszakadt a kapcsolat. A lejátszás folytatódik, amint visszatér a hálózat.</string>
+    <string name="ce_player_try_again">Próbáld újra</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">Felirat késleltetése</string>
+    <string name="ce_subtitle_sync">Felirat szinkronizálása</string>
+    <string name="ce_capture_spoken_line">Kimondott sor rögzítése</string>
+    <string name="ce_capture_line_hint">Koppintson, amikor elhangzik egy mondat, hogy szinkronizálja a felirattal</string>
+    <string name="ce_no_cues_found">Nem találhatók feliratsorok ezen pozíció közelében</string>
+    <string name="ce_reset">Visszaállítás</string>
+    <string name="ce_recapture_spoken_line">Újrarögzítés</string>
+    <string name="ce_dialogue_near_position">Párbeszéd %1$s közelében:</string>
+    <string name="ce_loading_dialogue">Párbeszéd betöltése…</string>
+    <string name="ce_decrease_delay">Késleltetés csökkentése</string>
+    <string name="ce_increase_delay">Késleltetés növelése</string>
+    <string name="ce_now_playing_original">Az eredeti lejátszása</string>
+    <string name="ce_now_playing_converted">A szerver átalakította</string>
+    <string name="ce_now_playing_download">A letöltött fájl lejátszása</string>
+    <string name="ce_now_playing_up_to">legfeljebb %1$s</string>
+    <string name="ce_tv_track_audio">Hang: %1$s</string>
+    <string name="ce_tv_track_subtitles">Felirat: %1$s</string>
+    <string name="ce_subtitle_load_from_device">Betöltés az eszközről</string>
+    <string name="ce_subtitle_file_unreadable">A fájl nem olvasható</string>
+    <string name="ce_subtitle_file_not_subtitle">Ez nem feliratfájl (SRT, ASS, SSA vagy VTT)</string>
+</resources>

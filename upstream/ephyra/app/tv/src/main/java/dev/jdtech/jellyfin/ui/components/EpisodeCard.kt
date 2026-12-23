@@ -1,0 +1,92 @@
+package dev.jdtech.jellyfin.ui.components
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
+import dev.jdtech.jellyfin.ce.ui.focus.EphyraFocusScale
+import dev.jdtech.jellyfin.ce.ui.focus.ephyraFocusedBorder
+import dev.jdtech.jellyfin.ce.ui.focus.ephyraFocusedGlow
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyEpisode
+import dev.jdtech.jellyfin.domain.catalog.model.Episode
+import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
+import dev.jdtech.jellyfin.presentation.theme.spacings
+
+@Composable
+fun EpisodeCard(episode: Episode, onClick: (Episode) -> Unit) {
+    Surface(
+        onClick = { onClick(episode) },
+        shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+        colors =
+            ClickableSurfaceDefaults.colors(
+                containerColor = Color.Transparent,
+                focusedContainerColor = Color.Transparent,
+            ),
+        border = ClickableSurfaceDefaults.border(focusedBorder = ephyraFocusedBorder()),
+        glow = ClickableSurfaceDefaults.glow(focusedGlow = ephyraFocusedGlow()),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = EphyraFocusScale),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(modifier = Modifier.padding(MaterialTheme.spacings.small)) {
+            Box(modifier = Modifier.width(160.dp)) {
+                ItemPoster(
+                    item = episode,
+                    direction = Direction.HORIZONTAL,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)),
+                )
+                ProgressBadge(
+                    item = episode,
+                    modifier =
+                        Modifier.align(Alignment.TopEnd)
+                            .padding(PaddingValues(MaterialTheme.spacings.small)),
+                )
+            }
+            Spacer(modifier = Modifier.width(MaterialTheme.spacings.medium))
+            Column {
+                Text(
+                    text =
+                        stringResource(
+                            id = dev.jdtech.jellyfin.core.R.string.episode_name,
+                            episode.indexNumber,
+                            episode.name,
+                        ),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
+                Text(
+                    text = episode.overview,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun ItemCardPreviewEpisode() {
+    FindroidTheme { EpisodeCard(episode = dummyEpisode, onClick = {}) }
+}

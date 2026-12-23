@@ -1,0 +1,249 @@
+package dev.jdtech.jellyfin.presentation.film
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
+import dev.jdtech.jellyfin.core.R as CoreR
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyMovies
+import dev.jdtech.jellyfin.core.presentation.dummy.dummyPersonDetail
+import dev.jdtech.jellyfin.domain.catalog.model.Item
+import dev.jdtech.jellyfin.domain.catalog.model.Person
+import dev.jdtech.jellyfin.domain.common.model.ItemId
+import dev.jdtech.jellyfin.film.presentation.person.PersonAction
+import dev.jdtech.jellyfin.film.presentation.person.PersonState
+import dev.jdtech.jellyfin.film.presentation.person.PersonViewModel
+import dev.jdtech.jellyfin.presentation.film.components.Direction
+import dev.jdtech.jellyfin.presentation.film.components.ItemCard
+import dev.jdtech.jellyfin.presentation.film.components.ItemTopBar
+import dev.jdtech.jellyfin.presentation.film.components.LoadingOrError
+import dev.jdtech.jellyfin.presentation.film.components.OverviewText
+import dev.jdtech.jellyfin.presentation.film.components.PersonPhoto
+import dev.jdtech.jellyfin.presentation.film.components.rememberTopBarBackgroundAlpha
+import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
+import dev.jdtech.jellyfin.presentation.theme.spacings
+import dev.jdtech.jellyfin.presentation.utils.Layout
+import dev.jdtech.jellyfin.presentation.utils.currentWidthClass
+import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
+import dev.jdtech.jellyfin.utils.copyOnLongClick
+
+@Composable
+fun PersonScreen(
+    personId: ItemId,
+    navigateBack: () -> Unit,
+    navigateHome: () -> Unit,
+    navigateToItem: (item: Item) -> Unit,
+    viewModel: PersonViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(personId) { viewModel.loadPerson(personId) }
+
+    PersonScreenLayout(
+        state = state,
+        onAction = { action ->
+            when (action) {
+                is PersonAction.OnRetryClick -> viewModel.loadPerson(personId)
+                is PersonAction.NavigateBack -> navigateBack()
+                is PersonAction.NavigateHome -> navigateHome()
+                is PersonAction.NavigateToItem -> navigateToItem(action.item)
+            }
+        },
+    )
+}
+
+@Composable
+internal fun PersonScreenLayout(state: PersonState, onAction: (PersonAction) -> Unit) {
+    val safePadding = rememberSafePadding()
+    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
+
+    val paddingStart = safePadding.start + MaterialTheme.spacings.default
+    val paddingTop = safePadding.top + MaterialTheme.spacings.default
+    val paddingEnd = safePadding.end + MaterialTheme.spacings.default
+    val paddingBottom = safePadding.bottom + MaterialTheme.spacings.default
+
+    val itemsPadding = PaddingValues(start = paddingStart, end = paddingEnd)
+
+    val scrollState = rememberScrollState()
+
+    val wide = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    // CE (#436): beside the text the photo starts at the start margin, under the back and home
+    // buttons, so the wide page starts below the top bar. The compact page centres the photo
+    // between them and keeps its place.
+    val contentTop = if (wide) safePadding.top + Layout.topBarHeight else paddingTop
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        state.person?.let { person ->
+            Column(modifier = Modifier.verticalScroll(scrollState)) {
+                Spacer(Modifier.height(contentTop))
+                when {
+                    wide -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(itemsPadding),
+                            horizontalArrangement =
+                                Arrangement.spacedBy(MaterialTheme.spacings.default),
+                        ) {
+                            // 4-design.md §8: posterInHeader × 1.6, 256 dp at medium, 320 dp at
+                            // expanded.
+                            PersonImage(
+                                person,
+                                height = Layout.posterInHeader(currentWidthClass()) * 1.6f,
+                            )
+                            Column(
+                                modifier = Modifier.widthIn(max = Layout.textMaxWidth),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                            ) {
+                                Text(
+                                    text = person.name,
+                                    modifier = Modifier.copyOnLongClick(person.name),
+                                    style = MaterialTheme.typography.headlineMedium,
+                                )
+                                if (person.overview.isNotBlank()) {
+                                    OverviewText(text = person.overview, maxCollapsedLines = 12)
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(itemsPadding),
+                            verticalArrangement =
+                                Arrangement.spacedBy(MaterialTheme.spacings.medium),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            PersonImage(person)
+                            Text(
+                                text = person.name,
+                                modifier = Modifier.copyOnLongClick(person.name),
+                                style = MaterialTheme.typography.headlineMedium,
+                            )
+                            if (person.overview.isNotBlank()) {
+                                OverviewText(text = person.overview, maxCollapsedLines = 4)
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(MaterialTheme.spacings.default))
+
+                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacings.default)) {
+                    if (state.starredInMovies.isNotEmpty()) {
+                        Column {
+                            Text(
+                                text = stringResource(CoreR.string.movies_label),
+                                modifier = Modifier.padding(itemsPadding),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
+                            LazyRow(
+                                contentPadding = itemsPadding,
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.default),
+                            ) {
+                                items(state.starredInMovies, key = { it.id }) { item ->
+                                    ItemCard(
+                                        item = item,
+                                        direction = Direction.VERTICAL,
+                                        onClick = { onAction(PersonAction.NavigateToItem(item)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (state.starredInShows.isNotEmpty()) {
+                        Column {
+                            Text(
+                                text = stringResource(CoreR.string.shows_label),
+                                modifier = Modifier.padding(itemsPadding),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Spacer(modifier = Modifier.height(MaterialTheme.spacings.extraSmall))
+                            LazyRow(
+                                contentPadding = itemsPadding,
+                                horizontalArrangement =
+                                    Arrangement.spacedBy(MaterialTheme.spacings.default),
+                            ) {
+                                items(state.starredInShows, key = { it.id }) { item ->
+                                    ItemCard(
+                                        item = item,
+                                        direction = Direction.VERTICAL,
+                                        onClick = { onAction(PersonAction.NavigateToItem(item)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(paddingBottom))
+            }
+        }
+            ?: run {
+                LoadingOrError(
+                    error = state.error,
+                    onRetryClick = { onAction(PersonAction.OnRetryClick) },
+                )
+            }
+
+        ItemTopBar(
+            hasBackButton = true,
+            hasHomeButton = true,
+            backgroundAlpha = rememberTopBarBackgroundAlpha(scrollState),
+            // CE (#437): no artwork behind the bar; the photo starts below it.
+            overArtwork = false,
+            onBackClick = { onAction(PersonAction.NavigateBack) },
+            onHomeClick = { onAction(PersonAction.NavigateHome) },
+        )
+    }
+}
+
+@Composable
+private fun PersonImage(person: Person, modifier: Modifier = Modifier, height: Dp = 320.dp) {
+    PersonPhoto(
+        uri = person.images.primary,
+        contentDescription = null,
+        modifier = modifier.height(height).aspectRatio(0.66f).clip(MaterialTheme.shapes.extraLarge),
+        iconSize = 96.dp,
+    )
+}
+
+@PreviewScreenSizes
+@Composable
+private fun PersonScreenLayoutPreview() {
+    FindroidTheme {
+        PersonScreenLayout(
+            state = PersonState(person = dummyPersonDetail, starredInMovies = dummyMovies),
+            onAction = {},
+        )
+    }
+}

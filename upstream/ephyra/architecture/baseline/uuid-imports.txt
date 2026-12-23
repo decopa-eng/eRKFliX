@@ -1,0 +1,6 @@
+# R10 (#773): the production files outside server/jellyfin that may name java.util.UUID, each for a
+# reason below. Item and user ids are ItemId and UserId, server address and stored media stream ids
+# ServerAddressId and MediaStreamId (#918), all in domain/.../domain/common/model/Ids.kt, and never a UUID here.
+# Random names and tokens come from kotlin.uuid.Uuid (#918), so no file is listed now. An
+# allowlist, not debt: a new file gets a line only for a random value the app makes for itself that
+# kotlin.uuid cannot make, with the reason, given in the PR that adds it (UuidBoundaryTest).

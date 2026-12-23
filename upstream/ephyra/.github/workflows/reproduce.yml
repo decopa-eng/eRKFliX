@@ -1,0 +1,158 @@
+name: Reproduce a release
+
+# Builds a release again from its tag, without the signing key, and compares every APK with the
+# one on the GitHub release (#977). apksigcopier copies the published APK's signature onto the
+# rebuilt, unsigned APK and apksigner verifies the result: that passes only when every byte the
+# signature covers is the same. F-Droid checks the libre arm64 phone APK the same way; this checks
+# all twelve. Run it for a release with:
+#   gh workflow run reproduce.yml -f tag=vX.Y.Z
+# It also runs, against the latest release, on a pull request that changes this file.
+# Nothing is published: the result is the job summary and the exit status.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to rebuild, e.g. v2.9.2 (leave empty for the latest release)"
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - ".github/workflows/reproduce.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    name: Reproduce ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      # Every app reports, also when another one differs.
+      fail-fast: false
+      matrix:
+        # The same three builds as release.yml.
+        include:
+          - name: phone (libre)
+            task: ":app:phone:assembleLibreRelease"
+            apks: app/phone/build/outputs/apk/libre/release
+            # The release's APKs of this app, as shell patterns: every one must be rebuilt.
+            assets: "*-libre-*.apk"
+            not_assets: "*-libre-tv-*"
+          - name: phone (proprietary)
+            task: ":app:phone:assembleProprietaryRelease"
+            apks: app/phone/build/outputs/apk/proprietary/release
+            assets: "*-proprietary-*.apk"
+          - name: TV (libre)
+            task: ":app:tv:assembleLibreRelease"
+            apks: app/tv/build/outputs/apk/libre/release
+            assets: "*-libre-tv-*.apk"
+
+    steps:
+      - name: Pick the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ -z "$TAG" ]; then
+            TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          fi
+          echo "Rebuilding $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      # No KEYSTORE_FILE and no keystore.properties: the release build type then has no signing
+      # config and the APKs come out unsigned, which is what F-Droid builds too.
+      - name: Assemble the unsigned release APKs
+        run: ./gradlew ${{ matrix.task }}
+
+      - name: Download the published APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          APKS: ${{ matrix.apks }}
+          ASSETS: ${{ matrix.assets }}
+          NOT_ASSETS: ${{ matrix.not_assets }}
+        run: |
+          mkdir -p published
+          # Every APK of this app on the release, so one the build no longer makes is not missed.
+          # An assignment, so a failed request stops the step (a substitution in `for` would not).
+          names=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[].name')
+          missing=0
+          for name in $names; do
+            # shellcheck disable=SC2254 # the patterns come from the matrix
+            case "$name" in $ASSETS) ;; *) continue ;; esac
+            if [ -n "$NOT_ASSETS" ]; then
+              # shellcheck disable=SC2254
+              case "$name" in $NOT_ASSETS) continue ;; esac
+            fi
+            if [ ! -f "$APKS/$name" ]; then
+              echo "::error::$name is on the release but the build did not make it"
+              missing=1
+            fi
+          done
+          for apk in "$APKS"/*.apk; do
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir published \
+              --pattern "$(basename "$apk")"
+          done
+          ls -l "$APKS" published
+          exit $missing
+
+      - name: Install apksigcopier
+        run: |
+          # Pinned: its exit status is the verdict, so a new version comes in through a PR.
+          pip install apksigcopier==1.1.1
+          # apksigcopier calls apksigner; take it from the newest build tools on the runner.
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "$tools" >> "$GITHUB_PATH"
+
+      - name: Compare
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          APKS: ${{ matrix.apks }}
+          NAME: ${{ matrix.name }}
+        run: |
+          failed=0
+          {
+            echo "### $NAME, $TAG"
+            echo
+            echo "| APK | Rebuilt from the tag |"
+            echo "|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for rebuilt in "$APKS"/*.apk; do
+            name=$(basename "$rebuilt")
+            if apksigcopier compare --unsigned "published/$name" "$rebuilt"; then
+              echo "| \`$name\` | identical |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              failed=1
+              echo "| \`$name\` | **differs** |" >> "$GITHUB_STEP_SUMMARY"
+              echo "::error::$name differs from the published APK"
+              # Which entries differ, to start looking (the signature files aside).
+              python3 - "published/$name" "$rebuilt" <<'EOF'
+          import sys, zipfile
+          def entries(path):
+              with zipfile.ZipFile(path) as z:
+                  return {i.filename: (i.CRC, i.file_size) for i in z.infolist()
+                          if not i.filename.startswith("META-INF/")}
+          a, b = entries(sys.argv[1]), entries(sys.argv[2])
+          for n in sorted(a.keys() | b.keys()):
+              if a.get(n) != b.get(n):
+                  print(f"  {n}: published {a.get(n)}, rebuilt {b.get(n)}")
+          EOF
+            fi
+          done
+          exit $failed

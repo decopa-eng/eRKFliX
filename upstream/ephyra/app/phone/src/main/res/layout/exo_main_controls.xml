@@ -1,0 +1,445 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/player_controls"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/player_background">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="8dp"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/back_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/transparent_circle_background"
+            android:foreground="@drawable/ephyra_player_focus_ring"
+            android:contentDescription="@string/player_controls_exit"
+            android:padding="16dp"
+            android:src="@drawable/ic_arrow_left"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- CE: the title's area starts at the back button's top and is at least as tall, so the
+             title is centred on the button while it fits, and with a large font grows downwards
+             instead of past the top of the window. -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/video_title_area"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:minHeight="56dp"
+            app:layout_constraintEnd_toStartOf="@id/extra_buttons"
+            app:layout_constraintStart_toEndOf="@id/back_button"
+            app:layout_constraintTop_toTopOf="@id/back_button">
+
+            <!-- CE (#452): the series name above "S1:E6 · Name". -->
+            <LinearLayout
+                android:id="@+id/video_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <TextView
+                    android:id="@+id/video_series_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:alpha="0.8"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleSmall"
+                    android:textColor="@android:color/white"
+                    android:visibility="gone"
+                    tools:text="Breaking Bad"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/video_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                    android:textColor="@android:color/white"
+                    tools:text="S1:E6 · Crazy Handful of Nothin'" />
+            </LinearLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- CE (#452): the buttons start no further left than this, so the title keeps 40%
+             of the row; in a narrower window the button row scrolls instead. -->
+        <androidx.constraintlayout.widget.Guideline
+            android:id="@+id/title_min_width"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            app:layout_constraintGuide_percent="0.4" />
+
+        <!-- Scrolls in a window too narrow for every button, so the back button stays reachable.
+             CE: it then starts at its end (PlayerActivity), and fades on the side with more. -->
+        <HorizontalScrollView
+            android:id="@+id/extra_buttons"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fadingEdgeLength="32dp"
+            android:overScrollMode="never"
+            android:requiresFadingEdge="horizontal"
+            android:scrollbars="none"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="1"
+            app:layout_constraintStart_toEndOf="@id/title_min_width"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <!-- CE (#1224): each Space has the id of the button after it, so a button the settings
+                 hide takes its space with it (PlayerActivity.applyTopButtonSettings). -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <ImageButton
+                    android:id="@+id/btn_lockview"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_weight="1"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/player_controls_lock"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_lock"
+                    app:tint="@android:color/white" />
+
+                <Space
+                    android:id="@+id/space_before_pip"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <ImageButton
+                    android:id="@+id/btn_pip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/picture_in_picture"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_picture_in_picture"
+                    app:tint="@android:color/white" />
+
+                <Space
+                    android:id="@+id/space_before_quality"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp" />
+
+                <ImageButton
+                    android:id="@+id/btn_quality"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/select_video_quality"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_badge_hd"
+                    app:tint="@android:color/white" />
+
+                <Space
+                    android:id="@+id/space_before_speed"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp" />
+
+                <ImageButton
+                    android:id="@+id/btn_speed"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/select_playback_speed"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_gauge"
+                    app:tint="@android:color/white" />
+
+                <Space
+                    android:id="@+id/space_before_sleep_timer"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp" />
+
+                <!-- CE (#298): the sleep timer, with the time until it pauses while it runs. -->
+                <ImageButton
+                    android:id="@+id/btn_sleep_timer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/sleep_timer"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_moon"
+                    app:tint="@android:color/white" />
+
+                <TextView
+                    android:id="@+id/sleep_timer_remaining"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_vertical"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/player_time_text_size"
+                    android:visibility="gone"
+                    tools:text="14:59"
+                    tools:visibility="visible" />
+
+                <Space
+                    android:id="@+id/space_before_audio_track"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp" />
+
+                <ImageButton
+                    android:id="@+id/btn_audio_track"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/select_audio_track"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_speaker"
+                    app:tint="@android:color/white" />
+
+                <Space
+                    android:id="@+id/space_before_subtitle"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp" />
+
+                <ImageButton
+                    android:id="@+id/btn_subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/select_subtitle_track"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_closed_caption"
+                    app:tint="@android:color/white" />
+
+                <Space
+                    android:id="@+id/space_chapters"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp" />
+
+                <ImageButton
+                    android:id="@+id/btn_chapters"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/player_controls_chapters"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_list"
+                    android:visibility="gone"
+                    app:tint="@android:color/white" />
+
+                <!-- CE (R10): the episode sheet, at expanded width while an episode plays. -->
+                <Space
+                    android:id="@+id/space_episodes"
+                    android:layout_width="16dp"
+                    android:layout_height="0dp"
+                    android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/btn_episodes"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:background="@drawable/transparent_circle_background"
+                    android:foreground="@drawable/ephyra_player_focus_ring"
+                    android:contentDescription="@string/episodes_label"
+                    android:padding="16dp"
+                    android:src="@drawable/ic_list_video"
+                    android:visibility="gone"
+                    app:tint="@android:color/white" />
+
+            </LinearLayout>
+
+        </HorizontalScrollView>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- The transport row and the bottom bar. Fills the controls, except in tabletop posture on a
+         foldable, where PlayerActivity moves its top below the fold (R9). -->
+    <FrameLayout
+        android:id="@+id/lower_controls"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <!-- The weighted spaces only shrink, when the window is too narrow for all five buttons. -->
+        <LinearLayout
+            android:id="@+id/transport_controls"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/exo_prev"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/transparent_circle_background"
+                android:foreground="@drawable/ephyra_player_focus_ring"
+                android:padding="16dp"
+                android:src="@drawable/ic_skip_back"
+                android:contentDescription="@string/player_controls_skip_back" />
+
+            <Space
+                android:layout_width="@dimen/player_transport_spacing"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/exo_rew"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/transparent_circle_background"
+                android:foreground="@drawable/ephyra_player_focus_ring"
+                android:padding="16dp"
+                android:src="@drawable/ic_rewind"
+                android:contentDescription="@string/player_controls_rewind" />
+
+            <Space
+                android:layout_width="@dimen/player_transport_spacing"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/exo_play_pause"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/circle_background"
+                android:foreground="@drawable/ephyra_player_focus_ring"
+                android:backgroundTint="@android:color/white"
+                android:padding="16dp"
+                android:src="@drawable/ic_play"
+                app:tint="@android:color/black"
+                android:contentDescription="@string/player_controls_play_pause" />
+
+            <Space
+                android:layout_width="@dimen/player_transport_spacing"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/exo_ffwd"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/transparent_circle_background"
+                android:foreground="@drawable/ephyra_player_focus_ring"
+                android:padding="16dp"
+                android:src="@drawable/ic_fast_forward"
+                android:contentDescription="@string/player_controls_fast_forward" />
+
+            <Space
+                android:layout_width="@dimen/player_transport_spacing"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/exo_next"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/transparent_circle_background"
+                android:foreground="@drawable/ephyra_player_focus_ring"
+                android:padding="16dp"
+                android:src="@drawable/ic_skip_forward"
+                android:contentDescription="@string/player_controls_skip_forward" />
+        </LinearLayout>
+
+        <!-- CE (#523): fades out as one while the episode sheet is open. -->
+        <LinearLayout
+            android:id="@+id/seek_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/image_preview"
+                android:layout_width="@dimen/player_image_preview_width"
+                android:layout_height="@dimen/player_image_preview_height"
+                android:layout_gravity="start"
+                android:background="@android:color/transparent"
+                android:visibility="gone"
+                tools:visibility="visible"
+                android:contentDescription="@string/player_trickplay" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
+
+                <TextView
+                    android:id="@+id/exo_position"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/player_time_text_size"
+                    tools:text="00:00" />
+
+                <Space
+                    android:layout_width="8dp"
+                    android:layout_height="0dp" />
+
+                <View
+                    android:layout_width="4dp"
+                    android:layout_height="1dp"
+                    android:background="@android:color/white" />
+
+                <Space
+                    android:layout_width="8dp"
+                    android:layout_height="0dp" />
+
+                <TextView
+                    android:id="@+id/exo_duration"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/player_time_text_size"
+                    tools:text="24:21" />
+            </LinearLayout>
+
+
+            <dev.jdtech.jellyfin.utils.SegmentTimeBar
+                android:id="@+id/exo_progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/player_controls_progress"
+                app:played_color="?attr/colorPrimary"
+                app:scrubber_color="?attr/colorPrimary"
+                app:scrubber_drawable="@drawable/ephyra_scrubber"
+                app:buffered_color="#4D4FD8F0" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+</FrameLayout>

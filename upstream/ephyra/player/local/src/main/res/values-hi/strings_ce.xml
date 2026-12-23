@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapter_number">अध्याय %1$d</string>
+    <string name="player_controls_chapters">अध्याय</string>
+    <string name="select_chapter">अध्याय</string>
+    <string name="select_video_quality">वीडियो गुणवत्ता चुनें</string>
+    <string name="still_watching_continue">हाँ, चलाते रहें</string>
+    <string name="still_watching_message">यदि कोई प्रतिक्रिया नहीं मिलती है तो %1$d सेकंड में रुक जाएगा।</string>
+    <string name="still_watching_pause">रोकें</string>
+    <string name="still_watching_title">क्या आप अभी भी देख रहे हैं?</string>
+    <string name="video_quality_original">मूल गुणवत्ता</string>
+    <string name="player_controls_previous">पिछला एपिसोड</string>
+    <string name="player_ends_at">%1$s पर समाप्त</string>
+    <string name="player_error_title">यह वीडियो नहीं चल सकता</string>
+    <string name="player_up_next">आगे</string>
+    <string name="sleep_timer">स्लीप टाइमर</string>
+    <string name="sleep_timer_off">बंद</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d मिनट</item>
+        <item quantity="other">%d मिनट</item>
+    </plurals>
+    <string name="sleep_timer_end_of_episode">इस एपिसोड के अंत में</string>
+    <string name="sleep_timer_pauses_in">%1$s में रुकेगा</string>
+    <string name="player_up_next_play_now">अभी चलाएँ</string>
+    <plurals name="player_up_next_starts_in">
+        <item quantity="one">%d सेकंड में शुरू होगा</item>
+        <item quantity="other">%d सेकंड में शुरू होगा</item>
+    </plurals>
+    <string name="ce_track_forced">अनिवार्य</string>
+    <string name="ce_player_connection_lost">कनेक्शन टूट गया। नेटवर्क वापस आने पर प्लेबैक जारी रहेगा।</string>
+    <string name="ce_player_try_again">फिर से कोशिश करें</string>
+    <!-- CE (#619): Subtitle delay & synchronization controls. -->
+    <string name="ce_subtitle_delay">उपशीर्षक विलंब</string>
+    <string name="ce_subtitle_sync">उपशीर्षक सिंक</string>
+    <string name="ce_capture_spoken_line">बोली गई पंक्ति कैप्चर करें</string>
+    <string name="ce_capture_line_hint">उपशीर्षक संवाद से मिलान करने के लिए कोई पंक्ति बोले जाने पर टैप करें</string>
+    <string name="ce_no_cues_found">इस स्थिति के पास कोई उपशीर्षक पंक्ति नहीं मिली</string>
+    <string name="ce_reset">रीसेट करें</string>
+    <string name="ce_recapture_spoken_line">पुनः कैप्चर करें</string>
+    <string name="ce_dialogue_near_position">%1$s के पास संवाद:</string>
+    <string name="ce_loading_dialogue">संवाद लोड हो रहा है…</string>
+    <string name="ce_decrease_delay">विलंब कम करें</string>
+    <string name="ce_increase_delay">विलंब बढ़ाएं</string>
+    <string name="ce_now_playing_original">मूल फ़ाइल चल रही है</string>
+    <string name="ce_now_playing_converted">सर्वर द्वारा बदला गया</string>
+    <string name="ce_now_playing_download">डाउनलोड की गई फ़ाइल चल रही है</string>
+    <string name="ce_now_playing_up_to">अधिकतम %1$s</string>
+    <string name="ce_tv_track_audio">ऑडियो: %1$s</string>
+    <string name="ce_tv_track_subtitles">सबटाइटल: %1$s</string>
+    <string name="ce_subtitle_load_from_device">डिवाइस से लोड करें</string>
+    <string name="ce_subtitle_file_unreadable">यह फ़ाइल पढ़ी नहीं जा सकी</string>
+    <string name="ce_subtitle_file_not_subtitle">यह सबटाइटल फ़ाइल नहीं है (SRT, ASS, SSA या VTT)</string>
+</resources>

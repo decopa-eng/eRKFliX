@@ -1,0 +1,49 @@
+name: Format
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '**.kt'
+      - '**.kts'
+      - 'gradle/libs.versions.toml'
+  pull_request:
+    paths:
+      - '**.kt'
+      - '**.kts'
+      - 'gradle/libs.versions.toml'
+
+# actions: write is for the "Cancel superseded runs" step, which stops the runs of older commits
+# of the same PR. It compares commits, which a concurrency group does not do.
+permissions:
+  contents: read
+  pull-requests: read
+  actions: write
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Cancel superseded runs
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: bash .github/scripts/cancel-superseded-runs.sh
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: 21
+          distribution: temurin
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Check with ktfmt
+        run: ./gradlew ktfmtCheck
