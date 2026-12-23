@@ -67,3 +67,7 @@ For matching product revisions containing HouseholdPresentation, the independent
 ## Native TV editor follow-up
 
 Product b6bd49c built successfully. TV runtime 51463099331 still failed after exact SmokeOne entry, with a native android.widget.EditText focused and a native enabled android.widget.Button labelled Profil ekle visible at [48,336][238,432]. The activity dispatchKeyEvent implementation forwards to super after tracking the key. The existing harness used `input keyevent` (default keyboard input source). It now explicitly uses `input dpad keyevent` for directional and center keys, preserving hardware text injection separately. This is an input-source fidelity correction, not proof of the root cause or a TV pass. No coordinate taps or relaxed assertion.
+
+## Explicit local sidecar acceptance
+
+Matching APKs receive an independent synthetic phone case: select video and a UTF-8 Turkish SRT through two Android document pickers, require a rendered frame and a native selected text track bearing the external-subtitle label, close, select an invalid SRT and require an error while the video still renders. Check the dedicated session cache directory is empty after normal close. This does not independently verify glyphs, ASS/SSA/VTT rendering or cleanup after abrupt process death. Fresh CI required; no pass claimed.

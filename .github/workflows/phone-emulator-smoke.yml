@@ -116,6 +116,9 @@ jobs:
               fi
               echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks.mp4" >> "$GITHUB_ENV"
             fi
+            if [[ "$player_source" == *"importLocalSubtitle"* ]]; then
+              echo "EXPECT_LOCAL_SIDECAR=1" >> "$GITHUB_ENV"
+            fi
             echo "EXPECT_LOCAL_VIDEO=1" >> "$GITHUB_ENV"
             echo "SMOKE_VIDEO=$RUNNER_TEMP/smoke-video.mp4" >> "$GITHUB_ENV"
           else
@@ -171,6 +174,14 @@ jobs:
           mkdir -p evidence
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/tracks-screen.png 2>/dev/null || true; cat evidence/tracks-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
           python3 harness/ci/phone-profile-smoke.py --tracks-only | tee evidence/tracks-smoke.txt
+      - name: Verify user-selected local sidecar subtitles
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_SIDECAR == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/sidecar-screen.png 2>/dev/null || true; cat evidence/sidecar-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --sidecar-only | tee evidence/sidecar-smoke.txt
       - name: Collect diagnostics and stop emulator
         if: always()
         shell: bash

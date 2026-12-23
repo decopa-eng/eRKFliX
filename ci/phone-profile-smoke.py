@@ -542,6 +542,65 @@ def run_profile_presentation(filename):
     print("PASS profile presentation persists across restart, other profile unchanged and speed resets", flush=True)
 
 
+def run_sidecar_only():
+    fresh_two_profiles()
+    video = "erkvision-sidecar-video.mp4"
+    valid = "erkvision-valid-tr.srt"
+    invalid = "erkvision-invalid.srt"
+    remote = "/sdcard/Download/"
+    adb("shell", "mkdir", "-p", remote)
+    adb("push", os.environ["SMOKE_VIDEO"], remote + video, timeout=60)
+    fixture_dir = Path(os.environ["RUNNER_TEMP"])
+    for filename, content in (
+        (valid, "1\n00:00:00,000 --> 00:02:50,000\nİstanbul, ışık, şğüöç\n"),
+        (invalid, "not a subtitle\n"),
+    ):
+        path = fixture_dir / filename
+        path.write_text(content, encoding="utf-8")
+        adb("push", str(path), remote + filename)
+    for filename in (video, valid, invalid):
+        adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+            "-d", "file://" + remote + filename, check=False)
+
+    def pick(filename):
+        until(document_picker_visible, "sidecar document picker")
+        if not visible(filename):
+            open_downloads()
+        tap(filename, scroll=False)
+
+    def open_with_subtitle(filename):
+        tap("Video ve altyazı dosyası aç")
+        pick(video)
+        pick(filename)
+        until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+              "sidecar video first frame", seconds=45)
+
+    open_with_subtitle(valid)
+    tap("Ses ve altyazı seçimi", scroll=False)
+    def sidecar_label(root):
+        return next((n.get("text") for n in root.iter("node")
+                     if "Harici altyazı" in n.get("text", "") and " · " in n.get("text", "")), None)
+    label = dialog_find(sidecar_label)
+    if not label.startswith("Seçili: "):
+        tap(label, scroll=False)
+        until(lambda: visible("Seçili: " + label), "external subtitle actually selected")
+    print("PASS valid UTF-8 sidecar is an actual selected native text track", flush=True)
+    tap("Tamam", scroll=False)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "close sidecar video")
+    open_with_subtitle(invalid)
+    until(lambda: visible("Altyazı okunamadı veya desteklenmiyor. Video altyazısız açılıyor."),
+          "invalid sidecar is reported without stopping video")
+    print("PASS invalid sidecar rejected and video renders", flush=True)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "close invalid-sidecar video")
+    def cache_empty():
+        result = adb("shell", "run-as", PACKAGE, "ls", "cache/erkvision-local-subtitles", check=False)
+        return not result.stdout.strip() and (result.returncode == 0 or "No such file" in result.stderr)
+    until(cache_empty, "temporary subtitle session copies removed", seconds=30)
+    print("PASS temporary sidecar copies cleaned on normal close", flush=True)
+
+
 def run_avatar_only():
     before = fresh_two_profiles()
     target = before["activeId"]
@@ -739,6 +798,8 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["--self-test"]:
         unittest.main(argv=[sys.argv[0]], verbosity=2)
+    elif sys.argv[1:] == ["--sidecar-only"]:
+        run_sidecar_only()
     elif sys.argv[1:] == ["--tracks-only"]:
         run_tracks_only()
     elif sys.argv[1:] == ["--avatar-only"]:
