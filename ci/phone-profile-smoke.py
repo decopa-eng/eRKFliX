@@ -31,6 +31,7 @@ def until(predicate, description, seconds=60):
         if result:
             return result
         time.sleep(1)
+    diagnose_timeout(description)
     raise AssertionError("Timed out: " + description)
 
 
@@ -66,6 +67,22 @@ def tree():
         return ET.fromstring(raw)
     except (ET.ParseError, RuntimeError, subprocess.TimeoutExpired):
         return None
+
+
+def diagnose_timeout(description):
+    # Never change app state or count a timeout as success. Synthetic CI only.
+    print("Timeout diagnostic:", description, flush=True)
+    try:
+        root = tree()
+        if root is not None:
+            for node in root.iter("node"):
+                if node.get("text") or node.get("content-desc") or node.get("focused") == "true":
+                    print({k: node.get(k) for k in
+                           ("text", "content-desc", "class", "focused", "enabled", "bounds")}, flush=True)
+        print(adb("shell", "dumpsys", "activity", "activities", check=False).stdout[-12000:], flush=True)
+        print(adb("logcat", "-b", "crash", "-d", "-t", "100", check=False).stdout, flush=True)
+    except Exception as error:
+        print("Diagnostic collection failed:", type(error).__name__, flush=True)
 
 
 def visible(label):

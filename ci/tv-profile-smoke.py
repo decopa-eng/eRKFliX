@@ -86,7 +86,8 @@ def click(label):
 
 def enter_name(name):
     focus("Profil adı", editable=True)
-    key(23)
+    # The field is already focused. DPAD_CENTER can select a virtual-keyboard
+    # key (observed extra "q" in run 51450956728). Inject hardware text only.
     adb("shell", "input", "text", name)
     try:
         until(lambda: entered_name(tree(), name), "TV editable field contains " + name, seconds=20)

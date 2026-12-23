@@ -81,7 +81,7 @@ jobs:
               sudo apt-get install -y --no-install-recommends ffmpeg
             fi
             ffmpeg -version
-            duration=60
+            duration=180
             if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdViewingList.kt"; then
               echo "EXPECT_VIEWING_RECORDS=1" >> "$GITHUB_ENV"
             fi
