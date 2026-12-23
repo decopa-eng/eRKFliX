@@ -102,6 +102,8 @@ jobs:
           grep -q 'feature:android.software.leanback' <<< "$features"
           adb shell wm size 1920x1080
           adb shell wm density 320
+          # Use injected hardware keyboard text without showing an extra IME when possible.
+          adb shell settings put secure show_ime_with_hard_keyboard 0
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0

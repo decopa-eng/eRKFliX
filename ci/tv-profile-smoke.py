@@ -1,5 +1,4 @@
 """D-pad-only household profile smoke on a disposable Android TV emulator."""
-import re
 import runpy
 import sys
 import time
@@ -95,15 +94,12 @@ def enter_name(name):
         dump_ui(tree(), "name entry failed before save")
         raise
     print("PASS TV name input: " + name, flush=True)
-    ime = adb("shell", "dumpsys", "input_method").stdout
-    if re.search(r"(?:mInputShown|mIsInputViewShown)=true", ime):
-        key(66)  # Done/Enter for the single-line field; never bypass explicit save.
-        ime = adb("shell", "dumpsys", "input_method").stdout
-        if re.search(r"(?:mInputShown|mIsInputViewShown)=true", ime):
-            key(4)
+    # The exact name is present. Do not send Enter/Back based on stale IME flags:
+    # run 51452505794 left the app and opened Google TV setup after those keys.
+    # The following click() must navigate the actual focus graph and save.
     if not entered_name(tree(), name):
-        dump_ui(tree(), "name not present after IME exit")
-        raise AssertionError("TV name disappeared after IME exit")
+        dump_ui(tree(), "name not present before D-pad save")
+        raise AssertionError("TV name disappeared before D-pad save")
 
 
 def run():
