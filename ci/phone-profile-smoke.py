@@ -254,7 +254,7 @@ def run_local_video(path):
     until(lambda: visible("Aile profilleri"), "return from local playback")
     saved = local_record(profile_id)
     assert saved and saved["positionMs"] >= first["positionMs"]
-    assert saved["positionMs"] < 60000
+    assert saved["positionMs"] < int(os.environ.get("SMOKE_VIDEO_DURATION_MS", "60000"))
     assert re.fullmatch(r"[0-9a-f]{64}", saved["media"]["item"])
     print("PASS local video playback checkpoint persisted for selected profile", flush=True)
 
@@ -282,6 +282,71 @@ def run_local_video(path):
     final = snapshot()
     assert all(v["profileId"] == profile_id for v in final.get("viewing", []))
     print("PASS local video resume and profile-scoped history", flush=True)
+    if os.environ.get("EXPECT_VIEWING_RECORDS") == "1":
+        tap("Video kayıtlarını göster")
+        until(lambda: visible(filename), "document display name in viewing records")
+        print("PASS viewing records display selected document name", flush=True)
+        tap("Video kayıtlarını gizle")
+    if os.environ.get("EXPECT_REOPEN_ACCESS") == "1":
+        run_reopen_access(profile_id, filename)
+
+
+
+def run_reopen_access(profile_id, filename):
+    choose_video(filename)
+    until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+          "frame before explicit persistent access", seconds=35)
+    assert not local_record(profile_id).get("reopenAllowed", False)
+    tap("Bu videonun erişimini hatırla", scroll=False)
+    opted = until(lambda: (r if (r := local_record(profile_id)) and
+                              r.get("reopenAllowed") is True else None),
+                  "explicit profile opt-in persisted", seconds=20)
+    until(lambda: visible("Bu profil için yeniden oynatma erişimi kaydedildi."),
+          "access confirmation")
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return from access opt-in")
+    before = local_record(profile_id)
+    assert before["media"] == opted["media"]
+    assert before["reopenAllowed"] is True
+
+    # Actual process restart: the grant must be recoverable without a new picker selection.
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    tap("Video kayıtlarını göster")
+    until(lambda: visible(filename), "stored document title")
+    tap("Yeniden oynat")
+    until(lambda: visible("Kapat ve konumu kaydet"), "direct reopen without document picker")
+    until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+          "direct reopen rendered frame", seconds=35)
+
+    def advanced():
+        r = local_record(profile_id)
+        if r and r.get("positionMs", 0) > before["positionMs"] + 1000:
+            assert r["media"] == before["media"]
+            assert r["reopenAllowed"] is True
+            return r
+        return None
+
+    until(advanced, "direct reopen advances from saved checkpoint", seconds=45)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return from direct reopen")
+    print("PASS direct video reopen after process restart and resume", flush=True)
+
+    tap("Video kayıtlarını göster")
+    tap("Erişimi unut")
+    forgotten = until(lambda: (r if (r := local_record(profile_id)) and
+                                   not r.get("reopenAllowed", False) else None),
+                      "reopen access flag cleared", seconds=20)
+    assert forgotten["media"] == before["media"]
+    assert forgotten.get("displayTitle") == filename
+    assert not visible("Yeniden oynat")
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    tap("Video kayıtlarını göster")
+    until(lambda: visible(filename), "history survives forgetting access")
+    assert not visible("Yeniden oynat")
+    assert local_record(profile_id) == forgotten
+    print("PASS forget access persists and history remains", flush=True)
 
 
 class HarnessTests(unittest.TestCase):

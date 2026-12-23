@@ -81,7 +81,16 @@ jobs:
               sudo apt-get install -y --no-install-recommends ffmpeg
             fi
             ffmpeg -version
-            ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 60 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/smoke-video.mp4"
+            duration=60
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdViewingList.kt"; then
+              echo "EXPECT_VIEWING_RECORDS=1" >> "$GITHUB_ENV"
+            fi
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentAccess.kt"; then
+              duration=180
+              echo "EXPECT_REOPEN_ACCESS=1" >> "$GITHUB_ENV"
+            fi
+            echo "SMOKE_VIDEO_DURATION_MS=$((duration * 1000))" >> "$GITHUB_ENV"
+            ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t "$duration" -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/smoke-video.mp4"
             player_source="$(git -C source-metadata show "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt")"
             if [[ "$player_source" == *"onRenderedFirstFrame"* && "$player_source" == *"toggleFavorite"* ]]; then
               echo "EXPECT_FIRST_FRAME_AND_FAVORITES=1" >> "$GITHUB_ENV"
