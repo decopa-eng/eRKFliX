@@ -1,17 +1,49 @@
 package dev.jdtech.jellyfin.player.local.engine
 
+import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import dev.jdtech.jellyfin.domain.playback.model.PlayerEngineId
+import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
+import dev.jdtech.jellyfin.player.local.domain.DeviceSubtitleCopy
+import dev.jdtech.jellyfin.player.local.domain.DeviceSubtitleImport
+import dev.jdtech.jellyfin.player.local.mapping.mimeType
+import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 
 /** Reuse the native engine without the Jellyfin network client or credentials. */
 class LocalDocumentPlayerFactory @Inject constructor(
     private val engines: Map<PlayerEngineId, @JvmSuppressWildcards PlayerEngine>,
+    private val application: Application,
 ) {
+    /** Caller owns a unique, private session cache directory and its cleanup. */
+    suspend fun importSubtitle(uri: Uri, root: File): ExternalSubtitle? = withContext(Dispatchers.IO) {
+        require(uri.scheme == "content")
+        val name = runCatching {
+            application.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull() ?: "subtitle"
+        when (val result = DeviceSubtitleImport(root).import(name) {
+            application.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("Subtitle unavailable")
+        }) {
+            is DeviceSubtitleCopy.Copied -> ExternalSubtitle(
+                title = "",
+                language = "",
+                uri = Uri.fromFile(File(result.subtitle.path)),
+                mimeType = result.subtitle.format.mimeType,
+            )
+            is DeviceSubtitleCopy.Failed -> null
+        }
+    }
+
     fun create(scope: CoroutineScope): Player {
         // A local preview does not follow HTTP media references or carry server credentials.
         val client = OkHttpClient.Builder().addInterceptor {

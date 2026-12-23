@@ -141,6 +141,14 @@ class DeviceSubtitlesTest {
     }
 
     @Test
+    fun `UTF-8 Turkish subtitle text is copied without loss`() {
+        val text = "1\n00:00:01,000 --> 00:00:03,000\nİstanbul, ışık, şğüöç\n"
+        val subtitle = copied("turkish.srt", text)
+        assertEquals(DeviceSubtitleFormat.SRT, subtitle.format)
+        assertEquals(text, File(subtitle.path).readText(Charsets.UTF_8))
+    }
+
+    @Test
     fun `a Windows-1252 SRT is copied as UTF-8`() {
         val text = "1\r\n00:00:01,000 --> 00:00:02,000\r\nCaf\u00e9 cr\u00e8me \u20ac5\r\n"
         val bytes = text.toByteArray(charset("windows-1252"))

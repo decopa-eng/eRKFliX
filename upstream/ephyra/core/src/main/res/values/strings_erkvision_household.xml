@@ -95,4 +95,7 @@
     <string name="erk_presentation_saving" translatable="false">Tercihler kaydediliyor</string>
     <string name="erk_presentation_saved" translatable="false">Profil tercihleriyle aynı</string>
     <string name="erk_presentation_save_failed" translatable="false">Profil tercihleri kaydedilemedi.</string>
+    <string name="erk_sidecar_open" translatable="false">Video ve altyazı dosyası aç</string>
+    <string name="erk_sidecar_track" translatable="false">Harici altyazı</string>
+    <string name="erk_sidecar_error" translatable="false">Altyazı okunamadı veya desteklenmiyor. Video altyazısız açılıyor.</string>
 </resources>

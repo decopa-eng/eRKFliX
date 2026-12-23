@@ -110,6 +110,7 @@ class MainActivity : AppCompatActivity() {
                     HouseholdStartGate(
                         service = householdProfiles,
                         createLocalPlayer = localDocumentPlayerFactory::create,
+                        importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
                     ) {
                     CompositionLocalProvider(

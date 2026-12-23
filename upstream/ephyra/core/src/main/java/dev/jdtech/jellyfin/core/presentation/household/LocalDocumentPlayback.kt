@@ -27,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
@@ -35,10 +36,14 @@ import androidx.media3.ui.PlayerView
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
+import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
+import java.io.File
+import java.util.UUID
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -46,7 +51,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
-internal data class LocalDocumentSelection(val profileId: String, val uri: Uri)
+internal data class LocalDocumentSelection(val profileId: String, val uri: Uri, val subtitleUri: Uri? = null)
 
 internal fun localDocumentKey(uriText: String): HouseholdMediaKey {
     val hash = MessageDigest.getInstance("SHA-256").digest(uriText.toByteArray(Charsets.UTF_8))
@@ -60,11 +65,14 @@ internal fun LocalDocumentPlayback(
     selection: LocalDocumentSelection,
     service: HouseholdProfileService,
     createPlayer: (CoroutineScope) -> Player,
+    importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
     onClose: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val resolver = LocalContext.current.contentResolver
+    val context = LocalContext.current
+    val resolver = context.contentResolver
+    val subtitleRoot = remember(selection) { File(context.cacheDir, "erkvision-local-subtitles/" + UUID.randomUUID()) }
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     val media = remember(selection.uri) { localDocumentKey(selection.uri.toString()) }
     val playerResult = remember(selection) { runCatching { createPlayer(scope) } }
@@ -73,6 +81,7 @@ internal fun LocalDocumentPlayback(
     var savedPresentation by remember(player) { mutableStateOf<LocalPresentationSettings?>(null) }
     var presentationSaving by remember(player) { mutableStateOf(false) }
     var presentationSaveFailed by remember(player) { mutableStateOf(false) }
+    var subtitleImportFailed by remember(selection) { mutableStateOf(false) }
     var displayTitle by remember(selection.uri) { mutableStateOf<String?>(null) }
     var firstFrame by remember(player) { mutableStateOf(false) }
     var videoSize by remember(player) { mutableStateOf(VideoSize.UNKNOWN) }
@@ -245,7 +254,28 @@ internal fun LocalDocumentPlayback(
                 }
                 favorite = previous?.favorite ?: false
                 reopenAllowed = previous?.reopenAllowed == true && runCatching { access.find(media) != null }.getOrDefault(false)
-                player.setMediaItem(MediaItem.fromUri(selection.uri), previous?.positionMs ?: 0L)
+                val item = MediaItem.Builder().setUri(selection.uri)
+                val external = selection.subtitleUri?.let { uri ->
+                    try {
+                        importLocalSubtitle(uri, subtitleRoot).also { subtitleImportFailed = it == null }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        subtitleImportFailed = true
+                        null
+                    }
+                }
+                if (external != null) {
+                    item.setSubtitleConfigurations(listOf(
+                        MediaItem.SubtitleConfiguration.Builder(external.uri)
+                            .setMimeType(external.mimeType)
+                            .setId("erkvision-local-sidecar")
+                            .setLabel(context.getString(R.string.erk_sidecar_track))
+                            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                            .build(),
+                    ))
+                }
+                player.setMediaItem(item.build(), previous?.positionMs ?: 0L)
                 player.prepare()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) player.play()
                 val rendered = withTimeoutOrNull(30_000L) {
@@ -268,6 +298,10 @@ internal fun LocalDocumentPlayback(
                 throw e
             } catch (_: Exception) {
                 failed = true
+            } finally {
+                if (selection.subtitleUri != null) {
+                    withContext(NonCancellable + Dispatchers.IO) { subtitleRoot.deleteRecursively() }
+                }
             }
         }
     }
@@ -278,6 +312,7 @@ internal fun LocalDocumentPlayback(
             Text(stringResource(R.string.erk_local_close))
         }
         displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
+        if (subtitleImportFailed) Text(stringResource(R.string.erk_sidecar_error), Modifier.padding(8.dp))
         if (player == null || failed) {
             Text(stringResource(R.string.erk_local_error), Modifier.padding(16.dp))
         }

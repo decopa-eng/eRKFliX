@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
 import android.content.ActivityNotFoundException
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import androidx.media3.common.Player
 import dev.jdtech.jellyfin.core.R
+import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -35,6 +38,7 @@ fun HouseholdStartGate(
     service: HouseholdProfileService,
     serverReady: Boolean,
     createLocalPlayer: (CoroutineScope) -> Player,
+    importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
     openExistingServer: Boolean = false,
     serverContent: @Composable () -> Unit,
 ) {
@@ -44,17 +48,64 @@ fun HouseholdStartGate(
     val resolver = LocalContext.current.contentResolver
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     var pickerError by remember { mutableStateOf(false) }
+    var wantsSubtitle by rememberSaveable { mutableStateOf(false) }
+    var subtitleProfile by rememberSaveable { mutableStateOf<String?>(null) }
+    var subtitleVideo by rememberSaveable { mutableStateOf<String?>(null) }
+    val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val profileId = subtitleProfile
+        val video = subtitleVideo?.let(Uri::parse)
+        subtitleProfile = null
+        subtitleVideo = null
+        if (profileId != null && video?.scheme == "content") {
+            if (uri == null || uri.scheme == "content") {
+                selection = LocalDocumentSelection(profileId, video, uri)
+            } else pickerError = true
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val profileId = requestedProfile
+        val withSubtitle = wantsSubtitle
         requestedProfile = null
+        wantsSubtitle = false
         if (uri != null && profileId != null) {
-            if (uri.scheme == "content") selection = LocalDocumentSelection(profileId, uri)
-            else pickerError = true
+            if (uri.scheme != "content") pickerError = true
+            else if (!withSubtitle) selection = LocalDocumentSelection(profileId, uri)
+            else {
+                subtitleProfile = profileId
+                subtitleVideo = uri.toString()
+                try {
+                    subtitlePicker.launch(arrayOf("*/*"))
+                } catch (_: ActivityNotFoundException) {
+                    subtitleProfile = null
+                    subtitleVideo = null
+                    pickerError = true
+                } catch (_: SecurityException) {
+                    subtitleProfile = null
+                    subtitleVideo = null
+                    pickerError = true
+                }
+            }
+        }
+    }
+    fun pickVideo(profileId: String, withSubtitle: Boolean) {
+        requestedProfile = profileId
+        wantsSubtitle = withSubtitle
+        pickerError = false
+        try {
+            picker.launch(arrayOf("video/*"))
+        } catch (_: ActivityNotFoundException) {
+            requestedProfile = null
+            wantsSubtitle = false
+            pickerError = true
+        } catch (_: SecurityException) {
+            requestedProfile = null
+            wantsSubtitle = false
+            pickerError = true
         }
     }
     val local = selection
     if (local != null) {
-        LocalDocumentPlayback(local, service, createLocalPlayer) { selection = null }
+        LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle) { selection = null }
     } else if (!serverMode) {
         HouseholdHome(
             service = service,
@@ -70,19 +121,8 @@ fun HouseholdStartGate(
                     pickerError = true
                 }
             },
-            onOpenLocalFile = { profileId ->
-                requestedProfile = profileId
-                pickerError = false
-                try {
-                    picker.launch(arrayOf("video/*"))
-                } catch (_: ActivityNotFoundException) {
-                    requestedProfile = null
-                    pickerError = true
-                } catch (_: SecurityException) {
-                    requestedProfile = null
-                    pickerError = true
-                }
-            },
+            onOpenLocalFile = { pickVideo(it, false) },
+            onOpenLocalWithSubtitle = { pickVideo(it, true) },
         )
     } else if (serverReady) {
         serverContent()

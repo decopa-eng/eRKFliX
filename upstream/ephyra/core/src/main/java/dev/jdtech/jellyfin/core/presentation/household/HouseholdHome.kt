@@ -55,6 +55,7 @@ internal fun HouseholdHome(
     onOpenServer: () -> Unit,
     pickerError: Boolean,
     onOpenLocalFile: (String) -> Unit,
+    onOpenLocalWithSubtitle: (String) -> Unit,
     documentAccess: LocalDocumentAccess,
     onReopenLocalFile: (HouseholdViewingState) -> Unit,
 ) {
@@ -204,6 +205,9 @@ internal fun HouseholdHome(
                         onClick = { onOpenLocalFile(active.id) },
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text(stringResource(R.string.erk_local_open)) }
+                    Button(enabled = !busy, onClick = { onOpenLocalWithSubtitle(active.id) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.erk_sidecar_open))
+                    }
                     HouseholdAvatarControls(active, busy) { avatar ->
                         execute { service.setAvatar(active.id, avatar) }
                     }
