@@ -107,7 +107,19 @@ internal fun LocalPresentationControls(
 
     AlertDialog(
         onDismissRequest = { open = false },
-        title = { Text(stringResource(R.string.erk_presentation_open)) },
+        title = {
+            Column {
+                Text(stringResource(R.string.erk_presentation_open))
+                Text(
+                    stringResource(R.string.erk_presentation_current_aspect, stringResource(aspectLabel(settings.aspect))),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(
+                    stringResource(R.string.erk_presentation_current_subtitle, stringResource(subtitleLabel(settings.subtitleSize))),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.erk_presentation_speed), style = MaterialTheme.typography.titleMedium)
