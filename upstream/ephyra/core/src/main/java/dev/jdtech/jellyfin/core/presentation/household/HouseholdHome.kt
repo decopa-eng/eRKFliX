@@ -31,6 +31,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.res.stringResource
@@ -136,12 +141,22 @@ internal fun HouseholdHome(
                         keyboard?.hide()
                         if (!busy && name.isNotBlank()) saveFocus.requestFocus()
                     }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(nameFocus).focusProperties {
-                        if (!busy && name.isNotBlank()) {
-                            down = saveFocus
-                            next = saveFocus
+                    modifier = Modifier.fillMaxWidth()
+                        .focusRequester(nameFocus)
+                        .focusProperties {
+                            if (!busy && name.isNotBlank()) {
+                                down = saveFocus
+                                next = saveFocus
+                            }
                         }
-                    },
+                        .onPreviewKeyEvent { event ->
+                            // Single-line name editing can consume DPAD_DOWN before ordinary
+                            // Compose focus search. Route it to the enabled explicit save action.
+                            if (event.key == Key.DirectionDown && !busy && name.isNotBlank()) {
+                                if (event.type == KeyEventType.KeyDown) saveFocus.requestFocus()
+                                true
+                            } else false
+                        },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(

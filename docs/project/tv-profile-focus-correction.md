@@ -1,3 +1,7 @@
 # TV profile focus correction
 
 TV emulator run 51448719809 confirmed KVM boot, Android package manager and APK installation on Google TV API 36 x86_64. The first UI failure was "D-pad could not focus: Profil ekle" after attempting synthetic name entry. This does not establish whether the IME accepted the text or which exact focus path failed. The household form now has explicit directional/next focus from the name input to its enabled save/add button and upward return to the input. IME Done dismisses the keyboard and requests button focus when a nonblank name is present. Existing profile validation and explicit save action remain. No simulated success, no focus or physical TV acceptance claim until fresh CI and runtime tests. This change is shared by phone and TV; no added dependency or permission.
+
+## Follow-up
+
+Runtime run 51454453577 on product 7894cd4 confirmed exact SmokeOne text, enabled Profil ekle label, and focus remaining in the EditText after directional traversal. The next correction intercepts hardware DPAD_DOWN in the nonblank enabled single-line name field before its text editing handler, explicitly requests save-button focus, and does not automatically create the profile. Other keys, blank fields and busy-state handling are preserved. The existing CI D-pad assertion remains unchanged. This is a source correction, not a proven runtime pass; verify actual focus and explicit center-key save on the next matching APK. Avatar changes remain included in the same development history.
