@@ -78,3 +78,7 @@ Group 54 APP_REPO is superseded by NATIVE_CODE_CONFIRMED / MULTI_SOURCE_ARCHITEC
 ## Subsequent evidence: Nuvio upstream comparison
 
 [Nuvio upstream and public addon contract](2026-12-23-nuvio-upstream-source-contract.md) confirms identical generic addon and server interfaces, divergent source implementations and an independent public example manifest. No verified CinemaOS media access or group admission change.
+
+## Subsequent evidence: cross-platform source contract review
+
+[Cross-platform review](2026-12-23-cross-platform-source-contract-review.md) confirms comparable NuvioMobile source abstractions and CinemaOS Desktop's documented libmpv playback. No new live source evidence or admission.
