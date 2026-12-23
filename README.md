@@ -8,9 +8,13 @@ Personal-use native video player for Android phones and Android TV.
 - No commercial distribution, subscriptions, Google Play publication, public multi-tenant service or enterprise infrastructure. Household profiles are explicitly in scope.
 - Native playback is mandatory: no WebView, iframe playback or hidden browser.
 - Target real 2160p (4K), multiple audio tracks and external subtitles.
-- Prefer on-device operation without an additional backend; minimize unnecessary dependencies and complexity.
+- Prefer on-device operation without an additional backend; minimize unnecessary dependencies and complexity. Authenticated household phone/TV synchronization and remote control are explicitly in scope under VID-SCOPE-001.
 - Source access must respect technical access controls; personal use does not establish content rights.
 - Do not report a provider as working until playback evidence exists.
+
+## VID-SCOPE-001 — Owner-approved functional scope v1.0
+
+[Canonical 91-feature register and acceptance intent](docs/project/feature-scope-v1.0.md). The owner accepted 86 baseline features and eight selected additions (three overlaps, five new requirements). Includes household automatic synchronization, phone remote, Turkish voice search, Jellyfin/Plex/Emby, AI recommendations, Turkish subtitle translation, automatic subtitle synchronization and PiP. Feature definition approved; source-first implementation restriction remains. Original candidate admission 0/67.
 
 ## Research baseline — 2026-12-23
 
@@ -138,4 +142,4 @@ Owner requires necessary source research and concrete evidence before applicatio
 
 ## Household profile scope amendment — 2026-12-23
 
-Owner explicitly requires multiple profiles because four household members may watch. This supersedes the single-user restriction in VID-POL-001, not the private-household, native playback or source-first restrictions. Support at least four independent named profiles; four is a minimum use case, not an approved hard cap. Proposed implementation: local profile selection, isolated watch history/resume state, favorites/watchlists, watched episodes, language/track and UI preferences; optional PIN as a design proposal, not an owner-mandated feature. Keep hardware-specific playback capabilities and output settings device-local. Cross-device synchronization, simultaneous remote sessions, cloud accounts, parental-control policy and a backend are not authorized by this amendment alone. No application implementation yet; source admission remains 0/67. Future acceptance should verify isolation across profile switches, playback persistence and profile-specific deletion.
+Owner explicitly requires multiple profiles because four household members may watch. This supersedes the single-user restriction in VID-POL-001, not the private-household, native playback or source-first restrictions. Support at least four independent named profiles; four is a minimum use case, not an approved hard cap. Proposed implementation: local profile selection, isolated watch history/resume state, favorites/watchlists, watched episodes, language/track and UI preferences; optional PIN as a design proposal, not an owner-mandated feature. Keep hardware-specific playback capabilities and output settings device-local. Cross-device synchronization, simultaneous remote sessions, cloud accounts, parental-control policy and a backend are not authorized by this amendment alone. The subsequent VID-SCOPE-001 approval explicitly authorizes automatic household phone/TV synchronization and remote control; no public backend or cloud account is implied. No application implementation yet; source admission remains 0/67. Future acceptance should verify isolation across profile switches, playback persistence and profile-specific deletion.
