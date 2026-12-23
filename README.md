@@ -4,8 +4,8 @@ Personal-use native video player for Android phones and Android TV.
 
 ## VID-POL-001 — Owner-approved scope (2026-12-23)
 
-- Single-user, private household use only.
-- No commercial distribution, subscriptions, Google Play publication, multi-user service or enterprise infrastructure.
+- Private household use only, with multiple independent local profiles supporting at least four household members (owner amendment, 2026-12-23).
+- No commercial distribution, subscriptions, Google Play publication, public multi-tenant service or enterprise infrastructure. Household profiles are explicitly in scope.
 - Native playback is mandatory: no WebView, iframe playback or hidden browser.
 - Target real 2160p (4K), multiple audio tracks and external subtitles.
 - Prefer on-device operation without an additional backend; minimize unnecessary dependencies and complexity.
@@ -54,7 +54,7 @@ A website that plays video in a browser, an iframe API, a native first-party app
 
 ## Proposed minimal architecture
 
-Kotlin + AndroidX Media3/ExoPlayer, shared playback and source contracts, Compose phone UI and TV D-pad/focus UI. Start with a single player engine. Add optional persistent storage only as needed for favorites and playback position. Use documented or user-supplied media URLs for native playback. Prefer HTTPS, standard HLS/DASH and progressive MP4/MKV; codec and HDR support depend on device capabilities and the actual stream. A separate libVLC/libmpv fallback is not justified without measured failures.
+Kotlin + AndroidX Media3/ExoPlayer, shared playback and source contracts, Compose phone UI and TV D-pad/focus UI. Start with a single player engine. Use minimal local persistent storage for independent household profiles, favorites, playback position and per-profile preferences. Use documented or user-supplied media URLs for native playback. Prefer HTTPS, standard HLS/DASH and progressive MP4/MKV; codec and HDR support depend on device capabilities and the actual stream. A separate libVLC/libmpv fallback is not justified without measured failures.
 
 Media3 1.11.2 was reported in the previous research as the stable version on 2026-12-21; verify against official release notes before pinning it. No dependency versions are pinned by this document.
 
@@ -135,3 +135,7 @@ Owner requires necessary source research and concrete evidence before applicatio
 [Consolidated source admission register](docs/research/source-admission-register.md): 67 unique source groups, 11 primary evidence categories, 8 documented iframe paths incompatible with the native requirement; 0/67 admitted. Underlying matrices retain historical observations. Reopen on materially changed evidence.
 
 [CinemaOS native engine deep review](docs/research/2026-12-23-cinemaos-native-engine-deep-review.md): pinned 33-file targeted review, dual-engine recovery, RAM budget, DV and premium audio policies, quality-selection limitations and 54 inspected test annotations (not run). Source admission unchanged at 0/67.
+
+## Household profile scope amendment — 2026-12-23
+
+Owner explicitly requires multiple profiles because four household members may watch. This supersedes the single-user restriction in VID-POL-001, not the private-household, native playback or source-first restrictions. Support at least four independent named profiles; four is a minimum use case, not an approved hard cap. Proposed implementation: local profile selection, isolated watch history/resume state, favorites/watchlists, watched episodes, language/track and UI preferences; optional PIN as a design proposal, not an owner-mandated feature. Keep hardware-specific playback capabilities and output settings device-local. Cross-device synchronization, simultaneous remote sessions, cloud accounts, parental-control policy and a backend are not authorized by this amendment alone. No application implementation yet; source admission remains 0/67. Future acceptance should verify isolation across profile switches, playback persistence and profile-specific deletion.
