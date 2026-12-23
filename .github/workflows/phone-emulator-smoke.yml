@@ -1,0 +1,95 @@
+name: eRKVISION phone emulator smoke
+on:
+  workflow_run:
+    workflows: ["eRKVISION brand preview"]
+    types: [completed]
+    branches: [development/erkvision]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-phone-emulator-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+jobs:
+  profiles:
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ANDROID_SERIAL: emulator-5554
+      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Fetch trusted test harness from default branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 harness/ci/phone-profile-smoke.py --self-test
+      - name: Retrieve exact successful preview artifact and check checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-brand-preview --dir preview-apks
+          (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'x86_64'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find preview-apks/phone -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/erkvision-apk"
+          echo "Source run: $SOURCE_RUN; source SHA: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Boot disposable Android 35 x86_64 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager --install "platform-tools" "emulator" "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd -n erkvision-smoke -k "system-images;android-35;google_apis;x86_64" --force
+          nohup emulator -avd erkvision-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on -memory 4096 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Install and exercise actual debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
+          python3 harness/ci/phone-profile-smoke.py | tee "$RUNNER_TEMP/phone-smoke.txt"
+          cat "$RUNNER_TEMP/phone-smoke.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect diagnostics and stop emulator
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          adb logcat -d -t 2000 > evidence/logcat.txt 2>&1 || true
+          adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/phone-smoke.txt" evidence/ 2>/dev/null || true
+          adb emu kill || true
+      - name: Upload synthetic emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: phone-profile-smoke-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: error
