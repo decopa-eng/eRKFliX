@@ -121,3 +121,5 @@ Owner requires necessary source research and concrete evidence before applicatio
 [CinemaOS pinned source audit](docs/research/2026-12-23-cinemaos-native-source-audit.md): 17 files inspected; native Media3/MPV and multi-source abstractions confirmed, full distribution WebView reference and dynamic loader identified. Group 54 remains unadmitted; 0/67. No code adoption or runtime test.
 
 [CinemaOS provider deep review](docs/research/2026-12-23-cinemaos-provider-deep-review.md): 17 additional pinned files, 41 upstream test annotations (not run), eligibility versus live availability and flavor-specific plugin policy verified. Personal-server paths and generic addon contract are separate from original-source admission; 0/67 unchanged.
+
+[Nuvio upstream and public addon contract](docs/research/2026-12-23-nuvio-upstream-source-contract.md): pinned upstream hash comparison, live official example manifest retrieved, static stream JSON parsed; no live stream response or original-source admission. 0/67 unchanged.
