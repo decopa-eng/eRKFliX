@@ -54,4 +54,10 @@
     <string name="erk_records_continue" translatable="false">İzlemeye devam et</string>
     <string name="erk_records_watched_filter" translatable="false">İzlenenler</string>
     <string name="erk_records_no_match" translatable="false">Bu filtreye uygun yerel video kaydı yok.</string>
+    <string name="erk_backup_export" translatable="false">Profil yedeği al</string>
+    <string name="erk_backup_restore" translatable="false">Profil yedeğini yükle</string>
+    <string name="erk_backup_limit" translatable="false">Yedek yalnızca yerel profil ve izleme kayıtlarını içerir. Geri yükleme boş profil merkezinde yapılabilir.</string>
+    <string name="erk_backup_privacy" translatable="false">Yedek şifrelenmemiş JSON dosyasıdır; profil ve video adları ile izleme bilgilerini içerir. Güvenli bir konuma kaydedin. Medya dosyaları ve erişim izinleri taşınmaz.</string>
+    <string name="erk_backup_exported" translatable="false">Profil yedeği kaydedildi.</string>
+    <string name="erk_backup_restored" translatable="false">Profil yedeği yüklendi. Videoları yeniden seçmeniz gerekir.</string>
 </resources>

@@ -109,6 +109,7 @@ internal fun HouseholdHome(
                 }
             }
             state?.let { snapshot ->
+                HouseholdBackupControls(service, snapshot, busy, ::execute)
                 for (profile in snapshot.profiles) {
                     val active = snapshot.activeId == profile.id
                     Button(

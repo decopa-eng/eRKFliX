@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.application.profiles.service
 
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdBackup
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfile
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
@@ -12,6 +13,17 @@ class HouseholdProfileService(
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
     suspend fun snapshot(): HouseholdProfiles = store.read()
+
+    suspend fun exportBackup(): ByteArray = HouseholdBackup.encode(store.read())
+
+    /** Never overwrite an existing household or trust permissions in an imported backup. */
+    suspend fun restoreEmptyHousehold(bytes: ByteArray): HouseholdProfiles {
+        val imported = HouseholdBackup.decode(bytes)
+        return store.update { current ->
+            require(current.profiles.isEmpty() && current.viewing.isEmpty()) { "Household is not empty" }
+            imported
+        }
+    }
 
     suspend fun create(name: String, avatar: String = ""): HouseholdProfiles =
         store.update { state ->

@@ -146,6 +146,21 @@ class HouseholdProfileServiceTest {
     }
 
     @Test
+    fun `backup restore only writes empty household and preserves original history`() = runBlocking {
+        val source = HouseholdProfileService(Store()) { "one" }
+        source.create("One")
+        val media = HouseholdMediaKey("local-document", "b".repeat(64))
+        source.recordPlayback("one", media, 42, false)
+        source.setReopenAllowed("one", media, true)
+        val target = HouseholdProfileService(Store()) { "two" }
+        val restored = target.restoreEmptyHousehold(source.exportBackup())
+        assertEquals(42L, restored.viewing.single().positionMs)
+        assertEquals(false, restored.viewing.single().reopenAllowed)
+        assertFailsWith<IllegalArgumentException> { target.restoreEmptyHousehold(source.exportBackup()) }
+        assertEquals(restored, target.snapshot())
+    }
+
+    @Test
     fun `invalid state changes are rejected without modifying the store`() = runBlocking {
         val service = HouseholdProfileService(Store()) { "1" }
         service.create("One")
