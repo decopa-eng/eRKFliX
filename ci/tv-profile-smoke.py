@@ -1,4 +1,5 @@
 """D-pad-only household profile smoke on a disposable Android TV emulator."""
+import re
 import runpy
 import sys
 import time
@@ -96,6 +97,44 @@ def click(label):
     key(23)
 
 
+def ime_visibility(input_dump, window_dump):
+    # Prefer actual IME inset visibility over potentially stale input-method request flags.
+    insets = re.findall(r"\b(?:mType|type)=ime\b[^\n]*?\b(?:mVisible|visible)=(true|false)\b", window_dump)
+    if insets:
+        return "true" in insets
+    shown = re.findall(r"\bmInputShown=(true|false)\b", input_dump)
+    view_shown = re.findall(r"\bmIsInputViewShown=(true|false)\b", input_dump)
+    if shown and view_shown and len(set(shown + view_shown)) == 1:
+        return shown[0] == "true"
+    return None
+
+
+def ime_state():
+    return ime_visibility(adb("shell", "dumpsys", "input_method").stdout,
+                          adb("shell", "dumpsys", "window", "insets", check=False).stdout)
+
+
+def name_and_hub_visible(root, name):
+    return entered_name(root, name) and any(
+        node.get("package") == PACKAGE and node.get("text") == "Profil ekle"
+        for node in root.iter("node")
+    )
+
+
+def dismiss_open_keyboard(name):
+    state = ime_state()
+    if state is True:
+        # One Back only, after evidence of the IME being open. Never chain Enter/Back.
+        key(4)
+        until(lambda: ime_state() is False and name_and_hub_visible(tree(), name),
+              "TV keyboard hidden and exact name retained in household hub", seconds=25)
+        print("PASS TV open keyboard dismissed without leaving household hub", flush=True)
+    elif state is None:
+        print("TV IME visibility unknown; no speculative Back injected", flush=True)
+    else:
+        print("TV keyboard already hidden; no Back injected", flush=True)
+
+
 def enter_name(name):
     focus("Profil adı", editable=True)
     # The field is already focused. DPAD_CENTER can select a virtual-keyboard
@@ -107,12 +146,11 @@ def enter_name(name):
         dump_ui(tree(), "name entry failed before save")
         raise
     print("PASS TV name input: " + name, flush=True)
-    # The exact name is present. Do not send Enter/Back based on stale IME flags:
-    # run 51452505794 left the app and opened Google TV setup after those keys.
-    # The following click() must navigate the actual focus graph and save.
-    if not entered_name(tree(), name):
-        dump_ui(tree(), "name not present before D-pad save")
-        raise AssertionError("TV name disappeared before D-pad save")
+    # Screenshot from 51464537146 shows the keyboard still open after hardware text.
+    dismiss_open_keyboard(name)
+    if not name_and_hub_visible(tree(), name):
+        dump_ui(tree(), "name or household hub not present before D-pad save")
+        raise AssertionError("TV name or hub disappeared before D-pad save")
 
 
 def run():
@@ -163,6 +201,21 @@ class FocusTests(unittest.TestCase):
         self.assertFalse(entered_name(root, "SmokeOne"))
         self.assertTrue(entered_name(root, "SmokeTwo"))
         self.assertFalse(entered_name(None, "SmokeTwo"))
+
+    def test_ime_visibility_prefers_actual_insets_and_rejects_conflicting_flags(self):
+        self.assertTrue(ime_visibility("mInputShown=false mIsInputViewShown=false",
+                                       "InsetsSource type=ime frame=[0,0][1,1] visible=true"))
+        self.assertFalse(ime_visibility("mInputShown=true mIsInputViewShown=true",
+                                        "InsetsSource mType=ime mFrame=[0,0][1,1] mVisible=false"))
+        self.assertTrue(ime_visibility("mInputShown=true mIsInputViewShown=true", ""))
+        self.assertIsNone(ime_visibility("mInputShown=true mIsInputViewShown=false", ""))
+        self.assertIsNone(ime_visibility("mInputShown=true", ""))
+
+    def test_hub_requires_exact_editable_text_and_own_save_button(self):
+        root = ET.fromstring(f'<hierarchy><node class="android.widget.EditText" text="SmokeOne"/><node package="{PACKAGE}" text="Profil ekle"/></hierarchy>')
+        self.assertTrue(name_and_hub_visible(root, "SmokeOne"))
+        self.assertFalse(name_and_hub_visible(root, "SmokeTwo"))
+        self.assertFalse(name_and_hub_visible(None, "SmokeOne"))
 
     def test_editable_focus_and_signature(self):
         root = ET.fromstring('<hierarchy><node focused="true" enabled="true" class="android.widget.EditText" bounds="[1,2][3,4]"/></hierarchy>')
