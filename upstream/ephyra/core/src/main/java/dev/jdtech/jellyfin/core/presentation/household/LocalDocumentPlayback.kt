@@ -38,7 +38,7 @@ import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
 import java.io.File
-import java.util.UUID
+import kotlin.uuid.Uuid
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -72,7 +72,7 @@ internal fun LocalDocumentPlayback(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current
     val resolver = context.contentResolver
-    val subtitleRoot = remember(selection) { File(context.cacheDir, "erkvision-local-subtitles/" + UUID.randomUUID()) }
+    val subtitleRoot = remember(selection) { File(context.cacheDir, "erkvision-local-subtitles/" + Uuid.random()) }
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     val media = remember(selection.uri) { localDocumentKey(selection.uri.toString()) }
     val timing = remember(selection) { LocalSubtitleTiming() }
