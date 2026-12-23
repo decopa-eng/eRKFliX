@@ -1,5 +1,7 @@
 """Fresh-install household profile smoke test on a disposable Android emulator."""
 import json
+import os
+from pathlib import Path
 import re
 import subprocess
 import time
@@ -91,6 +93,27 @@ def tap(label, scroll=True):
     adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
 
 
+def enter_profile_name(name):
+    def locate():
+        root = tree()
+        if root is None:
+            return None
+        fields = [n for n in root.iter("node") if
+                  n.get("class") == "android.widget.EditText" and
+                  n.get("enabled") == "true"]
+        if len(fields) == 1:
+            return center(fields[0].get("bounds", ""))
+        return find_target(root, "Profil adı")
+
+    pos = until(locate, "editable profile name", seconds=40)
+    adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
+    adb("shell", "input", "text", name)
+    # Do not press Back blindly: it could exit the activity if no IME is shown.
+    ime = adb("shell", "dumpsys", "input_method").stdout
+    if re.search(r"(?:mInputShown|mIsInputViewShown)=true", ime):
+        adb("shell", "input", "keyevent", "4")
+
+
 def snapshot():
     p = adb("shell", "run-as", PACKAGE, "cat", SNAPSHOT, check=False)
     if p.returncode:
@@ -120,10 +143,7 @@ def run():
     launch()
     expected = set()
     for name in NAMES:
-        tap("Profil adı")
-        adb("shell", "input", "text", name)
-        # Hide the keyboard before tapping a potentially lower button.
-        adb("shell", "input", "keyevent", "4")
+        enter_profile_name(name)
         tap("Profil ekle")
         expected.add(name)
         expect_state(lambda s: names(s) == expected, "persist " + name)
@@ -155,6 +175,80 @@ def run():
     launch()
     assert expect_state(lambda s: names(s) == set(NAMES) - {"SmokeTwo"}, "deleted profile remains deleted") == final
     print("PASS final state persists", flush=True)
+    if os.environ.get("EXPECT_LOCAL_VIDEO") == "1":
+        run_local_video(Path(os.environ["SMOKE_VIDEO"]))
+    else:
+        print("NOT APPLICABLE: local video not present in source revision", flush=True)
+
+
+
+def local_record(profile_id):
+    state = snapshot()
+    if state is None:
+        return None
+    records = [v for v in state.get("viewing", [])
+               if v["profileId"] == profile_id and v["media"]["provider"] == "local-document"]
+    if len(records) > 1:
+        raise AssertionError("Unexpected duplicate local video records")
+    return records[0] if records else None
+
+
+def choose_video(filename):
+    tap("Video dosyası aç")
+    # Android DocumentsUI may open Recent or remember Downloads.
+    def picker_visible():
+        root = tree()
+        return root is not None and any(
+            "documentsui" in (n.get("package") or "").lower() for n in root.iter("node")
+        )
+
+    until(picker_visible, "Android document picker", seconds=45)
+    if not visible(filename):
+        if not visible("Downloads"):
+            tap("Show roots", scroll=False)
+        tap("Downloads", scroll=False)
+    tap(filename, scroll=False)
+    until(lambda: visible("Kapat ve konumu kaydet"), "local playback view", seconds=45)
+
+
+def run_local_video(path):
+    assert path.is_file()
+    filename = "erkvision-smoke-fixture.mp4"
+    remote = "/sdcard/Download/" + filename
+    adb("shell", "mkdir", "-p", "/sdcard/Download")
+    adb("push", str(path), remote, timeout=60)
+    # The Downloads document provider can enumerate the file without a media permission grant.
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file://" + remote, check=False)
+    original = snapshot()
+    profile_id = original["activeId"]
+    assert local_record(profile_id) is None
+    choose_video(filename)
+    first = until(lambda: (r if (r := local_record(profile_id)) and
+                           r.get("positionMs", 0) >= 3000 else None),
+                  "first advancing playback checkpoint", seconds=55)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return from local playback")
+    saved = local_record(profile_id)
+    assert saved and saved["positionMs"] >= first["positionMs"]
+    assert saved["positionMs"] < 60000
+    assert re.fullmatch(r"[0-9a-f]{64}", saved["media"]["item"])
+    print("PASS local video playback checkpoint persisted for selected profile", flush=True)
+
+    choose_video(filename)
+    def changed_checkpoint():
+        r = local_record(profile_id)
+        if not r or r == saved:
+            return None
+        assert r["media"] == saved["media"]
+        assert r.get("positionMs", 0) > saved["positionMs"] + 1000, "resume did not advance from saved position"
+        return r
+    until(changed_checkpoint, "resume advances from previous checkpoint", seconds=45)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return from resumed playback")
+    final = snapshot()
+    assert all(v["profileId"] == profile_id for v in final.get("viewing", []))
+    print("PASS local video resume and profile-scoped history", flush=True)
 
 
 class HarnessTests(unittest.TestCase):

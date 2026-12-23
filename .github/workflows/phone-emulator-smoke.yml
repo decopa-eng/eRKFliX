@@ -1,5 +1,8 @@
 name: eRKVISION phone emulator smoke
 on:
+  push:
+    branches: [main]
+    paths: ['ci/phone-profile-smoke.py', '.github/workflows/phone-emulator-smoke.yml']
   workflow_run:
     workflows: ["eRKVISION brand preview"]
     types: [completed]
@@ -8,11 +11,25 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: erkvision-phone-emulator-${{ github.event.workflow_run.head_sha }}
+  group: erkvision-phone-emulator-${{ github.event.workflow_run.head_sha || github.sha }}
   cancel-in-progress: false
 jobs:
+  harness-self-test:
+    if: github.event_name == 'push' && github.repository == 'decopa-eng/eRKVision'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify harness fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 harness/ci/phone-profile-smoke.py --self-test
   profiles:
-    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_run' && github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
@@ -50,6 +67,21 @@ jobs:
           test "${#matches[@]}" -eq 1
           printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/erkvision-apk"
           echo "Source run: $SOURCE_RUN; source SHA: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Determine local video scope from exact source tree and generate fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init source-metadata
+          git -C source-metadata fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          test "$(git -C source-metadata rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt"; then
+            command -v ffmpeg
+            ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 60 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/smoke-video.mp4"
+            echo "EXPECT_LOCAL_VIDEO=1" >> "$GITHUB_ENV"
+            echo "SMOKE_VIDEO=$RUNNER_TEMP/smoke-video.mp4" >> "$GITHUB_ENV"
+          else
+            echo "EXPECT_LOCAL_VIDEO=0" >> "$GITHUB_ENV"
+          fi
       - name: Boot disposable Android 35 x86_64 emulator
         shell: bash
         run: |
