@@ -20,19 +20,23 @@ import dev.jdtech.jellyfin.application.downloads.port.DownloadedFiles
 import dev.jdtech.jellyfin.application.downloads.port.DownloadedItemRows
 import dev.jdtech.jellyfin.application.downloads.port.QueuedDownloads
 import dev.jdtech.jellyfin.application.playback.port.StoredTrackPreferences
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
 import dev.jdtech.jellyfin.application.profiles.port.UserLocks
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.application.profiles.service.ProfileLock
 import dev.jdtech.jellyfin.application.server.port.ServerAddresses
 import dev.jdtech.jellyfin.application.server.port.StoredServers
 import dev.jdtech.jellyfin.application.server.port.StoredUsers
 import dev.jdtech.jellyfin.application.userdata.port.PendingUserDataStore
 import dev.jdtech.jellyfin.data.files.DownloadedFilesOnDisk
+import dev.jdtech.jellyfin.database.FileHouseholdProfileStore
 import dev.jdtech.jellyfin.database.MIGRATION_6_7
 import dev.jdtech.jellyfin.database.RoomDownloadStore
 import dev.jdtech.jellyfin.database.RoomPendingUserDataStore
 import dev.jdtech.jellyfin.database.RoomServerStore
 import dev.jdtech.jellyfin.database.ServerDatabase
 import dev.jdtech.jellyfin.database.ServerDatabaseDao
+import java.io.File
 import javax.inject.Singleton
 
 /**
@@ -43,6 +47,16 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
+    @Singleton
+    @Provides
+    fun provideHouseholdProfileStore(@ApplicationContext context: Context): HouseholdProfileStore =
+        FileHouseholdProfileStore(File(context.noBackupFilesDir, "household/profiles.json"))
+
+    @Singleton
+    @Provides
+    fun provideHouseholdProfileService(store: HouseholdProfileStore): HouseholdProfileService =
+        HouseholdProfileService(store)
+
     @Singleton
     @Provides
     fun provideServerDatabase(@ApplicationContext app: Context): ServerDatabase =

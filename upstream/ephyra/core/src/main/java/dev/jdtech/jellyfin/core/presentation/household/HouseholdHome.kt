@@ -1,0 +1,174 @@
+package dev.jdtech.jellyfin.core.presentation.household
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.core.R
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun HouseholdHome(service: HouseholdProfileService, onOpenServer: () -> Unit) {
+    var state by remember(service) { mutableStateOf<HouseholdProfiles?>(null) }
+    var busy by remember(service) { mutableStateOf(true) }
+    var failed by remember(service) { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var renameId by remember { mutableStateOf<String?>(null) }
+    var deleteId by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun execute(action: suspend () -> HouseholdProfiles) {
+        if (busy) return
+        busy = true
+        failed = false
+        scope.launch {
+            try {
+                state = action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(service) {
+        try {
+            state = service.snapshot()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
+        } finally {
+            busy = false
+        }
+    }
+
+    Surface(Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("eRKVISION", style = MaterialTheme.typography.headlineLarge)
+            Text("BEYOND THE SCREEN", style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(R.string.erk_household_title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.erk_household_notice))
+            if (busy) CircularProgressIndicator()
+            if (failed) {
+                Text(stringResource(R.string.erk_household_error), color = MaterialTheme.colorScheme.error)
+                Button(enabled = !busy, onClick = { execute { service.snapshot() } }) {
+                    Text(stringResource(R.string.erk_household_retry))
+                }
+            }
+            state?.let { snapshot ->
+                for (profile in snapshot.profiles) {
+                    val active = snapshot.activeId == profile.id
+                    Button(
+                        enabled = !busy,
+                        onClick = { execute { service.select(profile.id) } },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (active) stringResource(R.string.erk_household_selected, profile.name) else profile.name)
+                    }
+                }
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { if (it.length <= 80) name = it },
+                    label = { Text(stringResource(R.string.erk_household_name)) },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        enabled = !busy && name.isNotBlank(),
+                        onClick = {
+                            val requested = name
+                            val editing = renameId
+                            execute {
+                                val result = if (editing == null) service.create(requested)
+                                    else service.rename(editing, requested)
+                                name = ""
+                                renameId = null
+                                result
+                            }
+                        },
+                    ) {
+                        Text(stringResource(if (renameId == null) R.string.erk_household_add else R.string.erk_household_save))
+                    }
+                    TextButton(
+                        enabled = !busy && renameId != null,
+                        onClick = { renameId = null; name = "" },
+                    ) { Text(stringResource(R.string.erk_household_cancel)) }
+                }
+                val active = snapshot.profiles.firstOrNull { it.id == snapshot.activeId }
+                if (active != null) {
+                    val viewing = snapshot.viewing.filter { it.profileId == active.id }
+                    Text(stringResource(R.string.erk_household_counts, viewing.count { it.favorite }, viewing.count { it.positionMs > 0 || it.watched }))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            enabled = !busy,
+                            onClick = { renameId = active.id; name = active.name },
+                        ) { Text(stringResource(R.string.erk_household_rename)) }
+                        TextButton(
+                            enabled = !busy,
+                            onClick = { deleteId = active.id },
+                        ) { Text(stringResource(R.string.erk_household_delete)) }
+                    }
+                }
+            }
+            Button(enabled = !busy, onClick = onOpenServer, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.erk_household_open_server))
+            }
+        }
+    }
+
+    val target = state?.profiles?.firstOrNull { it.id == deleteId }
+    if (target != null) {
+        AlertDialog(
+            onDismissRequest = { deleteId = null },
+            title = { Text(stringResource(R.string.erk_household_delete)) },
+            text = { Text(stringResource(R.string.erk_household_delete_confirm, target.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteId = null
+                    execute {
+                        val result = service.delete(target.id)
+                        if (renameId == target.id) { renameId = null; name = "" }
+                        result
+                    }
+                }) { Text(stringResource(R.string.erk_household_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteId = null }) { Text(stringResource(R.string.erk_household_cancel)) }
+            },
+        )
+    }
+}

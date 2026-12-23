@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_household_title" translatable="false">Aile profilleri</string>
+    <string name="erk_household_notice" translatable="false">Yerel profil merkezi. Bağımsız katalog ve oynatma henüz bağlı değil; Jellyfin hesapları ayrı yönetilir.</string>
+    <string name="erk_household_error" translatable="false">Profil işlemi başarısız. Mevcut kayıtlar otomatik silinmedi.</string>
+    <string name="erk_household_retry" translatable="false">Yeniden oku</string>
+    <string name="erk_household_selected" translatable="false">Seçili: %1$s</string>
+    <string name="erk_household_name" translatable="false">Profil adı</string>
+    <string name="erk_household_add" translatable="false">Profil ekle</string>
+    <string name="erk_household_save" translatable="false">Kaydet</string>
+    <string name="erk_household_cancel" translatable="false">İptal</string>
+    <string name="erk_household_counts" translatable="false">Favoriler: %1$d · İzleme kayıtları: %2$d</string>
+    <string name="erk_household_rename" translatable="false">Yeniden adlandır</string>
+    <string name="erk_household_delete" translatable="false">Profili sil</string>
+    <string name="erk_household_delete_confirm" translatable="false">%1$s profili ve yalnızca bu profilin yerel izleme kayıtları silinecek. Jellyfin hesabı etkilenmez.</string>
+    <string name="erk_household_open_server" translatable="false">Jellyfin modunu aç</string>
+    <string name="erk_household_return" translatable="false">Yerel profil merkezine dön</string>
+</resources>

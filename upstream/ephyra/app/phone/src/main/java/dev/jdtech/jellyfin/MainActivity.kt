@@ -19,7 +19,9 @@ import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import dev.jdtech.jellyfin.application.catalog.service.DataChangeEvents
 import dev.jdtech.jellyfin.application.playback.service.PlaybackEvents
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
+import dev.jdtech.jellyfin.core.presentation.household.HouseholdStartGate
 import dev.jdtech.jellyfin.core.presentation.downloader.DownloadPumpService
 import dev.jdtech.jellyfin.core.presentation.posters.LocalPosterSize
 import dev.jdtech.jellyfin.core.presentation.session.LocalServerSession
@@ -53,6 +55,8 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var dataChangeEvents: DataChangeEvents
 
     @Inject lateinit var serverSession: Lazy<ServerSession>
+
+    @Inject lateinit var householdProfiles: HouseholdProfileService
 
     @Inject lateinit var appPreferences: AppPreferences
 
@@ -100,6 +104,10 @@ class MainActivity : AppCompatActivity() {
 
             FindroidTheme(dynamicColor = state.isDynamicColors) {
                 if (!state.isLoading) {
+                    HouseholdStartGate(
+                        service = householdProfiles,
+                        serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
+                    ) {
                     CompositionLocalProvider(
                         LocalSpoilers provides Spoilers(state.hideSpoilers),
                         LocalPosterSize provides state.posterSize,
@@ -131,6 +139,7 @@ class MainActivity : AppCompatActivity() {
                                 profileLocked = state.profileLocked,
                             )
                         }
+                    }
                     }
                 }
             }

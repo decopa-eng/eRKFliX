@@ -20,7 +20,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.jdtech.jellyfin.ce.ui.focus.DirectionKeyClock
 import dev.jdtech.jellyfin.ce.watchnext.WatchNextLink
 import dev.jdtech.jellyfin.ce.watchnext.WatchNextSync
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
+import dev.jdtech.jellyfin.core.presentation.household.HouseholdStartGate
 import dev.jdtech.jellyfin.core.presentation.localnetwork.LocalLocalNetworkBlock
 import dev.jdtech.jellyfin.core.presentation.localnetwork.LocalNetworkBlock
 import dev.jdtech.jellyfin.core.presentation.posters.LocalPosterSize
@@ -41,6 +43,8 @@ class MainActivity : ComponentActivity() {
     private val localNetworkBlockViewModel: LocalNetworkBlockViewModel by viewModels()
 
     @Inject lateinit var serverSession: Lazy<ServerSession>
+
+    @Inject lateinit var householdProfiles: HouseholdProfileService
 
     @Inject lateinit var watchNextSync: WatchNextSync
 
@@ -96,6 +100,11 @@ class MainActivity : ComponentActivity() {
 
             FindroidTheme {
                 if (!state.isLoading) {
+                    HouseholdStartGate(
+                        service = householdProfiles,
+                        serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
+                        openExistingServer = watchNextLink != null,
+                    ) {
                     CompositionLocalProvider(
                         LocalLocalNetworkBlock provides block,
                         LocalSpoilers provides Spoilers(state.hideSpoilers),
@@ -111,6 +120,7 @@ class MainActivity : ComponentActivity() {
                             watchNextLink = watchNextLink,
                             onWatchNextLinkOpened = { watchNextLink = null },
                         )
+                    }
                     }
                 }
             }

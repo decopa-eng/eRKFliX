@@ -45,7 +45,7 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon :domain:test :application:test :data:testDebugUnitTest :player:local:testDebugUnitTest :architecture:test --continue
+          ./gradlew --no-daemon :domain:test :application:test :data:testDebugUnitTest :player:local:testDebugUnitTest :architecture:test :core:testDebugUnitTest --continue
       - name: Verify package identity and collect APKs
         shell: bash
         run: |
