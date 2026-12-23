@@ -32,7 +32,7 @@ jobs:
   profiles:
     if: github.event_name == 'workflow_run' && github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     env:
       ANDROID_SERIAL: emulator-5554
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
@@ -75,6 +75,10 @@ jobs:
           git init source-metadata
           git -C source-metadata fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           test "$(git -C source-metadata rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdPinDialog.kt"; then
+            echo "EXPECT_HOUSEHOLD_PIN=1" >> "$GITHUB_ENV"
+            echo "EXPECT_PRESENTATION_SUMMARY=1" >> "$GITHUB_ENV"
+          fi
           if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdAvatarControls.kt"; then
             echo "EXPECT_HOUSEHOLD_AVATAR=1" >> "$GITHUB_ENV"
           fi
@@ -185,6 +189,15 @@ jobs:
           mkdir -p evidence
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/sidecar-screen.png 2>/dev/null || true; cat evidence/sidecar-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
           python3 harness/ci/phone-profile-smoke.py --sidecar-only | tee evidence/sidecar-smoke.txt
+      - name: Verify local profile PIN lifecycle
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_HOUSEHOLD_PIN == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          # Synthetic credentials only; avoid collecting a screenshot while a PIN field is active.
+          python3 harness/ci/phone-profile-smoke.py --pin-only | tee evidence/pin-smoke.txt
+          cat evidence/pin-smoke.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Collect diagnostics and stop emulator
         if: always()
         shell: bash

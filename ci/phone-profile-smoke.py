@@ -406,6 +406,11 @@ def track_label(root, kind, selected):
 
 
 def presentation_selected(root, label):
+    if os.environ.get("EXPECT_PRESENTATION_SUMMARY") == "1":
+        prefix = "Seçili görüntü oranı: " if label in (
+            "Oranı koru", "Yakınlaştır (kenarları kırp)", "Ekranı doldur (oranı değiştir)"
+        ) else "Seçili altyazı boyutu: "
+        return label if any(n.get("text") == prefix + label for n in root.iter("node")) else None
     # Require a disabled node on the label's own path, not merely absence of a tap target.
     parents = {child: parent for parent in root.iter() for child in parent}
     for node in root.iter("node"):
@@ -622,6 +627,76 @@ def run_sidecar_only():
     print("PASS temporary sidecar copies cleaned on normal close", flush=True)
 
 
+def enter_synthetic_pin(values):
+    """Only called by the disposable emulator test; never uses a household's actual PIN."""
+    for index, value in enumerate(values):
+        def editable():
+            root = tree()
+            if root is None:
+                return None
+            fields = [n for n in root.iter("node") if n.get("class") == "android.widget.EditText"
+                      and n.get("enabled") == "true"]
+            return center(fields[index].get("bounds", "")) if len(fields) == len(values) else None
+        pos = until(editable, "synthetic PIN field")
+        adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
+        adb("shell", "input", "text", value)
+        ime = adb("shell", "dumpsys", "input_method").stdout
+        if re.search(r"(?:mInputShown|mIsInputViewShown)=true", ime):
+            adb("shell", "input", "keyevent", "4")
+    tap("Tamam", scroll=False)
+
+
+def run_pin_only():
+    before = fresh_two_profiles()
+    target = before["activeId"]
+    other = next(p for p in before["profiles"] if p["id"] != target)
+    protected = next(p for p in before["profiles"] if p["id"] == target)
+    tap("PIN ayarla veya değiştir")
+    enter_synthetic_pin(["123456", "123456"])
+    def pin_saved(state):
+        return any(p["id"] == target and p.get("pin") for p in state["profiles"])
+    updated = expect_state(pin_saved, "protected profile credential stored")
+    credential = next(p["pin"] for p in updated["profiles"] if p["id"] == target)
+    assert len(credential["salt"]) == 24 and len(credential["hash"]) == 44
+    assert "123456" not in credential.values()
+    assert next(p for p in updated["profiles"] if p["id"] == other["id"]) == other
+    root = until(tree, "backup restriction")
+    assert find_target(root, "Profil yedeği al") is None
+    until(lambda: visible("PIN korumalı profil varken şifrelenmemiş ev yedeği alınamaz."), "plaintext backup prohibited")
+    print("PASS optional profile PIN stored as salted credential and plaintext backup blocked", flush=True)
+
+    tap(other["name"])
+    expect_state(lambda state: state["activeId"] == other["id"], "unprotected profile selected")
+    tap(protected["name"])
+    enter_synthetic_pin(["000000"])
+    until(lambda: visible("Profil işlemi başarısız. Mevcut kayıtlar otomatik silinmedi."), "wrong PIN rejected")
+    assert snapshot()["activeId"] == other["id"]
+    tap(protected["name"])
+    enter_synthetic_pin(["123456"])
+    expect_state(lambda state: state["activeId"] == target, "correct PIN switches profile")
+    print("PASS wrong PIN cannot switch profile and correct PIN unlocks", flush=True)
+
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    until(lambda: visible("Bu profil kilitli. İzleme kayıtlarını açmak için PIN girin."), "process restart re-locks profile")
+    root = until(tree, "locked controls")
+    assert find_target(root, "Profili sil") is None
+    assert find_target(root, "Video kayıtlarını göster") is None
+    tap("Profil kilidini aç")
+    enter_synthetic_pin(["123456"])
+    until(lambda: visible("Profili kilitle"), "profile unlocked after restart")
+    tap("Profili kilitle")
+    until(lambda: visible("Bu profil kilitli. İzleme kayıtlarını açmak için PIN girin."), "manual lock")
+    tap("Profil kilidini aç")
+    enter_synthetic_pin(["123456"])
+    tap("PIN korumasını kaldır")
+    enter_synthetic_pin(["123456"])
+    final = expect_state(lambda state: all(not p.get("pin") for p in state["profiles"]), "PIN removed with current credential")
+    assert final["profiles"] == before["profiles"]
+    assert final["activeId"] == target
+    print("PASS process and manual relock, authenticated PIN removal and profile preservation", flush=True)
+
+
 def run_avatar_only():
     before = fresh_two_profiles()
     target = before["activeId"]
@@ -830,6 +905,8 @@ if __name__ == "__main__":
         run_sidecar_only()
     elif sys.argv[1:] == ["--tracks-only"]:
         run_tracks_only()
+    elif sys.argv[1:] == ["--pin-only"]:
+        run_pin_only()
     elif sys.argv[1:] == ["--avatar-only"]:
         run_avatar_only()
     elif sys.argv[1:] == ["--backup-only"]:
