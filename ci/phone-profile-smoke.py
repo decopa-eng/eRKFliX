@@ -196,8 +196,7 @@ def run():
         run_local_video(Path(os.environ["SMOKE_VIDEO"]))
     else:
         print("NOT APPLICABLE: local video not present in source revision", flush=True)
-    if os.environ.get("EXPECT_HOUSEHOLD_BACKUP") == "1":
-        run_household_backup()
+    # Backup and avatar acceptance run independently in separate CI steps.
 
 
 
@@ -369,6 +368,42 @@ def run_reopen_access(profile_id, filename):
 
 
 
+def fresh_two_profiles():
+    assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL", "").startswith("emulator-")
+    adb("shell", "pm", "clear", PACKAGE)
+    launch()
+    expected = set()
+    for name in NAMES[:2]:
+        enter_profile_name(name)
+        tap("Profil ekle")
+        expected.add(name)
+        expect_state(lambda s: names(s) == expected, "independent case profile " + name)
+    return snapshot()
+
+
+def run_avatar_only():
+    before = fresh_two_profiles()
+    target = before["activeId"]
+    tap("Profil simgesini değiştir")
+    tap("Altın", scroll=False)
+    def changed(state):
+        return any(p["id"] == target and p.get("avatar") == "gold" for p in state["profiles"])
+    updated = expect_state(changed, "avatar selected for active profile")
+    expected = json.loads(json.dumps(before))
+    next(p for p in expected["profiles"] if p["id"] == target)["avatar"] = "gold"
+    assert normalize_backup(updated) == normalize_backup(expected)
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    assert normalize_backup(snapshot()) == normalize_backup(updated)
+    print("PASS selected profile avatar persists and other profile is unchanged", flush=True)
+
+
+def run_backup_only():
+    fresh_two_profiles()
+    print("SCOPE: independent profile-only backup; viewing metadata round trip covered by unit tests", flush=True)
+    run_household_backup()
+
+
 def document_picker_visible():
     root = tree()
     return root is not None and any(
@@ -506,6 +541,10 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["--self-test"]:
         unittest.main(argv=[sys.argv[0]], verbosity=2)
+    elif sys.argv[1:] == ["--avatar-only"]:
+        run_avatar_only()
+    elif sys.argv[1:] == ["--backup-only"]:
+        run_backup_only()
     elif not sys.argv[1:]:
         run()
     else:

@@ -32,7 +32,7 @@ jobs:
   profiles:
     if: github.event_name == 'workflow_run' && github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 65
     env:
       ANDROID_SERIAL: emulator-5554
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
@@ -75,6 +75,9 @@ jobs:
           git init source-metadata
           git -C source-metadata fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           test "$(git -C source-metadata rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdAvatarControls.kt"; then
+            echo "EXPECT_HOUSEHOLD_AVATAR=1" >> "$GITHUB_ENV"
+          fi
           if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdBackupControls.kt"; then
             echo "EXPECT_HOUSEHOLD_BACKUP=1" >> "$GITHUB_ENV"
           fi
@@ -118,13 +121,36 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-      - name: Install and exercise actual debug APK
+      - name: Install actual debug APK
+        id: install
         shell: bash
         run: |
           set -euo pipefail
           adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
+      - name: Exercise profiles and local playback
+        id: playback
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/playback-screen.png 2>/dev/null || true; cat "$RUNNER_TEMP/phone-smoke.txt" >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
           python3 harness/ci/phone-profile-smoke.py | tee "$RUNNER_TEMP/phone-smoke.txt"
-          cat "$RUNNER_TEMP/phone-smoke.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify household backup independently of playback
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_HOUSEHOLD_BACKUP == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/backup-screen.png 2>/dev/null || true; cat evidence/backup-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --backup-only | tee evidence/backup-smoke.txt
+      - name: Verify profile avatar independently of playback and backup
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_HOUSEHOLD_AVATAR == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/avatar-screen.png 2>/dev/null || true; cat evidence/avatar-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --avatar-only | tee evidence/avatar-smoke.txt
       - name: Collect diagnostics and stop emulator
         if: always()
         shell: bash
