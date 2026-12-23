@@ -1,5 +1,7 @@
 # eRKFliX — owner-approved feature scope v1.0
 
+> Historical revision; superseded by [v1.1](feature-scope-v1.1.md) for current requirements.
+
 Date: 2026-12-23. Decision: VID-SCOPE-001. Status: approved functional scope; implementation and acceptance pending. This is the canonical feature register. Owner explicitly accepted the 86-item baseline and selected eight additions: automatic phone/TV synchronization, phone as TV remote, voice search, Jellyfin/Plex/Emby, AI recommendations, automatic Turkish subtitle translation, automatic subtitle synchronization and PiP.
 
 ## Scope accounting and priorities

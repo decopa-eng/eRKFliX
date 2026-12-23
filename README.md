@@ -12,9 +12,9 @@ Personal-use native video player for Android phones and Android TV.
 - Source access must respect technical access controls; personal use does not establish content rights.
 - Do not report a provider as working until playback evidence exists.
 
-## VID-SCOPE-001 — Owner-approved functional scope v1.0
+## VID-SCOPE-001 — Owner-approved functional scope v1.1
 
-[Canonical 91-feature register and acceptance intent](docs/project/feature-scope-v1.0.md). The owner accepted 86 baseline features and eight selected additions (three overlaps, five new requirements). Includes household automatic synchronization, phone remote, Turkish voice search, Jellyfin/Plex/Emby, AI recommendations, Turkish subtitle translation, automatic subtitle synchronization and PiP. Feature definition approved; source-first implementation restriction remains. Original candidate admission 0/67.
+[Canonical 91-feature register and acceptance intent](docs/project/feature-scope-v1.1.md). The owner accepted 86 baseline features and eight selected additions (three overlaps, five new requirements). Includes household automatic synchronization, phone remote, Turkish voice search, Jellyfin (Plex and Emby deferred), AI recommendations, Turkish subtitle translation, automatic subtitle synchronization and PiP. Feature definition approved; source-first implementation restriction remains. Original candidate admission 0/67.
 
 ## Research baseline — 2026-12-23
 
@@ -90,7 +90,7 @@ Evidence record: test date, source provenance, device/model/OS, player version, 
 
 ## Premium audio requirement (2026-12-23)
 
-The owner requires high-quality audio alongside 4K native video: prioritize DD+ Atmos, TrueHD Atmos, DTS:X, DTS-HD MA, lossless/multichannel audio and compatible HDMI passthrough. Actual codec, object metadata, routed output and receiver confirmation are separate evidence gates. Preserve original tracks where supported; use clearly labeled compatible fallbacks. No provider or Android immersive playback is verified yet.
+The owner requires high-quality audio alongside 4K native video: prioritize DD+ Atmos, TrueHD Atmos, DTS:X, DTS-HD MA, lossless/multichannel audio and compatible HDMI passthrough. Actual codec, object metadata, routed output and receiver confirmation are separate evidence gates. Owner amendment VID-SCOPE-001-A01 makes original encoded-audio passthrough to a compatible AVR mandatory, with receiver-reported format verification. Preserve original tracks where supported; use clearly labeled compatible fallbacks that do not count as original-bitstream acceptance. No provider or Android immersive playback is verified yet.
 
 See [premium audio research and reproducible 11-configuration local codec test](docs/research/2026-12-23-premium-audio.md). The tests demonstrate software decoding only, not Atmos rendering or Android playback.
 
@@ -143,3 +143,7 @@ Owner requires necessary source research and concrete evidence before applicatio
 ## Household profile scope amendment — 2026-12-23
 
 Owner explicitly requires multiple profiles because four household members may watch. This supersedes the single-user restriction in VID-POL-001, not the private-household, native playback or source-first restrictions. Support at least four independent named profiles; four is a minimum use case, not an approved hard cap. Proposed implementation: local profile selection, isolated watch history/resume state, favorites/watchlists, watched episodes, language/track and UI preferences; optional PIN as a design proposal, not an owner-mandated feature. Keep hardware-specific playback capabilities and output settings device-local. Cross-device synchronization, simultaneous remote sessions, cloud accounts, parental-control policy and a backend are not authorized by this amendment alone. The subsequent VID-SCOPE-001 approval explicitly authorizes automatic household phone/TV synchronization and remote control; no public backend or cloud account is implied. No application implementation yet; source admission remains 0/67. Future acceptance should verify isolation across profile switches, playback persistence and profile-specific deletion.
+
+## Scope amendment A01 — AVR and Jellyfin (2026-12-23)
+
+The owner requires original bitstream passthrough to an AVR and limits personal-server delivery to Jellyfin for now. Plex and Emby are deferred. See the canonical [feature scope v1.1](docs/project/feature-scope-v1.1.md), F-017, F-022 and F-088. The 91 feature IDs, other priorities and source-first restriction remain unchanged. No AVR or Jellyfin runtime acceptance claimed.
