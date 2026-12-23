@@ -157,3 +157,5 @@ Owner explicitly requires multiple profiles because four household members may w
 The owner requires original bitstream passthrough to an AVR and limits personal-server delivery to Jellyfin for now. Plex and Emby are deferred. See the canonical [feature scope v1.1](docs/project/feature-scope-v1.1.md), F-017, F-022 and F-088. The 91 feature IDs, other priorities and source-first restriction remain unchanged. No AVR or Jellyfin runtime acceptance claimed.
 
 [91-feature Ephyra gap assessment](docs/project/ephyra-feature-gap-v1.1.md): pinned targeted code/documentation review; all 91 IDs mapped, no completed runtime requirements, AVR and independent source gaps remain. No app import or source admission.
+
+[Native output and dependency pre-import review](docs/project/ephyra-native-dependency-audit.md): EP-01 TLS validation disabled in upstream MPV configuration, EP-02 Direct Play versus AVR output distinction, EP-03 route capability gap, dependency and identity checks, exact upstream CI job metadata. No code imported; source gate unchanged.
