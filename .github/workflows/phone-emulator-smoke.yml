@@ -78,6 +78,13 @@ jobs:
           if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt"; then
             command -v ffmpeg
             ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 60 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/smoke-video.mp4"
+            player_source="$(git -C source-metadata show "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt")"
+            if [[ "$player_source" == *"onRenderedFirstFrame"* && "$player_source" == *"toggleFavorite"* ]]; then
+              echo "EXPECT_FIRST_FRAME_AND_FAVORITES=1" >> "$GITHUB_ENV"
+            fi
+            if [[ "$player_source" == *"LocalAudioDiagnostics(player)"* ]]; then
+              echo "EXPECT_AUDIO_DIAGNOSTICS=1" >> "$GITHUB_ENV"
+            fi
             echo "EXPECT_LOCAL_VIDEO=1" >> "$GITHUB_ENV"
             echo "SMOKE_VIDEO=$RUNNER_TEMP/smoke-video.mp4" >> "$GITHUB_ENV"
           else

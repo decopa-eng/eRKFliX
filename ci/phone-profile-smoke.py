@@ -224,9 +224,32 @@ def run_local_video(path):
     profile_id = original["activeId"]
     assert local_record(profile_id) is None
     choose_video(filename)
+    advanced = os.environ.get("EXPECT_FIRST_FRAME_AND_FAVORITES") == "1"
+    diagnostics = os.environ.get("EXPECT_AUDIO_DIAGNOSTICS") == "1"
+    if advanced:
+        until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+              "real player first-frame event and fixture video size", seconds=35)
+        print("PASS reported first rendered frame and 640x360 video size", flush=True)
     first = until(lambda: (r if (r := local_record(profile_id)) and
                            r.get("positionMs", 0) >= 3000 else None),
                   "first advancing playback checkpoint", seconds=55)
+    if advanced:
+        tap("Favorilere ekle", scroll=False)
+        favored = until(lambda: (r if (r := local_record(profile_id)) and
+                                  r.get("favorite") is True else None),
+                        "favorite persisted", seconds=15)
+        assert favored["media"] == first["media"]
+        assert favored["positionMs"] >= first["positionMs"]
+        print("PASS profile favorite preserves checkpoint", flush=True)
+    if diagnostics:
+        tap("Ses tanılamasını aç", scroll=False)
+        until(lambda: visible("Ses tanılamasını kapat"), "audio diagnostics opened")
+        root = until(tree, "audio diagnostics hierarchy")
+        labels = [n.get("text", "") for n in root.iter("node")]
+        assert any("Seçili ses parçası:" in label for label in labels)
+        assert any("AVR bitstream kanıtı değildir" in label for label in labels)
+        tap("Ses tanılamasını kapat", scroll=False)
+        print("PASS audio diagnostics distinguishes track and unverified output", flush=True)
     tap("Kapat ve konumu kaydet", scroll=False)
     until(lambda: visible("Aile profilleri"), "return from local playback")
     saved = local_record(profile_id)
@@ -236,6 +259,8 @@ def run_local_video(path):
     print("PASS local video playback checkpoint persisted for selected profile", flush=True)
 
     choose_video(filename)
+    if advanced:
+        until(lambda: visible("Favorilerden çıkar"), "persisted favorite after reopen")
     def changed_checkpoint():
         r = local_record(profile_id)
         if not r or r == saved:
@@ -243,7 +268,15 @@ def run_local_video(path):
         assert r["media"] == saved["media"]
         assert r.get("positionMs", 0) > saved["positionMs"] + 1000, "resume did not advance from saved position"
         return r
-    until(changed_checkpoint, "resume advances from previous checkpoint", seconds=45)
+    resumed = until(changed_checkpoint, "resume advances from previous checkpoint", seconds=45)
+    if advanced:
+        tap("Favorilerden çıkar", scroll=False)
+        unfavored = until(lambda: (r if (r := local_record(profile_id)) and
+                                    not r.get("favorite", False) else None),
+                          "favorite removal persisted", seconds=15)
+        assert unfavored["media"] == saved["media"]
+        assert unfavored["positionMs"] >= resumed["positionMs"]
+        print("PASS favorite removal preserves resumed checkpoint", flush=True)
     tap("Kapat ve konumu kaydet", scroll=False)
     until(lambda: visible("Aile profilleri"), "return from resumed playback")
     final = snapshot()
