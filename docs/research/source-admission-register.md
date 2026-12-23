@@ -30,7 +30,7 @@ Eight documented iframe paths do not meet the zero-WebView requirement. Four gro
 | 3 | Catflix | PUBLISHER_RESTRICTION | PERMISSION_OR_SUPPORTED_CONTRACT_REQUIRED | NO | Home explicitly objects to third-party use of its services; no authorized direct interface established. |
 | 4 | PopcornMovies | RETRIEVAL_FAILED | EVIDENCE_PENDING | NO | Web retrieval failed. |
 | 5 | BingeBox | RETRIEVAL_FAILED | EVIDENCE_PENDING | NO | Web retrieval failed. |
-| 6 | Atlantic | APP_CLAIM | EVIDENCE_PENDING | NO | Indexed publisher Android v1.0.18; earlier separate plugin documented. Atlas Windows v3.2.0 claims mpv; Android engine and independent plugin contract unknown. |
+| 6 | Atlantic | APP_CLAIM | EVIDENCE_PENDING | NO | Indexed v1.0.18 retains separate source plugin; three releases declare the same signer fingerprint (not binary-verified). Windows mpv claim; Android engine, plugin trust and supported independent contract unknown. |
 | 7 | fprime | LIMITED_EVIDENCE | EVIDENCE_PENDING | NO | Home requests JavaScript; no direct media contract in returned text. |
 | 8 | ShuttleTV | LIMITED_EVIDENCE | EVIDENCE_PENDING | NO | Third-party link disclaimer; no media API established. |
 | 9 | SweetFox | LIMITED_EVIDENCE | EVIDENCE_PENDING | NO | Only branding returned. |
@@ -103,3 +103,5 @@ Reopen a group only on materially changed evidence: supported independent media 
 Validation: 67 sequential unique IDs, 67 unique group labels, 11 mutually exclusive categories summing to 67, zero admissions. No source requests or runtime tests performed in this consolidation. Source gate remains NO-GO on current evidence, not a proof of technical impossibility.
 
 2026-12-23 update: Atlantic row refined from the subsequent desktop-engine and Android-release evidence in the original matrix. Category counts and admission unchanged.
+
+2026-12-23 update: Atlantic distribution trust evidence refined; category counts and admission unchanged.
