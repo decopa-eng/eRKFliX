@@ -1,0 +1,3 @@
+# Local library search and filters
+
+The household viewing list now offers profile-scoped title search, favorites, in-progress and watched filters. Search is case-insensitive and handles Turkish dotted and dotless I; no claim of general fuzzy search or diacritic folding. The pure domain query excludes other profiles and non-local providers, preserves most-recently-updated-first order and includes explicitly retained records even if their position is zero and they are not favorites. Search/filter changes reset pagination. No new dependencies, permissions, external catalog or AI claim. Three domain tests authored; fresh build and runtime results pending. Earlier TV focus correction and persistent-access changes remain included.

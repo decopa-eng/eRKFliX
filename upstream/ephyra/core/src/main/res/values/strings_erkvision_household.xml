@@ -50,4 +50,8 @@
     <string name="erk_local_remember_access" translatable="false">Bu videonun erişimini hatırla</string>
     <string name="erk_local_access_saved" translatable="false">Bu profil için yeniden oynatma erişimi kaydedildi.</string>
     <string name="erk_local_access_error" translatable="false">Kalıcı dosya erişimi alınamadı; videoyu yeniden seçebilirsiniz.</string>
+    <string name="erk_records_search" translatable="false">Video adı ara</string>
+    <string name="erk_records_continue" translatable="false">İzlemeye devam et</string>
+    <string name="erk_records_watched_filter" translatable="false">İzlenenler</string>
+    <string name="erk_records_no_match" translatable="false">Bu filtreye uygun yerel video kaydı yok.</string>
 </resources>

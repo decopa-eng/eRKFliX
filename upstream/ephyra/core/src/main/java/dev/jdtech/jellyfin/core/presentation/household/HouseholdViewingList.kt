@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdLibraryFilter
+import dev.jdtech.jellyfin.domain.profiles.model.queryHouseholdLibrary
 
 internal fun positionLabel(positionMs: Long): String {
     val seconds = positionMs.coerceAtLeast(0L) / 1000
@@ -38,26 +41,45 @@ internal fun HouseholdViewingList(
     onForget: (HouseholdViewingState) -> Unit,
 ) {
     var expanded by remember(profileId) { mutableStateOf(false) }
-    var favoritesOnly by remember(profileId) { mutableStateOf(false) }
+    var filter by remember(profileId) { mutableStateOf(HouseholdLibraryFilter.ALL) }
+    var query by remember(profileId) { mutableStateOf("") }
     var limit by remember(profileId) { mutableStateOf(20) }
     TextButton(onClick = { expanded = !expanded }) {
         Text(stringResource(if (expanded) R.string.erk_records_hide else R.string.erk_records_show))
     }
     if (!expanded) return
 
+    OutlinedTextField(
+        value = query,
+        onValueChange = { if (it.length <= 180) { query = it; limit = 20 } },
+        label = { Text(stringResource(R.string.erk_records_search)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { favoritesOnly = false; limit = 20 }, enabled = favoritesOnly) {
-            Text(stringResource(R.string.erk_records_all))
-        }
-        TextButton(onClick = { favoritesOnly = true; limit = 20 }, enabled = !favoritesOnly) {
-            Text(stringResource(R.string.erk_records_favorites))
-        }
+        TextButton(
+            onClick = { filter = HouseholdLibraryFilter.ALL; limit = 20 },
+            enabled = filter != HouseholdLibraryFilter.ALL,
+        ) { Text(stringResource(R.string.erk_records_all)) }
+        TextButton(
+            onClick = { filter = HouseholdLibraryFilter.FAVORITES; limit = 20 },
+            enabled = filter != HouseholdLibraryFilter.FAVORITES,
+        ) { Text(stringResource(R.string.erk_records_favorites)) }
     }
-    val records = viewing.asReversed().filter {
-        it.profileId == profileId && it.media.provider == "local-document" &&
-            (if (favoritesOnly) it.favorite else it.favorite || it.watched || it.positionMs > 0)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(
+            onClick = { filter = HouseholdLibraryFilter.IN_PROGRESS; limit = 20 },
+            enabled = filter != HouseholdLibraryFilter.IN_PROGRESS,
+        ) { Text(stringResource(R.string.erk_records_continue)) }
+        TextButton(
+            onClick = { filter = HouseholdLibraryFilter.WATCHED; limit = 20 },
+            enabled = filter != HouseholdLibraryFilter.WATCHED,
+        ) { Text(stringResource(R.string.erk_records_watched_filter)) }
     }
-    if (records.isEmpty()) Text(stringResource(R.string.erk_records_empty))
+    val records = remember(viewing, profileId, query, filter) {
+        queryHouseholdLibrary(viewing, profileId, query, filter)
+    }
+    if (records.isEmpty()) Text(stringResource(R.string.erk_records_no_match))
     for (record in records.take(limit)) {
         Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Text(
