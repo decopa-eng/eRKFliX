@@ -59,3 +59,18 @@ Version metadata read directly from APK META-INF: Compose runtime 1.11.3, Activi
 References: https://developer.android.com/privacy-and-security/security-config ; https://letsencrypt.org/documents/isrg-cp-cps-v6.3/ .
 
 Disposition unchanged: NATIVE_CODE / EVIDENCE_PENDING; 0/67 source admissions. No external plugin artifact, supported independent media contract, actual playback or application implementation. This follow-up resolves the prior network configuration uncertainty at resource level only. Recommend retaining stricter TLS defaults and avoiding unnecessary exported components and dynamic code loading in eRKFliX, if application implementation is later authorized.
+
+## Follow-up: embedded Media3 version marker and media capability anchors
+
+Local read-only DEX rescan of the same supplied v1.0.18 APK, with 96,753 code-bearing methods scanned and zero instruction-boundary errors. Decoded const-string and const-string/jumbo instructions, not merely string table membership. Exact literal ` [AndroidXMedia3/1.6.1] [` appears in two instruction sites in one class in classes.dex. AndroidX release notes date 1.6.1 to 2025-04-14 (https://developer.android.com/jetpack/androidx/releases/media3). This resolves the embedded version marker, not a complete dependency lock, module-by-module version or upstream binary equivalence.
+
+Selected exact MIME literal instruction counts:
+- Video: video/avc 18, video/hevc 14, video/dolby-vision 13, video/av01 8, video/x-vnd.on2.vp9 8, video/x-vnd.on2.vp8 4.
+- Container identifiers: video/x-matroska 7, video/mp4 12, video/webm 5, video/mp2t 12.
+- Audio: audio/ac3 13, audio/eac3 13, audio/eac3-joc 13, audio/ac4 13, audio/true-hd 5, audio/vnd.dts 8, audio/vnd.dts.hd 6, audio/flac 11, audio/opus 13, audio/raw 17, audio/mp4a-latm 16.
+- Transport: application/dash+xml 3, application/x-mpegURL 7, application/x-mpegurl 1.
+- Subtitle: application/x-subrip 8, text/vtt 12, application/ttml+xml 6, application/pgs 5, text/x-ssa 4.
+
+Exact framework-owner invocation counts: MediaCodecInfo.CodecCapabilities 13, VideoCapabilities 9, AudioCapabilities 2, Display.HdrCapabilities 1, Display.getHdrCapabilities 1, AudioTrack selected direct/offload capability methods 2, AudioManager selected direct playback/device query methods 3, selected MediaFormat accessor/mutator methods 43, selected MediaCodecInfo hardware/software/type capability methods 7, MediaCodecList 8, selected MediaCodec configure/create methods 4, selected AudioTrack timing methods 2, PlayerView.setPlayer 4. Counts include dependency code and do not demonstrate execution or application ownership. MIME identifiers establish recognition/code presence, not decoding, renderer selection, bitstream passthrough, specific HDR formats, TrueHD Atmos, DTS:X, lossless DTS-HD MA or actual UHD output. Android platform/device decoding and display support are separate (https://developer.android.com/media/media3/exoplayer/supported-formats).
+
+No source plugin acquired, no protected source inspection, media requests, runtime/device test, code adoption or application implementation. Group 6 remains NATIVE_CODE / EVIDENCE_PENDING. 4/67 groups with native-code evidence; 0/67 admitted. Remaining material input is the separate plugin artifact for compatibility/security review or a supported independent media contract and eligible test asset for source acceptance.
