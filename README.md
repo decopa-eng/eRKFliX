@@ -161,3 +161,5 @@ The owner requires original bitstream passthrough to an AVR and limits personal-
 [Native output and dependency pre-import review](docs/project/ephyra-native-dependency-audit.md): EP-01 TLS validation disabled in upstream MPV configuration, EP-02 Direct Play versus AVR output distinction, EP-03 route capability gap, dependency and identity checks, exact upstream CI job metadata. No code imported; source gate unchanged.
 
 [Server-independent architecture assessment](docs/project/ephyra-source-independent-architecture.md): pinned 18-file targeted review, concrete startup/profile coupling and proposed local-profile/source boundaries; source-first gate unchanged, no implementation or binary logo upload.
+
+[Baseline import handoff](docs/project/bootstrap-handoff.md): tested local atomic import package; live GitHub binary/tree transfer pending network access. No source admission or implementation claim.
