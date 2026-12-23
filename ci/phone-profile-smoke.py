@@ -381,6 +381,91 @@ def fresh_two_profiles():
     return snapshot()
 
 
+def track_label(root, kind, selected):
+    if root is None:
+        return None
+    # Audio/text ordinals are scoped to their own group. Only fixture MIME labels match.
+    for node in root.iter("node"):
+        label = node.get("text", "")
+        active = label.startswith("Seçili: ")
+        plain = label.removeprefix("Seçili: ")
+        if active != selected or not re.match(r"^\d+ · ", plain):
+            continue
+        if kind == "audio" and "audio/" in plain:
+            return label
+        if kind == "subtitle" and ("application/" in plain or "text/" in plain):
+            return label
+    return None
+
+
+def dialog_find(label_fn):
+    # Scroll inside the actual dialog viewport; never tap arbitrary fallback coordinates.
+    for direction in (1, -1):
+        for _ in range(6):
+            root = until(tree, "track dialog hierarchy")
+            label = label_fn(root)
+            if label:
+                return label
+            areas = [n for n in root.iter("node") if n.get("scrollable") == "true"]
+            for area in areas:
+                match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", area.get("bounds", ""))
+                if not match:
+                    continue
+                x1, y1, x2, y2 = map(int, match.groups())
+                if y2 - y1 < 80:
+                    continue
+                x = (x1 + x2) // 2
+                upper, lower = y1 + (y2 - y1) // 5, y2 - (y2 - y1) // 5
+                start, end = (lower, upper) if direction == 1 else (upper, lower)
+                adb("shell", "input", "swipe", str(x), str(start), str(x), str(end), "400")
+                break
+            else:
+                break
+    diagnose_timeout("track dialog target")
+    raise AssertionError("Track dialog target not found")
+
+
+def dialog_tap(label_fn):
+    label = dialog_find(label_fn)
+    tap(label, scroll=False)
+    return label
+
+
+def run_tracks_only():
+    fresh_two_profiles()
+    path = Path(os.environ["SMOKE_TRACK_VIDEO"])
+    assert path.is_file()
+    filename = "erkvision-track-fixture.mp4"
+    remote = "/sdcard/Download/" + filename
+    adb("shell", "mkdir", "-p", "/sdcard/Download")
+    adb("push", str(path), remote, timeout=60)
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file://" + remote, check=False)
+    choose_video(filename)
+    until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+          "track fixture first frame", seconds=35)
+    tap("Ses ve altyazı seçimi", scroll=False)
+    until(lambda: visible("Ses parçaları"), "native track dialog")
+    old = dialog_find(lambda root: track_label(root, "audio", True))
+    alternate = dialog_tap(lambda root: track_label(root, "audio", False))
+    assert old.removeprefix("Seçili: ") != alternate
+    until(lambda: visible("Seçili: " + alternate), "actual alternative audio selected")
+    print("PASS native alternate audio track selected", flush=True)
+
+    # Ensure an embedded text track becomes selected even when automatic policy chose one.
+    dialog_tap(lambda root: "Altyazıyı kapat" if find_target(root, "Altyazıyı kapat") else None)
+    subtitle = dialog_tap(lambda root: track_label(root, "subtitle", False))
+    until(lambda: visible("Seçili: " + subtitle), "actual embedded subtitle selected")
+    print("PASS native embedded subtitle selected", flush=True)
+    dialog_tap(lambda root: "Altyazıyı kapat" if find_target(root, "Altyazıyı kapat") else None)
+    dialog_find(lambda root: subtitle if find_target(root, subtitle) else None)
+    assert not visible("Seçili: " + subtitle)
+    print("PASS embedded subtitle disabled", flush=True)
+    tap("Tamam", scroll=False)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return after track selection")
+
+
 def run_avatar_only():
     before = fresh_two_profiles()
     target = before["activeId"]
@@ -522,6 +607,13 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(initial["viewing"][0]["reopenAllowed"])
         self.assertEqual(expected, normalize_backup(expected))
 
+    def test_track_label_requires_matching_type_and_selection(self):
+        root = ET.fromstring('<hierarchy><node text="Seçili: 1 · en · audio/mp4a-latm"/><node text="2 · tr · audio/mp4a-latm"/><node text="1 · tr · application/x-quicktime-tx3g"/></hierarchy>')
+        self.assertEqual("Seçili: 1 · en · audio/mp4a-latm", track_label(root, "audio", True))
+        self.assertEqual("2 · tr · audio/mp4a-latm", track_label(root, "audio", False))
+        self.assertEqual("1 · tr · application/x-quicktime-tx3g", track_label(root, "subtitle", False))
+        self.assertIsNone(track_label(root, "subtitle", True))
+
     def test_bounds(self):
         self.assertEqual(center("[0,2][10,12]"), (5, 7))
         self.assertIsNone(center("[2,2][2,8]"))
@@ -541,6 +633,8 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["--self-test"]:
         unittest.main(argv=[sys.argv[0]], verbosity=2)
+    elif sys.argv[1:] == ["--tracks-only"]:
+        run_tracks_only()
     elif sys.argv[1:] == ["--avatar-only"]:
         run_avatar_only()
     elif sys.argv[1:] == ["--backup-only"]:
