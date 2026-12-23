@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Only for disposable standard GitHub-hosted Android emulators.
+set -euo pipefail
+image="${1:?SDK system image required}"
+avd="${2:?AVD name required}"
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+test -e /dev/kvm
+sudo chmod a+rw /dev/kvm
+df -h .
+sdkmanager --install "platform-tools" "emulator" "$image"
+printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+emulator -accel-check
+echo no | avdmanager create avd -n "$avd" -k "$image" --force
+adb start-server
+# Use the installed platform-tools and keep the emulator alive across workflow steps.
+# swiftshader is the modern software-renderer mode; no snapshot from another runner.
+nohup emulator -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -accel on -memory 4096 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
+pid=$!
+echo "$pid" > "$RUNNER_TEMP/emulator.pid"
+trap 'code=$?; if [ "$code" -ne 0 ]; then echo "Emulator startup failed (exit $code)"; adb devices -l || true; tail -n 120 "$RUNNER_TEMP/emulator.log" || true; fi' EXIT
+deadline=$((SECONDS + 600))
+while (( SECONDS < deadline )); do
+  kill -0 "$pid" 2>/dev/null || { echo "Emulator process exited before ADB became ready"; exit 1; }
+  if [ "$(timeout 10 adb -s emulator-5554 get-state 2>/dev/null || true)" = device ]; then
+    echo "ADB transport ready"
+    break
+  fi
+  sleep 3
+done
+test "$(timeout 10 adb -s emulator-5554 get-state 2>/dev/null || true)" = device
+deadline=$((SECONDS + 600))
+while (( SECONDS < deadline )); do
+  kill -0 "$pid" 2>/dev/null || { echo "Emulator process exited before boot completed"; exit 1; }
+  boot="$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  if [ "$boot" = 1 ] && timeout 10 adb shell pm path android >/dev/null 2>&1; then
+    echo "Android boot and package manager ready"
+    exit 0
+  fi
+  sleep 3
+done
+echo "Android boot/package manager timed out"
+exit 1
