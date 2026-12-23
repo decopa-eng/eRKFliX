@@ -141,8 +141,8 @@ jobs:
           mkdir -p evidence
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/playback-screen.png 2>/dev/null || true; cat "$RUNNER_TEMP/phone-smoke.txt" >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
           python3 harness/ci/phone-profile-smoke.py | tee "$RUNNER_TEMP/phone-smoke.txt"
-      - name: Verify household backup independently of playback
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_HOUSEHOLD_BACKUP == '1' }}
+      - name: Verify profile-only backup if full playback and backup flow fails
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.playback.outcome == 'failure' && env.EXPECT_HOUSEHOLD_BACKUP == '1' }}
         shell: bash
         run: |
           set -euo pipefail

@@ -196,7 +196,11 @@ def run():
         run_local_video(Path(os.environ["SMOKE_VIDEO"]))
     else:
         print("NOT APPLICABLE: local video not present in source revision", flush=True)
-    # Backup and avatar acceptance run independently in separate CI steps.
+    if os.environ.get("EXPECT_HOUSEHOLD_BACKUP") == "1":
+        # The complete flow has real viewing records from the preceding playback.
+        assert snapshot().get("viewing"), "Expected viewing metadata before full backup"
+        run_household_backup()
+    # Independent profile-only backup remains available if the full flow fails.
 
 
 
@@ -496,6 +500,26 @@ def document_picker_visible():
     )
 
 
+def picker_save_target(root):
+    """Resolve the real Android DocumentsUI SAVE action, independent of capitalization."""
+    if root is None:
+        return None
+    candidates = set()
+    for node in root.iter("node"):
+        if "documentsui" not in (node.get("package") or "").lower():
+            continue
+        if node.get("class") != "android.widget.Button":
+            continue
+        if node.get("clickable") != "true" or node.get("enabled") != "true":
+            continue
+        if (node.get("text") or "").strip().casefold() != "save":
+            continue
+        pos = center(node.get("bounds", ""))
+        if pos:
+            candidates.add(pos)
+    return next(iter(candidates)) if len(candidates) == 1 else None
+
+
 def open_downloads():
     # The stock English-language CI picker may already be in Downloads.
     if visible("Downloads"):
@@ -543,7 +567,8 @@ def run_household_backup():
     tap("Profil yedeği al", scroll=False)
     until(document_picker_visible, "Android CreateDocument picker")
     open_downloads()
-    tap("Save", scroll=False)
+    pos = until(lambda: picker_save_target(tree()), "DocumentsUI SAVE button", seconds=40)
+    adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
     until(lambda: visible("Profil yedeği kaydedildi."), "backup export success", seconds=60)
 
     def read_export():
@@ -613,6 +638,15 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual("2 · tr · audio/mp4a-latm", track_label(root, "audio", False))
         self.assertEqual("1 · tr · application/x-quicktime-tx3g", track_label(root, "subtitle", False))
         self.assertIsNone(track_label(root, "subtitle", True))
+
+    def test_picker_save_is_case_insensitive_and_scoped(self):
+        def root(label, package="com.google.android.documentsui", enabled="true"):
+            return ET.fromstring(f'<hierarchy><node text="{label}" package="{package}" class="android.widget.Button" clickable="true" enabled="{enabled}" bounds="[927,1800][1059,1872]"/></hierarchy>')
+        self.assertEqual((993, 1836), picker_save_target(root("SAVE")))
+        self.assertEqual((993, 1836), picker_save_target(root("Save")))
+        self.assertIsNone(picker_save_target(root("SAVE", "unrelated.app")))
+        self.assertIsNone(picker_save_target(root("SAVE", enabled="false")))
+        self.assertIsNone(picker_save_target(root("Save as")))
 
     def test_bounds(self):
         self.assertEqual(center("[0,2][10,12]"), (5, 7))
