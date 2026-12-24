@@ -40,6 +40,7 @@ internal fun LocalHomeCinemaTargetDiagnostics() {
                 Text(stringResource(R.string.erk_homecinema_h2_title))
                 Text(stringResource(R.string.erk_homecinema_h2_capabilities))
                 Text(stringResource(R.string.erk_homecinema_topology))
+                Text(stringResource(R.string.erk_homecinema_4k_signal))
                 Text(stringResource(R.string.erk_homecinema_verify))
             }
         },
