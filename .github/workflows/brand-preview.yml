@@ -31,6 +31,11 @@ jobs:
           test "$(git hash-object assets/branding/platinum_e_orbit_app_icon.png)" = d080f0ac28dd840a83332a6d845845ec9b91aec8
           test "$(git hash-object upstream/ephyra/core/src/main/res/drawable-nodpi/erkvision_adaptive_foreground.png)" = 30305f06697dc2b768dd701d05e0103b6bc4b97f
           test "$(git hash-object upstream/ephyra/core/src/main/res/mipmap-xhdpi/ic_banner.png)" = 6a1dcba70c60a11fd99226d27c0a68cb874d9cdb
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
       - name: Assemble branded debug phone and TV APKs
         shell: bash
         working-directory: project/upstream/ephyra
