@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      SOURCE_SHA: e031f8d963fa9290355e3a1b56ae977ac2f5e14a
+      SOURCE_SHA: d13f3fce49dc5f4bad0657cf82794c163f1904ad
       ANDROID_SERIAL: emulator-5554
     steps:
       - name: Fetch exact trusted harness and candidate
@@ -93,7 +93,8 @@ jobs:
           }
           gradle_with_rate_limit_retry :player:local:testDebugUnitTest \
             --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleActivityAlignmentTest' \
-            --tests 'dev.jdtech.jellyfin.player.local.domain.PcmActivityWindowsTest'
+            --tests 'dev.jdtech.jellyfin.player.local.domain.PcmActivityWindowsTest' \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleDriftAlignmentTest'
           gradle_with_rate_limit_retry :player:local:assembleDebugAndroidTest
       - name: Boot disposable Android 35 emulator
         shell: bash
@@ -142,7 +143,7 @@ jobs:
           from collections import Counter
           from pathlib import Path
           root = "project/upstream/ephyra/player/local/build/"
-          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 3}
+          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 3, "SubtitleDriftAlignmentTest": 5}
           seen = Counter()
           for path in glob.glob(root + "test-results/testDebugUnitTest/TEST-*.xml"):
               for case in ET.parse(path).getroot().iter("testcase"):
