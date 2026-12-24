@@ -6,6 +6,12 @@ Formerly eRKFliX. Canonical repository: [decopa-eng/eRKVision](https://github.co
 
 Personal-use native video player for Android phones and Android TV.
 
+## Current delivery scope — VID-SCOPE-001-A02 (2026-12-24)
+
+[Canonical feature scope v1.2](docs/project/feature-scope-v1.2.md) supersedes v1.1. The owner deferred phone-as-TV-remote (F-087) and the independent online catalog/provider package, including CinemaOS online catalog parity. These are no longer current delivery blockers. Keep ordinary TV D-pad control, authorized Jellyfin/local libraries, automatic phone/TV synchronization, subtitle intelligence, recommendations and premium native playback/AVR requirements active. Prior source research remains preserved; its 0/67 admission is not a blocker for the current local/Jellyfin delivery. Do not reopen deferred packages without an owner request.
+
+Current product evidence: development preview 543f902 passed build and unit/architecture gates; exact 2ca3d5f phone acceptance and exact 543f902 TV acceptance passed. See [runner results](docs/project/hosted-runner-results.md). Earlier sections below record historical research/approval decisions and must be read subject to A02 and newer runner evidence.
+
 ## VID-POL-001 — Owner-approved scope (2026-12-23)
 
 - Private household use only, with multiple independent local profiles supporting at least four household members (owner amendment, 2026-12-23).
@@ -16,9 +22,9 @@ Personal-use native video player for Android phones and Android TV.
 - Source access must respect technical access controls; personal use does not establish content rights.
 - Do not report a provider as working until playback evidence exists.
 
-## VID-SCOPE-001 — Owner-approved functional scope v1.1
+## VID-SCOPE-001 — Historical functional scope v1.1 (superseded by A02)
 
-[Canonical 91-feature register and acceptance intent](docs/project/feature-scope-v1.1.md). The owner accepted 86 baseline features and eight selected additions (three overlaps, five new requirements). Includes household automatic synchronization, phone remote, Turkish voice search, Jellyfin (Plex and Emby deferred), AI recommendations, Turkish subtitle translation, automatic subtitle synchronization and PiP. Feature definition approved; source-first implementation restriction remains. Original candidate admission 0/67.
+[Historical 91-feature register and acceptance intent](docs/project/feature-scope-v1.1.md). The owner accepted 86 baseline features and eight selected additions (three overlaps, five new requirements). Includes household automatic synchronization, phone remote, Turkish voice search, Jellyfin (Plex and Emby deferred), AI recommendations, Turkish subtitle translation, automatic subtitle synchronization and PiP. Feature definition approved; source-first implementation restriction remains. Original candidate admission 0/67.
 
 ## Brand and upstream strategy — 2026-12-23
 

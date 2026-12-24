@@ -2,6 +2,8 @@
 
 Date: 2026-12-23. Decision: VID-SCOPE-001. Status: approved functional scope; implementation and acceptance pending. This is the canonical feature register. Owner amendment VID-SCOPE-001-A01 (2026-12-23): mandatory original encoded-audio passthrough to an AVR on compatible hardware; Jellyfin is the only personal media server in current delivery scope. Plex and Emby are deferred, not rejected permanently. Supersedes v1.0 where inconsistent. Owner explicitly accepted the 86-item baseline and selected eight additions: automatic phone/TV synchronization, phone as TV remote, voice search, Jellyfin/Plex/Emby, AI recommendations, automatic Turkish subtitle translation, automatic subtitle synchronization and PiP.
 
+> Superseded for current delivery by [v1.2 / VID-SCOPE-001-A02](feature-scope-v1.2.md), 2026-12-24. Historical approval retained unchanged below.
+
 ## Scope accounting and priorities
 
 - 86 original numbered items retained as F-001 through F-086.
