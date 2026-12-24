@@ -538,6 +538,80 @@ def run_video_diagnostics_only():
     until(lambda: visible("Aile profilleri"), "return after video diagnostics")
 
 
+def run_codec_matrix():
+    # Each case starts with a fresh synthetic profile state. Failures are collected
+    # independently, then propagated to the workflow; no unsupported codec is a pass.
+    cases = (
+        ("avc-mkv", "mkv", "libx264", "h264", "video/avc", ["-preset", "veryfast"]),
+        ("hevc-mp4", "mp4", "libx265", "hevc", "video/hevc", ["-preset", "ultrafast", "-x265-params", "pools=2:frame-threads=2"]),
+        ("vp9-webm", "webm", "libvpx-vp9", "vp9", "video/x-vnd.on2.vp9", ["-deadline", "realtime", "-cpu-used", "6"]),
+        ("av1-mp4", "mp4", "libaom-av1", "av1", "video/av01", ["-cpu-used", "8", "-row-mt", "1"]),
+    )
+    failures = []
+    for case, ext, encoder, expected_codec, expected_mime, options in cases:
+        filename = f"erkvision-codec-{case}.{ext}"
+        local = Path(os.environ["RUNNER_TEMP"]) / filename
+        remote = "/sdcard/Download/" + filename
+        print("CODEC CASE", case, flush=True)
+        try:
+            subprocess.run([
+                "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+                "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=24", "-t", "30",
+                "-an", "-pix_fmt", "yuv420p", "-c:v", encoder, "-threads", "2",
+                *options, str(local),
+            ], check=True, timeout=180)
+            probe = subprocess.run([
+                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-show_entries", "stream=codec_name,width,height,pix_fmt:format=format_name",
+                "-of", "json", str(local),
+            ], check=True, capture_output=True, text=True, timeout=20)
+            metadata = json.loads(probe.stdout)
+            stream = metadata["streams"][0]
+            assert stream["codec_name"] == expected_codec
+            assert (stream["width"], stream["height"], stream["pix_fmt"]) == (640, 360, "yuv420p")
+            assert ext in metadata["format"]["format_name"].split(",")
+            print("FIXTURE", case, metadata, flush=True)
+            baseline = fresh_two_profiles()
+            target = baseline["activeId"]
+            adb("shell", "mkdir", "-p", "/sdcard/Download")
+            adb("push", str(local), remote, timeout=60)
+            adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+                "-d", "file://" + remote, check=False)
+            choose_video(filename)
+            until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+                  case + " actual first frame", seconds=45)
+            tap("Video tanılaması", scroll=False)
+            for label in ("Seçili video türü: " + expected_mime,
+                          "Seçili parça çözünürlüğü: 640 × 360",
+                          "Oynatıcının bildirdiği video boyutu: 640 × 360"):
+                dialog_find(lambda root: label if any(n.get("text") == label for n in root.iter("node")) else None)
+            tap("Tamam", scroll=False)
+            def checkpoint():
+                record = local_record(target)
+                return record["positionMs"] if record and record["positionMs"] >= 3000 else None
+            position = until(checkpoint, case + " persisted playback position", seconds=30)
+            tap("Kapat ve konumu kaydet", scroll=False)
+            until(lambda: visible("Aile profilleri"), case + " clean close")
+            assert snapshot()["profiles"] == baseline["profiles"]
+            assert local_record(target)["positionMs"] >= position
+            print("PASS codec/container", case, "first frame, MIME, dimensions, checkpoint", flush=True)
+        except Exception as error:
+            failures.append(case)
+            print("FAIL codec/container", case, type(error).__name__, str(error), flush=True)
+        finally:
+            # Collect evidence before resetting the next synthetic test state.
+            evidence = Path("evidence")
+            evidence.mkdir(exist_ok=True)
+            try:
+                with (evidence / ("codec-" + case + ".png")).open("wb") as out:
+                    subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=out, timeout=15, check=False)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            adb("shell", "am", "force-stop", PACKAGE, check=False)
+            adb("shell", "rm", "-f", remote, check=False)
+    assert not failures, "Codec matrix failures: " + ", ".join(failures)
+
+
 def run_presentation_only():
     open_track_fixture(prepare_track_fixture())
     run_presentation_controls()
@@ -1047,6 +1121,8 @@ if __name__ == "__main__":
         run_sidecar_only()
     elif sys.argv[1:] == ["--tracks-only"]:
         run_tracks_only()
+    elif sys.argv[1:] == ["--codec-matrix"]:
+        run_codec_matrix()
     elif sys.argv[1:] == ["--video-diagnostics-only"]:
         run_video_diagnostics_only()
     elif sys.argv[1:] == ["--presentation-only"]:

@@ -32,7 +32,7 @@ jobs:
   profiles:
     if: github.event_name == 'workflow_run' && github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 120
     env:
       ANDROID_SERIAL: emulator-5554
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
@@ -246,6 +246,14 @@ jobs:
           mkdir -p evidence
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/video-diagnostics-screen.png 2>/dev/null || true; cat evidence/video-diagnostics-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
           python3 harness/ci/phone-profile-smoke.py --video-diagnostics-only | tee evidence/video-diagnostics-smoke.txt
+      - name: Verify local codec and container matrix
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_VIDEO_DIAGNOSTICS == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; cat evidence/codec-matrix.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --codec-matrix | tee evidence/codec-matrix.txt
       - name: Collect diagnostics and stop emulator
         if: always()
         shell: bash
