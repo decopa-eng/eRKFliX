@@ -1,0 +1,45 @@
+name: Local Turkish subtitle model feasibility
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/subtitle-translation-feasibility.yml', 'ci/subtitle-translation-feasibility.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-translation:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Fetch pinned research harness and model files
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/translation-model" evidence
+          base='https://huggingface.co/Helsinki-NLP/opus-mt_tiny_eng-tur/resolve/daadff27d04f77a1f37b43ab4983ee50468ea7d7'
+          for file in model.tflite source.spm target.spm vocab.json config.json; do
+            curl --fail --silent --show-error --location --proto '=https' --max-time 120 --max-filesize 25000000 --retry 2 -o "$RUNNER_TEMP/translation-model/$file" "$base/$file"
+          done
+          test "$(wc -c < "$RUNNER_TEMP/translation-model/model.tflite")" -gt 19000000
+          test "$(wc -c < "$RUNNER_TEMP/translation-model/model.tflite")" -lt 22000000
+          (cd "$RUNNER_TEMP/translation-model" && sha256sum *) > evidence/model-sha256.txt
+      - name: Install host-only pinned research tools
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/translation-venv"
+          "$RUNNER_TEMP/translation-venv/bin/python" -m pip install --only-binary=:all: --retries 2 ai-edge-litert==2.5.0 numpy==2.2.6 sentencepiece==0.2.1
+      - name: Execute offline English to Turkish translations
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/translation-venv/bin/python" harness/ci/subtitle-translation-feasibility.py "$RUNNER_TEMP/translation-model" evidence/translation-report.json
+      - name: Preserve model fingerprint and synthetic output
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: subtitle-translation-feasibility
+          path: evidence/
+          retention-days: 3
