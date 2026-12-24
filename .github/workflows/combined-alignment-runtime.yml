@@ -1,0 +1,90 @@
+name: Combined subtitle alignment UI acceptance
+on:
+  workflow_run:
+    workflows: ['Experimental combined subtitle player preview']
+    types: [completed]
+    branches: [development/subtitle-combined-preview]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  runtime:
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '34f4e8015752b44df713fd18a7dd6ccccf22fd2a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: 34f4e8015752b44df713fd18a7dd6ccccf22fd2a
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify and download exact experimental preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/preview.json"
+          python3 - <<'PY'
+          import json, os
+          r=json.load(open(os.environ["RUNNER_TEMP"]+"/preview.json"))
+          assert r["head_sha"]==os.environ["SOURCE_SHA"]
+          assert r["head_branch"]=="development/subtitle-combined-preview" and r["conclusion"]=="success"
+          assert r["head_repository"]["full_name"]=="decopa-eng/eRKVision"
+          PY
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-experimental-combined-subtitle-preview --dir preview-apks
+          (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" && grep -q "^native-code:.*'x86_64'" <<< "$report"; then matches+=("$apk"); fi
+          done < <(find preview-apks/phone -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/player-apk"
+      - name: Generate independent known-offset video and SRT
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+          python3 harness/ci/subtitle-preview-fixture.py "$RUNNER_TEMP/known-offset"
+      - name: Boot fresh emulator and install candidate APK
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-subtitle-preview
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$(cat "$RUNNER_TEMP/player-apk")"
+      - name: Verify actual model proposal and explicit reversible timing
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 harness/ci/subtitle-preview-runtime.py "$RUNNER_TEMP/known-offset" | tee evidence/runtime.txt
+          grep -F 'PASS actual local player proposal' evidence/runtime.txt
+          grep -F 'PASS actual manual timing control reflects accepted preview' evidence/runtime.txt
+          grep -F 'PASS actual preview undo restores original delay' evidence/runtime.txt
+      - name: Preserve actual UI evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 20 adb logcat -d -s eRKVisionAlignment:D > evidence/alignment-stages.txt 2>&1 || true
+          timeout 20 adb logcat -d -t 2500 > evidence/logcat.txt 2>&1 || true
+          timeout 15 adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
+          timeout 15 adb emu kill || true
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: combined-alignment-runtime
+          path: evidence/
+          retention-days: 3
