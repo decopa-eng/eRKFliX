@@ -31,7 +31,7 @@ References:
 4. A mutation event from the local profile store is debounced and queued; it never causes a sync while the app is backgrounded. On resume, one bounded reconciliation may run if the peer is already authorized and present.
 5. Only the previously paired peer can exchange data. NSD service name/TXT records contain no profile IDs, pairing secret, credentials, content identifiers, display names or permanent device identity. Discovery is not authentication. The existing mutual nonce/HMAC handshake is mandatory before any data frame or queue status is trusted.
 6. Use an ephemeral listener port and the selected LAN network only. Do not persist discovered IP addresses. Do not bind to all interfaces by default. Restrict candidate addresses to the selected private LAN and explicitly reject public, loopback and unrelated VPN routes.
-7. When both peers discover each other simultaneously, choose one initiator deterministically from the paired device IDs (lexicographically smaller ID initiates; the other accepts). This prevents both sides opening client sessions with incompatible client/server transcript roles. A bounded connection timeout, retry backoff and one-session mutex prevent storms or duplicate writers.
+7. When both peers discover each other simultaneously, choose one initiator deterministically from the paired device IDs (lexicographically smaller canonical UUID initiates; the other accepts). The pure role-election helper now enforces canonical UUIDs, rejects self-pairing, and has a seven-case duplex/application test-suite assertion; this is not yet connected to an NSD coordinator. This prevents both sides opening client sessions with incompatible client/server transcript roles. A bounded connection timeout, retry backoff and one-session mutex prevent storms or duplicate writers.
 8. Sync remains limited to explicitly mapped profile/media progress, favorites and approved presentation preferences. Hardware settings, source credentials, server tokens, local URIs, storage grants and private filesystem paths never sync.
 9. No WorkManager/boot receiver, background listener, public listener, WAN traversal, UPnP port mapping or cloud relay is introduced by F-043.
 
@@ -64,3 +64,8 @@ Do not mark F-043 complete until AUTO-01 through AUTO-08 pass and AUTO-09 physic
 ## Incremental AUTO-05 implementation
 
 The storage event source is now present as `HouseholdMigratingStore.localChangeGeneration: StateFlow<Long>`. It emits a content-free conflated generation after a successful local profile-store write and only after the storage mutex is released. Failed writes do not advance it. The six-case duplex/application test suite includes `migratingStoreSignalsOnlySuccessfulLocalProfileWrites`; domain run 51604172403 on commit 1fdbbcece884: SUCCESS. This is only the change-notification primitive. No NSD service is yet subscribed to it, so there is no automatic discovery or sync trigger at this point.
+
+
+## Incremental AUTO-04 implementation
+
+`HouseholdAutoSyncRole.forPeers(localDeviceId, peerDeviceId)` implements the canonical-UUID lexicographic initiator/acceptor decision and rejects invalid/self identities. The seven-case `HouseholdDuplexDeliveryTest` now exercises symmetric election. It is a pure, deterministic decision primitive only; it does not open sockets, authenticate peers or run automatically. CI must pass before treating this primitive as accepted.

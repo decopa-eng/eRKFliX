@@ -204,4 +204,24 @@ class HouseholdDuplexDeliveryTest {
             assertEquals(2L,store.localChangeGeneration.value)
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun automaticRoleElectionIsSymmetricDeterministicAndRejectsInvalidPeers() {
+        val low = "00000000-0000-0000-0000-000000000001"
+        val high = "00000000-0000-0000-0000-000000000002"
+        assertEquals(HouseholdAutoSyncRole.Role.INITIATOR, HouseholdAutoSyncRole.forPeers(low, high))
+        assertEquals(HouseholdAutoSyncRole.Role.ACCEPTOR, HouseholdAutoSyncRole.forPeers(high, low))
+        assertEquals(
+            HouseholdAutoSyncRole.forPeers(low, high),
+            HouseholdAutoSyncRole.forPeers(low, high),
+        )
+        assertFailsWith<IllegalArgumentException> {
+            HouseholdAutoSyncRole.forPeers(low, low)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            HouseholdAutoSyncRole.forPeers("not-a-device-id", high)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            HouseholdAutoSyncRole.forPeers(low, "00000000-0000-0000-0000-0000000000002")
+        }
+    }
 }
