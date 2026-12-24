@@ -66,7 +66,7 @@ class HouseholdPairingControllerInstrumentedTest {
                         val remoteId=UUID.randomUUID().toString()
                         val remoteMedia=HouseholdMediaKey("local-document","b".repeat(64))
                         val remoteState=HouseholdProfiles(profiles=listOf(HouseholdProfile(remoteId,"Peer")),activeId=remoteId,
-                            viewing=listOf(HouseholdViewingState(remoteId,remoteMedia)))
+                            viewing=listOf(HouseholdViewingState(remoteId,remoteMedia,positionMs=12345)))
                         HouseholdPairedStore(File(root,"ci-remote.enc"),ByteArray(32){(it+64).toByte()},pairing).use{remote->
                             remote.initialize(remoteState,HouseholdPeerState(pairing,joiner,issuer,setOf(key),setOf(key.profileId)),
                                 listOf(HouseholdLocalBinding(key,remoteId,remoteMedia)))
@@ -93,11 +93,35 @@ class HouseholdPairingControllerInstrumentedTest {
                                 }
                                 assertTrue(remote.pending().isEmpty())
                                 assertEquals(12345L,store.read().viewing.single().positionMs)
+                                // Both peers have now observed the seed revisions. New independent
+                                // local writes are newer than either seed, independent of UUID order.
+                                HouseholdProfileService(store).recordPlayback(local,media,32100,false)
+                                HouseholdProfileService(remote).setFavorite(remoteId,remoteMedia,true)
+                                coroutineScope {
+                                    ServerSocket(0,1,loop).use{server->
+                                        server.soTimeout=7000
+                                        val receive=async(Dispatchers.IO){delivery.receiveOne(server.accept())}
+                                        assertEquals(1,controls.sendPending("127.0.0.1",server.localPort))
+                                        receive.await()
+                                    }
+                                }
+                                assertEquals(32100L,remote.read().viewing.single().positionMs)
+                                val secondPort=ServerSocket(0,1,loop).use{it.localPort}
+                                coroutineScope {
+                                    val receive=async{controls.receivePending("127.0.0.1",secondPort)}
+                                    delay(500)
+                                    assertTrue(delivery.deliverOne(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",secondPort)))
+                                    assertEquals(1,receive.await())
+                                }
+                                assertTrue(store.read().viewing.single().favorite)
+                                assertTrue(remote.read().viewing.single().favorite)
+                                assertEquals(0,controls.status().pending)
+                                assertTrue(remote.pending().isEmpty())
                             }
                         }
                         controls.revoke()
                         assertEquals(HouseholdPairingControls.State.REVOKED,controls.status().state)
-                        assertEquals(state,store.read())
+                        assertEquals(state.copy(viewing=listOf(state.viewing.single().copy(positionMs=32100,favorite=true))),store.read())
                     }finally{wire.fill(0)}
                 }finally{secret.fill(0)}
             }
