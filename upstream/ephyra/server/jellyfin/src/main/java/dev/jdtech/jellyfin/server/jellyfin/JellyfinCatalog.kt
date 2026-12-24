@@ -17,6 +17,10 @@ import dev.jdtech.jellyfin.domain.catalog.port.ItemListPort.Companion.SEARCH_LIM
 import dev.jdtech.jellyfin.domain.catalog.port.ItemListPort.Companion.SEARCH_LIMIT_PER_KIND
 import dev.jdtech.jellyfin.domain.catalog.port.ItemPort
 import dev.jdtech.jellyfin.domain.catalog.port.ItemQuery
+import dev.jdtech.jellyfin.domain.catalog.rule.PersonalSuggestionRanker
+import dev.jdtech.jellyfin.domain.catalog.rule.SuggestionAccount
+import dev.jdtech.jellyfin.domain.catalog.rule.SuggestionCandidate
+import dev.jdtech.jellyfin.domain.catalog.rule.TasteEvidence
 import dev.jdtech.jellyfin.domain.common.model.ItemId
 import dev.jdtech.jellyfin.domain.common.model.toServerId
 import dev.jdtech.jellyfin.domain.server.model.ServerInfo
@@ -31,9 +35,11 @@ import dev.jdtech.jellyfin.server.jellyfin.mappers.toSeason
 import dev.jdtech.jellyfin.server.jellyfin.mappers.toShow
 import java.time.LocalDateTime
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jellyfin.sdk.api.client.extensions.audioApi
 import org.jellyfin.sdk.model.api.BaseItemDto
 import org.jellyfin.sdk.model.api.BaseItemKind
@@ -256,17 +262,77 @@ class JellyfinCatalog(private val api: JellyfinApi, private val pin: ActiveServe
             .items
             .toItems()
 
-    override suspend fun suggestions(): List<Item> = call {
-        api.suggestionApi
+    override suspend fun suggestions(): List<Item> = api.pinnedCall(pin ?: api.snapshot()) {
+        // Capture one account, including optional preference evidence.
+        val identity = api.snapshot().account
+        val user = currentUserId
+        val candidates = api.suggestionApi
             .getSuggestions(
-                currentUserId,
+                user,
                 limit = 6,
                 type = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
                 enableTotalRecordCount = false,
             )
             .content
             .items
-            .toItems()
+        val original = candidates.toItems()
+        if (identity == null || candidates.size !in 2..6 ||
+            candidates.map { it.id }.distinct().size != candidates.size) return@pinnedCall original
+        val scope = SuggestionAccount(identity.serverId.value, identity.userId.value)
+        val ranked = try {
+            withTimeoutOrNull(2_000L) {
+                val knownGenres = if (candidates.all { !it.genres.isNullOrEmpty() }) {
+                    candidates.associate { it.id to it.genres.orEmpty() }
+                } else {
+                    val ids = candidates.map { it.id }
+                    api.libraryApi.getItems(
+                        userId = user,
+                        ids = ids,
+                        fields = listOf(ItemFields.GENRES),
+                        limit = ids.size,
+                        enableImages = false,
+                        enableTotalRecordCount = false,
+                    ).content.items.filter { it.id in ids }
+                        .associate { it.id to it.genres.orEmpty() }
+                }
+                if (knownGenres.values.all { it.isEmpty() }) return@withTimeoutOrNull null
+                suspend fun evidence(filter: SdkItemFilter) =
+                    api.libraryApi.getItems(
+                        userId = user,
+                        filters = listOf(filter),
+                        includeItemTypes = listOf(BaseItemKind.MOVIE, BaseItemKind.SERIES),
+                        recursive = true,
+                        fields = listOf(ItemFields.GENRES),
+                        limit = 100,
+                        enableImages = false,
+                        enableUserData = true,
+                        enableTotalRecordCount = false,
+                    ).content.items.take(100)
+                val favorites = evidence(SdkItemFilter.IS_FAVORITE)
+                val watched = evidence(SdkItemFilter.IS_PLAYED)
+                val preferences = (favorites + watched).map { dto ->
+                    TasteEvidence(scope, dto.id.toString(), dto.genres.orEmpty(),
+                        favorite = dto.userData?.isFavorite == true,
+                        watched = dto.userData?.played == true)
+                }
+                val order = PersonalSuggestionRanker.rank(
+                    scope,
+                    preferences,
+                    candidates.map {
+                        SuggestionCandidate(scope, it.id.toString(), knownGenres[it.id].orEmpty())
+                    },
+                )
+                val byId = original.associateBy { it.id.value }
+                if (order.size != original.size || order.any { it !in byId }) original
+                else order.map { byId.getValue(it) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Optional ranking must not turn a successful base row into an error.
+            null
+        }
+        ranked ?: original
     }
 
     override suspend fun resumeItems(): List<Item> = call {
