@@ -126,8 +126,22 @@ def name_and_hub_visible(root, name):
     )
 
 
+def stable_ime_state(observe, timeout=10):
+    # During an IME animation, display sources and policy may temporarily disagree.
+    # Require two consecutive known observations before navigating or dismissing.
+    deadline = time.monotonic() + timeout
+    previous = None
+    while time.monotonic() < deadline:
+        current = observe()
+        if current is not None and current == previous:
+            return current
+        previous = current
+        time.sleep(0.35)
+    return None
+
+
 def dismiss_open_keyboard(name):
-    state = ime_state()
+    state = stable_ime_state(ime_state)
     print("TV IME before dismissal:", state, flush=True)
     if state is True:
         key(4)
@@ -144,7 +158,15 @@ def dismiss_open_keyboard(name):
         until(hidden_with_hub, "TV keyboard hidden and exact name retained in household hub", seconds=25)
         print("PASS TV open keyboard dismissed without leaving household hub", flush=True)
     elif state is None:
-        print("TV IME visibility unknown; no speculative Back injected", flush=True)
+        print("TV IME visibility unknown after settling; no speculative Back injected", flush=True)
+        dump_ui(tree(), "IME visibility unresolved")
+        for command in (("activity", "activities"), ("input_method",)):
+            info = adb("shell", "dumpsys", *command, check=False).stdout
+            print("TV IME unresolved", command[0], [
+                line.strip() for line in info.splitlines()
+                if any(term in line for term in ("mIsImeShowing=", "type=ime ", "mInputShown=", "mIsInputViewShown="))
+            ][:80], flush=True)
+        raise AssertionError("IME visibility did not settle")
     else:
         print("TV keyboard already hidden; no Back injected", flush=True)
 
@@ -224,6 +246,12 @@ class FocusTests(unittest.TestCase):
         self.assertTrue(ime_visibility("mInputShown=true mIsInputViewShown=true", ""))
         self.assertIsNone(ime_visibility("mInputShown=true mIsInputViewShown=false", ""))
         self.assertIsNone(ime_visibility("mInputShown=true", ""))
+
+    def test_stable_visibility_waits_through_transient_unknown(self):
+        samples = iter([None, True, None, True, True])
+        self.assertTrue(stable_ime_state(lambda: next(samples), timeout=5))
+        self.assertFalse(stable_ime_state(lambda: False, timeout=2))
+        self.assertIsNone(stable_ime_state(lambda: None, timeout=0.1))
 
     def test_actual_replay_policy_and_source_agree_despite_stale_control(self):
         dump = """    mIsImeShowing=false
