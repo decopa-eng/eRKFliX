@@ -12,7 +12,7 @@ import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import kotlinx.serialization.json.Json
+import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPeerStateCodec
 
 /** Candidate single-process, private-directory receiver journal. Stores only
  * sync state, not household credentials, OS grants or raw media paths.
@@ -28,7 +28,6 @@ class HouseholdPeerJournal(private val file: File, storageKey: ByteArray,
     }
     private val key=storageKey.copyOf()
     private val random=SecureRandom()
-    private val json=Json { ignoreUnknownKeys=false; isLenient=false }
     private var closed=false
     private var poisoned=false
     private val aad="eRKVision/peer-journal/v1/$pairingId".encodeToByteArray()
@@ -65,7 +64,7 @@ class HouseholdPeerJournal(private val file: File, storageKey: ByteArray,
         cipher.updateAAD(aad)
         val plain=cipher.doFinal(bytes,13,bytes.size-13)
         try {
-            return json.decodeFromString(HouseholdPeerState.serializer(),plain.decodeToString(throwOnInvalidSequence=true))
+            return HouseholdPeerStateCodec.decode(plain)
                 .also {require(it.pairingId==pairingId)}
         } finally {plain.fill(0)}
     }
@@ -87,7 +86,7 @@ class HouseholdPeerJournal(private val file: File, storageKey: ByteArray,
     }
 
     private fun persist(state: HouseholdPeerState) {
-        val plain=json.encodeToString(HouseholdPeerState.serializer(),state).encodeToByteArray()
+        val plain=HouseholdPeerStateCodec.encode(state)
         val bytes=try {
             require(plain.size in 1..MAX_BYTES-29)
             val nonce=ByteArray(12).also(random::nextBytes)

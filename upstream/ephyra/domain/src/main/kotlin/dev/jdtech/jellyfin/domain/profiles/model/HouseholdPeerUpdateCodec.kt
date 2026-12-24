@@ -16,3 +16,16 @@ object HouseholdPeerUpdateCodec {
         return json.decodeFromString(HouseholdPeerUpdate.serializer(),bytes.decodeToString(throwOnInvalidSequence = true))
     }
 }
+
+/** Journal representation stays in the serializable domain layer. */
+object HouseholdPeerStateCodec {
+    private const val MAX_BYTES=16*1024*1024-29
+    private val json=Json { ignoreUnknownKeys=false; isLenient=false }
+    fun encode(state: HouseholdPeerState): ByteArray =
+        json.encodeToString(HouseholdPeerState.serializer(),state).encodeToByteArray()
+            .also {require(it.size in 1..MAX_BYTES)}
+    fun decode(data: ByteArray): HouseholdPeerState {
+        require(data.size in 1..MAX_BYTES)
+        return json.decodeFromString(HouseholdPeerState.serializer(),data.decodeToString(throwOnInvalidSequence=true))
+    }
+}
