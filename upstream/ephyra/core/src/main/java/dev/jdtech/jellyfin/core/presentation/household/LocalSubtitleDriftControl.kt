@@ -28,6 +28,8 @@ internal fun LocalSubtitleDriftControl(player:Player,uri:android.net.Uri,source:
     var failed by remember(player,source){mutableStateOf(false)}
     var result by remember(player,source){mutableStateOf<ExternalSubtitle?>(null)}
     var previous by remember(player,source){mutableStateOf<MediaItem?>(null)}
+    var capturedItem by remember(player,source){mutableStateOf<MediaItem?>(null)}
+    var capturedTracks by remember(player,source){mutableStateOf<androidx.media3.common.Tracks?>(null)}
     var added by remember(player,source){mutableStateOf(false)}
     var job by remember(player,source){mutableStateOf<Job?>(null)}
     val done=remember(player,source){AtomicInteger(0)}
@@ -55,6 +57,7 @@ internal fun LocalSubtitleDriftControl(player:Player,uri:android.net.Uri,source:
                         val item=requireNotNull(player.currentMediaItem)
                         val configs=item.localConfiguration?.subtitleConfigurations.orEmpty()
                         require(canAccess()&&originalSidecar()&&!player.playWhenReady)
+                        require(player.currentMediaItem==capturedItem&&player.currentTracks==capturedTracks) { "Playback selection changed; re-analyze" }
                         val extra=MediaItem.SubtitleConfiguration.Builder(fixed.uri).setMimeType(fixed.mimeType)
                             .setId("erkvision-drift-corrected").setLabel("Timing corrected (experimental)").build()
                         val pos=player.currentPosition;previous=item;player.pause()
@@ -66,15 +69,17 @@ internal fun LocalSubtitleDriftControl(player:Player,uri:android.net.Uri,source:
             if(added)TextButton(enabled=!busy,onClick={
                 busy=true;job=scope.launch{
                     try{val item=requireNotNull(previous);require(canAccess());val pos=player.currentPosition
-                        player.pause();player.setMediaItem(item,pos);player.prepare();added=false;result=null;previous=null
+                        player.pause();player.setMediaItem(item,pos);player.prepare();added=false;result=null;previous=null;capturedItem=null;capturedTracks=null
                     }catch(e:CancellationException){throw e}catch(_:Exception){failed=true}finally{busy=false}
                 }
             }){Text(stringResource(R.string.erk_drift_undo))}
             if(result==null&&!busy&&!added)TextButton(onClick={
                 failed=false;busy=true;done.set(0);total.set(0);job=scope.launch{
-                    try{player.pause();val tracks=player.currentTracks;val duration=player.duration
+                    try{player.pause();val item=requireNotNull(player.currentMediaItem);val tracks=player.currentTracks;val duration=player.duration
                         require(duration>0&&originalSidecar()&&canAccess())
+                        capturedItem=item;capturedTracks=tracks
                         result=correct(uri,source,tracks,duration,root){d,t->done.set(d);total.set(t)}
+                        if(player.currentMediaItem!=capturedItem || player.currentTracks!=capturedTracks) result=null
                         failed=result==null
                     }catch(e:CancellationException){throw e}catch(_:Exception){failed=true}finally{busy=false}
                 }
