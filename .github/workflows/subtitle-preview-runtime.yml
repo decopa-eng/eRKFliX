@@ -1,24 +1,20 @@
 name: Experimental subtitle player runtime
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/subtitle-preview-runtime.yml', 'ci/subtitle-preview-runtime.py']
   workflow_run:
     workflows: ['Experimental local subtitle player preview']
     types: [completed]
     branches: [development/subtitle-player-preview]
-  workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
   runtime:
-    if: github.repository == 'decopa-eng/eRKVision' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '302eeac2182b500ff085fbc01e24b31202215e6e'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SOURCE_RUN: '51559184142'
-      SOURCE_SHA: 71481e1eeaa86d03834115c724b1d94dde086b5b
+      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: 302eeac2182b500ff085fbc01e24b31202215e6e
       ANDROID_SERIAL: emulator-5554
     steps:
       - name: Fetch exact harness
@@ -81,6 +77,7 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence
+          timeout 20 adb logcat -d -s eRKVisionAlignment:D > evidence/alignment-stages.txt 2>&1 || true
           timeout 20 adb logcat -d -t 2500 > evidence/logcat.txt 2>&1 || true
           timeout 15 adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
           timeout 15 adb emu kill || true
