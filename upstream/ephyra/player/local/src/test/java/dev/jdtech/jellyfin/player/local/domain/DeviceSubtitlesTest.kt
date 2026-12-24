@@ -128,6 +128,35 @@ class DeviceSubtitlesTest {
     }
 
     @Test
+    fun ttmlContentAndTurkishTextArePreserved() {
+        val text = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="3s">İstanbul, ışık</p></div></body></tt>"""
+        val subtitle = copied("incorrect.srt", text)
+        assertEquals(DeviceSubtitleFormat.TTML, subtitle.format)
+        assertTrue(subtitle.path.endsWith("~.ttml"))
+        assertEquals(text, File(subtitle.path).readText(Charsets.UTF_8))
+        assertEquals(DeviceSubtitleFormat.TTML, copied("test.dfxp", text).format)
+        assertEquals(1000L, AutoSyncSubtitleCueParser.parse(text, "test.ttml").single().startTimeMs)
+    }
+
+    @Test
+    fun ttmlRejectsMalformedXmlEntitiesWrongRootsAndConflictingEncodings() {
+        val valid = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s" end="3s">Hello</p></div></body></tt>"""
+        val invalid = listOf(
+            valid.removeSuffix("</tt>"),
+            valid.replace("end=\"3s\"", "end=\"0s\""),
+            valid.replace(" end=\"3s\"", ""),
+            valid.replace("http://www.w3.org/ns/ttml", "urn:other"),
+            "<?xml version=\"1.0\" encoding=\"UTF-16\"?>" + valid,
+            "<!DOCTYPE tt [<!ENTITY payload SYSTEM \"file:///does-not-exist\">]>" + valid.replace("Hello", "&payload;"),
+            "<root><!--" + valid + "--></root>",
+        )
+        for (text in invalid) {
+            assertEquals(DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE), copy("unsafe.ttml", text))
+        }
+        assertTrue(root.listFiles().isNullOrEmpty())
+    }
+
+    @Test
     fun `an empty file is not a subtitle`() {
         assertEquals(
             DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE),

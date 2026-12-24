@@ -21,7 +21,8 @@ enum class DeviceSubtitleFormat(val extension: String) {
     SRT("srt"),
     ASS("ass"),
     SSA("ssa"),
-    VTT("vtt");
+    VTT("vtt"),
+    TTML("ttml");
 
     companion object {
         private val timingLine = Regex("""\d+:\d{2}[,.]\d+\s*-->\s*\d""")
@@ -39,9 +40,10 @@ enum class DeviceSubtitleFormat(val extension: String) {
          */
         fun detect(fileName: String, text: String): DeviceSubtitleFormat? {
             val extension = fileName.substringAfterLast('.', "").lowercase()
-            val byExtension = entries.firstOrNull { it.extension == extension }
+            val byExtension = if (extension == "dfxp") TTML else entries.firstOrNull { it.extension == extension }
             val content = text.removePrefix("\uFEFF")
             return when {
+                looksLikeDeviceTtml(content) -> TTML
                 content.trimStart().startsWith("WEBVTT") -> VTT
                 assHeader.containsMatchIn(content) ->
                     if (ssaScriptType.containsMatchIn(content)) SSA else ASS
@@ -68,7 +70,7 @@ enum class DeviceSubtitleFailure {
     /** It could not be read: no access, a read error, or larger than the limit. */
     UNREADABLE,
 
-    /** It is not a subtitle file the player reads (SRT, ASS, SSA or VTT). */
+    /** It is not a subtitle file the player reads (SRT, ASS, SSA, VTT or supported TTML). */
     NOT_SUBTITLE,
 }
 
@@ -107,6 +109,9 @@ class DeviceSubtitleImport(
         val format =
             DeviceSubtitleFormat.detect(displayName, text)
                 ?: return DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE)
+        if (format == DeviceSubtitleFormat.TTML && !validDeviceTtml(text)) {
+            return DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE)
+        }
         if (AutoSyncSubtitleCueParser.parse(text, "subtitle.${format.extension}").isEmpty()) {
             return DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE)
         }
