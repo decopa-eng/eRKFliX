@@ -1,0 +1,220 @@
+name: Subtitle native integration candidate
+on:
+  push:
+    branches: [development/subtitle-native-integration]
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-subtitle-native-integration
+  cancel-in-progress: false
+jobs:
+  native-pcm:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/subtitle-native-integration'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      SOURCE_SHA: ${{ github.sha }}
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact trusted harness and candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+      - name: Generate independent two-track AAC fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          fixture=project/upstream/ephyra/player/local/src/androidTest/assets/pcm-two-tracks.m4a
+          mkdir -p "$(dirname "$fixture")" evidence
+          ffmpeg -nostdin -hide_banner -loglevel error -y \
+            -f lavfi -i sine=frequency=440:sample_rate=48000:duration=5 \
+            -f lavfi -i anullsrc=r=48000:cl=mono:d=7 \
+            -f lavfi -i anullsrc=r=48000:cl=mono:d=5 \
+            -f lavfi -i sine=frequency=880:sample_rate=48000:duration=7 \
+            -filter_complex '[0:a][1:a]concat=n=2:v=0:a=1[a];[2:a][3:a]concat=n=2:v=0:a=1[b]' \
+            -map '[a]' -map '[b]' -c:a aac -b:a 96k -movflags +faststart "$fixture"
+          ffprobe -v error -show_entries stream=index,codec_name,codec_type,sample_rate,channels,duration -of json "$fixture" > evidence/fixture.json
+          python3 - <<'PY'
+          import json
+          streams = json.load(open("evidence/fixture.json"))["streams"]
+          assert len(streams) == 2
+          for stream in streams:
+              assert stream["codec_name"] == "aac" and stream["codec_type"] == "audio"
+              assert stream["sample_rate"] == "48000" and stream["channels"] == 1
+              assert float(stream["duration"]) >= 11.9
+          print("PASS two independently encoded AAC tracks")
+          PY
+          sha256sum "$fixture" > evidence/fixture.sha256
+      - name: Prepare pinned VAD model and generated speech controls
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng
+          assets=project/upstream/ephyra/player/local/src/androidTest/assets
+          curl --fail --silent --show-error --location --max-time 90 --retry 2 -o "$assets/silero_vad_16k_op15.onnx" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
+          echo "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b  $assets/silero_vad_16k_op15.onnx" | sha256sum --check --strict
+          espeak-ng -v en -s 155 -w "$RUNNER_TEMP/en.wav" 'The lights are on. Please open the window. We will meet at the station tomorrow.'
+          espeak-ng -v tr -s 155 -w "$RUNNER_TEMP/tr.wav" 'Işıkları aç. Pencereyi kapat. Yarın istasyonda buluşacağız.'
+          ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/en.wav" -ar 16000 -ac 1 -f s16le "$assets/english.pcm"
+          ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/tr.wav" -ar 16000 -ac 1 -f s16le "$assets/turkish.pcm"
+          python3 - "$assets" <<'PY'
+          import array, math, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          def write(name, values):
+              (root / (name + ".pcm")).write_bytes(array.array("h", values).tobytes())
+          write("silence", [0] * 80000)
+          write("long-silence", [0] * 160000)
+          write("sine", (int(32768 * 0.10 * math.sin(2 * math.pi * 440 * i / 16000)) for i in range(80000)))
+          write("chord", (int(32768 * 0.035 * sum(math.sin(2 * math.pi * f * i / 16000) for f in (220,277.18,329.63))) for i in range(80000)))
+          en = array.array("h")
+          en.frombytes((root / "english.pcm").read_bytes())
+          write("mixed", (min(32767,max(-32768,x+int(32768*0.02*math.sin(2*math.pi*330*i/16000)))) for i,x in enumerate(en)))
+          PY
+      - name: Compile candidate and run JVM alignment and PCM suites
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          # Retry only a logged upstream HTTP 429, never a compilation or test failure.
+          gradle_with_rate_limit_retry() {
+            local attempt rc logfile
+            for attempt in 1 2 3; do
+              logfile="$(mktemp "$RUNNER_TEMP/pcm-gradle.XXXXXX")"
+              if ./gradlew --no-daemon --console=plain "$@" 2>&1 | tee "$logfile"; then
+                return 0
+              else
+                rc=$?
+              fi
+              if ! grep -q 'Received status code 429 from server: Too Many Requests' "$logfile" ||
+                 grep -Eq '(^e: file:|[0-9]+ tests? completed, [1-9][0-9]* failed|There were failing tests)' "$logfile" ||
+                 [ "$attempt" -eq 3 ]; then
+                return "$rc"
+              fi
+              echo "Dependency server rate limit; bounded retry $attempt"
+              sleep "$((attempt * 15))"
+            done
+          }
+          gradle_with_rate_limit_retry :player:local:testDebugUnitTest \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleActivityAlignmentTest' \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.PcmActivityWindowsTest' \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleDriftAlignmentTest' \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.SpeechSubtitleProposalTest'
+          gradle_with_rate_limit_retry :player:local:assembleDebugAndroidTest
+      - name: Boot disposable Android 35 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-pcm-smoke
+      - name: Execute actual selected-track PCM decoder test
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          # Install the exact library instrumentation APK and use the platform
+          # runner directly; the prior connected task produced no individual test evidence.
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          report="$("$aapt" dump badging "${apks[0]}")"
+          package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$report")"
+          test "$package" = dev.jdtech.jellyfin.player.local.test
+          # Verify definitions in the built APK, not just manifest declarations
+          # or incidental string references. A missing test runner must fail early.
+          dexdump="$(dirname "$aapt")/dexdump"
+          test -x "$dexdump"
+          mkdir -p "$RUNNER_TEMP/pcm-test-dex"
+          unzip -j "${apks[0]}" 'classes*.dex' -d "$RUNNER_TEMP/pcm-test-dex"
+          for dex in "$RUNNER_TEMP/pcm-test-dex/"*.dex; do
+            "$dexdump" "$dex" | awk '/Class descriptor/ {print}'
+          done > "$RUNNER_TEMP/pcm-class-definitions.txt"
+          grep -F "'Landroidx/test/runner/AndroidJUnitRunner;'" "$RUNNER_TEMP/pcm-class-definitions.txt"
+          grep -F "'Ldev/jdtech/jellyfin/player/local/engine/LocalPcmAnalysisInstrumentedTest;'" "$RUNNER_TEMP/pcm-class-definitions.txt"
+          cp "$RUNNER_TEMP/pcm-class-definitions.txt" ../../../evidence/pcm-class-definitions.txt
+          adb install -t "${apks[0]}"
+          runner="$package/androidx.test.runner.AndroidJUnitRunner"
+          adb shell pm list instrumentation | tr -d '\r' | tee "$RUNNER_TEMP/pcm-instrumentation.txt"
+          grep -F "instrumentation:$runner (target=$package)" "$RUNNER_TEMP/pcm-instrumentation.txt"
+          timeout 120 adb shell am instrument -w -r -e class \
+            dev.jdtech.jellyfin.player.local.engine.LocalPcmAnalysisInstrumentedTest \
+            "$runner" | tr -d '\r' | tee ../../../evidence/instrumentation.txt
+      - name: Execute actual Android speech model test
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 180 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.NativeSpeechDetectorInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/vad-instrumentation.txt
+          adb logcat -d -s eRKVisionVAD:I > ../../../evidence/vad-model-metrics.txt
+      - name: Require actual JVM and Android test evidence
+        if: always()
+        shell: python3 {0}
+        run: |
+          import glob, re, xml.etree.ElementTree as ET
+          from collections import Counter
+          from pathlib import Path
+          root = "project/upstream/ephyra/player/local/build/"
+          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 3, "SubtitleDriftAlignmentTest": 5, "SpeechSubtitleProposalTest": 5}
+          seen = Counter()
+          for path in glob.glob(root + "test-results/testDebugUnitTest/TEST-*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  name = case.get("classname", "").split(".")[-1]
+                  if name in expected:
+                      assert all(case.find(tag) is None for tag in ("failure", "error", "skipped"))
+                      seen[name] += 1
+          print("Executed passing JVM cases:", dict(seen))
+          assert dict(seen) == expected, (seen, expected)
+          raw = Path("evidence/instrumentation.txt").read_text()
+          assert "INSTRUMENTATION_STATUS: class=dev.jdtech.jellyfin.player.local.engine.LocalPcmAnalysisInstrumentedTest" in raw
+          assert "INSTRUMENTATION_STATUS: test=exactExtractorTrackAndTimelineAreMeasured" in raw
+          codes = re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$", raw)
+          assert codes == ["1", "0"], codes
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", raw)
+          assert not re.search(r"(?m)^(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!)", raw)
+          print("PASS exact Android PCM case with start and success status")
+          vad = Path("evidence/vad-instrumentation.txt").read_text()
+          assert "INSTRUMENTATION_STATUS: class=dev.jdtech.jellyfin.player.local.engine.NativeSpeechDetectorInstrumentedTest" in vad
+          assert "INSTRUMENTATION_STATUS: test=pinnedModelDiscriminatesGeneratedSpeechOnAndroid" in vad
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$", vad) == ["1", "0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", vad)
+          assert not re.search(r"(?m)^(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!)", vad)
+          print("PASS exact Android speech model test")
+      - name: Preserve diagnostics and stop emulator
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          if command -v adb >/dev/null 2>&1; then
+            timeout 20 adb logcat -d -t 2000 > evidence/android-logcat.txt 2>&1 || true
+            adb emu kill || true
+          fi
+      - name: Upload synthetic PCM evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-native-pcm-analysis-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/TEST-*.xml
+            project/upstream/ephyra/player/local/build/outputs/androidTest-results/**/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
