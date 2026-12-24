@@ -16,6 +16,58 @@ USERNAME = "contract"
 TITLE = "Long Movie (2016)"
 SERVER = "http://127.0.0.1:8096"
 
+def pixel_launcher_anr_close(root):
+    if root is None or not any(n.get("package") == "android" and
+            n.get("text") == "Pixel Launcher isn't responding" for n in root.iter("node")):
+        return None
+    buttons = [n for n in root.iter("node") if n.get("package") == "android"
+               and n.get("text") == "Close app" and n.get("class") == "android.widget.Button"
+               and n.get("enabled") == "true" and n.get("clickable") == "true"]
+    return center(buttons[0].get("bounds", "")) if len(buttons) == 1 else None
+
+
+def launch_jellyfin_household():
+    # One recovery only for the exact external launcher ANR on this disposable
+    # emulator. Never close the tested application or accept a system dialog as home.
+    for attempt in (1, 2):
+        result = adb("shell", "am", "start", "-W", "-n", phone["ACTIVITY"], timeout=45, check=False)
+        print("Jellyfin launch", attempt, result.returncode, result.stdout.strip(), flush=True)
+        if result.returncode != 0 or re.search(r"(?im)^\s*(?:Error|Exception):", result.stdout + result.stderr):
+            raise AssertionError("Explicit activity start failed")
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            root = tree()
+            if root is not None and any(n.get("package") == PACKAGE and n.get("text") == "Aile profilleri"
+                    for n in root.iter("node")) and pixel_launcher_anr_close(root) is None:
+                return
+            close = pixel_launcher_anr_close(root)
+            if attempt == 1 and close is not None:
+                crash = adb("logcat", "-b", "crash", "-d", check=False).stdout
+                if re.search(r"Process: " + re.escape(PACKAGE) + r"(?:,|\s|:)", crash):
+                    raise AssertionError("Tested app crash recorded; refusing launcher recovery")
+                # Only the explicitly identified Android-owned launcher ANR button.
+                print("External Pixel Launcher ANR: one synthetic emulator recovery", flush=True)
+                adb("shell", "input", "tap", str(close[0]), str(close[1]))
+                time.sleep(2)
+                break
+            time.sleep(1)
+        else:
+            break
+    phone["diagnose_timeout"]("Jellyfin own household after explicit launch")
+    raise AssertionError("Jellyfin app did not reach its own household screen")
+
+
+def verify_launcher_guard():
+    import xml.etree.ElementTree as ET
+    xml = """<hierarchy><node package="android" text="Pixel Launcher isn't responding"/>
+    <node package="android" text="Close app" class="android.widget.Button" enabled="true" clickable="true" bounds="[10,10][100,100]"/></hierarchy>"""
+    assert pixel_launcher_anr_close(ET.fromstring(xml)) == (55, 55)
+    for changed in (xml.replace("Pixel Launcher", "eRKVISION"),
+                    xml.replace('package="android"', 'package="other.app"'),
+                    xml.replace('clickable="true"', 'clickable="false"')):
+        assert pixel_launcher_anr_close(ET.fromstring(changed)) is None
+
+
 def tap_any(labels, seconds=60):
     def locate():
         root = tree()
@@ -85,7 +137,7 @@ def run():
     assert not any(s.get("UserId") == uid and s.get("NowPlayingItem") for s in observer("/Sessions"))
 
     adb("shell", "pm", "clear", PACKAGE)
-    phone["launch"]()
+    launch_jellyfin_household()
     tap_any(("Jellyfin modunu aç",))
     tap_any(("Continue", "Devam et"))
     route = tap_any(("Not now", "Şimdi değil", "Add server", "Sunucu ekle"))
@@ -146,4 +198,5 @@ def run():
     print("PASS server persisted actual playback progress", flush=True)
 
 if __name__ == "__main__":
+    verify_launcher_guard()
     run()
