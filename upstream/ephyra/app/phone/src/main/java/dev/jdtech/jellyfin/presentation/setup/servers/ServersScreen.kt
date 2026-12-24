@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,7 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -104,12 +105,19 @@ private fun ServersScreenLayout(
     RootLayout {
         Column(
             modifier =
-                Modifier.padding(horizontal = 24.dp)
+                Modifier.fillMaxHeight().padding(horizontal = 24.dp)
                     .widthIn(max = 480.dp)
                     .fillMaxWidth()
                     .align(Alignment.Center),
         ) {
-            Spacer(modifier = Modifier.weight(0.2f))
+            Spacer(modifier = Modifier.height(56.dp))
+            Button(
+                onClick = { onAction(ServersAction.OnAddClick) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(SetupR.string.servers_btn_add_server))
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             Image(
                 painter = painterResource(id = CoreR.drawable.ic_banner),
                 contentDescription = null,
@@ -121,15 +129,6 @@ private fun ServersScreenLayout(
                 style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(modifier = Modifier.height(32.dp))
-            // Keep the setup action inside the measured content, including the
-            // household gate's reduced-height server setup viewport.
-            ExtendedFloatingActionButton(
-                onClick = { onAction(ServersAction.OnAddClick) },
-                icon = { Icon(painterResource(CoreR.drawable.ic_plus), contentDescription = null) },
-                text = { Text(text = stringResource(SetupR.string.servers_btn_add_server)) },
-                modifier = Modifier.align(Alignment.End),
-            )
-            Spacer(modifier = Modifier.height(16.dp))
             if (state.servers.isEmpty()) {
                 Text(
                     text = stringResource(SetupR.string.servers_no_servers),
