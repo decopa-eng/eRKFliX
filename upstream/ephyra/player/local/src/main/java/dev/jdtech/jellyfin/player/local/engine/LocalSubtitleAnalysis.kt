@@ -28,16 +28,22 @@ internal object LocalSubtitleAnalysis {
 
     suspend fun propose(context: Context,uri: Uri,subtitle: ExternalSubtitle,tracks: Tracks,
         positionMs: Long,durationMs: Long): LocalSubtitleProposal? {
+        fun reject(stage: String): LocalSubtitleProposal? {
+            if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0)
+                android.util.Log.d("eRKVisionAlignment",stage)
+            return null
+        }
         if (uri.scheme != "content" || subtitle.uri.scheme != "file" ||
             subtitle.mimeType != MimeTypes.APPLICATION_SUBRIP || durationMs !in WINDOW.toLong()..43_200_000L ||
-            positionMs !in 0L..durationMs) return null
+            positionMs !in 0L..durationMs) return reject("media-eligibility")
         val selectedText = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.flatMap { g ->
             (0 until g.length).filter { g.isTrackSelected(it) }.map { g.getTrackFormat(it) }
         }
-        if (selectedText.size != 1 || selectedText.single().id != "erkvision-local-sidecar") return null
-        val audio = LocalSelectedAudioTrack.snapshot(tracks) ?: return null
+        if (selectedText.size != 1 || selectedText.single().id != "erkvision-local-sidecar") return reject("selected-sidecar-identity")
+        val audio = LocalSelectedAudioTrack.snapshot(tracks) ?: return reject("audio-selection")
         val sig = audio.signatures[audio.selectedIndex]
         val start = ((positionMs-WINDOW/2).coerceIn(0L,durationMs-WINDOW)/100)*100
+        var stage = "subtitle-read"
         return try {
             withTimeoutOrNull(45_000L) {
                 val cues = withContext(Dispatchers.IO) {
@@ -59,23 +65,29 @@ internal object LocalSubtitleAnalysis {
                         .filter { it.endMs > start && it.startMs < start+WINDOW }
                         .map { ActivityInterval(it.startMs,it.endMs) }
                 }
-                val index = LocalSelectedAudioTrack.resolve(context,uri,audio) ?: return@withTimeoutOrNull null
+                stage = "audio-mapping"
+                val index = LocalSelectedAudioTrack.resolve(context,uri,audio) ?: return@withTimeoutOrNull reject(stage)
+                stage = "pcm-decoder"
                 val capture = PcmSpeechInput(WINDOW,sig.sampleRate,sig.channels)
                 try {
-                    if (LocalPcmAnalysis.measure(context,uri,index,WINDOW,startMs=start,speechInput=capture) == null)
-                        return@withTimeoutOrNull null
-                    val pcm = withContext(Dispatchers.Default) { capture.finish() } ?: return@withTimeoutOrNull null
+                    if (LocalPcmAnalysis.measure(context,uri,index,WINDOW,startMs=start,speechInput=capture) {
+                        reject("decoder:"+it.substringBefore(" "))
+                    } == null) return@withTimeoutOrNull reject(stage)
+                    stage = "pcm-coverage"
+                    val pcm = withContext(Dispatchers.Default) { capture.finish() } ?: return@withTimeoutOrNull reject(stage)
                     try {
+                        stage = "speech-inference"
                         val frames = detect(context,pcm,start)
+                        stage = "alignment-confidence"
                         val estimate = SpeechSubtitleProposal.estimate(cues,frames,start,WINDOW,5000)
-                            ?: return@withTimeoutOrNull null
+                            ?: return@withTimeoutOrNull reject(stage)
                         LocalSubtitleProposal(estimate.delayMs.toLong(),estimate.overlapScore,estimate.peakMargin)
                     } finally { pcm.fill(0) }
                 } finally { capture.clear() }
-            }
+            } ?: reject("no-proposal:"+stage)
         } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { null }
-        catch (_: LinkageError) { null }
+        catch (_: Exception) { reject("exception:"+stage) }
+        catch (_: LinkageError) { reject("native-linkage:"+stage) }
     }
 
     private suspend fun detect(context: Context,pcm: ShortArray,start: Long): List<SpeechDetectionFrame> =
