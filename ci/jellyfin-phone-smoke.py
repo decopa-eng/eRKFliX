@@ -78,16 +78,18 @@ def run():
     matches = [i for i in items if i["Name"] == TITLE]
     assert len(matches) == 1
     item_id = matches[0]["Id"]
+    runtime = matches[0]["RunTimeTicks"]
+    minimum_percent = float(observer("/System/Configuration")["MinResumePct"])
+    assert runtime > 0 and 0 <= minimum_percent < 50
+    minimum_resume = int(runtime * minimum_percent / 100) + 20_000_000
     assert not any(s.get("UserId") == uid and s.get("NowPlayingItem") for s in observer("/Sessions"))
 
     adb("shell", "pm", "clear", PACKAGE)
     phone["launch"]()
     tap_any(("Jellyfin modunu aç",))
     tap_any(("Continue", "Devam et"))
-    tap_any(("Not now", "Şimdi değil", "Add server", "Sunucu ekle"))
-    # The optional notification permission route may be absent.
-    root = tree()
-    if root is not None and not any(n.get("class") == "android.widget.EditText" and n.get("package") == PACKAGE for n in root.iter("node")):
+    route = tap_any(("Not now", "Şimdi değil", "Add server", "Sunucu ekle"))
+    if route in ("Not now", "Şimdi değil"):
         tap_any(("Add server", "Sunucu ekle"))
     edit(0, "http://10.0.2.2:8096")
     hide_ime_if_visible()
@@ -127,13 +129,17 @@ def run():
     assert player_foreground()
     print("PASS Android Jellyfin login, catalog search, actual player and advancing server session",
           (last[1] - first[1]) / 10_000_000, "seconds advanced", flush=True)
-    # Stop through the normal player navigation. Never directly edit server progress.
+    def reached_resume_threshold():
+        session = playing()
+        return session if session and session[0] == first[0] and session[1] >= minimum_resume else None
+    threshold = until(reached_resume_threshold, "actual session reaches configured server resume threshold", 180)
+    # Stop through normal player navigation, never directly edit server progress.
     adb("shell", "input", "keyevent", "4")
     until(lambda: not player_foreground(), "exit actual player", 60)
     def saved():
-        item = observer("/Users/" + uid + "/Items/" + item_id)
+        item = observer("/Items/" + item_id + "?userId=" + uid)
         position = (item.get("UserData") or {}).get("PlaybackPositionTicks", 0)
-        return position if position >= first[1] and position > 0 else None
+        return position if position >= minimum_resume - 20_000_000 and position > 0 else None
     # Jellyfin can apply a minimum resume threshold to short viewing; the fixture is 12 minutes.
     # Require actual saved progress, not a fabricated or manually written position.
     until(saved, "server persisted playback position", 90)

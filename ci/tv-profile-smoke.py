@@ -38,7 +38,7 @@ def focus_signature(root):
 
 def entered_name(root, name):
     return root is not None and any(
-        n.get("class") == "android.widget.EditText" and n.get("text") == name
+        n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText" and n.get("text") == name
         for n in root.iter("node")
     )
 
@@ -232,6 +232,19 @@ def dismiss_open_keyboard(name):
         print("TV keyboard already hidden; no Back injected", flush=True)
 
 
+def retryable_name_value(root):
+    if root is None or not any(n.get("package") == PACKAGE and n.get("text") == "Profil ekle" for n in root.iter("node")):
+        return None
+    fields = [n for n in root.iter("node") if n.get("package") == PACKAGE
+              and n.get("class") == "android.widget.EditText" and n.get("focused") == "true"
+              and n.get("enabled") == "true"]
+    if len(fields) != 1:
+        return None
+    value = fields[0].get("text", "")
+    # Only a bounded, synthetic ASCII value in the focused name editor can be replaced.
+    return value if re.fullmatch(r"[A-Za-z]{1,32}", value) else None
+
+
 def enter_name(name):
     focus("Profil adı", editable=True)
     # The field is already focused. DPAD_CENTER can select a virtual-keyboard
@@ -240,8 +253,30 @@ def enter_name(name):
     try:
         until(lambda: entered_name(tree(), name), "TV editable field contains " + name, seconds=20)
     except AssertionError:
-        dump_ui(tree(), "name entry failed before save")
-        raise
+        root = tree()
+        wrong = retryable_name_value(root)
+        if wrong is None or wrong == name:
+            dump_ui(root, "name entry failed before save")
+            raise
+        print("TV synthetic name input mismatch; one paced hardware-text retry:", wrong, flush=True)
+        # Clear only the verified focused editable value; never click save before exact match.
+        adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+        for _ in wrong:
+            adb("shell", "input", "keyevent", "KEYCODE_DEL")
+            time.sleep(0.12)
+        def empty_editor():
+            root = tree()
+            if root is None or not any(n.get("package") == PACKAGE and n.get("text") == "Profil ekle" for n in root.iter("node")):
+                return False
+            fields = [n for n in root.iter("node") if n.get("package") == PACKAGE and
+                      n.get("class") == "android.widget.EditText" and n.get("focused") == "true" and
+                      n.get("enabled") == "true"]
+            return len(fields) == 1 and fields[0].get("text", "") in ("", "Profil adı")
+        until(empty_editor, "TV focused editor cleared", seconds=15)
+        for char in name:
+            adb("shell", "input", "text", char)
+            time.sleep(0.35)
+        until(lambda: entered_name(tree(), name), "TV exact name after paced retry", seconds=20)
     print("PASS TV name input: " + name, flush=True)
     # Screenshot from 51464537146 shows the keyboard still open after hardware text.
     dismiss_open_keyboard(name)
@@ -361,8 +396,19 @@ class FocusTests(unittest.TestCase):
         root = ET.fromstring('<hierarchy><node focused="false" text="Profili sil"/><node focused="true" enabled="false" text="Profili sil"/></hierarchy>')
         self.assertFalse(focused_matches(root, "Profili sil"))
 
+    def test_paced_retry_requires_own_focused_editor_and_save_label(self):
+        root = ET.fromstring(f'<hierarchy><node package="{PACKAGE}" class="android.widget.EditText" focused="true" enabled="true" text="Smom"/><node package="{PACKAGE}" text="Profil ekle"/></hierarchy>')
+        self.assertEqual("Smom", retryable_name_value(root))
+        self.assertIsNone(retryable_name_value(None))
+        for wrong in ('focused="false"', 'enabled="false"', 'text="Profil adı"', 'text="Smom!"'):
+            attr = wrong.split("=")[0]
+            source = ET.tostring(root, encoding="unicode")
+            source = re.sub(attr + r'="[^"]*"', wrong, source, count=1)
+            self.assertIsNone(retryable_name_value(ET.fromstring(source)))
+        self.assertIsNone(retryable_name_value(ET.fromstring(ET.tostring(root, encoding="unicode").replace(PACKAGE, "other.app"))))
+
     def test_entered_name_requires_editable_field(self):
-        root = ET.fromstring('<hierarchy><node class="android.widget.TextView" text="SmokeOne"/><node class="android.widget.EditText" text="SmokeTwo"/></hierarchy>')
+        root = ET.fromstring(f'<hierarchy><node package="{PACKAGE}" class="android.widget.TextView" text="SmokeOne"/><node package="{PACKAGE}" class="android.widget.EditText" text="SmokeTwo"/></hierarchy>')
         self.assertFalse(entered_name(root, "SmokeOne"))
         self.assertTrue(entered_name(root, "SmokeTwo"))
         self.assertFalse(entered_name(None, "SmokeTwo"))
@@ -407,7 +453,7 @@ mSource=InsetsSource id=3 type=ime frame=[0,1080][1920,1080] visible=true
             "mIsImeShowing=true\nInsetsSource id=3 type=ime visible=false"))
 
     def test_hub_requires_exact_editable_text_and_own_save_button(self):
-        root = ET.fromstring(f'<hierarchy><node class="android.widget.EditText" text="SmokeOne"/><node package="{PACKAGE}" text="Profil ekle"/></hierarchy>')
+        root = ET.fromstring(f'<hierarchy><node package="{PACKAGE}" class="android.widget.EditText" text="SmokeOne"/><node package="{PACKAGE}" text="Profil ekle"/></hierarchy>')
         self.assertTrue(name_and_hub_visible(root, "SmokeOne"))
         self.assertFalse(name_and_hub_visible(root, "SmokeTwo"))
         self.assertFalse(name_and_hub_visible(None, "SmokeOne"))
