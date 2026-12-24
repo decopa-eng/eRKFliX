@@ -37,6 +37,7 @@ internal fun LocalHomeCinemaTargetDiagnostics() {
                 Text(stringResource(R.string.erk_homecinema_denon_title))
                 Text(stringResource(R.string.erk_homecinema_denon_capabilities))
                 Text(stringResource(R.string.erk_homecinema_arc))
+                Text(stringResource(R.string.erk_homecinema_hdmi_audio))
                 Text(stringResource(R.string.erk_homecinema_h2_title))
                 Text(stringResource(R.string.erk_homecinema_h2_capabilities))
                 Text(stringResource(R.string.erk_homecinema_topology))
