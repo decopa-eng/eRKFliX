@@ -31,4 +31,9 @@
     <string name="erk_pair_sync_receive">Wait for peer sync</string>
     <string name="erk_pair_sync_now">Sync now</string>
     <string name="erk_pair_sync_receive">Accept one sync connection</string>
+    <string name="erk_pair_scan">Scan invitation QR</string>
+    <string name="erk_pair_scan_instruction">Point the rear camera at the trusted device invitation. Review the decoded code before pairing.</string>
+    <string name="erk_pair_scan_failed">Camera unavailable. Enter the invitation manually.</string>
+    <string name="erk_pair_scan_cancel">Close camera</string>
+    <string name="erk_pair_scan_denied">Camera permission not granted. Manual entry remains available.</string>
 </resources>

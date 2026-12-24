@@ -31,4 +31,9 @@
     <string name="erk_pair_sync_receive">Karşı cihazın eşitlemesini bekle</string>
     <string name="erk_pair_sync_now">Şimdi eşitle</string>
     <string name="erk_pair_sync_receive">Tek eşitleme bağlantısını kabul et</string>
+    <string name="erk_pair_scan">Davet QR kodunu tara</string>
+    <string name="erk_pair_scan_instruction">Arka kamerayı güvendiğiniz cihazın davetine yöneltin. Eşleştirmeden önce kodu kontrol edin.</string>
+    <string name="erk_pair_scan_failed">Kamera kullanılamıyor. Davet kodunu elle girin.</string>
+    <string name="erk_pair_scan_cancel">Kamerayı kapat</string>
+    <string name="erk_pair_scan_denied">Kamera izni verilmedi. Elle giriş kullanılabilir.</string>
 </resources>

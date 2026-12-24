@@ -42,6 +42,7 @@ fun HouseholdStartGate(
     createLocalPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     pairingControls: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls? = null,
+    qrScanner: (@Composable (Boolean, (String)->Unit)->Unit)? = null,
     analyzeLocalSubtitle: AnalyzeLocalSubtitle? = null,
     translateLocalSubtitle: TranslateLocalSubtitle? = null,
     openExistingServer: Boolean = false,
@@ -131,6 +132,7 @@ fun HouseholdStartGate(
             HouseholdHome(
                 service = service,
                 pairingControls = pairingControls,
+                qrScanner = qrScanner,
                 onOpenServer = { serverMode = true },
                 pickerError = pickerError,
                 documentAccess = access,

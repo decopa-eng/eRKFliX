@@ -33,7 +33,7 @@ import kotlinx.coroutines.*
 /** Experimental explicit foreground pairing, not automatic background sync. */
 @Composable
 internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:HouseholdProfiles,
-    parentBusy:Boolean,onRefresh:()->Unit) {
+    parentBusy:Boolean,qrScanner:(@Composable (Boolean,(String)->Unit)->Unit)?,onRefresh:()->Unit) {
     var open by remember {mutableStateOf(false)}
     var status by remember {mutableStateOf<HouseholdPairingControls.Status?>(null)}
     var busy by remember {mutableStateOf(false)}
@@ -43,6 +43,7 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     var host by remember {mutableStateOf("")}
     var port by remember {mutableStateOf("48721")}
     var invitation by remember {mutableStateOf("")}
+    var scanning by remember {mutableStateOf(false)}
     var offer by remember {mutableStateOf<HouseholdPairingControls.Offer?>(null)}
     var displayCode by remember {mutableStateOf("")}
     var job by remember {mutableStateOf<Job?>(null)}
@@ -50,10 +51,11 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     val scope=rememberCoroutineScope()
     val profile=snapshot.profiles.firstOrNull{it.id==snapshot.activeId&&it.pin==null}
     val records=snapshot.viewing.filter{it.profileId==profile?.id&&it.media.provider=="local-document"}
-    fun cancel(){offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation=""}
+    fun cancel(){scanning=false;offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation=""}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     DisposableEffect(controls,lifecycle){
         val observer=LifecycleEventObserver{_,event->
+            if(event==Lifecycle.Event.ON_PAUSE)scanning=false
             if(event==Lifecycle.Event.ON_STOP){cancel();open=false}
         }
         lifecycle.addObserver(observer)
@@ -78,7 +80,8 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
             Text(stringResource(R.string.erk_pair_scope))
             if(failed)Text(stringResource(R.string.erk_pair_failed),color=MaterialTheme.colorScheme.error)
             if(busy)CircularProgressIndicator()
-            when(status?.state){
+            if(scanning) qrScanner?.invoke(!busy&&selected!=null){invitation=it;scanning=false}
+            else when(status?.state){
                 HouseholdPairingControls.State.LOCAL_ONLY -> {
                     Text(stringResource(R.string.erk_pair_none))
                     if(profile==null)Text(stringResource(R.string.erk_pair_pin))
