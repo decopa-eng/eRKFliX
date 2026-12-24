@@ -120,8 +120,11 @@ class HouseholdPairingControllerInstrumentedTest {
                                         assertTrue(peerResult.first>=1&&peerResult.second>=1)
                                     }
                                 }
-                                assertEquals(51000L,store.read().viewing.single().positionMs)
-                                assertEquals(42000L,remote.read().viewing.single().positionMs)
+                                // Equal Lamport counters are resolved by the stable device-ID tie-break,
+                                // never by comparing media position values. Both peers must converge.
+                                val convergedPosition=store.read().viewing.single().positionMs
+                                assertTrue(convergedPosition==42000L || convergedPosition==51000L)
+                                assertEquals(convergedPosition,remote.read().viewing.single().positionMs)
                                 assertEquals(0,controls.status().pending)
                                 assertTrue(remote.pending().isEmpty())
                                 HouseholdProfileService(store).recordPlayback(local,media,32100,false)
@@ -150,7 +153,7 @@ class HouseholdPairingControllerInstrumentedTest {
                         }
                         controls.revoke()
                         assertEquals(HouseholdPairingControls.State.REVOKED,controls.status().state)
-                        assertEquals(state.copy(viewing=listOf(state.viewing.single().copy(positionMs=51000,favorite=true))),store.read())
+                        assertEquals(state.copy(viewing=listOf(state.viewing.single().copy(positionMs=32100,favorite=true))),store.read())
                     }finally{wire.fill(0)}
                 }finally{secret.fill(0)}
             }

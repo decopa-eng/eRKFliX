@@ -157,4 +157,7 @@
     <string name="erk_audio_direct_available" translatable="false">Android medya biçimi sorgusunda bitstream desteği bildirildi. Aktif AVR çıkışı doğrulanmadı.</string>
     <string name="erk_audio_direct_not_reported" translatable="false">Android medya biçimi sorgusunda bitstream desteği bildirilmedi.</string>
     <string name="erk_audio_direct_unknown" translatable="false">Android bitstream yetenek sorgusu kullanılamadı veya biçim kesin tanımlanamadı.</string>
+    <string name="erk_display_mode">Reported display mode: %1$s</string>
+    <string name="erk_display_hdr">Reported HDR capabilities: %1$s</string>
+    <string name="erk_display_hdr_none">No HDR capability reported</string>
 </resources>
