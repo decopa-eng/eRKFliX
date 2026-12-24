@@ -76,6 +76,14 @@ jobs:
           espeak-ng -v tr -s 155 -w "$RUNNER_TEMP/tr.wav" 'Işıkları aç. Pencereyi kapat. Yarın istasyonda buluşacağız.'
           ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/en.wav" -ar 16000 -ac 1 -f s16le "$assets/english.pcm"
           ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/tr.wav" -ar 16000 -ac 1 -f s16le "$assets/turkish.pcm"
+          ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/en.wav" -f lavfi -i anullsrc=r=16000:cl=mono:d=12 -filter_complex '[0:a]aresample=16000,apad=whole_dur=12,atrim=duration=12[a];[1:a]atrim=duration=12[b]' -map '[a]' -map '[b]' -c:a aac -ar 16000 -ac 1 -b:a 48k -movflags +faststart "$assets/vad-two-tracks.m4a"
+          ffprobe -v error -show_entries stream=index,codec_name,sample_rate,channels,duration -of json "$assets/vad-two-tracks.m4a" > evidence/vad-aac-fixture.json
+          python3 - <<'PY'
+          import json
+          streams = json.load(open("evidence/vad-aac-fixture.json"))["streams"]
+          assert len(streams) == 2
+          assert all(s["codec_name"] == "aac" and s["sample_rate"] == "16000" and s["channels"] == 1 and float(s["duration"]) >= 11.9 for s in streams)
+          PY
           python3 - "$assets" <<'PY'
           import array, math, pathlib, sys
           root = pathlib.Path(sys.argv[1])
@@ -119,7 +127,8 @@ jobs:
             --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleActivityAlignmentTest' \
             --tests 'dev.jdtech.jellyfin.player.local.domain.PcmActivityWindowsTest' \
             --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleDriftAlignmentTest' \
-            --tests 'dev.jdtech.jellyfin.player.local.domain.SpeechSubtitleProposalTest'
+            --tests 'dev.jdtech.jellyfin.player.local.domain.SpeechSubtitleProposalTest' \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.PcmSpeechInputTest'
           gradle_with_rate_limit_retry :player:local:assembleDebugAndroidTest
       - name: Boot disposable Android 35 emulator
         shell: bash
@@ -175,7 +184,7 @@ jobs:
           from collections import Counter
           from pathlib import Path
           root = "project/upstream/ephyra/player/local/build/"
-          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 3, "SubtitleDriftAlignmentTest": 5, "SpeechSubtitleProposalTest": 5}
+          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 3, "SubtitleDriftAlignmentTest": 5, "SpeechSubtitleProposalTest": 5, "PcmSpeechInputTest": 4}
           seen = Counter()
           for path in glob.glob(root + "test-results/testDebugUnitTest/TEST-*.xml"):
               for case in ET.parse(path).getroot().iter("testcase"):
@@ -199,7 +208,9 @@ jobs:
           assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$", vad) == ["1", "0"]
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", vad)
           assert not re.search(r"(?m)^(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!)", vad)
-          print("PASS exact Android speech model test")
+          metrics = Path("evidence/vad-model-metrics.txt").read_text()
+          assert "decoded-track-0 speechFraction=" in metrics and "decoded-track-1 speechFraction=" in metrics
+          print("PASS exact Android speech model and decoded selected AAC tracks")
       - name: Preserve diagnostics and stop emulator
         if: always()
         shell: bash

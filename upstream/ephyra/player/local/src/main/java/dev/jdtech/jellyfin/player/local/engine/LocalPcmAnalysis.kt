@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.SystemClock
 import dev.jdtech.jellyfin.player.local.domain.PcmActivityWindows
 import dev.jdtech.jellyfin.player.local.domain.PcmWindow
+import dev.jdtech.jellyfin.player.local.domain.PcmSpeechInput
 import java.nio.ByteOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -25,12 +26,14 @@ internal object LocalPcmAnalysis {
         trackIndex: Int,
         durationMs: Int,
         startMs: Long = 0L,
+        speechInput: PcmSpeechInput? = null,
         diagnostic: (String) -> Unit = {},
     ): List<PcmWindow>? = withContext(Dispatchers.IO) {
         require(uri.scheme == "content")
         require(durationMs in 10_000..60_000 && durationMs % 100 == 0)
         require(startMs in 0L..43_200_000L && startMs % 100L == 0L)
         require(startMs + durationMs <= 43_200_000L)
+        require(speechInput == null || speechInput.durationMs == durationMs)
         val startUs = startMs * 1000L
         val endUs = startUs + durationMs.toLong() * 1000
         val earliestUs = startUs - 1_000_000L
@@ -118,6 +121,7 @@ internal object LocalPcmAnalysis {
                         if (encoding != AudioFormat.ENCODING_PCM_16BIT ||
                             rate !in 8_000..192_000 || count !in 1..8) return@withContext reject("unsupported-output-format")
                         if (accumulator != null && (rate != sampleRate || count != channels)) return@withContext reject("output-format-changed")
+                        if (speechInput != null && (rate != 16_000 || count != 1)) return@withContext reject("unsupported-speech-input-format")
                         sampleRate = rate
                         channels = count
                         if (accumulator == null) accumulator = PcmActivityWindows(durationMs, rate, count)
@@ -138,6 +142,7 @@ internal object LocalPcmAnalysis {
                                 buffer.asShortBuffer().get(samples)
                                 stage = "accumulate"
                                 sink.add(samples, info.presentationTimeUs - startUs)
+                                speechInput?.add(samples, info.presentationTimeUs - startUs)
                                 outputCount++
                                 outputFrames += samples.size / channels
                                 if (firstOutputUs == null) firstOutputUs = info.presentationTimeUs

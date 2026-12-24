@@ -1,5 +1,11 @@
 package dev.jdtech.jellyfin.player.local.engine
 
+import android.content.ContentValues
+import android.provider.MediaStore
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import kotlinx.coroutines.runBlocking
+import dev.jdtech.jellyfin.player.local.domain.PcmSpeechInput
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
@@ -35,11 +41,8 @@ class NativeSpeechDetectorInstrumentedTest {
             environment.createSession(model, options).use { session ->
                 assertEquals(setOf("input", "state", "sr"), session.inputNames)
                 assertEquals(2, session.outputNames.size)
-                fun run(name: String): List<SpeechDetectionFrame> {
-                    val pcm = assets.open("$name.pcm").use { it.readBytes() }
-                    assertTrue(pcm.size in 32000..640000 && pcm.size % 2 == 0)
-                    val shorts = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-                    val signal = FloatArray(shorts.remaining()) { shorts.get() / 32768f }
+                fun runSignal(name: String, signal: FloatArray): List<SpeechDetectionFrame> {
+                    require(signal.size in 16000..960000)
                     var state = FloatArray(256)
                     var context = FloatArray(64)
                     val frames = ArrayList<SpeechDetectionFrame>()
@@ -70,6 +73,12 @@ class NativeSpeechDetectorInstrumentedTest {
                     android.util.Log.i("eRKVisionVAD", "$name frames=${frames.size} elapsedMs=${android.os.SystemClock.elapsedRealtime() - start}")
                     return frames
                 }
+                fun run(name: String): List<SpeechDetectionFrame> {
+                    val pcm = assets.open("$name.pcm").use { it.readBytes() }
+                    assertTrue(pcm.size in 32000..640000 && pcm.size % 2 == 0)
+                    val shorts = ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                    return runSignal(name, FloatArray(shorts.remaining()) { shorts.get() / 32768f })
+                }
                 val negative = listOf("silence", "sine", "chord")
                 val positive = listOf("english", "turkish", "mixed")
                 for (name in negative + positive) {
@@ -84,6 +93,63 @@ class NativeSpeechDetectorInstrumentedTest {
                 assertEquals(emptyList<dev.jdtech.jellyfin.player.local.domain.ActivityInterval>(),
                     SpeechSubtitleProposal.speechIntervals(silence, 0L, 10000))
                 assertEquals(run("english").map { it.score }, run("english").map { it.score })
+                // Real MediaStore content URI with two independently encoded 16 kHz AAC tracks.
+                val target = InstrumentationRegistry.getInstrumentation().targetContext
+                val resolver = target.contentResolver
+                val uri = requireNotNull(resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+                    put(MediaStore.Audio.Media.DISPLAY_NAME, "erkvision-ci-vad-two-tracks.m4a")
+                    put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
+                    put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/eRKVision-CI")
+                    put(MediaStore.Audio.Media.IS_PENDING, 1)
+                }))
+                try {
+                    assets.open("vad-two-tracks.m4a").use { input ->
+                        requireNotNull(resolver.openOutputStream(uri, "w")).use { input.copyTo(it) }
+                    }
+                    assertEquals(1, resolver.update(uri, ContentValues().apply {
+                        put(MediaStore.Audio.Media.IS_PENDING, 0)
+                    }, null, null))
+                    val extractor = MediaExtractor()
+                    val tracks = try {
+                        extractor.setDataSource(target, uri, null)
+                        (0 until extractor.trackCount).filter {
+                            extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+                        }
+                    } finally { extractor.release() }
+                    assertEquals(2, tracks.size)
+                    for ((index, track) in tracks.withIndex()) {
+                        val capture = PcmSpeechInput(10000)
+                        try {
+                            val diagnostics = mutableListOf<String>()
+                            val measured = runBlocking {
+                                LocalPcmAnalysis.measure(target, uri, track, 10000, speechInput = capture) {
+                                    diagnostics.add(it)
+                                }
+                            }
+                            assertTrue("selected AAC decode: " + diagnostics.joinToString(), measured != null)
+                            val samples = requireNotNull(capture.finish()) { "incomplete waveform" }
+                            val signal = FloatArray(samples.size) { samples[it] / 32768f }
+                            try {
+                                val frames = runSignal("decoded-track-$index", signal)
+                                val fraction = frames.count { it.score >= 0.5 }.toDouble() / frames.size
+                                android.util.Log.i("eRKVisionVAD", "decoded-track-$index speechFraction=$fraction")
+                                assertEquals(312, frames.size)
+                                if (index == 0) {
+                                    assertTrue("decoded speech fraction=$fraction", fraction >= 0.25)
+                                    assertTrue(requireNotNull(SpeechSubtitleProposal.speechIntervals(frames, 0L, 10000)).isNotEmpty())
+                                } else {
+                                    assertTrue("decoded silence fraction=$fraction", fraction <= 0.15)
+                                    assertTrue(requireNotNull(SpeechSubtitleProposal.speechIntervals(frames, 0L, 10000)).isEmpty())
+                                }
+                            } finally {
+                                signal.fill(0f)
+                                samples.fill(0)
+                            }
+                        } finally { capture.clear() }
+                    }
+                } finally {
+                    assertEquals(1, resolver.delete(uri, null, null))
+                }
             }
         }
     }
