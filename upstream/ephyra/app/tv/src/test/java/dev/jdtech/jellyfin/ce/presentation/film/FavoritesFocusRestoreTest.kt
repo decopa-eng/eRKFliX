@@ -77,6 +77,7 @@ class FavoritesFocusRestoreTest {
     @Test
     fun remoteRemovalAndReadditionRestoresFocusWithoutNavigation() = runComposeUiTest {
         val populated = CollectionState(
+            isLoading = false,
             sections = listOf(CollectionSection(
                 id = Constants.FAVORITE_TYPE_MOVIES,
                 name = UiText.StringResource(CoreR.string.movies_label),
@@ -91,7 +92,7 @@ class FavoritesFocusRestoreTest {
         }
         waitForIdle()
         onNode(card(movies[0])).assertIsFocused()
-        runOnIdle { state = CollectionState(sections = emptyList()) }
+        runOnIdle { state = CollectionState(sections = emptyList(), isLoading = false) }
         waitForIdle()
         onNodeWithTag(FAVORITES_EMPTY_TAG).assertIsDisplayed().assertIsFocused()
         runOnIdle { state = populated }
