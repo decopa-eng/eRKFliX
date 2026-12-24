@@ -11,13 +11,17 @@ root = Path(sys.argv[1])
 h["fresh_two_profiles"]()
 remote = "/sdcard/Download/"
 video, subtitle = "erkvision-known-offset.mp4", "erkvision-known-offset.srt"
+adb("shell","mkdir","-p",remote)
 for name in (video,subtitle):
     adb("push",str(root/name),remote+name,timeout=60)
     adb("shell","am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file://"+remote+name,check=False)
 def pick(name):
     until(h["document_picker_visible"],"document picker")
     if not visible(name):
-        h["open_downloads"]()
+        if h["document_downloads_root"](tree()) is None:
+            tap("Show roots",scroll=False)
+        pos=until(lambda:h["document_downloads_root"](tree()),"exact system Downloads root")
+        adb("shell","input","tap",str(pos[0]),str(pos[1]))
     tap(name,scroll=False)
 tap("Video ve altyazı dosyası aç")
 pick(video)
