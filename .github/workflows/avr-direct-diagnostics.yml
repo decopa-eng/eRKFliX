@@ -37,12 +37,12 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon --console=plain :core:testDebugUnitTest --tests 'dev.jdtech.jellyfin.core.presentation.household.LocalAudioDiagnosticsTest'
+          ./gradlew --no-daemon --console=plain :core:testLibreDebugUnitTest --tests 'dev.jdtech.jellyfin.core.presentation.household.LocalAudioDiagnosticsTest'
       - name: Require four executed passing cases
         shell: python3 {0}
         run: |
           import glob, xml.etree.ElementTree as ET
-          paths = glob.glob("project/upstream/ephyra/core/build/test-results/testDebugUnitTest/TEST-*LocalAudioDiagnosticsTest.xml")
+          paths = glob.glob("project/upstream/ephyra/core/build/test-results/testLibreDebugUnitTest/TEST-*LocalAudioDiagnosticsTest.xml")
           assert len(paths) == 1, paths
           cases = list(ET.parse(paths[0]).getroot().iter("testcase"))
           assert len(cases) == 4
@@ -53,6 +53,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: erkvision-avr-direct-diagnostic-tests
-          path: project/upstream/ephyra/core/build/test-results/testDebugUnitTest/TEST-*.xml
+          path: project/upstream/ephyra/core/build/test-results/testLibreDebugUnitTest/TEST-*.xml
           retention-days: 3
           if-no-files-found: warn
