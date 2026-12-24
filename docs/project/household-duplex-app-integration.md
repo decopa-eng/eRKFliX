@@ -21,3 +21,10 @@ The phone-only live QR camera scanner is integrated with the shared household pa
 ## Physical acceptance still required
 
 No hosted runner can prove the actual two-device Wi-Fi exchange, camera scan of a physical screen, local-file permissions on the owner's phone, projector image, receiver input format or HDMI link negotiation. No deployment/product acceptance is claimed until those tests are executed on the real devices. The phone-as-TV-remote work package (F-087) and independent online catalog remain deferred by owner instruction.
+
+
+## F-043 automatic synchronization status
+
+The current application milestone is user-initiated foreground synchronization: either side chooses Sync now / Accept one sync connection. One controller Sync now invocation drains up to 32 authenticated duplex rounds (one durable item each direction per TCP connection) until both queues are empty or the bounded deadline is reached. The Android Keystore-backed instrumentation test also exercises two independent peer progress updates and their bidirectional merge, not only a low-level transport fixture. This is not yet hands-off automatic synchronization: there is no mDNS/NSD endpoint discovery, persistent peer endpoint lifecycle, automatic sync trigger on local mutations/app foreground, or unattended background scheduler/listener. F-043 therefore remains partial. These are not F-087 phone-remote features; remote-control commands remain deferred.
+
+The current code uses an explicit private IPv4 endpoint and a foreground listener; this avoids exposing a public listener or adding broad network discovery before a dedicated authorization and lifecycle design is reviewed. Physical phone + TV same-LAN acceptance is still required.
