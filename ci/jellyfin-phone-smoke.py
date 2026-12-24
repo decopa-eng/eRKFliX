@@ -247,6 +247,58 @@ def run():
     until(saved, "server persisted playback position", 90)
     print("PASS server persisted actual playback progress", flush=True)
 
+    # Independently authenticated synthetic peer; this is not an Android TV
+    # client and does not simulate a remote-control command.
+    peer_type = runpy.run_path(str(Path(__file__).with_name("jellyfin-cross-device-smoke.py")),
+                               run_name="peer_helpers")["Client"]
+    peer = peer_type(USERNAME, "erkvision-phone-runtime-peer-ci")
+    assert peer.uid == uid
+    assert peer.catalog()["Id"] == item_id
+    saved_position = peer.state(item_id)[0]
+    assert saved_position >= minimum_resume - 20_000_000
+    print("PASS independent peer reads real phone playback checkpoint", flush=True)
+
+    # Stop only the disposable Android app after normal playback stop. Apply
+    # a later checkpoint through the peer's normal authenticated user-data API.
+    # No direct client database writes and no fabricated app playback reports.
+    adb("shell", "am", "force-stop", PACKAGE)
+    remote_position = max(1_200_000_000, saved_position + 600_000_000)
+    assert remote_position < runtime // 2
+    _, favorite, played = peer.state(item_id)
+    assert not played
+    peer.write(item_id, PlaybackPositionTicks=remote_position, IsFavorite=favorite, Played=False)
+    until(lambda: peer.state(item_id) == (remote_position, favorite, False),
+          "independent peer checkpoint saved", 30)
+
+    # Reuse the already configured account; no pm clear, token injection or
+    # login helper. A normal fresh catalog request must see the new position.
+    launch_jellyfin_household()
+    tap_any(("Jellyfin modunu aç",))
+    tap_any(("Search movies and TV shows", "Film ve Dizileri ara", "Search", "Ara"), seconds=90)
+    edit(0, "Long Movie")
+    tap_any((TITLE,), seconds=90)
+    # PlayButton keeps the accessible icon description when its text changes
+    # to remaining minutes for a resumed item.
+    tap_any(("Play the media", "Medyayı oynat"), seconds=90)
+    until(player_foreground, "actual player opened for peer checkpoint", 60)
+    resumed = until(playing, "first reported playback after peer checkpoint", 90)
+    # Inspect the first observed active session, not a later position reached
+    # by waiting for playback from zero. Allow normal reporting latency.
+    assert remote_position - 50_000_000 <= resumed[1] <= remote_position + 250_000_000, (
+        "first observed position does not match peer checkpoint", resumed[1], remote_position)
+    print("PASS Android phone resumes from independent peer checkpoint",
+          remote_position / 10_000_000, "first observed", resumed[1] / 10_000_000, flush=True)
+    adb("shell", "input", "keyevent", "4")
+    until(returned_to_catalog, "return after peer resume", 60)
+    until(lambda: not any(session.get("Id") == resumed[0] and
+                         (session.get("NowPlayingItem") or {}).get("Id") == item_id
+                         for session in observer("/Sessions")),
+          "server observes peer-resume playback stop", 60)
+    until(lambda: peer.state(item_id)[0] >= remote_position - 50_000_000,
+          "peer observes phone's resumed checkpoint", 60)
+    print("PASS resumed phone playback remains visible to independent peer", flush=True)
+
+
 if __name__ == "__main__":
     verify_launcher_guard()
     verify_immersive_guard()
