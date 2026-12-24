@@ -177,7 +177,7 @@ jobs:
           p = Path("../../../preview-apks/screenshots/phone-launch.png")
           data = p.read_bytes()
           assert len(data) > 10_000, f"missing or unexpectedly small phone screenshot: {len(data)} bytes"
-          assert data[:8] == b"\\x89PNG\\r\\n\\x1a\\n", "screenshot is not PNG"
+          assert data[:8] == bytes([137, 80, 78, 71, 13, 10, 26, 10]), "screenshot is not PNG"
           offset = 8
           width = height = bit_depth = color_type = interlace = None
           idat = bytearray()
