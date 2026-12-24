@@ -1,0 +1,105 @@
+package dev.jdtech.jellyfin.application.profiles.service
+
+import dev.jdtech.jellyfin.domain.profiles.model.*
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.runBlocking
+import kotlin.test.*
+import org.junit.jupiter.api.Test
+
+class HouseholdPairedStoreTest {
+    private val a="00000000-0000-0000-0000-000000000001"
+    private val b="00000000-0000-0000-0000-000000000002"
+    private val p="00000000-0000-0000-0000-000000000003"
+    private val m="00000000-0000-0000-0000-000000000004"
+    private val pair="00000000-0000-0000-0000-000000000005"
+    private val key=HouseholdSyncKey(p,m)
+    private val media=HouseholdMediaKey("local-document","a".repeat(64))
+    private val binding=HouseholdLocalBinding(key,"local-profile",media)
+    private val initial=HouseholdProfiles(profiles=listOf(HouseholdProfile("local-profile","Local")),activeId="local-profile",
+        viewing=listOf(HouseholdViewingState("local-profile",media,positionMs=9000,displayTitle="Movie",reopenAllowed=true)))
+    private val peer=HouseholdPeerState(pair,b,a,setOf(key),setOf(p))
+    private val disk=ByteArray(32){(it+50).toByte()}
+    private val wire=ByteArray(32){it.toByte()}
+    private fun message(sequence:Long,counter:Long,favorite:Boolean=true):ByteArray {
+        val rev=HouseholdRevision(counter,a)
+        return HouseholdPeerEnvelope(wire,pair,a,b).use{it.seal(HouseholdPeerUpdate(pair,sequence,rev,
+            viewing=HouseholdViewingPatch(key,favorite=HouseholdVersioned(rev,favorite))))}
+    }
+    private fun testFile(block:suspend(File)->Unit)=runBlocking {
+        val root=Files.createTempDirectory("paired-store").toFile()
+        try{block(File(root,"paired.enc"))}finally{root.deleteRecursively()}
+    }
+    @Test fun existingProfileServiceWritesAtomicOutboxAndRestarts()=testFile{file->
+        HouseholdPairedStore(file,disk,pair).use{store->
+            store.initialize(initial,peer,listOf(binding))
+            val service=HouseholdProfileService(store)
+            assertEquals(2,store.pending().size)
+            service.recordPlayback("local-profile",media,12000,false)
+            service.setFavorite("local-profile",media,true)
+            assertEquals(4,store.pending().size)
+            assertEquals(12000L,store.read().viewing.single().positionMs)
+        }
+        HouseholdPairedStore(file,disk,pair).use{store->
+            assertEquals(true,store.read().viewing.single().favorite)
+            assertEquals(listOf(1L,2L,3L,4L),store.pending().map{it.sequence})
+            assertEquals(null,store.pending().last().viewing?.progress)
+        }
+    }
+    @Test fun incomingUpdatePreservesLocalMetadataAndDoesNotEcho()=testFile{file->
+        HouseholdPairedStore(file,disk,pair).use{store->
+            store.initialize(initial,peer,listOf(binding))
+            HouseholdPeerEnvelope(wire,pair,b,a).use{receiver->
+                val result=store.receive(receiver,message(1,10))
+                assertEquals(initial.viewing.single().copy(favorite=true),result.viewing.single())
+                assertEquals(2,store.pending().size)
+                assertFailsWith<IllegalArgumentException>{store.receive(receiver,message(1,10))}
+            }
+        }
+        HouseholdPairedStore(file,disk,pair).use{store->
+            HouseholdPeerEnvelope(wire,pair,b,a).use{receiver->
+                assertFailsWith<IllegalArgumentException>{store.receive(receiver,message(1,10))}
+                assertFalse(store.receive(receiver,message(2,11,false)).viewing.single().favorite)
+            }
+        }
+    }
+    @Test fun deletingMappedProfileRevokesAndCannotResurrect()=testFile{file->
+        HouseholdPairedStore(file,disk,pair).use{store->
+            store.initialize(initial,peer,listOf(binding))
+            HouseholdProfileService(store).delete("local-profile")
+            assertTrue(store.read().profiles.isEmpty())
+            assertTrue(store.pending().isEmpty())
+            HouseholdPeerEnvelope(wire,pair,b,a).use{receiver->
+                assertFailsWith<IllegalArgumentException>{store.receive(receiver,message(1,10))}
+            }
+        }
+    }
+    @Test fun addingPinRevokesWithoutExposingCredential()=testFile{file->
+        HouseholdPairedStore(file,disk,pair).use{store->
+            store.initialize(initial,peer,listOf(binding))
+            HouseholdProfileService(store).changePin("local-profile",null,"1234")
+            assertNotNull(store.read().profiles.single().pin)
+            assertTrue(store.pending().isEmpty())
+            assertFalse(file.readBytes().decodeToString().contains("local-profile"))
+        }
+    }
+    @Test fun failedReceiveAndFailedTransformPreserveExactBytes()=testFile{file->
+        HouseholdPairedStore(file,disk,pair).use{store->
+            store.initialize(initial,peer,listOf(binding))
+            val before=file.readBytes()
+            assertFailsWith<IllegalStateException>{store.update{error("refuse")}}
+            HouseholdPeerEnvelope(wire,pair,b,a).use{receiver->
+                assertFailsWith<IllegalArgumentException>{store.receive(receiver,message(2,10))}
+            }
+            assertContentEquals(before,file.readBytes())
+        }
+    }
+    @Test fun backupDoesNotIncludePairingOrOutbox()=testFile{file->
+        HouseholdPairedStore(file,disk,pair).use{store->
+            store.initialize(initial,peer,listOf(binding))
+            val backup=HouseholdProfileService(store).exportBackup()
+            assertFalse(backup.decodeToString().contains(pair))
+            assertFalse(HouseholdBackup.decode(backup).viewing.single().reopenAllowed)
+        }
+    }
+}
