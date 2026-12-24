@@ -41,6 +41,7 @@ fun HouseholdStartGate(
     createLocalPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
     openExistingServer: Boolean = false,
+    localPipEnabled: Boolean = false,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
@@ -108,7 +109,7 @@ fun HouseholdStartGate(
     if (local != null) {
         ErkHouseholdTheme {
             Surface(Modifier.fillMaxSize()) {
-                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle) { selection = null }
+                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled) { selection = null }
             }
         }
     } else if (!serverMode) {

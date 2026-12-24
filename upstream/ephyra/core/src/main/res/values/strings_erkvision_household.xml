@@ -117,4 +117,6 @@
     <string name="erk_pin_backup_blocked" translatable="false">PIN korumalı profil varken şifrelenmemiş ev yedeği alınamaz.</string>
     <string name="erk_presentation_current_aspect" translatable="false">Seçili görüntü oranı: %1$s</string>
     <string name="erk_presentation_current_subtitle" translatable="false">Seçili altyazı boyutu: %1$s</string>
+    <string name="erk_local_pip" translatable="false">Küçük pencerede oynat (PiP)</string>
+    <string name="erk_local_pip_failed" translatable="false">Küçük pencere açılamadı. Android ayarlarını kontrol edin.</string>
 </resources>

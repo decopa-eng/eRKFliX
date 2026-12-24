@@ -111,6 +111,7 @@ class MainActivity : AppCompatActivity() {
                         service = householdProfiles,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
+                        localPipEnabled = true,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
                     ) {
                     CompositionLocalProvider(

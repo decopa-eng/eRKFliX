@@ -66,8 +66,10 @@ internal fun LocalDocumentPlayback(
     service: HouseholdProfileService,
     createPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
+    pipEnabled: Boolean,
     onClose: () -> Unit,
 ) {
+    val pip = rememberLocalPip(pipEnabled)
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val context = LocalContext.current
@@ -214,7 +216,7 @@ internal fun LocalDocumentPlayback(
         }
     }
 
-    BackHandler { close() }
+    BackHandler(enabled = !pip.active) { close() }
 
     if (player != null) {
         DisposableEffect(player, lifecycle) {
@@ -317,61 +319,76 @@ internal fun LocalDocumentPlayback(
     }
 
     // The activity is edge-to-edge; keep the Close control out of system bars and cutouts.
-    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Button(onClick = ::close, enabled = !closing && !favoriteBusy && !grantBusy && !presentationSaving, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.erk_local_close))
+    Column(if (pip.active) Modifier.fillMaxSize() else Modifier.fillMaxSize().safeDrawingPadding()) {
+        if (!pip.active) {
+            Button(onClick = ::close, enabled = !closing && !favoriteBusy && !grantBusy && !presentationSaving, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.erk_local_close))
+            }
+            displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
+            if (subtitleImportFailed) Text(stringResource(R.string.erk_sidecar_error), Modifier.padding(8.dp))
+            if (player == null || failed) {
+                Text(stringResource(R.string.erk_local_error), Modifier.padding(16.dp))
+            }
+            if (saveFailed) {
+                Text(stringResource(R.string.erk_local_save_error), Modifier.padding(16.dp))
+                Button(onClick = onClose) { Text(stringResource(R.string.erk_local_exit_without_save)) }
+            }
+            if (player != null) {
+                if (pip.available && firstFrame && videoSize.width > 0 && videoSize.height > 0) {
+                    androidx.compose.material3.TextButton(
+                        enabled = !closing && !failed && !saveFailed && !favoriteBusy && !grantBusy && !presentationSaving &&
+                            player.playerError == null && player.playbackState != Player.STATE_ENDED,
+                        onClick = { pip.enter(videoSize.width, videoSize.height) },
+                    ) { Text(stringResource(R.string.erk_local_pip)) }
+                    if (pip.failed) Text(stringResource(R.string.erk_local_pip_failed), Modifier.padding(8.dp))
+                }
+                val selectedFavorite = favorite
+                if (selectedFavorite != null) {
+                    Button(
+                        onClick = ::toggleFavorite,
+                        enabled = !favoriteBusy && !closing,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(if (selectedFavorite) R.string.erk_local_unfavorite else R.string.erk_local_favorite))
+                    }
+                }
+                if (favoriteFailed) Text(stringResource(R.string.erk_local_favorite_error), Modifier.padding(8.dp))
+                if (firstFrame && videoSize.width > 0 && videoSize.height > 0) {
+                    Text(stringResource(R.string.erk_local_first_frame, videoSize.width, videoSize.height), Modifier.padding(8.dp))
+                }
+                if (firstFrame && !reopenAllowed) {
+                    androidx.compose.material3.TextButton(onClick = ::rememberAccess, enabled = !grantBusy && !closing) {
+                        Text(stringResource(R.string.erk_local_remember_access))
+                    }
+                }
+                if (reopenAllowed) Text(stringResource(R.string.erk_local_access_saved), Modifier.padding(horizontal = 8.dp))
+                if (grantFailed) Text(stringResource(R.string.erk_local_access_error), Modifier.padding(horizontal = 8.dp))
+                Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
+                LocalTrackControls(player, subtitleDelayMs) { requested ->
+                    subtitleDelayMs = timing.setDelayMs(requested)
+                }
+                LocalPresentationControls(
+                    player = player,
+                    settings = presentation,
+                    onSettingsChange = { presentation = it; presentationSaveFailed = false },
+                    savedSettings = savedPresentation,
+                    saving = presentationSaving,
+                    saveFailed = presentationSaveFailed,
+                    onSave = ::savePresentation,
+                )
+                LocalAudioDiagnostics(player)
+            }
         }
-        displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
-        if (subtitleImportFailed) Text(stringResource(R.string.erk_sidecar_error), Modifier.padding(8.dp))
-        if (player == null || failed) {
-            Text(stringResource(R.string.erk_local_error), Modifier.padding(16.dp))
-        }
-        if (saveFailed) {
-            Text(stringResource(R.string.erk_local_save_error), Modifier.padding(16.dp))
-            Button(onClick = onClose) { Text(stringResource(R.string.erk_local_exit_without_save)) }
-        }
+        // Retain the same PlayerView composition while entering/leaving PiP.
         if (player != null) {
-            val selectedFavorite = favorite
-            if (selectedFavorite != null) {
-                Button(
-                    onClick = ::toggleFavorite,
-                    enabled = !favoriteBusy && !closing,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(if (selectedFavorite) R.string.erk_local_unfavorite else R.string.erk_local_favorite))
-                }
-            }
-            if (favoriteFailed) Text(stringResource(R.string.erk_local_favorite_error), Modifier.padding(8.dp))
-            if (firstFrame && videoSize.width > 0 && videoSize.height > 0) {
-                Text(stringResource(R.string.erk_local_first_frame, videoSize.width, videoSize.height), Modifier.padding(8.dp))
-            }
-            if (firstFrame && !reopenAllowed) {
-                androidx.compose.material3.TextButton(onClick = ::rememberAccess, enabled = !grantBusy && !closing) {
-                    Text(stringResource(R.string.erk_local_remember_access))
-                }
-            }
-            if (reopenAllowed) Text(stringResource(R.string.erk_local_access_saved), Modifier.padding(horizontal = 8.dp))
-            if (grantFailed) Text(stringResource(R.string.erk_local_access_error), Modifier.padding(horizontal = 8.dp))
-            Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
-            LocalTrackControls(player, subtitleDelayMs) { requested ->
-                subtitleDelayMs = timing.setDelayMs(requested)
-            }
-            LocalPresentationControls(
-                player = player,
-                settings = presentation,
-                onSettingsChange = { presentation = it; presentationSaveFailed = false },
-                savedSettings = savedPresentation,
-                saving = presentationSaving,
-                saveFailed = presentationSaveFailed,
-                onSave = ::savePresentation,
-            )
-            LocalAudioDiagnostics(player)
             AndroidView(
                 factory = { context -> PlayerView(context).apply { this.player = player } },
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 update = { view ->
                     view.player = player
                     presentation.applyTo(view)
+                    view.useController = !pip.active
+                    if (pip.active) view.hideController()
                 },
                 onRelease = { it.player = null },
             )
