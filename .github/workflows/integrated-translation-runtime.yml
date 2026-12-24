@@ -1,20 +1,20 @@
 name: Integrated translation UI acceptance
 on:
   workflow_run:
-    workflows: ['Experimental integrated eRKVision preview']
+    workflows: ['Experimental architecture-corrected integrated preview']
     types: [completed]
-    branches: [development/integrated-preview]
+    branches: [development/integrated-architecture-fix]
 permissions:
   contents: read
   actions: read
 jobs:
   runtime:
-    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'f3fe6f87856d4d2f18c23f3d03d650b5f26243f5'
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '45190397c8d2d8186338b5a0a949c7c10541dd70'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
-      SOURCE_SHA: f3fe6f87856d4d2f18c23f3d03d650b5f26243f5
+      SOURCE_SHA: 45190397c8d2d8186338b5a0a949c7c10541dd70
       ANDROID_SERIAL: emulator-5554
     steps:
       - name: Fetch exact harness
@@ -34,7 +34,7 @@ jobs:
           import json, os
           r=json.load(open(os.environ["RUNNER_TEMP"]+"/preview.json"))
           assert r["head_sha"]==os.environ["SOURCE_SHA"]
-          assert r["head_branch"]=="development/integrated-preview" and r["conclusion"]=="success"
+          assert r["head_branch"]=="development/integrated-architecture-fix" and r["conclusion"]=="success"
           assert r["head_repository"]["full_name"]=="decopa-eng/eRKVision"
           PY
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-integrated-preview --dir preview-apks

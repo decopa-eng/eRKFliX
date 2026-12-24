@@ -1,24 +1,24 @@
 name: Integrated phone-emulator-smoke regression
 on:
   workflow_run:
-    workflows: ['Experimental integrated eRKVision preview']
+    workflows: ['Experimental architecture-corrected integrated preview']
     types: [completed]
-    branches: [development/integrated-preview]
+    branches: [development/integrated-architecture-fix]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: integrated-phone-emulator-smoke-f3fe6f8
+  group: integrated-phone-emulator-smoke-4519039
   cancel-in-progress: false
 jobs:
   profiles:
-    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'f3fe6f87856d4d2f18c23f3d03d650b5f26243f5'
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '45190397c8d2d8186338b5a0a949c7c10541dd70'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       ANDROID_SERIAL: emulator-5554
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
-      SOURCE_SHA: f3fe6f87856d4d2f18c23f3d03d650b5f26243f5
+      SOURCE_SHA: 45190397c8d2d8186338b5a0a949c7c10541dd70
     steps:
       - name: Fetch trusted test harness from default branch
         shell: bash
@@ -35,7 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "development/integrated-preview" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' > /dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "development/integrated-architecture-fix" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' > /dev/null
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-integrated-preview --dir preview-apks
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
