@@ -169,15 +169,74 @@ jobs:
           adb shell screencap -p /sdcard/erkvision-phone-launch.png
           adb pull /sdcard/erkvision-phone-launch.png ../../../preview-apks/screenshots/phone-launch.png
           python3 - <<'PY'
+          import math
+          import struct
+          import zlib
           from pathlib import Path
-          from PIL import Image, ImageStat
+
           p = Path("../../../preview-apks/screenshots/phone-launch.png")
-          assert p.is_file() and p.stat().st_size > 50_000, "missing or unexpectedly small phone screenshot"
-          image = Image.open(p).convert("RGB")
-          assert image.width >= 720 and image.height >= 1280, f"unexpected emulator screenshot size: {image.size}"
-          variance = sum(ImageStat.Stat(image).var) / 3
-          assert variance > 20, f"screen appears blank or uniform: variance={variance}"
-          print(f"PASS phone UI rendered: {image.width}x{image.height}, RGB variance={variance:.1f}")
+          data = p.read_bytes()
+          assert len(data) > 10_000, f"missing or unexpectedly small phone screenshot: {len(data)} bytes"
+          assert data[:8] == b"\\x89PNG\\r\\n\\x1a\\n", "screenshot is not PNG"
+          offset = 8
+          width = height = bit_depth = color_type = interlace = None
+          idat = bytearray()
+          while offset < len(data):
+              length = struct.unpack(">I", data[offset:offset + 4])[0]
+              kind = data[offset + 4:offset + 8]
+              body = data[offset + 8:offset + 8 + length]
+              crc = struct.unpack(">I", data[offset + 8 + length:offset + 12 + length])[0]
+              assert zlib.crc32(kind + body) & 0xffffffff == crc, f"PNG CRC mismatch in {kind!r}"
+              if kind == b"IHDR":
+                  width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", body)
+              elif kind == b"IDAT":
+                  idat.extend(body)
+              elif kind == b"IEND":
+                  break
+              offset += length + 12
+          assert width >= 720 and height >= 1280, f"unexpected screenshot dimensions: {width}x{height}"
+          assert bit_depth == 8 and color_type in (2, 6) and interlace == 0, "unexpected PNG pixel format"
+          bpp = 3 if color_type == 2 else 4
+          raw = zlib.decompress(idat)
+          stride = width * bpp
+          assert len(raw) == height * (stride + 1), "truncated PNG pixel data"
+
+          def paeth(a, b, c):
+              estimate = a + b - c
+              pa, pb, pc = abs(estimate-a), abs(estimate-b), abs(estimate-c)
+              return a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+
+          previous = bytearray(stride)
+          samples = []
+          for y in range(height):
+              start = y * (stride + 1)
+              filter_type = raw[start]
+              scan = bytearray(raw[start + 1:start + 1 + stride])
+              for i in range(stride):
+                  left = scan[i-bpp] if i >= bpp else 0
+                  up = previous[i]
+                  upper_left = previous[i-bpp] if i >= bpp else 0
+                  if filter_type == 1:
+                      scan[i] = (scan[i] + left) & 255
+                  elif filter_type == 2:
+                      scan[i] = (scan[i] + up) & 255
+                  elif filter_type == 3:
+                      scan[i] = (scan[i] + ((left + up) // 2)) & 255
+                  elif filter_type == 4:
+                      scan[i] = (scan[i] + paeth(left, up, upper_left)) & 255
+                  else:
+                      assert filter_type == 0, f"unsupported PNG filter: {filter_type}"
+              if y % max(1, height // 128) == 0:
+                  for x in range(0, width, max(1, width // 128)):
+                      i = x * bpp
+                      samples.append(tuple(scan[i:i+3]))
+              previous = scan
+          unique = len(set(samples))
+          mean = [sum(px[c] for px in samples) / len(samples) for c in range(3)]
+          variance = sum(sum((px[c]-mean[c])**2 for px in samples) / len(samples) for c in range(3)) / 3
+          assert unique > 24, f"screen appears blank or uniform: only {unique} sampled colors"
+          assert variance > 20, f"screen appears blank or uniform: variance={variance:.1f}"
+          print(f"PASS phone UI rendered: {width}x{height}, {len(data)} bytes, {unique} sampled colors, RGB variance={variance:.1f}")
           PY
       - name: Stop disposable emulator
         if: always()
