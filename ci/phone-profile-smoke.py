@@ -512,6 +512,24 @@ def run_tracks_only():
     until(lambda: visible("Aile profilleri"), "return after track selection")
 
 
+def run_video_diagnostics_only():
+    open_track_fixture(prepare_track_fixture())
+    tap("Video tanılaması", scroll=False)
+    for label in (
+        "Seçili video türü: video/avc",
+        "Seçili parça çözünürlüğü: 640 × 360",
+        "Oynatıcının bildirdiği video boyutu: 640 × 360",
+    ):
+        dialog_find(lambda root: label if any(n.get("text") == label for n in root.iter("node")) else None)
+    dialog_find(lambda root: "Kaynak bilgisi fiziksel HDR, Dolby Vision, ekran çözünürlüğü, donanım kod çözücü veya gerçek kare hızı kanıtı değildir." if any(
+        n.get("text") == "Kaynak bilgisi fiziksel HDR, Dolby Vision, ekran çözünürlüğü, donanım kod çözücü veya gerçek kare hızı kanıtı değildir."
+        for n in root.iter("node")) else None)
+    print("PASS selected native AVC track and separately reported video dimensions", flush=True)
+    tap("Tamam", scroll=False)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return after video diagnostics")
+
+
 def run_presentation_only():
     open_track_fixture(prepare_track_fixture())
     run_presentation_controls()
@@ -987,6 +1005,8 @@ if __name__ == "__main__":
         run_sidecar_only()
     elif sys.argv[1:] == ["--tracks-only"]:
         run_tracks_only()
+    elif sys.argv[1:] == ["--video-diagnostics-only"]:
+        run_video_diagnostics_only()
     elif sys.argv[1:] == ["--presentation-only"]:
         run_presentation_only()
     elif sys.argv[1:] == ["--profile-presentation-only"]:
