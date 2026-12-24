@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
@@ -58,7 +59,7 @@ internal fun HouseholdHome(
     onOpenLocalFile: (String) -> Unit,
     onOpenLocalWithSubtitle: (String, Boolean) -> Unit,
     documentAccess: LocalDocumentAccess,
-    voiceSearchEnabled: Boolean = false,
+    voiceSearchPermissions: RuntimePermissions? = null,
     onReopenLocalFile: (HouseholdViewingState) -> Unit,
 ) {
     var state by remember(service) { mutableStateOf<HouseholdProfiles?>(null) }
@@ -246,7 +247,7 @@ internal fun HouseholdHome(
                         profileId = active.id,
                         viewing = viewing,
                         busy = busy,
-                        voiceSearchEnabled = voiceSearchEnabled,
+                        voiceSearchPermissions = voiceSearchPermissions,
                         canReopen = { record ->
                             record.reopenAllowed && runCatching { documentAccess.find(record.media) != null }.getOrDefault(false)
                         },

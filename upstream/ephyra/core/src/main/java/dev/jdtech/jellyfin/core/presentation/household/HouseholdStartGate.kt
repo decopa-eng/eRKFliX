@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import androidx.media3.common.Player
 import dev.jdtech.jellyfin.core.R
@@ -42,7 +43,7 @@ fun HouseholdStartGate(
     importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     openExistingServer: Boolean = false,
     localPipEnabled: Boolean = false,
-    voiceSearchEnabled: Boolean = false,
+    voiceSearchPermissions: RuntimePermissions? = null,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
@@ -129,7 +130,7 @@ fun HouseholdStartGate(
                 onOpenServer = { serverMode = true },
                 pickerError = pickerError,
                 documentAccess = access,
-                voiceSearchEnabled = voiceSearchEnabled,
+                voiceSearchPermissions = voiceSearchPermissions,
                 onReopenLocalFile = { record ->
                     val uri = runCatching { access.find(record.media) }.getOrNull()
                     if (record.reopenAllowed && uri != null) {

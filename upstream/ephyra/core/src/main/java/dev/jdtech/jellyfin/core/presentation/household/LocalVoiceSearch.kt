@@ -2,7 +2,6 @@ package dev.jdtech.jellyfin.core.presentation.household
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -22,10 +21,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.core.R
 import kotlinx.coroutines.delay
 
@@ -37,7 +36,12 @@ internal fun localVoiceQuery(results: List<String>?): String? =
 
 /** Phone-only, explicit, bounded on-device recognition. No default/cloud recognizer. */
 @Composable
-internal fun LocalVoiceSearch(profileId: String, enabled: Boolean, onQuery: (String) -> Unit) {
+internal fun LocalVoiceSearch(
+    profileId: String,
+    enabled: Boolean,
+    permissions: RuntimePermissions,
+    onQuery: (String) -> Unit,
+) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val available = remember(context) {
@@ -47,6 +51,7 @@ internal fun LocalVoiceSearch(profileId: String, enabled: Boolean, onQuery: (Str
     }
     if (!available) return
     val currentQuery by rememberUpdatedState(onQuery)
+    val currentlyEnabled by rememberUpdatedState(enabled)
     var recognizer by remember(profileId) { mutableStateOf<SpeechRecognizer?>(null) }
     var message by remember(profileId) { mutableStateOf<Int?>(null) }
 
@@ -83,7 +88,7 @@ internal fun LocalVoiceSearch(profileId: String, enabled: Boolean, onQuery: (Str
     fun start() {
         if (!enabled || recognizer != null || Build.VERSION.SDK_INT < 31 ||
             !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (!permissions.isGranted(Manifest.permission.RECORD_AUDIO)) {
             permission.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
@@ -108,7 +113,7 @@ internal fun LocalVoiceSearch(profileId: String, enabled: Boolean, onQuery: (Str
                     if (recognizer !== session) return
                     val query = localVoiceQuery(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION))
                     stop()
-                    if (query != null) currentQuery(query)
+                    if (query != null && currentlyEnabled && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) currentQuery(query)
                     else message = R.string.erk_voice_failed
                 }
             })

@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.application.catalog.service.DataChangeEvents
 import dev.jdtech.jellyfin.application.playback.service.PlaybackEvents
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
@@ -58,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var serverSession: Lazy<ServerSession>
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
+    @Inject lateinit var voiceSearchPermissions: RuntimePermissions
 
     @Inject lateinit var localDocumentPlayerFactory: LocalDocumentPlayerFactory
 
@@ -112,7 +114,7 @@ class MainActivity : AppCompatActivity() {
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         localPipEnabled = true,
-                        voiceSearchEnabled = true,
+                        voiceSearchPermissions = voiceSearchPermissions,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
                     ) {
                     CompositionLocalProvider(

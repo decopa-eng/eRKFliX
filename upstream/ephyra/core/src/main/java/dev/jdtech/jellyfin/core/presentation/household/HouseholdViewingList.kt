@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdLibraryFilter
@@ -36,7 +37,7 @@ internal fun HouseholdViewingList(
     profileId: String,
     viewing: List<HouseholdViewingState>,
     busy: Boolean,
-    voiceSearchEnabled: Boolean = false,
+    voiceSearchPermissions: RuntimePermissions? = null,
     canReopen: (HouseholdViewingState) -> Boolean,
     onReopen: (HouseholdViewingState) -> Unit,
     onForget: (HouseholdViewingState) -> Unit,
@@ -57,8 +58,8 @@ internal fun HouseholdViewingList(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
-    if (voiceSearchEnabled) {
-        LocalVoiceSearch(profileId, enabled = !busy) { text -> query = text; limit = 20 }
+    if (voiceSearchPermissions != null) {
+        LocalVoiceSearch(profileId, enabled = !busy, permissions = voiceSearchPermissions) { text -> query = text; limit = 20 }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(
