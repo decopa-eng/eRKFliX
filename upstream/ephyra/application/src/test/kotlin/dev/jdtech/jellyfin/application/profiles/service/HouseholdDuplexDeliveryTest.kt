@@ -180,4 +180,28 @@ class HouseholdDuplexDeliveryTest {
             assertTrue(sa.read().viewing.single().favorite)
         } finally {dir.deleteRecursively()}
     }
+
+    @Test fun migratingStoreSignalsOnlySuccessfulLocalProfileWrites()=runBlocking {
+        val dir=Files.createTempDirectory("household-change-signal").toFile()
+        try {
+            val initial=HouseholdProfiles(
+                profiles=listOf(HouseholdProfile(a,"Local")),
+                activeId=a,
+                viewing=listOf(HouseholdViewingState(a,ma))
+            )
+            val store=HouseholdMigratingStore(DuplexLegacyStore(initial),{DuplexTestVault()},File(dir,"root"))
+            assertEquals(0L,store.localChangeGeneration.value)
+            store.read()
+            assertEquals(0L,store.localChangeGeneration.value)
+            val renamed=store.update { state ->
+                state.copy(profiles=state.profiles.map { if(it.id==a) it.copy(name="Renamed") else it })
+            }
+            assertEquals("Renamed",renamed.profiles.single().name)
+            assertEquals(1L,store.localChangeGeneration.value)
+            assertFails { runBlocking { store.update { error("simulated write rejection") } } }
+            assertEquals(1L,store.localChangeGeneration.value)
+            store.update { it }
+            assertEquals(2L,store.localChangeGeneration.value)
+        } finally { dir.deleteRecursively() }
+    }
 }

@@ -12,6 +12,8 @@ import java.io.FileOutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,6 +32,9 @@ class HouseholdMigratingStore(
     private val io:CoroutineDispatcher=Dispatchers.IO,
 ) : HouseholdProfileStore {
     private val lock=Mutex()
+    private val _localChangeGeneration=MutableStateFlow(0L)
+    /** Process-local, content-free signal emitted only after a local profile write commits. */
+    val localChangeGeneration:StateFlow<Long> = _localChangeGeneration
     private val vault by lazy(vaultFactory)
     private val marker=File(root,"paired-active-v1")
     private var opened:HouseholdPairedStore?=null
@@ -74,7 +79,15 @@ class HouseholdMigratingStore(
     }
     override suspend fun read():HouseholdProfiles=lock.withLock{current().read()}
     override suspend fun update(transform:(HouseholdProfiles)->HouseholdProfiles):HouseholdProfiles=
-        lock.withLock{current().update(transform)}
+        lock.withLock {
+            val committed=current().update(transform)
+            // Conflated signal: rapid local edits can be coalesced by a future
+            // foreground auto-sync coordinator. No profile values or identifiers
+            // leave this adapter, and failed writes never advance the signal.
+            _localChangeGeneration.value =
+                if(_localChangeGeneration.value==Long.MAX_VALUE) 0L else _localChangeGeneration.value+1L
+            committed
+        }
 
     /** Caller is the confirmed enrollment controller, not untrusted wire data.
      * No implicit association by title, filename or URI. Existing local profiles
