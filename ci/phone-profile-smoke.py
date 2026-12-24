@@ -95,6 +95,32 @@ def visible(label):
     )
 
 
+def own_visible_text(root, label):
+    return root is not None and any(
+        n.get("package") == PACKAGE and n.get("text") == label
+        and center(n.get("bounds", "")) is not None for n in root.iter("node")
+    )
+
+
+def reveal_household_text(label, description):
+    # The expanded household library can exceed the viewport (including the
+    # optional voice search action). Inspect actual app-owned text after each
+    # bounded scroll, never accept persisted state alone as a visible label.
+    for direction in ("down", "up"):
+        for _ in range(5):
+            root = tree()
+            if own_visible_text(root, label):
+                return
+            if root is None or not own_visible_text(root, "Video kayıtlarını gizle") and not any(
+                n.get("package") == PACKAGE and n.get("scrollable") == "true" for n in root.iter("node")
+            ):
+                break
+            start, end = ("1510", "530") if direction == "down" else ("530", "1510")
+            adb("shell", "input", "swipe", "540", start, "540", end, "400")
+            time.sleep(0.6)
+    until(lambda: own_visible_text(tree(), label), description, seconds=15)
+
+
 def tap(label, scroll=True):
     # The test emulator is configured at 1080x1920/240 dpi in CI.
     def locate():
@@ -309,7 +335,8 @@ def run_local_video(path):
     print("PASS local video resume and profile-scoped history", flush=True)
     if os.environ.get("EXPECT_VIEWING_RECORDS") == "1":
         tap("Video kayıtlarını göster")
-        until(lambda: visible(filename), "document display name in viewing records")
+        assert local_record(profile_id).get("displayTitle") == filename
+        reveal_household_text(filename, "document display name in viewing records")
         print("PASS viewing records display selected document name", flush=True)
         tap("Video kayıtlarını gizle")
     if os.environ.get("EXPECT_REOPEN_ACCESS") == "1":
@@ -338,7 +365,8 @@ def run_reopen_access(profile_id, filename):
     adb("shell", "am", "force-stop", PACKAGE)
     launch()
     tap("Video kayıtlarını göster")
-    until(lambda: visible(filename), "stored document title")
+    assert local_record(profile_id).get("displayTitle") == filename
+    reveal_household_text(filename, "stored document title")
     tap("Yeniden oynat")
     until(lambda: visible("Kapat ve konumu kaydet"), "direct reopen without document picker")
     until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
@@ -368,7 +396,7 @@ def run_reopen_access(profile_id, filename):
     adb("shell", "am", "force-stop", PACKAGE)
     launch()
     tap("Video kayıtlarını göster")
-    until(lambda: visible(filename), "history survives forgetting access")
+    reveal_household_text(filename, "history survives forgetting access")
     assert not visible("Yeniden oynat")
     assert local_record(profile_id) == forgotten
     print("PASS forget access persists and history remains", flush=True)
@@ -1247,6 +1275,14 @@ class HarnessTests(unittest.TestCase):
         self.assertIsNone(own_pinned_task(f"Task{{abc #42 A=10090:{PACKAGE} mode=fullscreen}}"))
         self.assertIsNone(own_pinned_task(f"Task{{abc #42 A=10090:{PACKAGE}.other mode=pinned}}"))
         self.assertIsNone(own_pinned_task("Task{abc #42 A=10090:another.app mode=pinned}"))
+
+    def test_own_visible_text_requires_exact_package_and_nonempty_bounds(self):
+        def node(package, label, bounds):
+            return ET.fromstring(f'<hierarchy><node package="{package}" text="{label}" bounds="{bounds}"/></hierarchy>')
+        self.assertTrue(own_visible_text(node(PACKAGE, "fixture.mp4", "[10,20][200,60]"), "fixture.mp4"))
+        self.assertFalse(own_visible_text(node("other.app", "fixture.mp4", "[10,20][200,60]"), "fixture.mp4"))
+        self.assertFalse(own_visible_text(node(PACKAGE, "fixture.mp4", "[0,0][0,0]"), "fixture.mp4"))
+        self.assertFalse(own_visible_text(node(PACKAGE, "other.mp4", "[10,20][200,60]"), "fixture.mp4"))
 
     def test_bounds(self):
         self.assertEqual(center("[0,2][10,12]"), (5, 7))
