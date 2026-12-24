@@ -13,3 +13,7 @@ Added an Android instrumentation test to the player/local library using the exis
 ## Instrumentation packaging correction
 
 Run 51527837241 on d373122 again passed all seven JVM tests. Explicit adb am instrument revealed process crash before any test method; downloaded artifact 17743624867 and inspected AndroidRuntime log: ClassNotFoundException for androidx.test.runner.AndroidJUnitRunner. Add the explicit test-only AndroidX runner dependency (1.7.0, alongside ext.junit 1.3.0). No production dependency or permission changes. The runner/test-class DEX definition check will precede execution. This is a targeted packaging correction, not proof that PCM decoder execution succeeds. Test APK rebuild and real Android runtime evidence required.
+
+## Native decoder failure isolation
+
+Run 51530139469 now actually executed the exact Android test; first audio track decode returned null (instrumentation status -2). Seven JVM tests passed. Evidence artifact 17745326915 shows two AAC decoder instances allocated with 48 kHz mono PCM16 output setup and encoder delay 1024; no exact internal rejection identified. Preserve all original decoder validation and coverage checks. Add optional internal diagnostic callback with fixed rejection labels or stage and exception class only, no URI, raw audio, credentials or exception message. Instrumentation assertions now expose the specific failure reason. This is diagnostic instrumentation, not a proven decoder repair. No new dependencies or permission. Candidate stays separate from active product.

@@ -44,10 +44,12 @@ class LocalPcmAnalysisInstrumentedTest {
             }, null, null))
             val tracks = audioTracks(context, uri)
             assertEquals(2, tracks.size)
-            val first = LocalPcmAnalysis.measure(context, uri, tracks[0], 10000)
-            val second = LocalPcmAnalysis.measure(context, uri, tracks[1], 10000)
-            assertNotNull("first audio track decode", first)
-            assertNotNull("second audio track decode", second)
+            val firstDiagnostics = mutableListOf<String>()
+            val secondDiagnostics = mutableListOf<String>()
+            val first = LocalPcmAnalysis.measure(context, uri, tracks[0], 10000) { firstDiagnostics.add(it) }
+            val second = LocalPcmAnalysis.measure(context, uri, tracks[1], 10000) { secondDiagnostics.add(it) }
+            assertNotNull("first audio track decode: " + firstDiagnostics.joinToString(), first)
+            assertNotNull("second audio track decode: " + secondDiagnostics.joinToString(), second)
             checkTimeline(requireNotNull(first), true)
             checkTimeline(requireNotNull(second), false)
             assertNull(LocalPcmAnalysis.measure(context, uri, -1, 10000))

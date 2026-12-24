@@ -23,18 +23,25 @@ internal object LocalPcmAnalysis {
         uri: Uri,
         trackIndex: Int,
         durationMs: Int,
+        diagnostic: (String) -> Unit = {},
     ): List<PcmWindow>? = withContext(Dispatchers.IO) {
         require(uri.scheme == "content")
         require(durationMs in 10_000..60_000 && durationMs % 100 == 0)
         val deadline = SystemClock.elapsedRealtime() + 30_000
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
+        var stage = "open"
+        fun reject(reason: String): List<PcmWindow>? {
+            diagnostic(reason)
+            return null
+        }
         try {
             extractor.setDataSource(context, uri, null)
-            if (trackIndex !in 0 until extractor.trackCount) return@withContext null
+            if (trackIndex !in 0 until extractor.trackCount) return@withContext reject("invalid-track")
             val input = extractor.getTrackFormat(trackIndex)
-            val mime = input.getString(MediaFormat.KEY_MIME) ?: return@withContext null
-            if (!mime.startsWith("audio/")) return@withContext null
+            val mime = input.getString(MediaFormat.KEY_MIME) ?: return@withContext reject("missing-mime")
+            if (!mime.startsWith("audio/")) return@withContext reject("not-audio")
+            stage = "configure"
             extractor.selectTrack(trackIndex)
             val decoder = MediaCodec.createDecoderByType(mime)
             codec = decoder
@@ -50,7 +57,8 @@ internal object LocalPcmAnalysis {
 
             while (!outputDone) {
                 ensureActive()
-                if (SystemClock.elapsedRealtime() >= deadline) return@withContext null
+                if (SystemClock.elapsedRealtime() >= deadline) return@withContext reject("deadline")
+                stage = "input"
                 if (!inputDone) {
                     val slot = decoder.dequeueInputBuffer(10_000)
                     if (slot >= 0) {
@@ -59,17 +67,18 @@ internal object LocalPcmAnalysis {
                             decoder.queueInputBuffer(slot, 0, 0, durationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputDone = true
                         } else {
-                            if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) return@withContext null
-                            val buffer = decoder.getInputBuffer(slot) ?: return@withContext null
+                            if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) return@withContext reject("encrypted")
+                            val buffer = decoder.getInputBuffer(slot) ?: return@withContext reject("missing-input-buffer")
                             buffer.clear()
                             val size = extractor.readSampleData(buffer, 0)
-                            if (size < 0 || size > buffer.capacity()) return@withContext null
+                            if (size < 0 || size > buffer.capacity()) return@withContext reject("input-size")
                             decoder.queueInputBuffer(slot, 0, size, pts, 0)
                             extractor.advance()
                         }
                     }
                 }
 
+                stage = "output"
                 when (val slot = decoder.dequeueOutputBuffer(info, 10_000)) {
                     MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         val format = decoder.outputFormat
@@ -78,8 +87,8 @@ internal object LocalPcmAnalysis {
                         val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING))
                             format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
                         if (encoding != AudioFormat.ENCODING_PCM_16BIT ||
-                            rate !in 8_000..192_000 || count !in 1..8) return@withContext null
-                        if (accumulator != null && (rate != sampleRate || count != channels)) return@withContext null
+                            rate !in 8_000..192_000 || count !in 1..8) return@withContext reject("unsupported-output-format")
+                        if (accumulator != null && (rate != sampleRate || count != channels)) return@withContext reject("output-format-changed")
                         sampleRate = rate
                         channels = count
                         if (accumulator == null) accumulator = PcmActivityWindows(durationMs, rate, count)
@@ -88,16 +97,17 @@ internal object LocalPcmAnalysis {
                         try {
                             if (info.size > 0 && info.presentationTimeUs < durationUs &&
                                 info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
-                                val sink = accumulator ?: return@withContext null
+                                val sink = accumulator ?: return@withContext reject("missing-output-format")
                                 if (info.presentationTimeUs < 0 || info.size % (2 * channels) != 0 ||
-                                    info.size > sampleRate * channels * 2) return@withContext null
+                                    info.size > sampleRate * channels * 2) return@withContext reject("output-frame-size-or-timestamp")
                                 val buffer = decoder.getOutputBuffer(slot)?.duplicate()?.order(ByteOrder.nativeOrder())
-                                    ?: return@withContext null
-                                if (info.offset < 0 || info.size > buffer.capacity() - info.offset) return@withContext null
+                                    ?: return@withContext reject("missing-output-buffer")
+                                if (info.offset < 0 || info.size > buffer.capacity() - info.offset) return@withContext reject("output-buffer-bounds")
                                 buffer.limit(info.offset + info.size)
                                 buffer.position(info.offset)
                                 val samples = ShortArray(info.size / 2)
                                 buffer.asShortBuffer().get(samples)
+                                stage = "accumulate"
                                 sink.add(samples, info.presentationTimeUs)
                             }
                             outputDone = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
@@ -108,11 +118,12 @@ internal object LocalPcmAnalysis {
                 }
             }
             // Missing timeline evidence must not become silent speech-detector input.
-            accumulator?.finish()?.takeIf { it.size >= durationMs / 100 * 0.9 }
+            val windows = accumulator?.finish() ?: return@withContext reject("no-pcm")
+            if (windows.size < durationMs / 100 * 0.9) reject("insufficient-coverage") else windows
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            null
+        } catch (error: Exception) {
+            reject("exception-$stage-" + error.javaClass.simpleName)
         } finally {
             codec?.let {
                 runCatching { it.stop() }
