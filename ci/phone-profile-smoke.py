@@ -495,6 +495,26 @@ def run_tracks_only():
     assert old.removeprefix("Seçili: ") != alternate
     until(lambda: visible("Seçili: " + alternate), "actual alternative audio selected")
     print("PASS native alternate audio track selected", flush=True)
+    if os.environ.get("EXPECT_TURKISH_AUDIO_SHORTCUT") == "1":
+        def language_track(root, selected, turkish):
+            for node in root.iter("node"):
+                label = node.get("text", "")
+                if label.startswith("Seçili: ") != selected:
+                    continue
+                plain = label.removeprefix("Seçili: ")
+                if not re.match(r"^\d+ · ", plain) or "audio/" not in plain:
+                    continue
+                parts = plain.split(" · ")
+                tag = parts[1].strip().lower().split("-")[0]
+                if tag in (("tr", "tur") if turkish else ("en", "eng")):
+                    return label
+            return None
+        if not language_track(tree(), True, False):
+            english = dialog_tap(lambda root: language_track(root, False, False))
+            dialog_find(lambda root: language_track(root, True, False))
+        dialog_tap(lambda root: "Türkçe ses seç" if find_target(root, "Türkçe ses seç") else None)
+        dialog_find(lambda root: language_track(root, True, True))
+        print("PASS Turkish audio shortcut selected actual tagged track after English", flush=True)
 
     # Ensure an embedded text track becomes selected even when automatic policy chose one.
     dialog_tap(lambda root: "Altyazıyı kapat" if find_target(root, "Altyazıyı kapat") else None)
