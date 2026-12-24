@@ -28,3 +28,15 @@ No hosted runner can prove the actual two-device Wi-Fi exchange, camera scan of 
 The current application milestone is user-initiated foreground synchronization: either side chooses Sync now / Accept one sync connection. One controller Sync now invocation drains up to 32 authenticated duplex rounds (one durable item each direction per TCP connection) until both queues are empty or the bounded deadline is reached. The Android Keystore-backed instrumentation test also exercises two independent peer progress updates and their bidirectional merge, not only a low-level transport fixture. This is not yet hands-off automatic synchronization: there is no mDNS/NSD endpoint discovery, persistent peer endpoint lifecycle, automatic sync trigger on local mutations/app foreground, or unattended background scheduler/listener. F-043 therefore remains partial. These are not F-087 phone-remote features; remote-control commands remain deferred.
 
 The current code uses an explicit private IPv4 endpoint and a foreground listener; this avoids exposing a public listener or adding broad network discovery before a dedicated authorization and lifecycle design is reviewed. Physical phone + TV same-LAN acceptance is still required.
+
+
+## Latest exact candidate evidence — 24 December 2026
+
+- `d3d7b4d2` full integrated preview run `51594899171`: **SUCCESS**. Phone and TV branded debug APK assembly; all required JVM suites in `ci/run-preview-unit-tests.sh`; separate TV D-pad keyboard/focus tests; `:player:local:assembleDebugAndroidTest`; Android 35 emulator boot; actual `actualReusableEngineProducesSeparateTrackWithHostParity` instrumentation test; package name, app label and pinned translation/VAD model hashes; phone/TV APK collection and checksum manifest. Artifact `17772477322` (`erkvision-duplex-integrated-preview`, 582,891,962 bytes, expires 27 December 2026 13:41 UTC).
+- `d3d7b4d2` domain run `51594899099`: SUCCESS. Android Keystore/controller run `51594899125`: SUCCESS.
+- `d72342bb` is the newer candidate containing the Denon 4K/60 pass-through clarification in the English/Turkish home-cinema UI copy and updated reference note. Its domain run `51595177370`: SUCCESS; Android Keystore/controller run `51595177531`: SUCCESS. Exact full integrated preview run `51595177334` was still in progress at the latest check, at the phone/TV assemble step; no PASS or artifact claimed yet for this newer SHA.
+- `7d04fecd` also completed a successful full preview (`51593535389`), but `d3d7b4d2` is the newer fully built and artifacted candidate.
+
+## Scope still open
+
+F-043 is not yet hands-off automatic sync. The verified milestone is user-initiated foreground duplex sync with bounded authenticated sessions; NSD/mDNS peer discovery, automatic mutation/foreground triggers and unattended/background lifecycle are not implemented. It must remain LAN-only and opt-in when implemented. The F-087 phone remote and independent online catalog remain deferred under VID-SCOPE-001-A02. Physical phone-TV same-LAN acceptance, physical camera QR scan, and receiver/projector HDMI/HDR acceptance still require the owner's devices.
