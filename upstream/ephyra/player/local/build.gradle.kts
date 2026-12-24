@@ -48,6 +48,7 @@ dependencies {
     implementation(libs.timber)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

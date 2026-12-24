@@ -9,3 +9,7 @@ Added timestamp-indexed 100 ms PCM16 RMS/peak windows (8–192 kHz, 1–8 channe
 ## Android decoder runtime fixture
 
 Added an Android instrumentation test to the player/local library using the existing catalog AndroidX test JUnit artifact (test scope only). It reads an independently generated synthetic two-track AAC file from the instrumentation APK, imports it into a test-owned MediaStore item, verifies two distinct audio tracks, measures each selected track through the real LocalPcmAnalysis content-URI/MediaExtractor/MediaCodec path, checks at least 90% timeline coverage, active and silent intervals, sorted unique timestamps and invalid track rejection, then deletes the item. No production manifest permission, raw personal media, voice detection or UI wiring. Fixture generation and emulator execution are separate from the normal product build. This test is authored but not yet compiled or executed.
+
+## Instrumentation packaging correction
+
+Run 51527837241 on d373122 again passed all seven JVM tests. Explicit adb am instrument revealed process crash before any test method; downloaded artifact 17743624867 and inspected AndroidRuntime log: ClassNotFoundException for androidx.test.runner.AndroidJUnitRunner. Add the explicit test-only AndroidX runner dependency (1.7.0, alongside ext.junit 1.3.0). No production dependency or permission changes. The runner/test-class DEX definition check will precede execution. This is a targeted packaging correction, not proof that PCM decoder execution succeeds. Test APK rebuild and real Android runtime evidence required.
