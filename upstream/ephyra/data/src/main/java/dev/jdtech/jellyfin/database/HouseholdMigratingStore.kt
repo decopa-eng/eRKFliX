@@ -1,0 +1,125 @@
+package dev.jdtech.jellyfin.database
+
+import android.content.Context
+import android.system.Os
+import android.system.OsConstants
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdPairedStore
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdPeerEnvelope
+import dev.jdtech.jellyfin.domain.profiles.model.*
+import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * Single composition-root adapter, not a background listener. Legacy profile writes
+ * and one-time explicit migration use the same mutex. No automatic re-pairing.
+ * Until a durable marker commits, legacy remains authoritative. After the marker,
+ * never fall back to a stale legacy snapshot. Existing legacy bytes are preserved
+ * for explicit recovery; removing those bytes requires a separate reviewed policy.
+ */
+class HouseholdMigratingStore(context:Context, private val root:File =
+    File(context.noBackupFilesDir,"household")) : HouseholdProfileStore {
+    private val lock=Mutex()
+    private val legacy=FileHouseholdProfileStore(File(root,"profiles.json"))
+    private val vault=HouseholdAndroidKeyVault(context)
+    private val marker=File(root,"paired-active-v1")
+    private var opened:HouseholdPairedStore?=null
+
+    private data class Identity(val pair:String,val local:String,val peer:String) {
+        init {
+            HouseholdRevision(1,pair);HouseholdRevision(1,local);HouseholdRevision(1,peer)
+            require(local!=peer)
+        }
+        fun bytes()="$pair\n$local\n$peer\n".encodeToByteArray()
+    }
+    private fun identity():Identity? {
+        if(Files.notExists(marker.toPath()))return null
+        require(marker.isFile && marker.length()==111L)
+        val bytes=marker.inputStream().use{input->
+            val data=ByteArray(111)
+            java.io.DataInputStream(input).readFully(data)
+            require(input.read()==-1)
+            data
+        }
+        val lines=bytes.decodeToString(throwOnInvalidSequence=true).split('\n')
+        require(lines.size==4 && lines.last().isEmpty())
+        return Identity(lines[0],lines[1],lines[2])
+    }
+    private fun file(id:Identity)=File(root,"paired-"+id.pair+".enc")
+    private fun paired(id:Identity):HouseholdPairedStore {
+        opened?.let{return it}
+        val disk=vault.openDisk(id.pair,id.local,id.peer)
+        try{return HouseholdPairedStore(file(id),disk,id.pair).also{opened=it}}
+        finally{disk.fill(0)}
+    }
+    private suspend fun current():HouseholdProfileStore {
+        val id=withContext(Dispatchers.IO){identity()}
+        return if(id==null) {
+            check(opened==null){"Active marker missing"}
+            legacy
+        } else withContext(Dispatchers.IO){paired(id)}
+    }
+    override suspend fun read():HouseholdProfiles=lock.withLock{current().read()}
+    override suspend fun update(transform:(HouseholdProfiles)->HouseholdProfiles):HouseholdProfiles=
+        lock.withLock{current().update(transform)}
+
+    /** Caller is the confirmed enrollment controller, not untrusted wire data.
+     * No implicit association by title, filename or URI. Existing local profiles
+     * are read under the migration mutex, and explicit bindings are validated by
+     * the paired store. The wire secret is already mutually confirmed.
+     */
+    suspend fun activateConfirmed(peer:HouseholdPeerState,bindings:List<HouseholdLocalBinding>,
+        wire:ByteArray,approved:Boolean):Unit=lock.withLock {
+        require(approved && wire.size==32 && !peer.revoked && peer.sequence==0L)
+        val id=Identity(peer.pairingId,peer.localDevice,peer.peerDevice)
+        check(withContext(Dispatchers.IO){identity()}==null && opened==null)
+        val before=legacy.read()
+        // Validate the entire snapshot before touching the vault or filesystem.
+        HouseholdPairedSnapshot.seed(before,peer,bindings)
+        withContext(Dispatchers.IO){
+            require(root.isDirectory||root.mkdirs())
+            require(Files.notExists(file(id).toPath()))
+            vault.create(id.pair,id.local,id.peer,wire)
+        }
+        val candidate=withContext(Dispatchers.IO){
+            val disk=vault.openDisk(id.pair,id.local,id.peer)
+            try{HouseholdPairedStore(file(id),disk,id.pair)}finally{disk.fill(0)}
+        }
+        try {
+            candidate.initialize(before,peer,bindings)
+            check(candidate.read()==before)
+            // Atomic final commit; a failed/ambiguous directory fsync does not
+            // cause fallback, because next operation rereads the marker.
+            withContext(Dispatchers.IO){commitMarker(id)}
+            opened=candidate
+        }catch(e:Throwable){candidate.close();throw e}
+    }
+
+    private fun commitMarker(id:Identity) {
+        check(Files.notExists(marker.toPath()))
+        val pending=Files.createTempFile(root.toPath(),".activation-",".pending")
+        try {
+            FileOutputStream(pending.toFile()).use{it.write(id.bytes());it.fd.sync()}
+            Files.move(pending,marker.toPath(),StandardCopyOption.ATOMIC_MOVE)
+            val fd=Os.open(root.absolutePath,OsConstants.O_RDONLY,0)
+            try{require(OsConstants.S_ISDIR(Os.fstat(fd).st_mode));Os.fsync(fd)}
+            finally{Os.close(fd)}
+        }finally{Files.deleteIfExists(pending)}
+    }
+
+    /** Explicit local revocation only; network lifecycle must already be stopped
+     * and all caller-owned envelopes closed. Disk data remains authoritative. */
+    suspend fun revokeNetwork(transportStopped:Boolean):Unit=lock.withLock {
+        require(transportStopped)
+        val id=requireNotNull(withContext(Dispatchers.IO){identity()})
+        val store=withContext(Dispatchers.IO){paired(id)}
+        store.revoke()
+        withContext(Dispatchers.IO){vault.destroyRevoked(id.pair)}
+    }
+}
