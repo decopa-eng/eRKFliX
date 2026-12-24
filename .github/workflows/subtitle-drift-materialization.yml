@@ -30,10 +30,10 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest --tests '*SubtitleDriftAlignmentTest' --tests '*SubtitleDriftMaterializationTest' --tests '*SafeSubtitleCuesTest'
+          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest --tests '*SubtitleDriftAlignmentTest' --tests '*SubtitleDriftMaterializationTest' --tests '*SubtitleDriftWindowsTest' --tests '*SafeSubtitleCuesTest'
           python3 - <<'PY'
           import glob,xml.etree.ElementTree as ET
-          expected={"SubtitleDriftAlignmentTest":5,"SubtitleDriftMaterializationTest":4,"SafeSubtitleCuesTest":7}
+          expected={"SubtitleDriftAlignmentTest":5,"SubtitleDriftMaterializationTest":4,"SubtitleDriftWindowsTest":3,"SafeSubtitleCuesTest":7}
           for name,count in expected.items():
               files=glob.glob("player/local/build/test-results/testDebugUnitTest/TEST-*."+name+".xml")
               assert len(files)==1,(name,files)
