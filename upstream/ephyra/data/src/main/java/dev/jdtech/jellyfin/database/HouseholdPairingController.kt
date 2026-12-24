@@ -56,7 +56,7 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
                 val uuid=UUID.fromString(value);b.putLong(uuid.mostSignificantBits).putLong(uuid.leastSignificantBits)
             }
             b.put(secret)
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(b.array())
+            return try{Base64.getUrlEncoder().withoutPadding().encodeToString(b.array())}finally{b.array().fill(0)}
         }
         companion object {
             fun decode(code:String):Invite {
