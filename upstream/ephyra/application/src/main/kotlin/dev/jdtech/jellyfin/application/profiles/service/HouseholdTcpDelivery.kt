@@ -7,6 +7,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 /** One bounded authenticated delivery per connection. No discovery, listener
@@ -15,7 +16,9 @@ import kotlinx.coroutines.withContext
  * connection rate limits, lifecycle, user consent and cancellation.
  */
 class HouseholdTcpDelivery(private val store: HouseholdPairedStore,
-    private val envelope: HouseholdPeerEnvelope) {
+    private val envelope: HouseholdPeerEnvelope,
+    private val io:CoroutineDispatcher=Dispatchers.IO,
+    private val nanoTime:()->Long=System::nanoTime) {
     private val senderLock=kotlinx.coroutines.sync.Mutex()
 
     /** Numeric, explicitly selected RFC1918 IPv4 or loopback test endpoint only.
@@ -41,7 +44,7 @@ class HouseholdTcpDelivery(private val store: HouseholdPairedStore,
         senderLock.lock()
         try {
             val packet=store.prepareNext(envelope) ?: return false
-            val ack=withContext(Dispatchers.IO){
+            val ack=withContext(io){
                 Socket().use{socket->
                     socket.connect(InetSocketAddress(endpoint.address,endpoint.port),CONNECT_MS)
                     socket.soTimeout=IO_MS
@@ -59,7 +62,7 @@ class HouseholdTcpDelivery(private val store: HouseholdPairedStore,
     /** Owns and closes the accepted socket. Read exactly one bounded frame and EOF.
      * Authentication, scope and committed store acceptance precede any response.
      * No sensitive error body is sent. Caller handles exceptions privately. */
-    suspend fun receiveOne(socket:Socket):Unit=withContext(Dispatchers.IO){
+    suspend fun receiveOne(socket:Socket):Unit=withContext(io){
         socket.use{
             require(it.inetAddress.isLoopbackAddress || it.inetAddress.isSiteLocalAddress)
             it.soTimeout=IO_MS
@@ -77,9 +80,9 @@ class HouseholdTcpDelivery(private val store: HouseholdPairedStore,
     /** Deadline covers slow fragmented reads as well as idle reads. */
     private fun readFrame(socket:Socket,min:Int,max:Int):ByteArray {
         val input=DataInputStream(socket.getInputStream())
-        val deadline=System.nanoTime()+IO_MS*1_000_000L
+        val deadline=nanoTime()+IO_MS*1_000_000L
         fun remaining() {
-            val nanos=deadline-System.nanoTime()
+            val nanos=deadline-nanoTime()
             if(nanos<=0)throw SocketTimeoutException("Delivery frame deadline")
             socket.soTimeout=(nanos/1_000_000L).coerceIn(1,IO_MS.toLong()).toInt()
         }

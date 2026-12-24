@@ -96,12 +96,12 @@ object HouseholdEnrollmentFlow {
     }
 
     fun issuer(secret:ByteArray,pairing:String,local:String,remote:String,scope:Set<HouseholdSyncKey>,
-        expiry:Long,wall:()->Long=System::currentTimeMillis,monotonicMs:()->Long={System.nanoTime()/1_000_000}):Issuer {
+        expiry:Long,wall:()->Long=HouseholdClocks().wallMs,monotonicMs:()->Long=HouseholdClocks().monotonicMs):Issuer {
         val time=Lifetime(expiry,wall,monotonicMs)
         return Issuer(HouseholdEnrollment.session(secret,pairing,local,remote,scope,expiry,wall),time::check)
     }
     fun joiner(secret:ByteArray,pairing:String,local:String,remote:String,scope:Set<HouseholdSyncKey>,
-        expiry:Long,wall:()->Long=System::currentTimeMillis,monotonicMs:()->Long={System.nanoTime()/1_000_000}):Joiner {
+        expiry:Long,wall:()->Long=HouseholdClocks().wallMs,monotonicMs:()->Long=HouseholdClocks().monotonicMs):Joiner {
         val time=Lifetime(expiry,wall,monotonicMs)
         return Joiner(HouseholdEnrollment.session(secret,pairing,remote,local,scope,expiry,wall),time::check)
     }

@@ -1,8 +1,9 @@
 package dev.jdtech.jellyfin.database
 
 import android.content.Context
-import android.system.Os
-import android.system.OsConstants
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdPairedStore
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdPeerEnvelope
@@ -25,11 +26,11 @@ import kotlinx.coroutines.withContext
  * never fall back to a stale legacy snapshot. Existing legacy bytes are preserved
  * for explicit recovery; removing those bytes requires a separate reviewed policy.
  */
-class HouseholdMigratingStore(context:Context, private val root:File =
+class HouseholdMigratingStore(context:Context, vaultFactory:()->HouseholdKeyVault, private val root:File =
     File(context.noBackupFilesDir,"household")) : HouseholdProfileStore {
     private val lock=Mutex()
     private val legacy=FileHouseholdProfileStore(File(root,"profiles.json"))
-    private val vault by lazy { HouseholdAndroidKeyVault(context.applicationContext) }
+    private val vault by lazy(vaultFactory)
     private val marker=File(root,"paired-active-v1")
     private var opened:HouseholdPairedStore?=null
     private var openedIdentity:Identity?=null
@@ -114,9 +115,9 @@ class HouseholdMigratingStore(context:Context, private val root:File =
         try {
             FileOutputStream(pending.toFile()).use{it.write(id.bytes());it.fd.sync()}
             Files.move(pending,marker.toPath(),StandardCopyOption.ATOMIC_MOVE)
-            val fd=Os.open(root.absolutePath,OsConstants.O_RDONLY,0)
-            try{require(OsConstants.S_ISDIR(Os.fstat(fd).st_mode));Os.fsync(fd)}
-            finally{Os.close(fd)}
+            // Same directory force operation already exercised by paired snapshot commits.
+            require(Files.isDirectory(root.toPath()))
+            FileChannel.open(root.toPath(),StandardOpenOption.READ).use{it.force(true)}
         }finally{Files.deleteIfExists(pending)}
     }
 

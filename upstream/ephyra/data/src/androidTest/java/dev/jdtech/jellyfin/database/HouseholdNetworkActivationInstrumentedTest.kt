@@ -1,5 +1,7 @@
 package dev.jdtech.jellyfin.database
 
+import dev.jdtech.jellyfin.device.HouseholdAndroidKeyVault
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jdtech.jellyfin.application.profiles.service.*
@@ -32,7 +34,7 @@ class HouseholdNetworkActivationInstrumentedTest {
         val invite=HouseholdEnrollment.newOutOfBandSecret()
         val root=File(context.noBackupFilesDir,"ci-network-activation-"+pair)
         require(root.mkdir())
-        val adapter=HouseholdMigratingStore(context,root)
+        val adapter=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
         val issuerFile=File(root,"ci-issuer.enc")
         val issuerDisk=ByteArray(32){(it+40).toByte()}
         val expiry=System.currentTimeMillis()+120000
@@ -101,7 +103,7 @@ class HouseholdNetworkActivationInstrumentedTest {
                         rejected{adapter.sendOne(endpoint,true)}
                     }
                 }
-                val restarted=HouseholdMigratingStore(context,root)
+                val restarted=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
                 assertEquals(HouseholdMigratingStore.PairingState.REVOKED,restarted.syncStatus().state)
                 assertEquals(32100L,restarted.read().viewing.single().positionMs)
                 assertTrue(restarted.read().viewing.single().favorite)

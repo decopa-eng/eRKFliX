@@ -1,5 +1,7 @@
 package dev.jdtech.jellyfin.database
 
+import dev.jdtech.jellyfin.device.HouseholdAndroidKeyVault
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdPairedStore

@@ -9,7 +9,7 @@ import java.net.ServerSocket
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.util.Base64
-import java.util.UUID
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.withLock
 class HouseholdPairingController(private val store:HouseholdMigratingStore):HouseholdPairingControls {
     private val operations=Mutex()
     private var outstanding:LocalOffer?=null
-    private fun id()=UUID.randomUUID().toString()
+    private fun id()=Uuid.random().toString()
     private fun address(host:String,port:Int):InetAddress {
         HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
         return InetAddress.getByAddress(host.split('.').map{it.toInt().toByte()}.toByteArray())
@@ -53,7 +53,7 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
             host.split('.').forEach{b.put(it.toInt().toByte())}
             b.putShort(port.toShort()).putLong(expiry)
             for(value in listOf(pair,issuer,joiner,key.profileId,key.mediaId)) {
-                val uuid=UUID.fromString(value);b.putLong(uuid.mostSignificantBits).putLong(uuid.leastSignificantBits)
+                b.put(Uuid.parse(value).toByteArray())
             }
             b.put(secret)
             return try{Base64.getUrlEncoder().withoutPadding().encodeToString(b.array())}finally{b.array().fill(0)}
@@ -72,7 +72,7 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
                     val expiry=b.long
                     val now=System.currentTimeMillis()
                     require(expiry in (now+1)..(now+120000))
-                    fun uuid()=UUID(b.long,b.long).toString()
+                    fun uuid()=Uuid.fromByteArray(ByteArray(16).also{b.get(it)}).toString()
                     val pair=uuid();val issuer=uuid();val joiner=uuid()
                     require(issuer!=joiner)
                     val key=HouseholdSyncKey(uuid(),uuid())

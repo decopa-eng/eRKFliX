@@ -1,4 +1,6 @@
-package dev.jdtech.jellyfin.database
+package dev.jdtech.jellyfin.device
+
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
@@ -18,7 +20,7 @@ import javax.crypto.spec.GCMParameterSpec
 /** Candidate app-scoped vault. Separate non-exportable wrapping keys for
  * network and local data. Revoking network access never destroys the only
  * key to the local profile archive. No automatic recreation or backup. */
-class HouseholdAndroidKeyVault(context:Context) {
+class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
     private val root=File(context.noBackupFilesDir,"household-pair-keys")
     private val random=SecureRandom()
     private val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
@@ -86,7 +88,7 @@ class HouseholdAndroidKeyVault(context:Context) {
 
     /** Only a fresh, explicitly approved pairing ID. A partially created
      * record is not silently repaired or reused. Disk wrapping precedes wire. */
-    fun create(pairing:String,local:String,peer:String,wire:ByteArray):Unit=synchronized(lock){
+    override fun create(pairing:String,local:String,peer:String,wire:ByteArray):Unit=synchronized(lock){
         require(wire.size==32)
         aad(pairing,local,peer,"disk")
         require(root.isDirectory||root.mkdirs())
@@ -107,19 +109,19 @@ class HouseholdAndroidKeyVault(context:Context) {
         catch(e:Exception){wire.fill(0);throw e}
     }
     /** Caller must enforce committed pairing state; opens no disk secret. */
-    internal fun openWire(pairing:String,local:String,peer:String):ByteArray=synchronized(lock){
+    override fun openWire(pairing:String,local:String,peer:String):ByteArray=synchronized(lock){
         unwrap(pairing,local,peer,"wire")
     }
     /** Local read after a durable revoked state, never an authorization to
      * recreate the wire key. Caller owns and clears the returned bytes. */
-    fun openDisk(pairing:String,local:String,peer:String):ByteArray=synchronized(lock){
+    override fun openDisk(pairing:String,local:String,peer:String):ByteArray=synchronized(lock){
         unwrap(pairing,local,peer,"disk")
     }
 
     /** Call only after durable store revocation and closing all live envelopes.
      * Delete only network wrapping key. The retained disk key is required to
      * keep local data readable, including after process restart. */
-    fun destroyRevoked(pairing:String):Unit=synchronized(lock){
+    override fun destroyRevoked(pairing:String):Unit=synchronized(lock){
         val name=alias(pairing,"wire")
         if(store.containsAlias(name))store.deleteEntry(name)
         check(!store.containsAlias(name))

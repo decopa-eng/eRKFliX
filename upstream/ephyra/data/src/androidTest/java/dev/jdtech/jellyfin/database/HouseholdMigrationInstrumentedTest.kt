@@ -1,5 +1,7 @@
 package dev.jdtech.jellyfin.database
 
+import dev.jdtech.jellyfin.device.HouseholdAndroidKeyVault
+
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
@@ -35,7 +37,7 @@ class HouseholdMigrationInstrumentedTest {
             assertTrue(rejected)
         }
         try {
-            val store=HouseholdMigratingStore(context,root)
+            val store=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
             store.update{state}
             val old=legacy.readBytes()
             rejects{store.activateConfirmed(ledger,listOf(binding),wire,false)}
@@ -46,19 +48,19 @@ class HouseholdMigrationInstrumentedTest {
             assertTrue(marker.isFile)
             HouseholdProfileService(store).recordPlayback(local,media,34567,false)
             assertArrayEquals(old,legacy.readBytes())
-            val restarted=HouseholdMigratingStore(context,root)
+            val restarted=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
             assertEquals(34567L,restarted.read().viewing.single().positionMs)
             rejects{restarted.activateConfirmed(ledger,listOf(binding),wire,true)}
             restarted.revokeNetwork(true)
             rejects{vault.open(pair,local,peer).close()}
-            val revoked=HouseholdMigratingStore(context,root)
+            val revoked=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
             assertTrue(revoked.read().viewing.single().favorite)
             HouseholdProfileService(revoked).recordPlayback(local,media,45678,false)
             assertEquals(45678L,revoked.read().viewing.single().positionMs)
             assertArrayEquals(old,legacy.readBytes())
             // A corrupt committed marker must not silently restore the old 12345 ms.
             marker.writeText("invalid")
-            rejects{HouseholdMigratingStore(context,root).read()}
+            rejects{HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root).read()}
             assertArrayEquals(old,legacy.readBytes())
         }finally{
             vault.destroyRevoked(pair)

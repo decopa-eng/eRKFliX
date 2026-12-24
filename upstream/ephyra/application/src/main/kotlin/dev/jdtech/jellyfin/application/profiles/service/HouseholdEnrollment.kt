@@ -90,7 +90,7 @@ class HouseholdEnrollment private constructor(
         fun newOutOfBandSecret():ByteArray=ByteArray(32).also(SecureRandom()::nextBytes)
         fun newChallenge():ByteArray=ByteArray(32).also(SecureRandom()::nextBytes)
         fun session(secret:ByteArray,pairingId:String,issuer:String,joiner:String,
-            scope:Set<HouseholdSyncKey>,expiresAtMs:Long,clock:()->Long=System::currentTimeMillis):HouseholdEnrollment {
+            scope:Set<HouseholdSyncKey>,expiresAtMs:Long,clock:()->Long=HouseholdClocks().wallMs):HouseholdEnrollment {
             // Copy only after validation, and clear if construction fails.
             val copy=secret.copyOf()
             try{return HouseholdEnrollment(copy,pairingId,issuer,joiner,scope,expiresAtMs,clock)}

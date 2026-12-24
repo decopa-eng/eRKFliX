@@ -32,6 +32,8 @@ import dev.jdtech.jellyfin.data.files.DownloadedFilesOnDisk
 import dev.jdtech.jellyfin.database.HouseholdMigratingStore
 import dev.jdtech.jellyfin.database.HouseholdPairingController
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
+import javax.inject.Provider
 import dev.jdtech.jellyfin.database.MIGRATION_6_7
 import dev.jdtech.jellyfin.database.RoomDownloadStore
 import dev.jdtech.jellyfin.database.RoomPendingUserDataStore
@@ -51,8 +53,8 @@ import javax.inject.Singleton
 object DatabaseModule {
     @Singleton
     @Provides
-    fun provideMigratingHouseholdStore(@ApplicationContext context: Context): HouseholdMigratingStore =
-        HouseholdMigratingStore(context)
+    fun provideMigratingHouseholdStore(@ApplicationContext context: Context,vault:Provider<HouseholdKeyVault>): HouseholdMigratingStore =
+        HouseholdMigratingStore(context,{vault.get()})
     @Provides
     fun provideHouseholdProfileStore(store: HouseholdMigratingStore): HouseholdProfileStore = store
     @Singleton

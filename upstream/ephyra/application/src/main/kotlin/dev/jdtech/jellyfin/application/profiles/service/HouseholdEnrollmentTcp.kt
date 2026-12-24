@@ -22,12 +22,12 @@ object HouseholdEnrollmentTcp {
         return mac.doFinal("eRKVision/enrollment-tcp-confirmed/v1".encodeToByteArray()+issuerChallenge+joinerChallenge)
     }
 
-    private class Exchange(private val socket:Socket) {
-        private val start=System.nanoTime()
+    private class Exchange(private val socket:Socket,private val nanoTime:()->Long) {
+        private val start=nanoTime()
         private val input=socket.getInputStream()
         private val output=socket.getOutputStream()
         private fun remaining() {
-            val left=TIMEOUT_MS*1_000_000L-(System.nanoTime()-start)
+            val left=TIMEOUT_MS*1_000_000L-(nanoTime()-start)
             if(left<=0)throw SocketTimeoutException("Enrollment deadline")
             socket.soTimeout=(left/1_000_000L).coerceIn(1,TIMEOUT_MS.toLong()).toInt()
         }
@@ -59,10 +59,10 @@ object HouseholdEnrollmentTcp {
     /** Owns the accepted socket and consumes/closes the one-shot issuer session,
      * even on failure. Caller binds only an explicitly approved local interface.
      * Blocking IO: run off the UI thread. */
-    fun issue(socket:Socket,issuer:HouseholdEnrollmentFlow.Issuer,approved:Boolean):ByteArray =
+    fun issue(socket:Socket,issuer:HouseholdEnrollmentFlow.Issuer,approved:Boolean,nanoTime:()->Long=HouseholdClocks().nanoTime):ByteArray =
         issuer.use{session->socket.use{connection->
             require(approved && (connection.inetAddress.isLoopbackAddress || connection.inetAddress.isSiteLocalAddress))
-            val x=Exchange(connection)
+            val x=Exchange(connection,nanoTime)
             val challenge=session.challenge()
             x.send(1,challenge)
             val data=x.read(2,64)
@@ -82,11 +82,11 @@ object HouseholdEnrollmentTcp {
     /** Joiner receives final issuer key-possession proof before releasing key.
      * Both ends need a durable activation receipt in a future controller;
      * network confirmation alone is not a committed pairing. */
-    fun join(endpoint:HouseholdTcpDelivery.Endpoint,joiner:HouseholdEnrollmentFlow.Joiner,approved:Boolean):ByteArray =
+    fun join(endpoint:HouseholdTcpDelivery.Endpoint,joiner:HouseholdEnrollmentFlow.Joiner,approved:Boolean,nanoTime:()->Long=HouseholdClocks().nanoTime):ByteArray =
         joiner.use{session->Socket().use{connection->
             require(approved)
             connection.connect(InetSocketAddress(endpoint.address,endpoint.port),3000)
-            val x=Exchange(connection)
+            val x=Exchange(connection,nanoTime)
             val challenge=x.read(1,32)
             val response=session.respond(challenge,true)
             x.send(2,response.challenge+response.proof)

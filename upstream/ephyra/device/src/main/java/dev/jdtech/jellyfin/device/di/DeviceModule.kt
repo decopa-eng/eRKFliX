@@ -6,6 +6,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dev.jdtech.jellyfin.application.device.port.NetworkConnectivity
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
+import dev.jdtech.jellyfin.device.HouseholdAndroidKeyVault
 import dev.jdtech.jellyfin.application.device.port.NetworkSignals
 import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.application.device.port.StorageVolumes
@@ -26,6 +28,8 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DeviceModule {
+    @Singleton @Provides
+    fun provideHouseholdKeyVault(application:Application):HouseholdKeyVault = HouseholdAndroidKeyVault(application)
 
     @Singleton
     @Provides
