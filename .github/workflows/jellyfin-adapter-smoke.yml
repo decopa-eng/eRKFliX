@@ -1,0 +1,75 @@
+name: eRKVISION Jellyfin adapter tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/jellyfin-adapter-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-jellyfin-adapter-tests
+  cancel-in-progress: false
+jobs:
+  adapter:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SOURCE_SHA: f0cedd939d88b08229b63b767b1b0d35591a6e55
+    steps:
+      - name: Fetch accepted product revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init project
+          cd project
+          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          echo "Product source: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+      - name: Execute actual adapter tests with local stand-ins and recorded contracts
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          unset EPHYRA_TEST_SERVER EPHYRA_TEST_USER EPHYRA_TEST_PASSWORD
+          ./gradlew --no-daemon --console=plain -Dcontract.record=false :server:jellyfin:testDebugUnitTest
+      - name: Verify adapter test report and summarize
+        if: always()
+        shell: python3 {0}
+        run: |
+          import glob, os, xml.etree.ElementTree as ET
+          from collections import Counter
+          totals = Counter()
+          contracts = Counter()
+          for path in glob.glob("project/upstream/ephyra/server/jellyfin/build/test-results/testDebugUnitTest/TEST-*.xml"):
+              suite = ET.parse(path).getroot()
+              for key in ("tests", "failures", "errors", "skipped"):
+                  count = int(suite.get(key, "0"))
+                  totals[key] += count
+                  if suite.get("name", "").endswith("ContractTest"):
+                      contracts[key] += count
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write("### Recorded/stand-in adapter tests (not live Jellyfin)\n")
+              for label, result in (("Total", totals), ("Contract suites", contracts)):
+                  out.write(f"- {label}: {result['tests']} tests, {result['failures']} failures, {result['errors']} errors, {result['skipped']} skipped\n")
+          print(dict(totals), dict(contracts))
+          assert totals["tests"] > 0 and contracts["tests"] > 0
+          assert totals["failures"] == totals["errors"] == 0
+          assert contracts["tests"] > contracts["skipped"]
+      - name: Upload adapter test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-jellyfin-adapter-test-reports
+          path: project/upstream/ephyra/server/jellyfin/build/test-results/testDebugUnitTest/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
