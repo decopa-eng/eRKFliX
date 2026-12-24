@@ -21,15 +21,19 @@ internal class PcmActivityWindows(private val durationMs: Int, private val sampl
 
     /** Samples must contain complete interleaved frames; timestamps refer to the first sample frame. */
     fun add(samples: ShortArray, presentationUs: Long) {
-        require(presentationUs in 0..(durationMs.toLong() * 1000 + 1_000_000))
+        require(presentationUs in -1_000_000L..(durationMs.toLong() * 1000 + 1_000_000))
         require(samples.size % channels == 0 && samples.size / channels <= sampleRate)
-        val first = (presentationUs * sampleRate + 500_000) / 1_000_000
+        // Round signed timestamps symmetrically, retaining the media timeline.
+        val scaled = presentationUs * sampleRate
+        val first = if (scaled < 0) (scaled - 500_000) / 1_000_000
+            else (scaled + 500_000) / 1_000_000
         val previous = previousEndFrame
         // Allow at most one frame of rounding jitter, never count overlapping audio twice.
         val start = if (previous != null && kotlin.math.abs(first - previous) <= 1) previous else first
         require(previous == null || start >= previous)
         for (f in 0 until samples.size / channels) {
             val frame = start + f
+            if (frame < 0) continue // Discard actual pre-zero PCM, never shift or pad.
             if (frame >= maxFrame) break
             val bin = (frame * 10 / sampleRate).toInt()
             var sum = 0.0

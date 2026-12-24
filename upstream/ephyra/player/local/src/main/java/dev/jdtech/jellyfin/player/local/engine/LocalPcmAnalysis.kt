@@ -71,11 +71,17 @@ internal object LocalPcmAnalysis {
                     val slot = decoder.dequeueInputBuffer(10_000)
                     if (slot >= 0) {
                         val pts = extractor.sampleTime
-                        if (pts < 0 || pts >= durationUs) {
+                        // A selected AAC sample may have negative PTS due to
+                        // encoder priming. Only an absent sample is extractor EOS.
+                        val sampleTrack = extractor.sampleTrackIndex
+                        if (sampleTrack < 0 || pts >= durationUs) {
                             decoder.queueInputBuffer(slot, 0, 0, durationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             eosInputUs = pts
                             inputDone = true
                         } else {
+                            if (sampleTrack != trackIndex || pts < -1_000_000L) {
+                                return@withContext reject("input-track-or-preroll")
+                            }
                             if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) return@withContext reject("encrypted")
                             val buffer = decoder.getInputBuffer(slot) ?: return@withContext reject("missing-input-buffer")
                             buffer.clear()
@@ -110,7 +116,7 @@ internal object LocalPcmAnalysis {
                             if (info.size > 0 && info.presentationTimeUs < durationUs &&
                                 info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 val sink = accumulator ?: return@withContext reject("missing-output-format")
-                                if (info.presentationTimeUs < 0 || info.size % (2 * channels) != 0 ||
+                                if (info.presentationTimeUs < -1_000_000L || info.size % (2 * channels) != 0 ||
                                     info.size > sampleRate * channels * 2) return@withContext reject("output-frame-size-or-timestamp")
                                 val buffer = decoder.getOutputBuffer(slot)?.duplicate()?.order(ByteOrder.nativeOrder())
                                     ?: return@withContext reject("missing-output-buffer")
