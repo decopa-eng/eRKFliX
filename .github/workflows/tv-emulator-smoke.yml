@@ -116,15 +116,8 @@ jobs:
           set -euo pipefail
           bash harness/ci/boot-android-emulator.sh "$TV_IMAGE" erkvision-tv-smoke
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          features="$(adb shell pm list features)"
-          grep -q 'feature:android.software.leanback' <<< "$features"
-          adb shell wm size 1920x1080
-          adb shell wm density 320
-          # Use injected hardware keyboard text without showing an extra IME when possible.
-          adb shell settings put secure show_ime_with_hard_keyboard 0
-          adb shell settings put global window_animation_scale 0
-          adb shell settings put global transition_animation_scale 0
-          adb shell settings put global animator_duration_scale 0
+          bash -n harness/ci/prepare-tv-emulator.sh
+          bash harness/ci/prepare-tv-emulator.sh
       - name: Install and test TV D-pad profile flow
         shell: bash
         run: |
