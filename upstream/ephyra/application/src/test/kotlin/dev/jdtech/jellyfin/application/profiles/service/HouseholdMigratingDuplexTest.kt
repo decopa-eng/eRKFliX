@@ -12,6 +12,24 @@ import kotlinx.coroutines.*
 import kotlin.test.*
 import org.junit.jupiter.api.Test
 
+private class TestProfileStore(private var snapshot:HouseholdProfiles):HouseholdProfileStore {
+    override suspend fun read()=snapshot
+    override suspend fun update(transform:(HouseholdProfiles)->HouseholdProfiles):HouseholdProfiles {
+        snapshot=transform(snapshot);return snapshot
+    }
+}
+private class TestKeyVault:HouseholdKeyVault {
+    private val wire=mutableMapOf<String,ByteArray>()
+    private val disk=mutableMapOf<String,ByteArray>()
+    override fun create(pairing:String,local:String,peer:String,wire:ByteArray) {
+        check(pairing !in this.wire)
+        this.wire[pairing]=wire.copyOf()
+        this.disk[pairing]=ByteArray(32){(it+23).toByte()}
+    }
+    override fun openWire(pairing:String,local:String,peer:String)=wire[pairing]?.copyOf()?:error("no wire key")
+    override fun openDisk(pairing:String,local:String,peer:String)=disk[pairing]?.copyOf()?:error("no disk key")
+    override fun destroyRevoked(pairing:String){wire.remove(pairing)?.fill(0)}
+}
 class HouseholdMigratingDuplexTest {
     private val pair="00000000-0000-0000-0000-000000000003"
     private val a="00000000-0000-0000-0000-000000000001"
@@ -23,9 +41,8 @@ class HouseholdMigratingDuplexTest {
     private val loop=InetAddress.getByAddress(byteArrayOf(127,0,0,1))
     private suspend fun setup(root:File,local:String,peer:String,media:HouseholdMediaKey):HouseholdMigratingStore {
         val snapshot=HouseholdProfiles(profiles=listOf(HouseholdProfile(local,"Local")),activeId=local,viewing=listOf(HouseholdViewingState(local,media)))
-        val legacy=InMemoryHouseholdProfileStore(snapshot)
-        val vault=InMemoryHouseholdKeyVault()
-        vault.create(pair,local,peer,secret)
+        val legacy=TestProfileStore(snapshot)
+        val vault=TestKeyVault()
         val store=HouseholdMigratingStore(legacy,{vault},root)
         store.activateConfirmed(HouseholdPeerState(pair,local,peer,setOf(logical),setOf(logical.profileId)),
             listOf(HouseholdLocalBinding(logical,local,media)),secret,true)
