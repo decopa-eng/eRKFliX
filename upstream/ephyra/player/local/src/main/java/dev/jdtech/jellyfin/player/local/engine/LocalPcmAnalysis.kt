@@ -1,0 +1,124 @@
+package dev.jdtech.jellyfin.player.local.engine
+
+import android.content.Context
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.net.Uri
+import android.os.SystemClock
+import dev.jdtech.jellyfin.player.local.domain.PcmActivityWindows
+import dev.jdtech.jellyfin.player.local.domain.PcmWindow
+import java.nio.ByteOrder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+/** Experimental analysis-only decoder. No microphone, audio sink, server request or playback changes.
+ * The caller must supply the exact selected extractor track; no first-track guessing.
+ */
+internal object LocalPcmAnalysis {
+    suspend fun measure(
+        context: Context,
+        uri: Uri,
+        trackIndex: Int,
+        durationMs: Int,
+    ): List<PcmWindow>? = withContext(Dispatchers.IO) {
+        require(uri.scheme == "content")
+        require(durationMs in 10_000..60_000 && durationMs % 100 == 0)
+        val deadline = SystemClock.elapsedRealtime() + 30_000
+        val extractor = MediaExtractor()
+        var codec: MediaCodec? = null
+        try {
+            extractor.setDataSource(context, uri, null)
+            if (trackIndex !in 0 until extractor.trackCount) return@withContext null
+            val input = extractor.getTrackFormat(trackIndex)
+            val mime = input.getString(MediaFormat.KEY_MIME) ?: return@withContext null
+            if (!mime.startsWith("audio/")) return@withContext null
+            extractor.selectTrack(trackIndex)
+            val decoder = MediaCodec.createDecoderByType(mime)
+            codec = decoder
+            decoder.configure(input, null, null, 0)
+            decoder.start()
+            val info = MediaCodec.BufferInfo()
+            val durationUs = durationMs.toLong() * 1000
+            var inputDone = false
+            var outputDone = false
+            var sampleRate = 0
+            var channels = 0
+            var accumulator: PcmActivityWindows? = null
+
+            while (!outputDone) {
+                ensureActive()
+                if (SystemClock.elapsedRealtime() >= deadline) return@withContext null
+                if (!inputDone) {
+                    val slot = decoder.dequeueInputBuffer(10_000)
+                    if (slot >= 0) {
+                        val pts = extractor.sampleTime
+                        if (pts < 0 || pts >= durationUs) {
+                            decoder.queueInputBuffer(slot, 0, 0, durationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else {
+                            if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) return@withContext null
+                            val buffer = decoder.getInputBuffer(slot) ?: return@withContext null
+                            buffer.clear()
+                            val size = extractor.readSampleData(buffer, 0)
+                            if (size < 0 || size > buffer.capacity()) return@withContext null
+                            decoder.queueInputBuffer(slot, 0, size, pts, 0)
+                            extractor.advance()
+                        }
+                    }
+                }
+
+                when (val slot = decoder.dequeueOutputBuffer(info, 10_000)) {
+                    MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        val format = decoder.outputFormat
+                        val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        val count = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                        val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING))
+                            format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
+                        if (encoding != AudioFormat.ENCODING_PCM_16BIT ||
+                            rate !in 8_000..192_000 || count !in 1..8) return@withContext null
+                        if (accumulator != null && (rate != sampleRate || count != channels)) return@withContext null
+                        sampleRate = rate
+                        channels = count
+                        if (accumulator == null) accumulator = PcmActivityWindows(durationMs, rate, count)
+                    }
+                    else -> if (slot >= 0) {
+                        try {
+                            if (info.size > 0 && info.presentationTimeUs < durationUs &&
+                                info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                                val sink = accumulator ?: return@withContext null
+                                if (info.presentationTimeUs < 0 || info.size % (2 * channels) != 0 ||
+                                    info.size > sampleRate * channels * 2) return@withContext null
+                                val buffer = decoder.getOutputBuffer(slot)?.duplicate()?.order(ByteOrder.nativeOrder())
+                                    ?: return@withContext null
+                                if (info.offset < 0 || info.size > buffer.capacity() - info.offset) return@withContext null
+                                buffer.limit(info.offset + info.size)
+                                buffer.position(info.offset)
+                                val samples = ShortArray(info.size / 2)
+                                buffer.asShortBuffer().get(samples)
+                                sink.add(samples, info.presentationTimeUs)
+                            }
+                            outputDone = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
+                        } finally {
+                            decoder.releaseOutputBuffer(slot, false)
+                        }
+                    }
+                }
+            }
+            // Missing timeline evidence must not become silent speech-detector input.
+            accumulator?.finish()?.takeIf { it.size >= durationMs / 100 * 0.9 }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } finally {
+            codec?.let {
+                runCatching { it.stop() }
+                runCatching { it.release() }
+            }
+            runCatching { extractor.release() }
+        }
+    }
+}
