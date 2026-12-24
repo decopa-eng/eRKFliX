@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 
 /** Experimental analysis-only decoder. No microphone, audio sink, server request or playback changes.
  * The caller must supply the exact selected extractor track; no first-track guessing.
+ * Returned windows always use absolute original media timestamps. Missing coverage is never padded.
  */
 internal object LocalPcmAnalysis {
     suspend fun measure(
@@ -23,10 +24,16 @@ internal object LocalPcmAnalysis {
         uri: Uri,
         trackIndex: Int,
         durationMs: Int,
+        startMs: Long = 0L,
         diagnostic: (String) -> Unit = {},
     ): List<PcmWindow>? = withContext(Dispatchers.IO) {
         require(uri.scheme == "content")
         require(durationMs in 10_000..60_000 && durationMs % 100 == 0)
+        require(startMs in 0L..43_200_000L && startMs % 100L == 0L)
+        require(startMs + durationMs <= 43_200_000L)
+        val startUs = startMs * 1000L
+        val endUs = startUs + durationMs.toLong() * 1000
+        val earliestUs = startUs - 1_000_000L
         val deadline = SystemClock.elapsedRealtime() + 30_000
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
@@ -43,12 +50,16 @@ internal object LocalPcmAnalysis {
             if (!mime.startsWith("audio/")) return@withContext reject("not-audio")
             stage = "configure"
             extractor.selectTrack(trackIndex)
+            if (startUs > 0L) {
+                // Allow a short decoder warm-up; reject unsupported or remote seek
+                // behavior through the same coverage/preroll checks as the origin.
+                extractor.seekTo((startUs - 200_000L).coerceAtLeast(0L), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            }
             val decoder = MediaCodec.createDecoderByType(mime)
             codec = decoder
             decoder.configure(input, null, null, 0)
             decoder.start()
             val info = MediaCodec.BufferInfo()
-            val durationUs = durationMs.toLong() * 1000
             var inputDone = false
             var outputDone = false
             var sampleRate = 0
@@ -74,12 +85,12 @@ internal object LocalPcmAnalysis {
                         // A selected AAC sample may have negative PTS due to
                         // encoder priming. Only an absent sample is extractor EOS.
                         val sampleTrack = extractor.sampleTrackIndex
-                        if (sampleTrack < 0 || pts >= durationUs) {
-                            decoder.queueInputBuffer(slot, 0, 0, durationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        if (sampleTrack < 0 || pts >= endUs) {
+                            decoder.queueInputBuffer(slot, 0, 0, endUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             eosInputUs = pts
                             inputDone = true
                         } else {
-                            if (sampleTrack != trackIndex || pts < -1_000_000L) {
+                            if (sampleTrack != trackIndex || pts < earliestUs) {
                                 return@withContext reject("input-track-or-preroll")
                             }
                             if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) return@withContext reject("encrypted")
@@ -113,10 +124,10 @@ internal object LocalPcmAnalysis {
                     }
                     else -> if (slot >= 0) {
                         try {
-                            if (info.size > 0 && info.presentationTimeUs < durationUs &&
+                            if (info.size > 0 && info.presentationTimeUs < endUs &&
                                 info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                                 val sink = accumulator ?: return@withContext reject("missing-output-format")
-                                if (info.presentationTimeUs < -1_000_000L || info.size % (2 * channels) != 0 ||
+                                if (info.presentationTimeUs < earliestUs || info.size % (2 * channels) != 0 ||
                                     info.size > sampleRate * channels * 2) return@withContext reject("output-frame-size-or-timestamp")
                                 val buffer = decoder.getOutputBuffer(slot)?.duplicate()?.order(ByteOrder.nativeOrder())
                                     ?: return@withContext reject("missing-output-buffer")
@@ -126,7 +137,7 @@ internal object LocalPcmAnalysis {
                                 val samples = ShortArray(info.size / 2)
                                 buffer.asShortBuffer().get(samples)
                                 stage = "accumulate"
-                                sink.add(samples, info.presentationTimeUs)
+                                sink.add(samples, info.presentationTimeUs - startUs)
                                 outputCount++
                                 outputFrames += samples.size / channels
                                 if (firstOutputUs == null) firstOutputUs = info.presentationTimeUs
@@ -147,7 +158,7 @@ internal object LocalPcmAnalysis {
                     " inputCount=$inputCount firstInputUs=$firstInputUs lastInputUs=$lastInputUs eosInputUs=$eosInputUs" +
                     " outputCount=$outputCount outputFrames=$outputFrames firstOutputUs=$firstOutputUs lastOutputUs=$lastOutputUs" +
                     " sampleRate=$sampleRate channels=$channels")
-            } else windows
+            } else windows.map { it.copy(startMs = it.startMs + startMs) }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {

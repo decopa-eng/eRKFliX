@@ -52,6 +52,20 @@ class LocalPcmAnalysisInstrumentedTest {
             assertNotNull("second audio track decode: " + secondDiagnostics.joinToString(), second)
             checkTimeline(requireNotNull(first), true)
             checkTimeline(requireNotNull(second), false)
+            // Nonzero window: seek the same selected tracks independently.
+            // The fixture lasts twelve seconds; use [2000,12000) on its original timeline.
+            val laterFirstDiagnostics = mutableListOf<String>()
+            val laterSecondDiagnostics = mutableListOf<String>()
+            val laterFirst = LocalPcmAnalysis.measure(context, uri, tracks[0], 10000, startMs = 2000L) {
+                laterFirstDiagnostics.add(it)
+            }
+            val laterSecond = LocalPcmAnalysis.measure(context, uri, tracks[1], 10000, startMs = 2000L) {
+                laterSecondDiagnostics.add(it)
+            }
+            assertNotNull("seek first track: " + laterFirstDiagnostics.joinToString(), laterFirst)
+            assertNotNull("seek second track: " + laterSecondDiagnostics.joinToString(), laterSecond)
+            checkLaterTimeline(requireNotNull(laterFirst), true)
+            checkLaterTimeline(requireNotNull(laterSecond), false)
             assertNull(LocalPcmAnalysis.measure(context, uri, -1, 10000))
             assertNull(LocalPcmAnalysis.measure(context, uri, Int.MAX_VALUE, 10000))
         } finally {
@@ -69,6 +83,21 @@ class LocalPcmAnalysisInstrumentedTest {
         } finally {
             extractor.release()
         }
+    }
+
+    private fun checkLaterTimeline(windows: List<PcmWindow>, early: Boolean) {
+        assertTrue("seek coverage", windows.size >= 90)
+        val times = windows.map { it.startMs }
+        assertEquals(times.distinct().sorted(), times)
+        assertTrue("absolute seek window timestamps", times.all { it in 2000L..11900L && it % 100L == 0L })
+        val active = if (early) 3000L..4000L else 7000L..10000L
+        val silent = if (early) 7000L..10000L else 3000L..4000L
+        val activeWindows = windows.filter { it.startMs in active }
+        val silentWindows = windows.filter { it.startMs in silent }
+        assertTrue(activeWindows.size >= if (early) 10 else 28)
+        assertTrue(silentWindows.size >= if (early) 28 else 10)
+        assertTrue("seek retains selected track and absolute activity", activeWindows.all { it.rms in 0.04..0.20 })
+        assertTrue("seek retains absolute silence", silentWindows.all { it.rms < 0.005 })
     }
 
     private fun checkTimeline(windows: List<PcmWindow>, early: Boolean) {
