@@ -71,8 +71,11 @@ class HouseholdAndroidKeyVault(context:Context) {
                 Files.move(pending,target.toPath(),StandardCopyOption.ATOMIC_MOVE)
                 // Test on actual Android; durability still does not prevent
                 // malicious rollback of the full app-private data directory.
-                val fd=android.system.Os.open(root.absolutePath,android.system.OsConstants.O_RDONLY or android.system.OsConstants.O_DIRECTORY,0)
-                try{android.system.Os.fsync(fd)}finally{android.system.Os.close(fd)}
+                val fd=android.system.Os.open(root.absolutePath,android.system.OsConstants.O_RDONLY,0)
+                try{
+                    require(android.system.OsConstants.S_ISDIR(android.system.Os.fstat(fd).st_mode))
+                    android.system.Os.fsync(fd)
+                }finally{android.system.Os.close(fd)}
             }finally{Files.deleteIfExists(pending)}
         }finally{plain.fill(0);disk.fill(0)}
     }
