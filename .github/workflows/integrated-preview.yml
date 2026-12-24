@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: erkvision-homecinema-integrated-preview
+  group: erkvision-homecinema-fixed-strings-preview
   cancel-in-progress: false
 jobs:
   build:
