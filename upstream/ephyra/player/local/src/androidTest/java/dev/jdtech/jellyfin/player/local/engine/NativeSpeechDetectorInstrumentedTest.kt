@@ -93,9 +93,13 @@ class NativeSpeechDetectorInstrumentedTest {
                 assertEquals(emptyList<dev.jdtech.jellyfin.player.local.domain.ActivityInterval>(),
                     SpeechSubtitleProposal.speechIntervals(silence, 0L, 10000))
                 assertEquals(run("english").map { it.score }, run("english").map { it.score })
-                // Real MediaStore content URI with two independently encoded 16 kHz AAC tracks.
+                // Independently encoded speech/silence tracks at both admitted input formats.
                 val target = InstrumentationRegistry.getInstrumentation().targetContext
                 val resolver = target.contentResolver
+                for ((fixture, rate, channels) in listOf(
+                    Triple("vad-two-tracks.m4a", 16000, 1),
+                    Triple("vad-two-tracks-48k.m4a", 48000, 2),
+                )) {
                 val uri = requireNotNull(resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
                     put(MediaStore.Audio.Media.DISPLAY_NAME, "erkvision-ci-vad-two-tracks.m4a")
                     put(MediaStore.Audio.Media.MIME_TYPE, "audio/mp4")
@@ -103,7 +107,7 @@ class NativeSpeechDetectorInstrumentedTest {
                     put(MediaStore.Audio.Media.IS_PENDING, 1)
                 }))
                 try {
-                    assets.open("vad-two-tracks.m4a").use { input ->
+                    assets.open(fixture).use { input ->
                         requireNotNull(resolver.openOutputStream(uri, "w")).use { input.copyTo(it) }
                     }
                     assertEquals(1, resolver.update(uri, ContentValues().apply {
@@ -118,7 +122,7 @@ class NativeSpeechDetectorInstrumentedTest {
                     } finally { extractor.release() }
                     assertEquals(2, tracks.size)
                     for ((index, track) in tracks.withIndex()) {
-                        val capture = PcmSpeechInput(10000)
+                        val capture = PcmSpeechInput(10000, rate, channels)
                         try {
                             val diagnostics = mutableListOf<String>()
                             val measured = runBlocking {
@@ -130,9 +134,9 @@ class NativeSpeechDetectorInstrumentedTest {
                             val samples = requireNotNull(capture.finish()) { "incomplete waveform" }
                             val signal = FloatArray(samples.size) { samples[it] / 32768f }
                             try {
-                                val frames = runSignal("decoded-track-$index", signal)
+                                val frames = runSignal("decoded-$rate-track-$index", signal)
                                 val fraction = frames.count { it.score >= 0.5 }.toDouble() / frames.size
-                                android.util.Log.i("eRKVisionVAD", "decoded-track-$index speechFraction=$fraction")
+                                android.util.Log.i("eRKVisionVAD", "decoded-$rate-track-$index speechFraction=$fraction")
                                 assertEquals(312, frames.size)
                                 if (index == 0) {
                                     assertTrue("decoded speech fraction=$fraction", fraction >= 0.25)
@@ -149,6 +153,7 @@ class NativeSpeechDetectorInstrumentedTest {
                     }
                 } finally {
                     assertEquals(1, resolver.delete(uri, null, null))
+                }
                 }
             }
         }
