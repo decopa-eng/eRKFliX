@@ -250,10 +250,50 @@ def enter_name(name):
         raise AssertionError("TV name or hub disappeared before D-pad save")
 
 
+def own_household(root):
+    return root is not None and any(n.get("package") == PACKAGE and n.get("text") == "Aile profilleri"
+                                    for n in root.iter("node"))
+
+
+def google_tv_setup(root):
+    return root is not None and any(
+        n.get("package") == "com.google.android.apps.tv.launcherx"
+        and n.get("text") == "Set up Google TV" for n in root.iter("node")
+    )
+
+
+def launch_tv():
+    # An ordinary explicit activity start, with a single bounded retry only when
+    # the documented launcher/setup screen obscures the app on this CI emulator.
+    for attempt in (1, 2):
+        result = adb("shell", "am", "start", "-W", "-n", phone["ACTIVITY"], timeout=45, check=False)
+        print("TV launch", attempt, result.returncode, result.stdout.strip(), result.stderr.strip(), flush=True)
+        if result.returncode != 0 or re.search(r"(?im)^\s*(?:Error|Exception):", result.stdout + result.stderr):
+            raise AssertionError("TV explicit activity start failed")
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline:
+            root = tree()
+            if own_household(root):
+                return
+            time.sleep(1)
+        root = tree()
+        if attempt == 1 and google_tv_setup(root):
+            # Do not retry over a crash or an arbitrary screen. No launcher setup,
+            # sign-in, package disablement, reset or coordinate input is performed.
+            crash = adb("logcat", "-b", "crash", "-d", check=False).stdout
+            if re.search(r"Process: " + re.escape(PACKAGE) + r"(?:,|\s|:)", crash):
+                raise AssertionError("App crash recorded during TV launch")
+            dump_ui(root, "Google TV setup obscured explicit launch; one bounded retry")
+        else:
+            break
+    phone["diagnose_timeout"]("TV own household after explicit launch")
+    raise AssertionError("TV app did not reach its own household screen")
+
+
 def run():
     # This intentionally clears only the debug app in the fresh CI emulator.
     adb("shell", "pm", "clear", PACKAGE)
-    phone["launch"]()
+    launch_tv()
     expected = set()
     for name in NAMES:
         enter_name(name)
@@ -264,7 +304,7 @@ def run():
     before = snapshot()
     assert before and len({p["id"] for p in before["profiles"]}) == 4
     adb("shell", "am", "force-stop", PACKAGE)
-    phone["launch"]()
+    launch_tv()
     assert expect_state(lambda s: names(s) == set(NAMES), "TV restart") == before
     print("PASS TV restart preserves four profiles", flush=True)
     click("SmokeTwo")
@@ -278,12 +318,23 @@ def run():
     assert selected["activeId"] not in {p["id"] for p in final["profiles"]}
     assert final["activeId"] in {p["id"] for p in final["profiles"]}
     adb("shell", "am", "force-stop", PACKAGE)
-    phone["launch"]()
+    launch_tv()
     assert expect_state(lambda s: names(s) == set(NAMES) - {"SmokeTwo"}, "TV final restart") == final
     print("PASS TV deletion preserves remaining profiles across restart", flush=True)
 
 
 class FocusTests(unittest.TestCase):
+    def test_launch_screen_identity_requires_own_package(self):
+        own = ET.fromstring(f'<hierarchy><node package="{PACKAGE}" text="Aile profilleri"/></hierarchy>')
+        setup = ET.fromstring('<hierarchy><node package="com.google.android.apps.tv.launcherx" text="Set up Google TV"/></hierarchy>')
+        unrelated = ET.fromstring('<hierarchy><node package="other.app" text="Set up Google TV"/><node package="other.app" text="Aile profilleri"/></hierarchy>')
+        self.assertTrue(own_household(own))
+        self.assertTrue(google_tv_setup(setup))
+        self.assertFalse(own_household(setup))
+        self.assertFalse(own_household(unrelated))
+        self.assertFalse(google_tv_setup(unrelated))
+        self.assertFalse(google_tv_setup(None))
+
     def test_mixed_focus_planner_uses_observed_routes_not_inverse_assumptions(self):
         # A reaches B only via down, B reaches A via right, all B edges known.
         # A's right is unexplored; return right from B rather than assume up.
