@@ -140,6 +140,19 @@ class HouseholdPairingController(
             }finally{wire.fill(0)}
         }
     }
+    override suspend fun sync(host:String,port:Int):HouseholdPairingControls.ExchangeResult=operations.withLock{
+        require(status().state==HouseholdPairingControls.State.ACTIVE)
+        val result=store.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4(host,port))
+        HouseholdPairingControls.ExchangeResult(result.sent,result.received)
+    }
+    override suspend fun acceptSync(bindIpv4:String,port:Int):HouseholdPairingControls.ExchangeResult=operations.withLock{
+        require(status().state==HouseholdPairingControls.State.ACTIVE)
+        val server=withContext(io){listener(bindIpv4,port)}
+        server.use{
+            val result=store.respondDuplex(accept(it,clocks.nanoTime()+15_000_000_000L))
+            HouseholdPairingControls.ExchangeResult(result.sent,result.received)
+        }
+    }
     override suspend fun send(host:String,port:Int):Boolean=operations.withLock {
         store.sendOne(HouseholdTcpDelivery.Endpoint.privateIpv4(host,port),true)
     }

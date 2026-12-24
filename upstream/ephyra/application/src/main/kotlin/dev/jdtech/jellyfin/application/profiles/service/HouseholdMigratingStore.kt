@@ -148,6 +148,21 @@ class HouseholdMigratingStore(
         } finally {wire.fill(0)}
     }
 
+    suspend fun exchangeDuplex(endpoint:HouseholdTcpDelivery.Endpoint):HouseholdDuplexDelivery.Result=networkDuplex{
+        it.initiate(endpoint)
+    }
+    suspend fun respondDuplex(socket:Socket):HouseholdDuplexDelivery.Result=networkDuplex{
+        it.respond(socket)
+    }
+    private suspend fun <T> networkDuplex(block:suspend(HouseholdDuplexDelivery)->T):T=lock.withLock{
+        val id=requireNotNull(withContext(io){identity()}){"Not paired"}
+        val store=withContext(io){paired(id)}
+        require(!store.syncStatus().revoked){"Pairing revoked"}
+        val wire=withContext(io){vault.openWire(id.pair,id.local,id.peer)}
+        try{HouseholdDuplexDelivery(store,wire,id.pair,id.local,id.peer,io).use{block(it)}}
+        finally{wire.fill(0)}
+    }
+
     suspend fun sendOne(endpoint:HouseholdTcpDelivery.Endpoint,approved:Boolean):Boolean {
         require(approved)
         return network{it.deliverOne(endpoint)}

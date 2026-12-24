@@ -27,4 +27,6 @@
     <string name="erk_pair_unknown">Durum okunamadı.</string>
     <string name="erk_pair_done">Tamam</string>
     <string name="erk_pair_cancel">İşlemi iptal et</string>
+    <string name="erk_pair_sync_now">Şimdi eşitle</string>
+    <string name="erk_pair_sync_receive">Karşı cihazın eşitlemesini bekle</string>
 </resources>

@@ -27,4 +27,6 @@
     <string name="erk_pair_unknown">Status unavailable.</string>
     <string name="erk_pair_done">Done</string>
     <string name="erk_pair_cancel">Cancel operation</string>
+    <string name="erk_pair_sync_now">Sync now</string>
+    <string name="erk_pair_sync_receive">Wait for peer sync</string>
 </resources>
