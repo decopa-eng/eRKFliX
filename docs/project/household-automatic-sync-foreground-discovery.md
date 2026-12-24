@@ -14,9 +14,9 @@ Current limitations: explicit private IPv4 endpoint and manual initiator/respond
 
 ## Android 17 / API 37 permission constraints
 
-The repository currently compiles against API 37, targets API 37, and declares ACCESS_LOCAL_NETWORK in both phone and TV manifests. The phone app already provides a local-network permission request path; the TV activity currently exposes local-network block state but does not use the phone Compose permission-request helper.
+The repository currently compiles against API 37, targets API 37, and declares ACCESS_LOCAL_NETWORK in both phone and TV manifests. The phone app has an existing runtime local-network permission helper for server connectivity; TV currently reports blocked state but has no permission request UI. Automatic sync must have a separate explicit opt-in prompt on both apps, rather than silently reusing server connectivity permission prompts.
 
-Android documentation states that local network protection is enforced from Android 17 / API 37 for apps targeting API 37+. Raw local sockets and NsdManager access are within the permission scope. The NSD API also documents a system service picker path (DiscoveryRequest.FLAG_SHOW_PICKER) for a user-selected service, which grants access to that specific selected service rather than granting general local-network access. This exact picker path, service advertisement, inbound listener and connection behavior must be validated on API 37; do not assume the picker authorizes both client and server operations.
+Android documentation states that local network protection is enforced from Android 17 / API 37 for apps targeting API 37+. Raw local sockets and NsdManager access are within the permission scope. The NSD system picker (DiscoveryRequest.FLAG_SHOW_PICKER) lets the user select one discovered peer. That selected service can then be resolved or monitored with resolveService/registerServiceInfoCallback; the app obtains its address on the selected Network. The platform documents this selected-service grant as not requiring broad ACCESS_LOCAL_NETWORK. It is not a general LAN grant, and it does not itself publish this app's own service or authorize an arbitrary inbound listener. Bidirectional automatic sync therefore needs explicit foreground opt-in and runtime ACCESS_LOCAL_NETWORK on each device for registering its own advertisement and accepting inbound sockets, unless API 37 instrumentation demonstrates a narrower supported grant. Use FLAG_USER_APPROVED_ONLY to re-discover previously approved services without repeatedly opening the picker, and checkPermissionForService before resolution. Do not persist IP addresses; obtain refreshed addresses from registerServiceInfoCallback on the selected Network.
 
 References:
 - Android local network permission: https://developer.android.com/privacy-and-security/local-network-permission
@@ -37,7 +37,7 @@ References:
 
 ## Implementation work packages
 
-- AUTO-01 Permission contract: implement the API 37 picker/permission flow on phone and TV, test grant, denial, one-time selection, revocation from Settings and app resume. Confirm whether NSD advertising and inbound accept are covered by the system picker; if not, require the broad ACCESS_LOCAL_NETWORK permission only when the user explicitly enables automatic sync.
+- AUTO-01 Permission contract: add a disabled-by-default opt-in switch on phone and TV. Use the API 37 NSD picker and FLAG_USER_APPROVED_ONLY for outbound selection/re-discovery. For this app's own service advertisement and inbound listener, explicitly request ACCESS_LOCAL_NETWORK on both devices when automatic sync is enabled. Test grant, denial, revocation from Settings and app resume; denial must preserve manual invitation/IP sync.
 - AUTO-02 NSD adapter: advertise an ephemeral _erkvision-household._tcp service only while foreground opt-in is active; discover/resolve on the selected network. Use SDK extension checks for newer NsdManager callbacks; use legacy resolve path where required. Stop all callbacks on lifecycle exit.
 - AUTO-03 Endpoint listener: allocate an ephemeral port bound only to an eligible LAN interface. Advertise the current port; do not retain stale address/port after network changes.
 - AUTO-04 Role arbitration: compare the two paired device IDs; one deterministic dialer and one acceptor. Ensure both sides agree on pairing ID, local/peer roles and nonce transcript. Reject simultaneous mismatched role sessions before data exchange.
@@ -57,6 +57,10 @@ References:
 - Revocation closes listener, unregisters NSD, clears ephemeral endpoint/key state and prevents future sessions. The encrypted local archive remains recoverable under the established recovery policy.
 - If permission, network, discovery or listener is unavailable, display a precise reason and retain manual code/IP sync. Never turn failure into broader permission or public connectivity.
 
+## Platform evidence refinement — 24 December 2026
+
+The Android 17 / API 37 references clarify that the NSD system picker is scoped to one selected peer. Previously approved peers can be rediscovered with FLAG_USER_APPROVED_ONLY; checkPermissionForService verifies whether the grant remains, and registerServiceInfoCallback supplies updated addresses after network changes. This avoids storing stale IP addresses. The picker does not itself publish this app's own service or authorize arbitrary inbound sockets; explicit ACCESS_LOCAL_NETWORK opt-in remains the supported basis for the advertisement/listener side. On Android 13+ T extension 7, foreground apps receive system-managed multicast reception; do not add a permanent Wi-Fi multicast lock. References: https://developer.android.com/reference/android/net/nsd/DiscoveryRequest, https://developer.android.com/reference/android/net/nsd/NsdManager, https://developer.android.com/privacy-and-security/local-network-permission.
+
 ## Current decision
 
 Do not mark F-043 complete until AUTO-01 through AUTO-08 pass and AUTO-09 physical phone/TV acceptance is recorded. The current manual foreground duplex implementation is a valid milestone, not the full selected feature. No change to deferred F-087 or independent online catalog scope.
@@ -68,4 +72,4 @@ The storage event source is now present as `HouseholdMigratingStore.localChangeG
 
 ## Incremental AUTO-04 implementation
 
-`HouseholdAutoSyncRole.forPeers(localDeviceId, peerDeviceId)` implements the canonical-UUID lexicographic initiator/acceptor decision and rejects invalid/self identities. The seven-case `HouseholdDuplexDeliveryTest` now exercises symmetric election. It is a pure, deterministic decision primitive only; it does not open sockets, authenticate peers or run automatically. CI must pass before treating this primitive as accepted.
+`HouseholdAutoSyncRole.forPeers(localDeviceId, peerDeviceId)` implements the canonical-UUID lexicographic initiator/acceptor decision and rejects invalid/self identities. The seven-case `HouseholdDuplexDeliveryTest` exercises symmetric election. Implementation commit: `a49d00c30a2e118bc66c6468386a1b95f7d51ffb`. This is a pure decision primitive only; it does not open sockets, authenticate peers or run automatically. Domain run 51618591617, Android controller run 51618591801 and integrated preview 51618591657 were started for this commit; results are pending.

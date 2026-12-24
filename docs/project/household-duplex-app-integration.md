@@ -2,7 +2,7 @@
 
 ## Verified integrated milestone
 
-The current executable candidate is `1fdbbcece8844c1ee36e07ae0743c15b0621265b`. Current branch head `bfb8c7116abca6861977f2a1dfa82cd413f64a2e` adds documentation only on top of that tested code; comparison confirms no executable source changed.
+The last fully previewed executable candidate is `1fdbbcece8844c1ee36e07ae0743c15b0621265b`. The newer unaccepted candidate `a49d00c30a2e118bc66c6468386a1b95f7d51ffb` adds deterministic peer role election and awaits fresh domain, Android controller and full preview results. Current branch head `bfb8c7116abca6861977f2a1dfa82cd413f64a2e` adds documentation only on top of that tested code; comparison confirms no executable source changed.
 
 Authenticated, nonce-bound duplex exchanges carry at most one durable update in each direction per TCP connection. A user starts Sync now on the initiator and Accept one sync connection on the responder. The application controller drains up to 32 authenticated duplex rounds and stops on authenticated empty/empty or bounded timeout. Encrypted durable outbox, ordered sequence, replay checks, exact retry and authenticated ACKs remain authoritative. Android Keystore protects pairing secrets; session keys are cleared after operations.
 
@@ -27,7 +27,7 @@ A separate Turkish/English profile is integrated in the playback diagnostics. It
 
 ## F-043 remaining work — not falsely marked complete
 
-F-043 is still **partial**. The verified feature is user-initiated foreground duplex synchronization with bounded authenticated sessions. The process-local content-free write-generation signal is in place. Missing: NSD/mDNS service discovery, dynamic ephemeral endpoint lifecycle, API 37 permission/service-picker behavior on both phone and TV, deterministic simultaneous peer role arbitration in the actual coordinator, foreground mutation/resume trigger coordinator, and lifecycle teardown/revocation under real network changes. The design and security test plan are in `docs/project/household-automatic-sync-foreground-discovery.md`. Automatic sync remains disabled/not implemented; no always-on listener, public network service, cloud relay or WAN traversal has been introduced.
+F-043 is still **partial**. The verified feature is user-initiated foreground duplex synchronization with bounded authenticated sessions. The process-local content-free write-generation signal is in place. Missing: NSD/mDNS service discovery, dynamic ephemeral endpoint lifecycle, explicit API 37 ACCESS_LOCAL_NETWORK opt-in on both phone and TV for advertisement/listening, service-picker and previously-approved-service refresh, role helper wired into the real coordinator, foreground mutation/resume trigger coordinator, and lifecycle teardown/revocation under real network changes. The design and security test plan are in `docs/project/household-automatic-sync-foreground-discovery.md`. Automatic sync remains disabled/not implemented; no always-on listener, public network service, cloud relay or WAN traversal has been introduced.
 
 Physical phone-TV same-LAN synchronization, QR scan from a physical screen, real local media permission behavior, Denon input-format readout, HDMI mode and XGIMI projected HDR image remain physical acceptance gates. Hosted runners cannot prove them.
 
