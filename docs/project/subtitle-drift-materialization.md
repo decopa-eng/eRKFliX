@@ -1,0 +1,3 @@
+# Strict affine subtitle materialization candidate
+
+Base integrated f3fe6f8. SafeSubtitleCues.correctDrift derives a proposal only from accepted constant-delay anchors through existing estimator. All original cue endpoints must lie within the measured span and media duration; no extrapolation, clipping, dropped cue, partial write, or mutation. Preserves IDs, text, ordering, overlaps, positive durations and canonical SRT round-trip. Four new deterministic JVM tests plus five prior fit and seven strict cue tests required. This is only a materialization contract; actual multi-window native speech capture, full timeline eligibility, explicit preview/undo UI and physical film-quality evidence still open. No change to confidence thresholds or active player.

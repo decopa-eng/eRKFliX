@@ -82,6 +82,29 @@ internal object SafeSubtitleCues {
         return shifted
     }
 
+    /** Atomic drift candidate, derived from independently accepted anchors only.
+     * Every cue endpoint must be inside the measured span; no extrapolation,
+     * dropping, boundary clamping, partial output or source mutation. */
+    fun correctDrift(original: List<Cue>, anchors: List<SubtitleDelayAnchor>, mediaDurationMs: Long): List<Cue> {
+        validate(original)
+        require(mediaDurationMs in 1..MAX_TIME)
+        val proposal = requireNotNull(SubtitleDriftAlignment.estimate(anchors)) {
+            "No reliable drift proposal"
+        }
+        require(proposal.lastMs <= mediaDurationMs)
+        val corrected = original.map { cue ->
+            require(cue.endMs <= mediaDurationMs)
+            val start = requireNotNull(proposal.correctedTimeMs(cue.startMs))
+            val end = requireNotNull(proposal.correctedTimeMs(cue.endMs))
+            require(start >= 0 && end > start && end <= mediaDurationMs)
+            cue.copy(startMs = start, endMs = end)
+        }
+        validate(corrected)
+        // Ensure the complete corrected sidecar can be represented before returning.
+        render(corrected)
+        return corrected
+    }
+
     private fun formatTime(ms: Long): String {
         fun padded(n: Long, digits: Int) = n.toString().padStart(digits, '0')
         return padded(ms / 3_600_000, 2) + ":" + padded(ms / 60_000 % 60, 2) +
