@@ -1,0 +1,46 @@
+name: Household sync contract candidate
+on:
+  push:
+    branches: [development/household-sync-contract]
+permissions:
+  contents: read
+jobs:
+  domain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Restore Gradle dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Execute deterministic merge cases
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/household-merge-$attempt.log"
+            if ./gradlew --no-daemon --console=plain :domain:test --tests 'dev.jdtech.jellyfin.domain.profiles.model.HouseholdSyncMergeTest' 2>&1 | tee "$log"; then break; else rc=$?; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Fq 'Received status code 429 from server: Too Many Requests' "$log" || grep -Eq '(^e: file:|There were failing tests|[0-9]+ tests? completed, [1-9][0-9]* failed)' "$log"; then exit "$rc"; fi
+            sleep "$((attempt * 20))"
+          done
+      - name: Require actual passing tests
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("project/upstream/ephyra/domain/build/test-results/test/TEST-*.HouseholdSyncMergeTest.xml")
+          assert len(files) == 1, files
+          cases = ET.parse(files[0]).getroot().findall("testcase")
+          assert len(cases) == 8 and len({c.attrib["name"] for c in cases}) == 8
+          assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
+          print("PASS eight household merge contract cases")
+          PY
