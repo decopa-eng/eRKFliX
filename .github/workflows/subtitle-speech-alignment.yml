@@ -1,0 +1,48 @@
+name: Speech subtitle alignment adapter candidate
+on:
+  push:
+    branches: [development/subtitle-speech-alignment]
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact source
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Restore Gradle dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+      - name: Execute adapter and existing timing tests
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/speech-adapter-$attempt.log"
+            if ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest --tests 'dev.jdtech.jellyfin.player.local.domain.SpeechSubtitleProposalTest' --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleActivityAlignmentTest' --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleDriftAlignmentTest' 2>&1 | tee "$log"; then break; else rc=$?; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Fq 'Received status code 429 from server: Too Many Requests' "$log" || grep -Eq '(^e: file:|There were failing tests|[0-9]+ tests? completed, [1-9][0-9]* failed)' "$log"; then exit "$rc"; fi
+            sleep "$((attempt * 20))"
+          done
+      - name: Require exact passing XML cases
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          base = "project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/"
+          for name in ("SpeechSubtitleProposalTest", "SubtitleActivityAlignmentTest", "SubtitleDriftAlignmentTest"):
+              files = glob.glob(base + "TEST-*." + name + ".xml")
+              assert len(files) == 1, (name, files)
+              cases = ET.parse(files[0]).getroot().findall("testcase")
+              assert len(cases) == 5 and len({c.attrib["name"] for c in cases}) == 5
+              assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
+              print(name, "5 passed")
+          PY
