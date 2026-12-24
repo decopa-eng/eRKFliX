@@ -12,7 +12,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -75,7 +74,7 @@ fun ReloadVisibleUserData(revisions: StateFlow<Long>, onReload: suspend () -> Un
     val currentOnReload by rememberUpdatedState(onReload)
     LaunchedEffect(lifecycle, revisions) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            revisions.conflate().collect {
+            revisions.collect {
                 delay(1_200)
                 currentOnReload()
             }
