@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     @Inject lateinit var serverSession: Lazy<ServerSession>
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
+    @Inject lateinit var householdPairing: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
     @Inject lateinit var voiceSearchPermissions: RuntimePermissions
 
     @Inject lateinit var localDocumentPlayerFactory: LocalDocumentPlayerFactory
@@ -111,6 +112,7 @@ class MainActivity : AppCompatActivity() {
                 if (!state.isLoading) {
                     HouseholdStartGate(
                         service = householdProfiles,
+                        pairingControls = householdPairing,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         localPipEnabled = true,

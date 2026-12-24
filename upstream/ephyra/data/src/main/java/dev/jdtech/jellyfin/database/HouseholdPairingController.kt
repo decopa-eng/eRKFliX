@@ -1,0 +1,147 @@
+package dev.jdtech.jellyfin.database
+
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
+import dev.jdtech.jellyfin.application.profiles.service.*
+import dev.jdtech.jellyfin.domain.profiles.model.*
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.SocketTimeoutException
+import java.nio.ByteBuffer
+import java.util.Base64
+import java.util.UUID
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** Foreground explicit single-record pairing candidate. No unattended listener.
+ * Invitation is a bearer secret: show only to the physically trusted peer.
+ * Activation is local, not a distributed atomic commit. */
+class HouseholdPairingController(private val store:HouseholdMigratingStore):HouseholdPairingControls {
+    private val operations=Mutex()
+    private var outstanding:LocalOffer?=null
+    private fun id()=UUID.randomUUID().toString()
+    private fun address(host:String,port:Int):InetAddress {
+        HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
+        return InetAddress.getByAddress(host.split('.').map{it.toInt().toByte()}.toByteArray())
+    }
+    private suspend fun binding(profile:String,media:HouseholdMediaKey,key:HouseholdSyncKey):HouseholdLocalBinding {
+        val snapshot=store.read()
+        require(snapshot.activeId==profile && snapshot.profiles.any{it.id==profile && it.pin==null})
+        require(snapshot.viewing.any{it.profileId==profile&&it.media==media})
+        return HouseholdLocalBinding(key,profile,media)
+    }
+    private fun listener(host:String,port:Int):ServerSocket=ServerSocket().apply{
+        try{bind(InetSocketAddress(address(host,port),port),1);soTimeout=500}
+        catch(e:Throwable){close();throw e}
+    }
+    private suspend fun accept(server:ServerSocket,deadline:Long):java.net.Socket=withContext(Dispatchers.IO){
+        while(true){
+            currentCoroutineContext().ensureActive()
+            if(System.nanoTime()>=deadline)throw SocketTimeoutException("Pairing listener expired")
+            try{return@withContext server.accept()}catch(_:SocketTimeoutException){}
+        }
+        error("unreachable")
+    }
+    private class Invite(val pair:String,val issuer:String,val joiner:String,val key:HouseholdSyncKey,
+        val host:String,val port:Int,val expiry:Long,val secret:ByteArray):AutoCloseable {
+        override fun close(){secret.fill(0)}
+        fun ledger(local:String,peer:String)=HouseholdPeerState(pair,local,peer,setOf(key),setOf(key.profileId))
+        fun encode():String {
+            val b=ByteBuffer.allocate(127)
+            b.put(1)
+            host.split('.').forEach{b.put(it.toInt().toByte())}
+            b.putShort(port.toShort()).putLong(expiry)
+            for(value in listOf(pair,issuer,joiner,key.profileId,key.mediaId)) {
+                val uuid=UUID.fromString(value);b.putLong(uuid.mostSignificantBits).putLong(uuid.leastSignificantBits)
+            }
+            b.put(secret)
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(b.array())
+        }
+        companion object {
+            fun decode(code:String):Invite {
+                require(code.length==170 && code.matches(Regex("[A-Za-z0-9_-]+")))
+                val bytes=Base64.getUrlDecoder().decode(code)
+                try {
+                    require(bytes.size==127 && Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)==code)
+                    val b=ByteBuffer.wrap(bytes)
+                    require(b.get()==1.toByte())
+                    val host=(1..4).joinToString("."){(b.get().toInt() and 255).toString()}
+                    val port=b.short.toInt() and 65535
+                    HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
+                    val expiry=b.long
+                    val now=System.currentTimeMillis()
+                    require(expiry in (now+1)..(now+120000))
+                    fun uuid()=UUID(b.long,b.long).toString()
+                    val pair=uuid();val issuer=uuid();val joiner=uuid()
+                    require(issuer!=joiner)
+                    val key=HouseholdSyncKey(uuid(),uuid())
+                    val secret=ByteArray(32).also{b.get(it)}
+                    return Invite(pair,issuer,joiner,key,host,port,expiry,secret)
+                }finally{bytes.fill(0)}
+            }
+        }
+    }
+    private inner class LocalOffer(private val invite:Invite,private val bound:HouseholdLocalBinding,
+        private val server:ServerSocket):HouseholdPairingControls.Offer {
+        private val deadline=System.nanoTime()+120_000_000_000L
+        @Volatile private var closed=false
+        override val code:String get(){check(!closed);return invite.encode()}
+        override suspend fun awaitConfirmed():Unit=operations.withLock {
+            check(!closed&&outstanding===this)
+            try {
+                val socket=accept(server,deadline)
+                val wire=withContext(Dispatchers.IO){
+                    HouseholdEnrollmentTcp.issue(socket,HouseholdEnrollmentFlow.issuer(invite.secret,invite.pair,
+                        invite.issuer,invite.joiner,setOf(invite.key),invite.expiry),true)
+                }
+                try {
+                    binding(bound.localProfile,bound.localMedia,invite.key)
+                    store.activateConfirmed(invite.ledger(invite.issuer,invite.joiner),listOf(bound),wire,true)
+                }finally{wire.fill(0)}
+            }finally{close();outstanding=null}
+        }
+        override fun close(){closed=true;runCatching{server.close()};invite.close()}
+    }
+    override suspend fun status():HouseholdPairingControls.Status {
+        val s=store.syncStatus()
+        return HouseholdPairingControls.Status(HouseholdPairingControls.State.valueOf(s.state.name),s.pendingCount)
+    }
+    override suspend fun offer(profileId:String,media:HouseholdMediaKey,bindIpv4:String,port:Int):HouseholdPairingControls.Offer=
+        operations.withLock {
+            require(status().state==HouseholdPairingControls.State.LOCAL_ONLY)
+            outstanding?.close();outstanding=null
+            val key=HouseholdSyncKey(id(),id())
+            val bound=binding(profileId,media,key)
+            val server=withContext(Dispatchers.IO){listener(bindIpv4,port)}
+            val invite=Invite(id(),id(),id(),key,bindIpv4,port,System.currentTimeMillis()+120000,HouseholdEnrollment.newOutOfBandSecret())
+            LocalOffer(invite,bound,server).also{outstanding=it}
+        }
+    override suspend fun join(profileId:String,media:HouseholdMediaKey,code:String):Unit=operations.withLock {
+        require(status().state==HouseholdPairingControls.State.LOCAL_ONLY)
+        outstanding?.close();outstanding=null
+        Invite.decode(code).use{invite->
+            val bound=binding(profileId,media,invite.key)
+            val wire=withContext(Dispatchers.IO){
+                HouseholdEnrollmentTcp.join(HouseholdTcpDelivery.Endpoint.privateIpv4(invite.host,invite.port),
+                    HouseholdEnrollmentFlow.joiner(invite.secret,invite.pair,invite.joiner,invite.issuer,setOf(invite.key),invite.expiry),true)
+            }
+            try {
+                binding(profileId,media,invite.key)
+                store.activateConfirmed(invite.ledger(invite.joiner,invite.issuer),listOf(bound),wire,true)
+            }finally{wire.fill(0)}
+        }
+    }
+    override suspend fun send(host:String,port:Int):Boolean=operations.withLock {
+        store.sendOne(HouseholdTcpDelivery.Endpoint.privateIpv4(host,port),true)
+    }
+    override suspend fun receive(bindIpv4:String,port:Int):Unit=operations.withLock {
+        require(status().state==HouseholdPairingControls.State.ACTIVE)
+        val server=withContext(Dispatchers.IO){listener(bindIpv4,port)}
+        server.use{store.receiveOne(accept(it,System.nanoTime()+30_000_000_000L),true)}
+    }
+    override suspend fun revoke():Unit=operations.withLock {
+        outstanding?.close();outstanding=null
+        store.revokeNetwork(true)
+    }
+}

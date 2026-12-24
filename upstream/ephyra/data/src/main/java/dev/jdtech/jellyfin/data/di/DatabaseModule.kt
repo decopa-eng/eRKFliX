@@ -29,7 +29,9 @@ import dev.jdtech.jellyfin.application.server.port.StoredServers
 import dev.jdtech.jellyfin.application.server.port.StoredUsers
 import dev.jdtech.jellyfin.application.userdata.port.PendingUserDataStore
 import dev.jdtech.jellyfin.data.files.DownloadedFilesOnDisk
-import dev.jdtech.jellyfin.database.FileHouseholdProfileStore
+import dev.jdtech.jellyfin.database.HouseholdMigratingStore
+import dev.jdtech.jellyfin.database.HouseholdPairingController
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
 import dev.jdtech.jellyfin.database.MIGRATION_6_7
 import dev.jdtech.jellyfin.database.RoomDownloadStore
 import dev.jdtech.jellyfin.database.RoomPendingUserDataStore
@@ -49,8 +51,14 @@ import javax.inject.Singleton
 object DatabaseModule {
     @Singleton
     @Provides
-    fun provideHouseholdProfileStore(@ApplicationContext context: Context): HouseholdProfileStore =
-        FileHouseholdProfileStore(File(context.noBackupFilesDir, "household/profiles.json"))
+    fun provideMigratingHouseholdStore(@ApplicationContext context: Context): HouseholdMigratingStore =
+        HouseholdMigratingStore(context)
+    @Provides
+    fun provideHouseholdProfileStore(store: HouseholdMigratingStore): HouseholdProfileStore = store
+    @Singleton
+    @Provides
+    fun provideHouseholdPairingControls(store: HouseholdMigratingStore): HouseholdPairingControls =
+        HouseholdPairingController(store)
 
     @Singleton
     @Provides

@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var serverSession: Lazy<ServerSession>
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
+    @Inject lateinit var householdPairing: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
 
     @Inject lateinit var localDocumentPlayerFactory: LocalDocumentPlayerFactory
 
@@ -105,6 +106,7 @@ class MainActivity : ComponentActivity() {
                 if (!state.isLoading) {
                     HouseholdStartGate(
                         service = householdProfiles,
+                        pairingControls = householdPairing,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,

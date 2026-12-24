@@ -41,6 +41,7 @@ fun HouseholdStartGate(
     serverReady: Boolean,
     createLocalPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
+    pairingControls: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls? = null,
     openExistingServer: Boolean = false,
     localPipEnabled: Boolean = false,
     voiceSearchPermissions: RuntimePermissions? = null,
@@ -127,6 +128,7 @@ fun HouseholdStartGate(
         ErkHouseholdTheme {
             HouseholdHome(
                 service = service,
+                pairingControls = pairingControls,
                 onOpenServer = { serverMode = true },
                 pickerError = pickerError,
                 documentAccess = access,
