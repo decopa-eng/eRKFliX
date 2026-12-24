@@ -126,6 +126,9 @@ jobs:
             if [[ "$player_source" == *"importLocalSubtitle"* ]]; then
               echo "EXPECT_LOCAL_SIDECAR=1" >> "$GITHUB_ENV"
             fi
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPictureInPicture.kt"; then
+              echo "EXPECT_LOCAL_PIP=1" >> "$GITHUB_ENV"
+            fi
             echo "EXPECT_LOCAL_VIDEO=1" >> "$GITHUB_ENV"
             echo "SMOKE_VIDEO=$RUNNER_TEMP/smoke-video.mp4" >> "$GITHUB_ENV"
           else
@@ -198,6 +201,14 @@ jobs:
           # Synthetic credentials only; avoid collecting a screenshot while a PIN field is active.
           python3 harness/ci/phone-profile-smoke.py --pin-only | tee evidence/pin-smoke.txt
           cat evidence/pin-smoke.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify local phone picture-in-picture
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_PIP == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/pip-screen.png 2>/dev/null || true; cat evidence/pip-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --pip-only | tee evidence/pip-smoke.txt
       - name: Collect diagnostics and stop emulator
         if: always()
         shell: bash

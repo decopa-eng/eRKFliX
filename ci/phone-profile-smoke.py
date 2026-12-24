@@ -697,6 +697,67 @@ def run_pin_only():
     print("PASS process and manual relock, authenticated PIN removal and profile preservation", flush=True)
 
 
+def own_pinned_task(activity_dump):
+    # Require the actual app task and pinned windowing mode on the same task line.
+    # Never accept a globally pinned unrelated task or an application UI label.
+    for line in activity_dump.splitlines():
+        if "Task{" not in line:
+            continue
+        if not re.search(r"\b(?:mode|windowingMode)=pinned\b", line):
+            continue
+        if not re.search(r"\bA=(?:\d+:)?" + re.escape(PACKAGE) + r"(?=[\s}/])", line):
+            continue
+        match = re.search(r"Task\{[^#\n]+#(\d+)\b", line)
+        if match:
+            return int(match.group(1))
+    return None
+
+
+def run_pip_only():
+    baseline = fresh_two_profiles()
+    target = baseline["activeId"]
+    filename = "erkvision-pip-fixture.mp4"
+    remote = "/sdcard/Download/" + filename
+    adb("shell", "mkdir", "-p", "/sdcard/Download")
+    adb("push", os.environ["SMOKE_VIDEO"], remote, timeout=60)
+    adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        "-d", "file://" + remote, check=False)
+    choose_video(filename)
+    until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+          "PiP fixture first frame", seconds=45)
+
+    def position():
+        state = snapshot() or {}
+        records = [v for v in state.get("viewing", []) if v.get("profileId") == target
+                   and v.get("media", {}).get("provider") == "local-document"]
+        return records[0].get("positionMs", 0) if len(records) == 1 else 0
+
+    before = until(lambda: position() or None, "pre-PiP actual playback checkpoint", seconds=30)
+    def pinned_task():
+        dump = adb("shell", "dumpsys", "activity", "activities").stdout
+        return own_pinned_task(dump)
+
+    assert pinned_task() is None
+    tap("Küçük pencerede oynat (PiP)", scroll=False)
+    task = until(pinned_task, "Android app task in pinned window mode", seconds=25)
+    after = until(lambda: position() if position() >= before + 3000 else None,
+                  "actual playback checkpoint advances while PiP is active", seconds=35)
+    assert pinned_task() == task
+    print("PASS actual Android PiP window and advancing playback checkpoint", flush=True)
+
+    # Relaunch the existing task through launcher semantics; do not force-stop or
+    # recreate the fixture. A lost player/session is a failed return assertion.
+    adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
+        "android.intent.category.LAUNCHER", "-f", "0x10000000", "-n", ACTIVITY, timeout=45)
+    until(lambda: pinned_task() is None and visible("Kapat ve konumu kaydet")
+          and visible(filename), "return from PiP to the same local video", seconds=40)
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return to profile hub after PiP")
+    assert snapshot()["profiles"] == baseline["profiles"]
+    assert position() >= after
+    print("PASS PiP return and close preserve profile and playback checkpoint", flush=True)
+
+
 def run_avatar_only():
     before = fresh_two_profiles()
     target = before["activeId"]
@@ -882,6 +943,12 @@ class HarnessTests(unittest.TestCase):
         self.assertIsNone(presentation_selected(root, "Büyük"))
         self.assertIsNone(presentation_selected(root, "Missing"))
 
+    def test_pinned_task_requires_own_task_and_mode(self):
+        self.assertEqual(42, own_pinned_task(f"Task{{abc #42 type=standard A=10090:{PACKAGE} U=0 mode=pinned}}"))
+        self.assertIsNone(own_pinned_task(f"Task{{abc #42 A=10090:{PACKAGE} mode=fullscreen}}"))
+        self.assertIsNone(own_pinned_task(f"Task{{abc #42 A=10090:{PACKAGE}.other mode=pinned}}"))
+        self.assertIsNone(own_pinned_task("Task{abc #42 A=10090:another.app mode=pinned}"))
+
     def test_bounds(self):
         self.assertEqual(center("[0,2][10,12]"), (5, 7))
         self.assertIsNone(center("[2,2][2,8]"))
@@ -905,6 +972,8 @@ if __name__ == "__main__":
         run_sidecar_only()
     elif sys.argv[1:] == ["--tracks-only"]:
         run_tracks_only()
+    elif sys.argv[1:] == ["--pip-only"]:
+        run_pip_only()
     elif sys.argv[1:] == ["--pin-only"]:
         run_pin_only()
     elif sys.argv[1:] == ["--avatar-only"]:
