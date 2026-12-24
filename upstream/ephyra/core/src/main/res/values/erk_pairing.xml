@@ -27,4 +27,9 @@
     <string name="erk_pair_unknown">Status unavailable.</string>
     <string name="erk_pair_done">Done</string>
     <string name="erk_pair_cancel">Cancel operation</string>
+    <string name="erk_pair_scan">Scan invitation QR</string>
+    <string name="erk_pair_scan_instruction">Point the rear camera at the trusted device’s invitation. Review the decoded code before pairing.</string>
+    <string name="erk_pair_scan_failed">Camera unavailable. Enter the invitation manually.</string>
+    <string name="erk_pair_scan_cancel">Close camera</string>
+    <string name="erk_pair_scan_denied">Camera permission not granted. Manual entry remains available.</string>
 </resources>

@@ -27,4 +27,9 @@
     <string name="erk_pair_unknown">Durum okunamadı.</string>
     <string name="erk_pair_done">Tamam</string>
     <string name="erk_pair_cancel">İşlemi iptal et</string>
+    <string name="erk_pair_scan">Davet QR kodunu tara</string>
+    <string name="erk_pair_scan_instruction">Arka kamerayı güvendiğiniz cihazın davetine yöneltin. Eşleştirmeden önce okunan kodu kontrol edin.</string>
+    <string name="erk_pair_scan_failed">Kamera kullanılamıyor. Davet kodunu elle girin.</string>
+    <string name="erk_pair_scan_cancel">Kamerayı kapat</string>
+    <string name="erk_pair_scan_denied">Kamera izni verilmedi. Elle giriş kullanılabilir.</string>
 </resources>
