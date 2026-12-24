@@ -9,6 +9,8 @@ for attempt in 1 2; do
     ./gradlew --no-daemon --console=plain :app:tv:testLibreDebugUnitTest \
       --tests 'dev.jdtech.jellyfin.presentation.setup.login.LoginKeyboardTest' \
       --tests 'dev.jdtech.jellyfin.presentation.setup.login.LoginServerButtonFocusTest'
+    ./gradlew --no-daemon --console=plain :server:jellyfin:testDebugUnitTest \
+      --tests 'dev.jdtech.jellyfin.server.jellyfin.JellyfinPersonalSuggestionsTest'
     exit 0
   else
     result=$?
