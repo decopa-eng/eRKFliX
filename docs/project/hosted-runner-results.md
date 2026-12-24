@@ -179,3 +179,8 @@ Exact 6579b96 TV run 51529511263 completed SUCCESS: authenticated catalog, first
 
 
 PCM follow-up: inspected artifact 17745326915; actual AAC decoder setup on both tracks reports 48 kHz mono PCM16 and encoder delay 1024. No exact rejection stage established. Candidate dd6fb4f adds internal fixed diagnostic labels without changing decoder or coverage criteria; exact test re-run required. Product preference candidate d6cdf7e already fast-forwarded to active development branch. Existing accepted APK retained until new preview succeeds.
+
+
+## Preference product architecture gate
+
+Preview 51531967832 (d6cdf7e) assembled both APKs but failed mandatory architecture suite (72/73 passing), StringIdsTest R10 disallows string-typed server IDs outside adapter. No APK artifact promoted; automatic runtime gates correctly skipped. Candidate bfa96f4 uses existing ServerId/UserId/ItemId domain wrappers throughout ranker and order result, SDK conversion at adapter boundary, and corresponding typed fixture expectations. No change to R10 or acceptance thresholds. Both dedicated runtime gates now pin corrected candidate; fresh preview required. PCM diagnostic run 51532592102 remains independent.
