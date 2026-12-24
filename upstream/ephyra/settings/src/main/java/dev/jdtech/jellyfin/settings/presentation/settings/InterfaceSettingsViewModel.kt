@@ -1,7 +1,6 @@
 package dev.jdtech.jellyfin.settings.presentation.settings
 
 import android.content.Context
-import android.os.Build
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.jdtech.jellyfin.settings.R
@@ -11,7 +10,6 @@ import dev.jdtech.jellyfin.settings.presentation.enums.DeviceType
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceCategory
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceGroup
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceIntInput
-import dev.jdtech.jellyfin.settings.presentation.models.PreferenceSelect
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceSwitch
 import dev.jdtech.jellyfin.settings.presentation.models.ServerFeature
 import javax.inject.Inject
@@ -36,16 +34,6 @@ constructor(@ApplicationContext context: Context, tree: SettingsTree) :
                 nameStringResource = R.string.settings_category_appearance,
                 preferences =
                     listOf(
-                        PreferenceSelect(
-                            nameStringResource = R.string.theme,
-                            supportedDeviceTypes = listOf(DeviceType.PHONE),
-                            backendPreference = appPreferences.theme,
-                            onUpdate = { value ->
-                                send(SettingsEvent.UpdateTheme(value ?: "system"))
-                            },
-                            options = R.array.theme,
-                            optionValues = R.array.theme_values,
-                        ),
                         // CE (#1240)
                         PreferenceSelect(
                             nameStringResource = R.string.ce_pref_poster_size,

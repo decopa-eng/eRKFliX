@@ -186,7 +186,6 @@ constructor(
 
             combine(
                     setupFlags,
-                    interfaceSettings.dynamicColors,
                     interfaceSettings.showFavoritesTab,
                     askUserOnStart,
                     profileLocked,
@@ -195,16 +194,14 @@ constructor(
                     interfaceSettings.posterSize,
                 ) { values ->
                     val flags = values[0] as SetupFlags
-                    val dynamicColors = values[1] as Boolean
-                    val showFavoritesTab = values[2] as Boolean
-                    val askUserOnStart = values[3] as Boolean
-                    val profileLocked = values[4] as Boolean
-                    val hideSpoilers = values[5] as Boolean
-                    val sideBackdrop = values[6] as Boolean
-                    val posterSize = values[7] as PosterSize
+                    val showFavoritesTab = values[1] as Boolean
+                    val askUserOnStart = values[2] as Boolean
+                    val profileLocked = values[3] as Boolean
+                    val hideSpoilers = values[4] as Boolean
+                    val sideBackdrop = values[5] as Boolean
+                    val posterSize = values[6] as PosterSize
                     MainState(
                         isLoading = false,
-                        isDynamicColors = dynamicColors,
                         hasServers = flags.hasServers,
                         hasCurrentServer = flags.hasCurrentServer,
                         hasCurrentUser = flags.hasCurrentUser,
@@ -229,7 +226,6 @@ constructor(
 
 data class MainState(
     val isLoading: Boolean = true,
-    val isDynamicColors: Boolean = true,
     val hasServers: Boolean = false,
     val hasCurrentServer: Boolean = false,
     val hasCurrentUser: Boolean = false,
