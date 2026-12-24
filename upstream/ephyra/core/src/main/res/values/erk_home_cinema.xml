@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_display_mode">Android-reported display mode: %1$s</string>
+    <string name="erk_display_hdr">Advertised display HDR types: %1$s</string>
+    <string name="erk_display_hdr_none">None reported</string>
+</resources>
