@@ -98,10 +98,12 @@ def click(label):
 
 
 def ime_visibility(input_dump, window_dump):
-    # Prefer actual IME inset visibility over potentially stale input-method request flags.
-    insets = re.findall(r"\b(?:mType|type)=ime\b[^\n]*?\b(?:mVisible|visible)=(true|false)\b", window_dump)
-    if insets:
-        return "true" in insets
+    # Prefer actual display policy/source state; ignore initial control visibility.
+    policy = re.findall(r"(?m)^\s*mIsImeShowing=(true|false)\b", window_dump)
+    sources = re.findall(r"\bInsetsSource\s+(?:id=\S+\s+)?(?:mType|type)=ime\b[^\n]*?\b(?:mVisible|visible)=(true|false)\b", window_dump)
+    authoritative = policy + sources
+    if authoritative:
+        return authoritative[0] == "true" if len(set(authoritative)) == 1 else None
     shown = re.findall(r"\bmInputShown=(true|false)\b", input_dump)
     view_shown = re.findall(r"\bmIsInputViewShown=(true|false)\b", input_dump)
     if shown and view_shown and len(set(shown + view_shown)) == 1:
@@ -110,8 +112,11 @@ def ime_visibility(input_dump, window_dump):
 
 
 def ime_state():
-    return ime_visibility(adb("shell", "dumpsys", "input_method").stdout,
-                          adb("shell", "dumpsys", "window", "insets", check=False).stdout)
+    # Use the activity display dump recorded in the failed replay evidence.
+    window = adb("shell", "dumpsys", "activity", "activities", check=False)
+    input_method = adb("shell", "dumpsys", "input_method", check=False)
+    return ime_visibility(input_method.stdout if input_method.returncode == 0 else "",
+                          window.stdout if window.returncode == 0 else "")
 
 
 def name_and_hub_visible(root, name):
@@ -123,11 +128,20 @@ def name_and_hub_visible(root, name):
 
 def dismiss_open_keyboard(name):
     state = ime_state()
+    print("TV IME before dismissal:", state, flush=True)
     if state is True:
-        # One Back only, after evidence of the IME being open. Never chain Enter/Back.
         key(4)
-        until(lambda: ime_state() is False and name_and_hub_visible(tree(), name),
-              "TV keyboard hidden and exact name retained in household hub", seconds=25)
+        previous = None
+        def hidden_with_hub():
+            nonlocal previous
+            visibility = ime_state()
+            root = tree()
+            observation = (visibility, name_and_hub_visible(root, name))
+            if observation != previous:
+                print("TV IME after dismissal (visible, exact hub):", observation, flush=True)
+                previous = observation
+            return observation == (False, True)
+        until(hidden_with_hub, "TV keyboard hidden and exact name retained in household hub", seconds=25)
         print("PASS TV open keyboard dismissed without leaving household hub", flush=True)
     elif state is None:
         print("TV IME visibility unknown; no speculative Back injected", flush=True)
@@ -210,6 +224,16 @@ class FocusTests(unittest.TestCase):
         self.assertTrue(ime_visibility("mInputShown=true mIsInputViewShown=true", ""))
         self.assertIsNone(ime_visibility("mInputShown=true mIsInputViewShown=false", ""))
         self.assertIsNone(ime_visibility("mInputShown=true", ""))
+
+    def test_actual_replay_policy_and_source_agree_despite_stale_control(self):
+        dump = """    mIsImeShowing=false
+    mImeHeight=0
+        InsetsSource id=3 type=ime frame=[0,0][0,0] visibleFrame=[0,1080][1920,1080] visible=false flags= sideHint=NONE boundingRects=null
+        mControl=InsetsSourceControl mId=3 mType=ime mInitiallyVisible=true
+"""
+        self.assertFalse(ime_visibility("mInputShown=true mIsInputViewShown=true", dump))
+        self.assertTrue(ime_visibility("", dump.replace("mIsImeShowing=false", "mIsImeShowing=true").replace(" visible=false", " visible=true")))
+        self.assertIsNone(ime_visibility("", dump.replace("mIsImeShowing=false", "mIsImeShowing=true")))
 
     def test_hub_requires_exact_editable_text_and_own_save_button(self):
         root = ET.fromstring(f'<hierarchy><node class="android.widget.EditText" text="SmokeOne"/><node package="{PACKAGE}" text="Profil ekle"/></hierarchy>')
