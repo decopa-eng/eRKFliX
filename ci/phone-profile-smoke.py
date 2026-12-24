@@ -847,6 +847,84 @@ def run_sidecar_only():
         print("PASS explicit legacy sidecar cache cleaned", flush=True)
 
 
+def run_sidecar_formats_only():
+    assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
+    remote = "/sdcard/Download/"
+    video = "erkvision-format-fixture.mp4"
+    ass = ("[Script Info]\nScriptType: v4.00+\nPlayResX: 640\nPlayResY: 360\n"
+           "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+           "Dialogue: 0,0:00:00.00,0:02:50.00,Default,,0,0,0,,İstanbul, ışık\n")
+    ssa = (ass.replace("v4.00+", "v4.00").replace("Layer, Start", "Marked, Start")
+           .replace("Dialogue: 0,", "Dialogue: Marked=0,"))
+    cases = (
+        ("vtt", "WEBVTT\n\n00:00:00.000 --> 00:02:50.000\nİstanbul, ışık\n", True),
+        ("ass", ass, True),
+        ("ssa", ssa, True),
+        ("ass", "[Script Info]\nScriptType: v4.00+\n[Events]\nFormat: Text\nDialogue: Invalid\n", False),
+    )
+    failures = []
+    for index, (ext, content, valid) in enumerate(cases):
+        filename = f"erkvision-format-{index}.{ext}"
+        try:
+            baseline = fresh_two_profiles()
+            adb("shell", "mkdir", "-p", remote)
+            adb("push", os.environ["SMOKE_VIDEO"], remote + video, timeout=60)
+            fixture = Path(os.environ["RUNNER_TEMP"]) / filename
+            fixture.write_bytes(content.encode("utf-8"))
+            adb("push", str(fixture), remote + filename)
+            for name in (video, filename):
+                adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+                    "-d", "file://" + remote + name, check=False)
+            tap("Video ve altyazı dosyası aç")
+            for name in (video, filename):
+                until(document_picker_visible, "format fixture document picker")
+                if not visible(name):
+                    open_downloads()
+                tap(name, scroll=False)
+            until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
+                  filename + " video first frame", seconds=45)
+            if valid:
+                def cached():
+                    result = adb("shell", "run-as", PACKAGE, "find", "cache/erkvision-local-subtitles",
+                                 "-type", "f", check=False)
+                    paths = [line for line in result.stdout.splitlines()
+                             if re.fullmatch(r"cache/erkvision-local-subtitles/[0-9a-f-]{36}/[0-9a-f]{16}~\." + ext, line)]
+                    if result.returncode != 0 or len(paths) != 1:
+                        return None
+                    copied = adb("shell", "run-as", PACKAGE, "cat", paths[0], check=False)
+                    return copied.stdout if copied.returncode == 0 and copied.stdout == content else None
+                until(cached, filename + " exact UTF-8 cache")
+                tap("Ses ve altyazı seçimi", scroll=False)
+                def external_label(root):
+                    return next((n.get("text") for n in root.iter("node")
+                                 if "Harici altyazı" in n.get("text", "") and " · " in n.get("text", "")), None)
+                label = dialog_find(external_label)
+                if not label.startswith("Seçili: "):
+                    dialog_tap(external_label)
+                    dialog_find(lambda root: "Seçili: " + label if any(
+                        n.get("text") == "Seçili: " + label for n in root.iter("node")) else None)
+                tap("Tamam", scroll=False)
+            else:
+                until(lambda: visible("Altyazı okunamadı veya desteklenmiyor. Video altyazısız açılıyor."),
+                      "malformed ASS rejected without interrupting video")
+            tap("Kapat ve konumu kaydet", scroll=False)
+            until(lambda: visible("Aile profilleri"), "format fixture closed")
+            def no_copies():
+                result = adb("shell", "run-as", PACKAGE, "ls", "cache/erkvision-local-subtitles", check=False)
+                return not result.stdout.strip() and (result.returncode == 0 or "No such file" in result.stderr)
+            until(no_copies, filename + " cache cleanup", seconds=30)
+            assert snapshot()["profiles"] == baseline["profiles"]
+            print("PASS sidecar format", filename, "native track and exact cache" if valid else "rejected safely",
+                  "clean close", flush=True)
+        except Exception as error:
+            failures.append(filename)
+            print("FAIL sidecar format", filename, type(error).__name__, str(error), flush=True)
+        finally:
+            adb("shell", "am", "force-stop", PACKAGE, check=False)
+            adb("shell", "rm", "-f", remote + filename, check=False)
+    assert not failures, "Subtitle format failures: " + ", ".join(failures)
+
+
 def enter_synthetic_pin(values):
     """Only called by the disposable emulator test; never uses a household's actual PIN."""
     for index, value in enumerate(values):
@@ -1189,6 +1267,8 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["--self-test"]:
         unittest.main(argv=[sys.argv[0]], verbosity=2)
+    elif sys.argv[1:] == ["--sidecar-formats-only"]:
+        run_sidecar_formats_only()
     elif sys.argv[1:] == ["--sidecar-only"]:
         run_sidecar_only()
     elif sys.argv[1:] == ["--tracks-only"]:

@@ -142,6 +142,10 @@ jobs:
             fi
             if [[ "$player_source" == *"importLocalSubtitle"* ]]; then
               echo "EXPECT_LOCAL_SIDECAR=1" >> "$GITHUB_ENV"
+              parser_source="$(git -C source-metadata show "$SOURCE_SHA:upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/AutoSyncSubtitleCueParser.kt")"
+              if [[ "$parser_source" == *"fields.lastOrNull()"* ]]; then
+                echo "EXPECT_LOCAL_SIDECAR_FORMATS=1" >> "$GITHUB_ENV"
+              fi
               if [[ "$player_source" == *"preferTurkishLegacy"* ]]; then
                 echo "EXPECT_TURKISH_LEGACY_SIDECAR=1" >> "$GITHUB_ENV"
               fi
@@ -269,6 +273,13 @@ jobs:
           mkdir -p evidence
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/caption-appearance-screen.png 2>/dev/null || true; cat evidence/caption-appearance-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
           python3 harness/ci/phone-profile-smoke.py --caption-appearance-only | tee evidence/caption-appearance-smoke.txt
+      - name: Verify native subtitle formats independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_SIDECAR_FORMATS == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 harness/ci/phone-profile-smoke.py --sidecar-formats-only | tee evidence/sidecar-formats.txt
       - name: Collect diagnostics and stop emulator
         if: always()
         shell: bash
