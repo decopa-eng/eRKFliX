@@ -126,6 +126,15 @@ private fun UsersScreenLayout(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(24.dp))
+            // Keep the setup action inside the measured content, including the
+            // household gate's reduced-height server setup viewport.
+            ExtendedFloatingActionButton(
+                onClick = { onAction(UsersAction.OnAddClick) },
+                icon = { Icon(painterResource(CoreR.drawable.ic_plus), contentDescription = null) },
+                text = { Text(text = stringResource(SetupR.string.users_btn_add_user)) },
+                modifier = Modifier.align(Alignment.End),
+            )
+            Spacer(modifier = Modifier.height(16.dp))
             if (state.users.isEmpty() && state.publicUsers.isEmpty()) {
                 Text(
                     text = stringResource(SetupR.string.users_no_users),
@@ -197,12 +206,7 @@ private fun UsersScreenLayout(
         ) {
             Icon(painter = painterResource(CoreR.drawable.ic_server), contentDescription = null)
         }
-        ExtendedFloatingActionButton(
-            onClick = { onAction(UsersAction.OnAddClick) },
-            icon = { Icon(painterResource(CoreR.drawable.ic_plus), contentDescription = null) },
-            text = { Text(text = stringResource(SetupR.string.users_btn_add_user)) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
-        )
+
 
         // CE (#299)
         SwitchPinDialog(state = state, onAction = onAction)

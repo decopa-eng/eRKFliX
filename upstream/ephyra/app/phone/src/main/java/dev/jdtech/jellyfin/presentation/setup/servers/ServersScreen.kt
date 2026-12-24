@@ -121,6 +121,15 @@ private fun ServersScreenLayout(
                 style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(modifier = Modifier.height(32.dp))
+            // Keep the setup action inside the measured content, including the
+            // household gate's reduced-height server setup viewport.
+            ExtendedFloatingActionButton(
+                onClick = { onAction(ServersAction.OnAddClick) },
+                icon = { Icon(painterResource(CoreR.drawable.ic_plus), contentDescription = null) },
+                text = { Text(text = stringResource(SetupR.string.servers_btn_add_server)) },
+                modifier = Modifier.align(Alignment.End),
+            )
+            Spacer(modifier = Modifier.height(16.dp))
             if (state.servers.isEmpty()) {
                 Text(
                     text = stringResource(SetupR.string.servers_no_servers),
@@ -160,12 +169,7 @@ private fun ServersScreenLayout(
                 )
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = { onAction(ServersAction.OnAddClick) },
-            icon = { Icon(painterResource(CoreR.drawable.ic_plus), contentDescription = null) },
-            text = { Text(text = stringResource(SetupR.string.servers_btn_add_server)) },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
-        )
+
     }
 
     if (openDeleteDialog && selectedServer != null) {
