@@ -3,7 +3,7 @@
     <string name="erk_homecinema_open">AVR / projeksiyon profili</string>
     <string name="erk_homecinema_title">Denon AVR-X2400H — XGIMI H2</string>
     <string name="erk_homecinema_denon_title">Denon AVR-X2400H — alıcı yetenekleri</string>
-    <string name="erk_homecinema_denon_capabilities">Alıcı Dolby TrueHD / Dolby Atmos ve DTS-HD Master Audio / DTS:X desteğiyle belirtilmiştir. 7.2 kanallıdır. Desteklenen özgün bitstream akışını koru. Android tarafından bildirilen biçimler ve oynatıcıdaki seçili iz, alıcının gerçekte ne aldığını kanıtlamaz.</string>
+    <string name="erk_homecinema_denon_capabilities">Alıcı Dolby TrueHD / Dolby Atmos ve DTS-HD Master Audio / DTS:X desteğiyle belirtilmiştir. 7.2 kanallıdır ve HDMI üzerinden 4K/60 geçişi destekler. Desteklenen özgün bitstream akışını koru. Android tarafından bildirilen biçimler ve oynatıcıdaki seçili iz, alıcının gerçekte ne aldığını kanıtlamaz.</string>
     <string name="erk_homecinema_arc">Alıcıda ARC vardır, eARC yoktur. ARC dönüş yolunu kayıpsız TrueHD veya DTS-HD aktarımı kabul etme. Harici oynatıcıyı Denon HDMI girişine, Denon ana HDMI monitor çıkışını projektöre bağlamak tercih edilen yoldur.</string>
     <string name="erk_homecinema_h2_title">XGIMI H2 — projektör yetenekleri</string>
     <string name="erk_homecinema_h2_capabilities">H2 doğal Full HD 1920 × 1080 çözünürlüğe sahiptir. XGIMI HDR10 çözmeyi belgeliyor; bu, HDR10 HDMI çıkış modunu veya ölçülmüş HDR görüntüsünü garanti etmez. 4K kaynak, yansıtılan görüntüyü doğal 4K yapmaz. Yalnızca model adına bakarak 4K, HDR veya yenileme hızı zorlama.</string>

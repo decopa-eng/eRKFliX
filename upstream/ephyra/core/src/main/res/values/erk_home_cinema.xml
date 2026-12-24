@@ -3,7 +3,7 @@
     <string name="erk_homecinema_open">AVR / projector profile</string>
     <string name="erk_homecinema_title">Denon AVR-X2400H  -  XGIMI H2</string>
     <string name="erk_homecinema_denon_title">Denon AVR-X2400H  -  receiver capability reference</string>
-    <string name="erk_homecinema_denon_capabilities">The receiver is specified for Dolby TrueHD / Dolby Atmos and DTS-HD Master Audio / DTS:X. It is a 7.2-channel receiver. Keep the original supported bitstream selected. Android advertised formats and the selected player track do not prove what the receiver actually receives.</string>
+    <string name="erk_homecinema_denon_capabilities">The receiver is specified for Dolby TrueHD / Dolby Atmos and DTS-HD Master Audio / DTS:X. It is a 7.2-channel receiver with 4K/60 HDMI pass-through. Keep the original supported bitstream selected. Android advertised formats and the selected player track do not prove what the receiver actually receives.</string>
     <string name="erk_homecinema_arc">The receiver has ARC but not eARC. Do not treat ARC as a lossless TrueHD or DTS-HD return path. Prefer an external player connected to a Denon HDMI input, then the Denon main HDMI monitor output to the projector.</string>
     <string name="erk_homecinema_h2_title">XGIMI H2  -  projector capability reference</string>
     <string name="erk_homecinema_h2_capabilities">The H2 is a native Full HD 1920  x  1080 projector. XGIMI documents HDR10 decoding, not a guaranteed HDR10 HDMI output mode or measured HDR rendering. A 4K source does not make the projected image native 4K. Do not force 4K, HDR or refresh rate from model names alone.</string>
