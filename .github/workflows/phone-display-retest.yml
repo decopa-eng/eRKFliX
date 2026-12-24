@@ -17,7 +17,7 @@ jobs:
       ANDROID_SERIAL: emulator-5554
       EXPECT_HOME_CINEMA_DISPLAY: '1'
     steps:
-      - name: Fetch exact corrected test harness
+      - name: Fetch exact corrected bilingual and DocumentsUI test harness
         run: |
           set -euo pipefail
           git init harness

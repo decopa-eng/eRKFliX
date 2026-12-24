@@ -244,6 +244,32 @@ def local_record(profile_id):
     return records[0] if records else None
 
 
+def document_downloads_root(root):
+    """Resolve only the visible system DocumentsUI Downloads drawer row.
+
+    Some Android builds expose a ListView row without a clickable ancestor in
+    the accessibility dump; use its exact enabled label's bounds only within
+    the same package's visible roots drawer. Never fall back to coordinates.
+    """
+    if root is None:
+        return None
+    packages = ("com.android.documentsui", "com.google.android.documentsui")
+    for package in packages:
+        if not any(n.get("package") == package and n.get("text") == "Open from"
+                   and center(n.get("bounds", "")) for n in root.iter("node")):
+            continue
+        for drawer in root.iter("node"):
+            if (drawer.get("package") != package or drawer.get("class") != "android.widget.ListView"
+                    or drawer.get("enabled") != "true" or center(drawer.get("bounds", "")) is None):
+                continue
+            matches = [n for n in drawer.iter("node")
+                       if n.get("package") == package and n.get("text") == "Downloads"
+                       and n.get("enabled") == "true" and center(n.get("bounds", ""))]
+            if len(matches) == 1:
+                return center(matches[0].get("bounds", ""))
+    return None
+
+
 def choose_video(filename):
     tap("Video dosyası aç")
     # Android DocumentsUI may open Recent or remember Downloads.
@@ -255,9 +281,11 @@ def choose_video(filename):
 
     until(picker_visible, "Android document picker", seconds=45)
     if not visible(filename):
-        if not visible("Downloads"):
+        root = tree()
+        if document_downloads_root(root) is None:
             tap("Show roots", scroll=False)
-        tap("Downloads", scroll=False)
+        pos = until(lambda: document_downloads_root(tree()), "exact DocumentsUI Downloads root", seconds=30)
+        adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
     tap(filename, scroll=False)
     until(lambda: visible("Kapat ve konumu kaydet"), "local playback view", seconds=45)
 
@@ -1271,6 +1299,15 @@ def run_household_backup():
 
 
 class HarnessTests(unittest.TestCase):
+    def test_documents_downloads_root_requires_system_drawer(self):
+        root = ET.fromstring('<hierarchy><node package="com.google.android.documentsui" text="Open from" bounds="[0,0][100,50]"/><node package="com.google.android.documentsui" class="android.widget.ListView" enabled="true" bounds="[0,50][500,900]"><node package="com.google.android.documentsui" text="Downloads" enabled="true" bounds="[96,231][468,260]"/></node></hierarchy>')
+        self.assertEqual((282,245), document_downloads_root(root))
+        root[0].set("package", PACKAGE)
+        self.assertIsNone(document_downloads_root(root))
+        root[0].set("package", "com.google.android.documentsui")
+        root[1][0].set("enabled", "false")
+        self.assertIsNone(document_downloads_root(root))
+
     def test_home_cinema_display_requires_app_owned_and_valid_values(self):
         def root(label, package=PACKAGE):
             return ET.fromstring(f'<hierarchy><node package="{package}" text="{label}" bounds="[1,1][200,40]"/></hierarchy>')
