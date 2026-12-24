@@ -1,6 +1,8 @@
 package dev.jdtech.jellyfin.application.profiles.service
 
 import dev.jdtech.jellyfin.domain.profiles.model.*
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -9,6 +11,25 @@ import kotlinx.coroutines.*
 import kotlin.test.*
 import org.junit.jupiter.api.Test
 
+private class DuplexLegacyStore(initial:HouseholdProfiles):HouseholdProfileStore {
+    private var state=initial
+    override suspend fun read()=state
+    override suspend fun update(transform:(HouseholdProfiles)->HouseholdProfiles):HouseholdProfiles {
+        state=transform(state);return state
+    }
+}
+private class DuplexTestVault:HouseholdKeyVault {
+    private val wire=mutableMapOf<String,ByteArray>()
+    private val disk=mutableMapOf<String,ByteArray>()
+    override fun create(pairing:String,local:String,peer:String,wire:ByteArray) {
+        check(pairing !in this.wire)
+        this.wire[pairing]=wire.copyOf()
+        this.disk[pairing]=ByteArray(32){(it+29).toByte()}
+    }
+    override fun openWire(pairing:String,local:String,peer:String)=wire[pairing]?.copyOf()?:error("wire key unavailable")
+    override fun openDisk(pairing:String,local:String,peer:String)=disk[pairing]?.copyOf()?:error("disk key unavailable")
+    override fun destroyRevoked(pairing:String){wire.remove(pairing)?.fill(0)}
+}
 class HouseholdDuplexDeliveryTest {
     private val a="00000000-0000-0000-0000-000000000001"
     private val b="00000000-0000-0000-0000-000000000002"
@@ -107,5 +128,40 @@ class HouseholdDuplexDeliveryTest {
                 assertTrue(sa.pending().isEmpty()&&sb.pending().isEmpty())
             }
         }
+    }
+
+    @Test fun migratedApplicationStoreOwnsAndRevokesDuplexTransport()=runBlocking {
+        val dir=Files.createTempDirectory("household-migrated-duplex").toFile()
+        try {
+            val stateA=HouseholdProfiles(profiles=listOf(HouseholdProfile(a,"A")),activeId=a,
+                viewing=listOf(HouseholdViewingState(a,ma)))
+            val stateB=HouseholdProfiles(profiles=listOf(HouseholdProfile(b,"B")),activeId=b,
+                viewing=listOf(HouseholdViewingState(b,mb)))
+            val va=DuplexTestVault();val vb=DuplexTestVault()
+            val sa=HouseholdMigratingStore(DuplexLegacyStore(stateA),{va},File(dir,"a"))
+            val sb=HouseholdMigratingStore(DuplexLegacyStore(stateB),{vb},File(dir,"b"))
+            sa.activateConfirmed(HouseholdPeerState(pair,a,b,setOf(key),setOf(key.profileId)),
+                listOf(HouseholdLocalBinding(key,a,ma)),secret,true)
+            sb.activateConfirmed(HouseholdPeerState(pair,b,a,setOf(key),setOf(key.profileId)),
+                listOf(HouseholdLocalBinding(key,b,mb)),secret,true)
+            HouseholdProfileService(sa).recordPlayback(a,ma,43210,false)
+            HouseholdProfileService(sb).setFavorite(b,mb,true)
+            ServerSocket(0,1,loop).use{server->
+                server.soTimeout=7000
+                val receiver=async(Dispatchers.IO){sb.respondDuplex(server.accept())}
+                val sender=sa.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",server.localPort))
+                val accepted=receiver.await()
+                assertEquals(HouseholdDuplexDelivery.Result(true,true),sender)
+                assertEquals(HouseholdDuplexDelivery.Result(true,true),accepted)
+            }
+            assertEquals(43210L,sb.read().viewing.single().positionMs)
+            assertTrue(sa.read().viewing.single().favorite)
+            assertEquals(0,sa.syncStatus().pendingCount)
+            assertEquals(0,sb.syncStatus().pendingCount)
+            sa.revokeNetwork(true)
+            assertFails { sa.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",4444)) }
+            assertEquals(43210L,sa.read().viewing.single().positionMs)
+            assertTrue(sa.read().viewing.single().favorite.not())
+        } finally {dir.deleteRecursively()}
     }
 }
