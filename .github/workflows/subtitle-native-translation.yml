@@ -46,7 +46,31 @@ jobs:
           "$RUNNER_TEMP/translation-venv/bin/python" project/research/translation-native-fixture.py "$root" evidence/translation-fixture.json
           cp "$root/model.tflite" "$assets/translation-model.tflite"
           cp "$root/config.json" "$assets/translation-config.json"
+          cp "$root/source.spm" "$assets/translation-source.spm"
+          cp "$root/vocab.json" "$assets/translation-vocab.json"
           cp evidence/translation-fixture.json "$assets/translation-fixture.json"
+      - name: Build pinned official SentencePiece JNI for test APK
+        run: |
+          set -euo pipefail
+          spm="$RUNNER_TEMP/sentencepiece"
+          git init "$spm"
+          git -C "$spm" fetch --depth=1 --no-tags https://github.com/google/sentencepiece.git 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          git -C "$spm" checkout --detach FETCH_HEAD
+          test "$(git -C "$spm" rev-parse HEAD)" = 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          ndk="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]; then
+            sdkmanager --install 'ndk;27.2.12479018'
+          fi
+          cmake -S project/research/native-sentencepiece -B "$RUNNER_TEMP/spm-build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+            -DCMAKE_BUILD_TYPE=Release -DSENTENCEPIECE_SOURCE="$spm"
+          cmake --build "$RUNNER_TEMP/spm-build" --target erkvision_sentencepiece_test --parallel 2
+          target=project/upstream/ephyra/player/local/src/androidTest/jniLibs/x86_64
+          mkdir -p "$target"
+          cp "$RUNNER_TEMP/spm-build/liberkvision_sentencepiece_test.so" "$target/"
+          sha256sum "$target/liberkvision_sentencepiece_test.so" > evidence/tokenizer-native.sha256
+          cp "$spm/LICENSE" evidence/sentencepiece-LICENSE
       - name: Restore Gradle dependencies
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
@@ -92,7 +116,8 @@ jobs:
           assert not re.search(r"(?m)^(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!)", raw)
           metrics = Path("evidence/translation-metrics.txt").read_text()
           assert sorted(map(int,re.findall(r"fixture=(\d+) tokens=\d+ elapsedMs=\d+", metrics))) == list(range(9))
-          print("PASS eight independent host-token references plus repeated first cue on Android")
+          assert "PASS native text to translated SRT, eight preserved cue identities/timestamps" in metrics
+          print("PASS Android native text tokenization, model inference, decoding and SRT timing parity")
           PY
       - name: Stop disposable emulator
         if: always()

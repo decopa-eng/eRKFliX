@@ -9,6 +9,7 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 import org.json.JSONObject
 import org.json.JSONArray
+import dev.jdtech.jellyfin.player.local.domain.SafeSubtitleCues
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,7 +19,7 @@ import org.tensorflow.lite.Interpreter
 import org.tensorflow.lite.Tensor
 
 /** Test-only LiteRT execution with independently generated token fixtures.
- * Tokenizer and rendering are deliberately outside this native runtime parity test.
+ * Includes native SentencePiece text/token parity and immutable plain SRT cue plan.
  */
 @RunWith(AndroidJUnit4::class)
 class NativeSubtitleTranslationInstrumentedTest {
@@ -47,9 +48,25 @@ class NativeSubtitleTranslationInstrumentedTest {
         assertEquals(8, cases.length())
         val eos = config.getInt("eos_token_id")
         val bos = config.getInt("decoder_start_token_id")
-        val model = File(instrumentation.targetContext.cacheDir, "erkvision-ci-translation.tflite")
+        val root = instrumentation.targetContext.cacheDir
+        val model = File(root, "erkvision-ci-translation.tflite")
+        val spm = File(root, "erkvision-ci-translation.spm")
+        val vocab = JSONObject(assets.open("translation-vocab.json").bufferedReader().use { it.readText() })
+        val encoder = vocab.keys().asSequence().associateWith { vocab.getInt(it) }
+        val decoder = encoder.entries.associate { it.value to it.key }
+        assertEquals(encoder.size,decoder.size)
+        val sourceCues = (0 until cases.length()).map { i ->
+            SafeSubtitleCues.Cue(i+1,1000L+i*4000L,3500L+i*4000L,cases.getJSONObject(i).getString("source"))
+        }
+        val originalSrt = SafeSubtitleCues.render(sourceCues)
+        val translations = mutableListOf<SafeSubtitleCues.Translation>()
         try {
             assets.open("translation-model.tflite").use { input -> model.outputStream().use { input.copyTo(it) } }
+            assets.open("translation-source.spm").use { input -> spm.outputStream().use { input.copyTo(it) } }
+            require(spm.length() in 1..(4L*1024*1024))
+            assertEquals("fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c",
+                MessageDigest.getInstance("SHA-256").digest(spm.readBytes())
+                    .joinToString("") { "%02x".format(it.toInt() and 255) })
             assertEquals(20144264L, model.length())
             val digest = MessageDigest.getInstance("SHA-256")
             model.inputStream().use { input ->
@@ -136,12 +153,29 @@ class NativeSubtitleTranslationInstrumentedTest {
                     val row = cases.getJSONObject(i % cases.length())
                     val expected = ids(row.getJSONArray("output_ids")).toList()
                     val start = SystemClock.elapsedRealtime()
-                    val actual = translate(ids(row.getJSONArray("input_ids")))
+                    val source = sourceCues[i % cases.length()]
+                    val nativeIds = NativeSentencePiece.encode(spm.absolutePath, source.text.encodeToByteArray())
+                        .map { requireNotNull(encoder[it.decodeToString(throwOnInvalidSequence = true)]) } + eos
+                    assertEquals(ids(row.getJSONArray("input_ids")).toList(),nativeIds)
+                    val actual = translate(nativeIds.toIntArray())
                     assertEquals("synthetic fixture index $i", expected, actual)
+                    val pieces = actual.dropLast(1).map { requireNotNull(decoder[it]).encodeToByteArray() }.toTypedArray()
+                    val translated = NativeSentencePiece.decode(spm.absolutePath,pieces)
+                        .decodeToString(throwOnInvalidSequence = true).trim()
+                    assertEquals(row.getString("translation"),translated)
+                    if (i < cases.length()) translations += SafeSubtitleCues.Translation(source.id,translated)
+                    else assertEquals(translations.first().text,translated)
                     android.util.Log.i("eRKVisionTranslation", "fixture=$i tokens=${actual.size} elapsedMs=${SystemClock.elapsedRealtime() - start}")
                 }
             }
+            val translated = SafeSubtitleCues.translate(SafeSubtitleCues.parse(originalSrt),translations)
+            val result = SafeSubtitleCues.parse(SafeSubtitleCues.render(translated))
+            assertEquals(sourceCues.map { Triple(it.id,it.startMs,it.endMs) },result.map { Triple(it.id,it.startMs,it.endMs) })
+            assertEquals(sourceCues,SafeSubtitleCues.parse(originalSrt))
+            assertEquals(translations.map { it.text },result.map { it.text })
+            android.util.Log.i("eRKVisionTranslation","PASS native text to translated SRT, eight preserved cue identities/timestamps")
         } finally {
+            spm.delete()
             model.delete()
         }
     }
