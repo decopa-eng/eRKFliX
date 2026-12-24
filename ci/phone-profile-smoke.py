@@ -637,8 +637,8 @@ def run_sidecar_only():
             open_downloads()
         tap(filename, scroll=False)
 
-    def open_with_subtitle(filename):
-        tap("Video ve altyazı dosyası aç")
+    def open_with_subtitle(filename, action="Video ve altyazı dosyası aç"):
+        tap(action)
         pick(video)
         pick(filename)
         until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
@@ -668,6 +668,37 @@ def run_sidecar_only():
         return not result.stdout.strip() and (result.returncode == 0 or "No such file" in result.stderr)
     until(cache_empty, "temporary subtitle session copies removed", seconds=30)
     print("PASS temporary sidecar copies cleaned on normal close", flush=True)
+
+    if os.environ.get("EXPECT_TURKISH_LEGACY_SIDECAR") == "1":
+        legacy = "erkvision-windows1254-tr.srt"
+        text = "1\n00:00:00,000 --> 00:02:50,000\nİstanbul, ışık, şğüöç, ĞŞ\n"
+        path = fixture_dir / legacy
+        path.write_bytes(text.encode("cp1254"))
+        adb("push", str(path), remote + legacy)
+        adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+            "-d", "file://" + remote + legacy, check=False)
+        open_with_subtitle(legacy, "Video ve eski Türkçe altyazı aç (Windows-1254)")
+        def cached_text():
+            result = adb("shell", "run-as", PACKAGE, "find",
+                         "cache/erkvision-local-subtitles", "-type", "f", check=False)
+            paths = [line for line in result.stdout.splitlines()
+                     if re.fullmatch(r"cache/erkvision-local-subtitles/[0-9a-f-]{36}/[0-9a-f]{16}~\.srt", line)]
+            if result.returncode != 0 or len(paths) != 1:
+                return None
+            copy = adb("shell", "run-as", PACKAGE, "cat", paths[0], check=False)
+            return copy.stdout if copy.returncode == 0 and copy.stdout == text else None
+        until(cached_text, "Windows-1254 source copied to exact UTF-8 text")
+        tap("Ses ve altyazı seçimi", scroll=False)
+        label = dialog_find(sidecar_label)
+        if not label.startswith("Seçili: "):
+            tap(label, scroll=False)
+            until(lambda: visible("Seçili: " + label), "legacy native subtitle selected")
+        print("PASS explicit Windows-1254 fallback preserves Turkish UTF-8 text and selected native subtitle", flush=True)
+        tap("Tamam", scroll=False)
+        tap("Kapat ve konumu kaydet", scroll=False)
+        until(lambda: visible("Aile profilleri"), "close legacy sidecar")
+        until(cache_empty, "legacy subtitle cache removed", seconds=30)
+        print("PASS explicit legacy sidecar cache cleaned", flush=True)
 
 
 def enter_synthetic_pin(values):

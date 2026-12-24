@@ -135,6 +135,9 @@ jobs:
             fi
             if [[ "$player_source" == *"importLocalSubtitle"* ]]; then
               echo "EXPECT_LOCAL_SIDECAR=1" >> "$GITHUB_ENV"
+              if [[ "$player_source" == *"preferTurkishLegacy"* ]]; then
+                echo "EXPECT_TURKISH_LEGACY_SIDECAR=1" >> "$GITHUB_ENV"
+              fi
             fi
             if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPictureInPicture.kt"; then
               echo "EXPECT_LOCAL_PIP=1" >> "$GITHUB_ENV"
