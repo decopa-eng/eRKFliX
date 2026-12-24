@@ -1,0 +1,135 @@
+name: eRKVISION native PCM analysis candidate
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/subtitle-pcm-analysis.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-subtitle-pcm-analysis
+  cancel-in-progress: false
+jobs:
+  native-pcm:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      SOURCE_SHA: d373122133b6570c8a0034c05bafdf3010f852d5
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact trusted harness and candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+      - name: Generate independent two-track AAC fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          fixture=project/upstream/ephyra/player/local/src/androidTest/assets/pcm-two-tracks.m4a
+          mkdir -p "$(dirname "$fixture")" evidence
+          ffmpeg -nostdin -hide_banner -loglevel error -y \
+            -f lavfi -i sine=frequency=440:sample_rate=48000:duration=5 \
+            -f lavfi -i anullsrc=r=48000:cl=mono:d=7 \
+            -f lavfi -i anullsrc=r=48000:cl=mono:d=5 \
+            -f lavfi -i sine=frequency=880:sample_rate=48000:duration=7 \
+            -filter_complex '[0:a][1:a]concat=n=2:v=0:a=1[a];[2:a][3:a]concat=n=2:v=0:a=1[b]' \
+            -map '[a]' -map '[b]' -c:a aac -b:a 96k -movflags +faststart "$fixture"
+          ffprobe -v error -show_entries stream=index,codec_name,codec_type,sample_rate,channels,duration -of json "$fixture" > evidence/fixture.json
+          python3 - <<'PY'
+          import json
+          streams = json.load(open("evidence/fixture.json"))["streams"]
+          assert len(streams) == 2
+          for stream in streams:
+              assert stream["codec_name"] == "aac" and stream["codec_type"] == "audio"
+              assert stream["sample_rate"] == "48000" and stream["channels"] == 1
+              assert float(stream["duration"]) >= 11.9
+          print("PASS two independently encoded AAC tracks")
+          PY
+          sha256sum "$fixture" > evidence/fixture.sha256
+      - name: Compile candidate and run JVM alignment and PCM suites
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleActivityAlignmentTest' \
+            --tests 'dev.jdtech.jellyfin.player.local.domain.PcmActivityWindowsTest'
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot disposable Android 35 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-pcm-smoke
+      - name: Execute actual selected-track PCM decoder test
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=dev.jdtech.jellyfin.player.local.engine.LocalPcmAnalysisInstrumentedTest
+      - name: Require actual JVM and Android test evidence
+        if: always()
+        shell: python3 {0}
+        run: |
+          import glob, xml.etree.ElementTree as ET
+          from collections import Counter
+          root = "project/upstream/ephyra/player/local/build/"
+          expected = {
+              "SubtitleActivityAlignmentTest": 5,
+              "PcmActivityWindowsTest": 2,
+              "LocalPcmAnalysisInstrumentedTest": 1,
+          }
+          seen = Counter()
+          for pattern in ("test-results/testDebugUnitTest/TEST-*.xml", "outputs/androidTest-results/**/TEST-*.xml"):
+              for path in glob.glob(root + pattern, recursive=True):
+                  for case in ET.parse(path).getroot().iter("testcase"):
+                      name = case.get("classname", "").split(".")[-1]
+                      if name not in expected:
+                          continue
+                      assert all(case.find(tag) is None for tag in ("failure", "error", "skipped")), (name, case.get("name"))
+                      seen[name] += 1
+          print("Executed passing test cases:", dict(seen))
+          assert dict(seen) == expected, (seen, expected)
+      - name: Preserve diagnostics and stop emulator
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p evidence
+          if command -v adb >/dev/null 2>&1; then
+            timeout 20 adb logcat -d -t 2000 > evidence/android-logcat.txt 2>&1 || true
+            adb emu kill || true
+          fi
+      - name: Upload synthetic PCM evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-native-pcm-analysis-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/TEST-*.xml
+            project/upstream/ephyra/player/local/build/outputs/androidTest-results/**/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
