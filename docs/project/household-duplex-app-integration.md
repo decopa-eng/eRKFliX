@@ -48,3 +48,8 @@ F-087 phone-as-TV-remote and the independent online catalog remain explicitly de
 ## Exact 1080p phone render smoke result
 
 Run `51648622426` on source `4f8854ae906e38be4db1550aeb73d528382e4357`: SUCCESS. The workflow installs and launches the built phone debug APK on Android 35, sets 1080×2400 at 420 dpi, captures `screenshots/phone-launch.png`, and verifies PNG integrity and pixel diversity using the Python standard library. The preview artifact also contains phone/TV debug APKs and checksum manifest. Artifact `17794506747`; size 583,047,678 bytes; SHA-256 `f38aac38f84a02ae26f6e6e88e27c062097f040ee7879f756a7c1a4311dd2196`; expires 27 December 2026 19:12 UTC. This is emulator smoke evidence only; physical display visual acceptance and all-screen review remain outstanding.
+
+
+## Current final premium build acceptance — 24 December 2026
+
+The latest full phone/TV preview is run 51648622426 on workflow revision 4f8854ae906e38be4db1550aeb73d528382e4357: SUCCESS. Domain 51648622467 and Android 35 Keystore/controller 51648622409: SUCCESS. APKs, player/profile/audio tests, TV D-pad, Android 35 subtitle/SRT instrumentation and a real 1080×1920 phone screenshot all passed. Screenshot: 130,319 bytes, 213 sampled colors, RGB variance 2,077.5. Artifact 17794506747, SHA-256 f38aac38f84a02ae26f6e6e88e27c062097f040ee7879f756a7c1a4311dd2196. Workflow: https://github.com/decopa-eng/eRKVision/actions/runs/51648622426 ; artifact: https://github.com/decopa-eng/eRKVision/actions/runs/51648622426/artifacts/17794506747.
