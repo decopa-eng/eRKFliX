@@ -101,12 +101,19 @@ def ime_visibility(input_dump, window_dump):
     # Prefer actual display policy/source state; ignore initial control visibility.
     policy = re.findall(r"(?m)^\s*mIsImeShowing=(true|false)\b", window_dump)
     sources = re.findall(r"\bInsetsSource\s+(?:id=\S+\s+)?(?:mType|type)=ime\b[^\n]*?\b(?:mVisible|visible)=(true|false)\b", window_dump)
-    authoritative = policy + sources
-    if authoritative:
-        return authoritative[0] == "true" if len(set(authoritative)) == 1 else None
     shown = re.findall(r"\bmInputShown=(true|false)\b", input_dump)
     view_shown = re.findall(r"\bmIsInputViewShown=(true|false)\b", input_dump)
-    if shown and view_shown and len(set(shown + view_shown)) == 1:
+    input_agrees = shown and view_shown and len(set(shown + view_shown)) == 1
+    authoritative = policy + sources
+    if authoritative and len(set(authoritative)) == 1:
+        return authoritative[0] == "true"
+    # Observed TV floating IME: policy=false, actual source visible=true (zero inset
+    # height), and both IME service/view shown flags true. An overlay need not resize
+    # the app. Only this exact corroborated OPEN case permits a single Back.
+    if (policy and set(policy) == {"false"} and sources and set(sources) == {"true"}
+            and input_agrees and shown[0] == "true"):
+        return True
+    if not authoritative and input_agrees:
         return shown[0] == "true"
     return None
 
@@ -144,6 +151,9 @@ def dismiss_open_keyboard(name):
     state = stable_ime_state(ime_state)
     print("TV IME before dismissal:", state, flush=True)
     if state is True:
+        # Guard even the single Back with the current app and exact pending input.
+        if not name_and_hub_visible(until(tree, "TV hub before keyboard dismissal"), name):
+            raise AssertionError("Exact name or app hub missing before Back")
         key(4)
         previous = None
         def hidden_with_hub():
@@ -262,6 +272,20 @@ class FocusTests(unittest.TestCase):
         self.assertFalse(ime_visibility("mInputShown=true mIsInputViewShown=true", dump))
         self.assertTrue(ime_visibility("", dump.replace("mIsImeShowing=false", "mIsImeShowing=true").replace(" visible=false", " visible=true")))
         self.assertIsNone(ime_visibility("", dump.replace("mIsImeShowing=false", "mIsImeShowing=true")))
+
+    def test_observed_floating_ime_requires_corroborating_shown_flags(self):
+        dump = """mIsImeShowing=false
+InsetsSource id=3 type=ime frame=[0,1080][1920,1080] visibleFrame=[0,1080][1920,1080] visible=true flags= sideHint=NONE boundingRects=null
+mSource=InsetsSource id=3 type=ime frame=[0,1080][1920,1080] visible=true
+"""
+        self.assertTrue(ime_visibility("mInputShown=true mIsInputViewShown=true", dump))
+        self.assertIsNone(ime_visibility("mInputShown=true mIsInputViewShown=false", dump))
+        self.assertIsNone(ime_visibility("mInputShown=false mIsInputViewShown=false", dump))
+        self.assertIsNone(ime_visibility("", dump))
+        self.assertIsNone(ime_visibility("mInputShown=true mIsInputViewShown=true",
+            dump + "\nInsetsSource id=4 type=ime visible=false"))
+        self.assertIsNone(ime_visibility("mInputShown=false mIsInputViewShown=false",
+            "mIsImeShowing=true\nInsetsSource id=3 type=ime visible=false"))
 
     def test_hub_requires_exact_editable_text_and_own_save_button(self):
         root = ET.fromstring(f'<hierarchy><node class="android.widget.EditText" text="SmokeOne"/><node package="{PACKAGE}" text="Profil ekle"/></hierarchy>')
