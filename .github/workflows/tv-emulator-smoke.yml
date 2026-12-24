@@ -30,13 +30,22 @@ jobs:
           bash -n harness/ci/boot-android-emulator.sh
           python3 harness/ci/tv-profile-smoke.py --self-test
   profiles:
-    if: github.event_name == 'workflow_run' && github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.repository == 'decopa-eng/eRKVision' &&
+      ((github.event_name == 'workflow_run' &&
+        github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' &&
+        github.event.workflow_run.head_branch == 'development/erkvision' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success') ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+        github.event.head_commit.message == 'ci: replay verified TV APK with keyboard-aware harness'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       ANDROID_SERIAL: emulator-5554
-      SOURCE_RUN: ${{ github.event.workflow_run.id }}
-      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      # Explicit one-shot historical replay uses a previously accepted build, not a new build.
+      SOURCE_RUN: ${{ github.event.workflow_run.id || '51462331080' }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha || '47f9936a7356d6dc218863d4e6dbd888dadc1915' }}
     steps:
       - name: Fetch trusted TV harness and self-test
         shell: bash
@@ -77,6 +86,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$SOURCE_SHA" '
+              .name == "eRKVISION brand preview" and
+              .head_repository.full_name == "decopa-eng/eRKVision" and
+              .head_branch == "development/erkvision" and .event == "push" and
+              .head_sha == $sha and .status == "completed" and .conclusion == "success"
+            ' > /dev/null
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-brand-preview --dir preview-apks
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
