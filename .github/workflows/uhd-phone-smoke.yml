@@ -16,7 +16,7 @@ jobs:
   uhd:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       SOURCE_SHA: 90e0895487f8ac3c8c29c54bdb6805e11050cb95
       SOURCE_RUN: '51490757320'
