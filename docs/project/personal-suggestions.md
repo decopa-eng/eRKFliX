@@ -9,3 +9,7 @@ The common Jellyfin catalog adapter supplies both phone and TV Home suggestions.
 ## Candidate adapter acceptance
 
 Run 51529511453 on exact 5470d7d completed SUCCESS with XML evidence of six domain and four adapter tests, including pinned account switch. Promote the tested code to development/erkvision, add focused adapter suite to the mandatory preview gate (domain tests already included). Actual new APK and phone/TV regressions required. Jellyfin account-scoped heuristic ranking is not independently mapped household-profile or neural AI acceptance.
+
+## Product architecture correction
+
+Preview 51531967832 compiled both APKs but failed architecture R10 StringIdsTest. Replace ranker String identifiers with existing domain ServerId, UserId and ItemId types, including typed return order, test fixtures and SDK-to-domain conversion at the adapter boundary. Existing ranking, bounds, account isolation and fallback behavior unchanged. Architecture rule and tests remain mandatory; fresh product preview and runtime acceptance required. No new dependency or permission.

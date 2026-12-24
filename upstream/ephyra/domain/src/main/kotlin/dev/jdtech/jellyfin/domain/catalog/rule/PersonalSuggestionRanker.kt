@@ -1,13 +1,17 @@
 package dev.jdtech.jellyfin.domain.catalog.rule
 
+import dev.jdtech.jellyfin.domain.common.model.ItemId
+import dev.jdtech.jellyfin.domain.common.model.ServerId
+import dev.jdtech.jellyfin.domain.common.model.UserId
+
 /** Account identity is explicit: an item ID or user name alone is not a scope. */
-data class SuggestionAccount(val serverId: String, val userId: String) {
-    init { require(serverId.isNotBlank() && userId.isNotBlank()) }
+data class SuggestionAccount(val serverId: ServerId, val userId: UserId) {
+    init { require(serverId.value.isNotBlank() && userId.value.isNotBlank()) }
 }
 
 data class TasteEvidence(
     val account: SuggestionAccount,
-    val itemId: String,
+    val itemId: ItemId,
     val genres: List<String>,
     val favorite: Boolean,
     val watched: Boolean,
@@ -15,7 +19,7 @@ data class TasteEvidence(
 
 data class SuggestionCandidate(
     val account: SuggestionAccount,
-    val itemId: String,
+    val itemId: ItemId,
     val genres: List<String>,
 )
 
@@ -36,13 +40,13 @@ object PersonalSuggestionRanker {
         account: SuggestionAccount,
         evidence: List<TasteEvidence>,
         candidates: List<SuggestionCandidate>,
-    ): List<String> {
+    ): List<ItemId> {
         require(evidence.size <= MAX_ITEMS && candidates.size <= MAX_ITEMS)
-        require(candidates.all { it.account == account && it.itemId.isNotBlank() })
+        require(candidates.all { it.account == account && it.itemId.value.isNotBlank() })
         require(candidates.map { it.itemId }.distinct().size == candidates.size)
         val weights = mutableMapOf<String, Int>()
         // Each item contributes at most once; duplicate metadata must not amplify a taste.
-        val own = evidence.filter { it.account == account && it.itemId.isNotBlank() }
+        val own = evidence.filter { it.account == account && it.itemId.value.isNotBlank() }
         for (records in own.groupBy { it.itemId }.values) {
             val representative = records.first()
             val weight = (if (records.any { it.favorite }) 3 else 0) +

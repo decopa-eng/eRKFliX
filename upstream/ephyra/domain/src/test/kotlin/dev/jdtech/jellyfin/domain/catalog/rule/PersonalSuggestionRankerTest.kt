@@ -1,25 +1,28 @@
 package dev.jdtech.jellyfin.domain.catalog.rule
 
+import dev.jdtech.jellyfin.domain.common.model.toItemId
+import dev.jdtech.jellyfin.domain.common.model.toServerId
+import dev.jdtech.jellyfin.domain.common.model.toUserId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class PersonalSuggestionRankerTest {
-    private val account = SuggestionAccount("home", "a")
+    private val account = SuggestionAccount("home".toServerId(), "a".toUserId())
     private val candidates = listOf(
-        SuggestionCandidate(account, "comedy", listOf("Comedy")),
-        SuggestionCandidate(account, "scifi", listOf("SCI-FI")),
-        SuggestionCandidate(account, "unknown", emptyList()),
+        SuggestionCandidate(account, "comedy".toItemId(), listOf("Comedy")),
+        SuggestionCandidate(account, "scifi".toItemId(), listOf("SCI-FI")),
+        SuggestionCandidate(account, "unknown".toItemId(), emptyList()),
     )
-    private val favorite = TasteEvidence(account, "seen", listOf("Sci-fi"), true, false)
-    private val watched = TasteEvidence(account, "seen2", listOf("Comedy"), false, true)
+    private val favorite = TasteEvidence(account, "seen".toItemId(), listOf("Sci-fi"), true, false)
+    private val watched = TasteEvidence(account, "seen2".toItemId(), listOf("Comedy"), false, true)
 
     private fun rank(evidence: List<TasteEvidence>) =
         PersonalSuggestionRanker.rank(account, evidence, candidates)
 
     @Test
     fun favoritesOutweighWatchedItems() {
-        assertEquals(listOf("scifi", "comedy", "unknown"), rank(listOf(favorite, watched)))
+        assertEquals(listOf("scifi", "comedy", "unknown").map { it.toItemId() }, rank(listOf(favorite, watched)))
     }
 
     @Test
@@ -31,8 +34,8 @@ class PersonalSuggestionRankerTest {
     @Test
     fun sameServerDifferentUserAndSameUserDifferentServerCannotTrainModel() {
         assertEquals(candidates.map { it.itemId }, rank(listOf(
-            favorite.copy(account = SuggestionAccount("home", "b")),
-            favorite.copy(account = SuggestionAccount("other", "a")),
+            favorite.copy(account = SuggestionAccount("home".toServerId(), "b".toUserId())),
+            favorite.copy(account = SuggestionAccount("other".toServerId(), "a".toUserId())),
         )))
     }
 
@@ -45,10 +48,10 @@ class PersonalSuggestionRankerTest {
     @Test
     fun TurkishMetadataCaseMatches() {
         val items = listOf(
-            SuggestionCandidate(account, "other", listOf("Drama")),
-            SuggestionCandidate(account, "tr", listOf("IŞIK")),
+            SuggestionCandidate(account, "other".toItemId(), listOf("Drama")),
+            SuggestionCandidate(account, "tr".toItemId(), listOf("IŞIK")),
         )
-        assertEquals(listOf("tr", "other"), PersonalSuggestionRanker.rank(
+        assertEquals(listOf("tr", "other").map { it.toItemId() }, PersonalSuggestionRanker.rank(
             account, listOf(favorite.copy(genres = listOf("ışık"))), items,
         ))
     }
@@ -57,7 +60,7 @@ class PersonalSuggestionRankerTest {
     fun rejectsForeignOrDuplicateCandidatesAndOversizedInputs() {
         assertFailsWith<IllegalArgumentException> {
             PersonalSuggestionRanker.rank(account, emptyList(), candidates + candidates.first().copy(
-                account = SuggestionAccount("home", "b"),
+                account = SuggestionAccount("home".toServerId(), "b".toUserId()),
             ))
         }
         assertFailsWith<IllegalArgumentException> {

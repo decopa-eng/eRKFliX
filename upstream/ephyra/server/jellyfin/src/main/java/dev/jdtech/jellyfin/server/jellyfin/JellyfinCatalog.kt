@@ -278,7 +278,7 @@ class JellyfinCatalog(private val api: JellyfinApi, private val pin: ActiveServe
         val original = candidates.toItems()
         if (identity == null || candidates.size !in 2..6 ||
             candidates.map { it.id }.distinct().size != candidates.size) return@pinnedCall original
-        val scope = SuggestionAccount(identity.serverId.value, identity.userId.value)
+        val scope = SuggestionAccount(identity.serverId, identity.userId)
         val ranked = try {
             withTimeoutOrNull(2_000L) {
                 val knownGenres = if (candidates.all { !it.genres.isNullOrEmpty() }) {
@@ -311,7 +311,7 @@ class JellyfinCatalog(private val api: JellyfinApi, private val pin: ActiveServe
                 val favorites = evidence(SdkItemFilter.IS_FAVORITE)
                 val watched = evidence(SdkItemFilter.IS_PLAYED)
                 val preferences = (favorites + watched).map { dto ->
-                    TasteEvidence(scope, dto.id.toString(), dto.genres.orEmpty(),
+                    TasteEvidence(scope, dto.id.toItemId(), dto.genres.orEmpty(),
                         favorite = dto.userData?.isFavorite == true,
                         watched = dto.userData?.played == true)
                 }
@@ -319,10 +319,10 @@ class JellyfinCatalog(private val api: JellyfinApi, private val pin: ActiveServe
                     scope,
                     preferences,
                     candidates.map {
-                        SuggestionCandidate(scope, it.id.toString(), knownGenres[it.id].orEmpty())
+                        SuggestionCandidate(scope, it.id.toItemId(), knownGenres[it.id].orEmpty())
                     },
                 )
-                val byId = original.associateBy { it.id.value }
+                val byId = original.associateBy { it.id }
                 if (order.size != original.size || order.any { it !in byId }) original
                 else order.map { byId.getValue(it) }
             }
