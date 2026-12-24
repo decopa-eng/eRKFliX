@@ -1,5 +1,8 @@
 name: Experimental Turkish translation player runtime
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/translation-player-runtime.yml', 'ci/translation-player-runtime.py']
   workflow_run:
     workflows: ['Experimental Turkish subtitle player preview']
     types: [completed]
@@ -9,11 +12,11 @@ permissions:
   actions: read
 jobs:
   runtime:
-    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'e0d65b995c2c4233c0aa84f7578c946456810853'
+    if: github.repository == 'decopa-eng/eRKVision' && (github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'e0d65b995c2c4233c0aa84f7578c946456810853'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_RUN: '51563186000'
       SOURCE_SHA: e0d65b995c2c4233c0aa84f7578c946456810853
       ANDROID_SERIAL: emulator-5554
     steps:
@@ -61,6 +64,8 @@ jobs:
           gh run download 51558783608 --repo decopa-eng/eRKVision --name native-translation-feasibility --dir reference
           test -s reference/translation-fixture.json
           mkdir -p "$RUNNER_TEMP/translation-fixture"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
           ffmpeg -nostdin -v error -y -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 50 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/translation-fixture/erkvision-translation-video.mp4"
       - name: Boot fresh emulator and install candidate APK
         run: |
