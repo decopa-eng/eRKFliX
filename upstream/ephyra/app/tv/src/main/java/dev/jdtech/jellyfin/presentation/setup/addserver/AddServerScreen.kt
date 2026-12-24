@@ -173,7 +173,7 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                     Modifier.width(360.dp)
                         .focusRequester(focusRequester)
                         .focusProperties { down = connectRequester }
-                        .tvTextFieldEditing(addressEditing, setupDpadNavigation = true), // CE
+                        .tvTextFieldEditing(addressEditing, setupDpadNavigation = true, setupDown = connectRequester), // CE
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.medium))
             Box {

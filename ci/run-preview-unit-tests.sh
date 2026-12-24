@@ -4,6 +4,11 @@ set -euo pipefail
 for attempt in 1 2; do
   log="$RUNNER_TEMP/erkvision-unit-tests-$attempt.log"
   if ./gradlew --no-daemon --console=plain :domain:test :application:test :data:testDebugUnitTest :player:local:testDebugUnitTest :architecture:test :core:testDebugUnitTest --continue 2>&1 | tee "$log"; then
+    # TV setup UI tests are a separate app module; the preceding six tasks
+    # do not execute them. Keep this focused suite mandatory for setup changes.
+    ./gradlew --no-daemon --console=plain :app:tv:testLibreDebugUnitTest \
+      --tests 'dev.jdtech.jellyfin.presentation.setup.login.LoginKeyboardTest' \
+      --tests 'dev.jdtech.jellyfin.presentation.setup.login.LoginServerButtonFocusTest'
     exit 0
   else
     result=$?

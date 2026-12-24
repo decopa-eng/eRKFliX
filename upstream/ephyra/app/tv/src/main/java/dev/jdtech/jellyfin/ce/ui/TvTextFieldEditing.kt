@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -64,6 +65,8 @@ class TvTextFieldEditing internal constructor() {
 fun Modifier.tvTextFieldEditing(
     state: TvTextFieldEditing,
     setupDpadNavigation: Boolean = false,
+    setupUp: FocusRequester? = null,
+    setupDown: FocusRequester? = null,
 ): Modifier {
     val keyboardController = LocalSoftwareKeyboardController.current
     val view = LocalView.current
@@ -91,11 +94,16 @@ fun Modifier.tvTextFieldEditing(
                 // Single-line setup fields must not trap a physical remote's
                 // vertical navigation after text entry. Keyboard arrows remain
                 // ordinary editing keys; the IME still handles its own keys.
-                setupDpadNavigation && state.editing &&
+                setupDpadNavigation &&
                     setupDpadVerticalDirection(event.nativeKeyEvent) != null -> {
                     if (event.type == KeyEventType.KeyDown) {
                         val direction = setupDpadVerticalDirection(event.nativeKeyEvent)!!
-                        if (focusManager.moveFocus(direction)) {
+                        val target = if (direction == FocusDirection.Down) setupDown else setupUp
+                        // Use the explicit setup target even when the editor is
+                        // already read-only. The generic focus search may stay
+                        // inside the scrolling form's text-field focus group.
+                        val moved = target?.requestFocus() ?: focusManager.moveFocus(direction)
+                        if (moved) {
                             state.stopEditing()
                             keyboardController?.hide()
                             true

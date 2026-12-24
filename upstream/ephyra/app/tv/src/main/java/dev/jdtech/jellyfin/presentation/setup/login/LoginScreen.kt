@@ -214,7 +214,7 @@ internal fun LoginScreenLayout(
                     Modifier.width(360.dp)
                         .focusRequester(focusRequester)
                         .focusProperties { down = passwordRequester }
-                        .tvTextFieldEditing(usernameEditing, setupDpadNavigation = true), // CE
+                        .tvTextFieldEditing(usernameEditing, setupDpadNavigation = true, setupDown = passwordRequester), // CE
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.medium))
             OutlinedTextField(
@@ -256,7 +256,7 @@ internal fun LoginScreenLayout(
                 },
                 modifier = Modifier.width(360.dp).focusRequester(passwordRequester)
                     .focusProperties { up = focusRequester; down = loginRequester }
-                    .tvTextFieldEditing(passwordEditing, setupDpadNavigation = true), // CE
+                    .tvTextFieldEditing(passwordEditing, setupDpadNavigation = true, setupUp = focusRequester, setupDown = loginRequester), // CE
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.default))
             Box {
