@@ -20,6 +20,8 @@ data class HouseholdPairedSnapshot(
     val bindings: List<HouseholdLocalBinding>,
     val outbox: List<HouseholdPeerUpdate> = emptyList(),
     val sentSequence: Long = 0,
+    val preparedPacket: String? = null,
+    val lastReceivedDigest: String? = null,
 ) {
     init {
         require(bindings.size in 1..256 && bindings.map{it.key}.toSet().size==bindings.size)
@@ -31,7 +33,9 @@ data class HouseholdPairedSnapshot(
         require(outbox.all{it.pairingId==peer.pairingId && it.revision.deviceId==peer.localDevice && it.sequence<=sentSequence})
         require(outbox.zipWithNext().all{(a,b)->a.sequence+1==b.sequence})
         require(outbox.isEmpty()||outbox.last().sequence==sentSequence)
-        if(peer.revoked) require(outbox.isEmpty())
+        require(preparedPacket==null || (outbox.isNotEmpty() && preparedPacket.length in 40..12000))
+        require(lastReceivedDigest==null || (peer.sequence>0 && lastReceivedDigest.matches(Regex("[0-9a-f]{64}"))))
+        if(peer.revoked) require(outbox.isEmpty() && preparedPacket==null && lastReceivedDigest==null)
         else require(bindings.all{b->household.profiles.any{it.id==b.localProfile && it.pin==null}})
     }
 
@@ -40,7 +44,7 @@ data class HouseholdPairedSnapshot(
     fun localChange(next: HouseholdProfiles, seed: Boolean=false): HouseholdPairedSnapshot {
         if(peer.revoked) return copy(household=next)
         if(bindings.any{b->next.profiles.none{it.id==b.localProfile && it.pin==null}})
-            return copy(household=next,peer=peer.copy(revoked=true),outbox=emptyList())
+            return copy(household=next,peer=peer.copy(revoked=true),outbox=emptyList(),preparedPacket=null,lastReceivedDigest=null)
         var ledger=peer
         var seq=sentSequence
         val pending=outbox.toMutableList()
@@ -106,7 +110,7 @@ data class HouseholdPairedSnapshot(
             require(profiles.any{it.id==b.localProfile && it.pin==null})
             profiles=profiles.map{if(it.id==b.localProfile)it.copy(presentation=updated.presentation.value)else it}
         }
-        return copy(household=household.copy(profiles=profiles,viewing=viewing),peer=next)
+        return copy(household=household.copy(profiles=profiles,viewing=viewing),peer=next,lastReceivedDigest=null)
     }
 
     companion object {

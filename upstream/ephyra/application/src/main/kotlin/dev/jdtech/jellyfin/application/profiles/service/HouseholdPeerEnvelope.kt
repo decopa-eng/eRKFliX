@@ -5,6 +5,8 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPeerUpdate
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPeerUpdateCodec
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdRevision
 import java.security.SecureRandom
+import java.security.MessageDigest
+import java.nio.ByteBuffer
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -26,6 +28,8 @@ class HouseholdPeerEnvelope(
     private val random = SecureRandom()
     private val sendKey: ByteArray
     private val receiveKey: ByteArray
+    private val ackSendKey: ByteArray
+    private val ackReceiveKey: ByteArray
     private var closed = false
 
     init {
@@ -35,15 +39,17 @@ class HouseholdPeerEnvelope(
         HouseholdRevision(1,peerDevice)
         sendKey = derive(secret, localDevice, peerDevice)
         receiveKey = derive(secret, peerDevice, localDevice)
+        ackSendKey = derive(secret, localDevice, peerDevice, true)
+        ackReceiveKey = derive(secret, peerDevice, localDevice, true)
     }
 
     private fun context(from: String, to: String) =
         "eRKVision/household-sync/v1/$pairingId/$from/$to".encodeToByteArray()
 
-    private fun derive(secret: ByteArray, from: String, to: String): ByteArray {
+    private fun derive(secret: ByteArray, from: String, to: String, ack: Boolean = false): ByteArray {
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(secret,"HmacSHA256"))
-        return mac.doFinal(context(from,to))
+        return mac.doFinal(if (ack) "eRKVision/household-ack/v1/$pairingId/$from/$to".encodeToByteArray() else context(from,to))
     }
 
     @Synchronized
@@ -84,10 +90,44 @@ class HouseholdPeerEnvelope(
     }
 
     @Synchronized
+    internal fun requireScope(state: HouseholdPeerState) {
+        check(!closed)
+        require(!state.revoked && state.pairingId==pairingId &&
+            state.localDevice==localDevice && state.peerDevice==peerDevice)
+    }
+
+    private fun ackBody(sequence: Long, digest: ByteArray): ByteArray {
+        require(sequence in 1..MAX_SEQUENCE && digest.size==32)
+        return ByteBuffer.allocate(41).put(1.toByte()).putLong(sequence).put(digest).array()
+    }
+    private fun tag(key: ByteArray,body: ByteArray): ByteArray {
+        val mac=Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(key,"HmacSHA256"))
+        return mac.doFinal(body)
+    }
+    /** Called only after a committed receiver transaction, or exact committed packet replay. */
+    @Synchronized
+    internal fun deliveryAck(state: HouseholdPeerState,digest: ByteArray): ByteArray {
+        requireScope(state)
+        val body=ackBody(state.sequence,digest)
+        return body+tag(ackSendKey,body)
+    }
+    @Synchronized
+    internal fun verifyDeliveryAck(state: HouseholdPeerState,sequence: Long,digest: ByteArray,ack: ByteArray) {
+        requireScope(state)
+        require(ack.size==73)
+        val expected=ackBody(sequence,digest)
+        require(MessageDigest.isEqual(expected,ack.copyOfRange(0,41)) &&
+            MessageDigest.isEqual(tag(ackReceiveKey,expected),ack.copyOfRange(41,73))){"Invalid delivery acknowledgement"}
+    }
+
+    @Synchronized
     override fun close() {
         closed = true
         sendKey.fill(0)
         receiveKey.fill(0)
+        ackSendKey.fill(0)
+        ackReceiveKey.fill(0)
     }
 
     companion object {
