@@ -60,3 +60,7 @@ References:
 ## Current decision
 
 Do not mark F-043 complete until AUTO-01 through AUTO-08 pass and AUTO-09 physical phone/TV acceptance is recorded. The current manual foreground duplex implementation is a valid milestone, not the full selected feature. No change to deferred F-087 or independent online catalog scope.
+
+## Incremental AUTO-05 implementation
+
+The storage event source is now present as `HouseholdMigratingStore.localChangeGeneration: StateFlow<Long>`. It emits a content-free conflated generation after a successful local profile-store write and only after the storage mutex is released. Failed writes do not advance it. The six-case duplex/application test suite includes `migratingStoreSignalsOnlySuccessfulLocalProfileWrites`; domain run 51604172403 on commit 1fdbbcece884: SUCCESS. This is only the change-notification primitive. No NSD service is yet subscribed to it, so there is no automatic discovery or sync trigger at this point.

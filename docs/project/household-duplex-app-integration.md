@@ -23,3 +23,10 @@ F-087 phone-as-TV-remote and the independent online catalog remain explicitly de
 ## Physical acceptance still required
 
 Hosted runners cannot prove the actual two-device Wi-Fi exchange, scanning a physical invitation QR, local document permissions on the owner's phone, Denon AVR input-format readout, HDMI signal negotiation or the XGIMI projected HDR image. No hardware/product acceptance is claimed until those tests are executed on the actual devices.
+
+
+## Local mutation notification milestone
+
+Commit bb92f28925 added `HouseholdMigratingStore.localChangeGeneration`, a content-free StateFlow that advances after a successful profile-store update. The six-test domain contract run 51602543639 (commit 31c5156b62) passed, including the new committed-write signal test. Commit 1fdbbcece884 moved signal publication after releasing the storage mutex; domain run 51604172403 passed. The Android controller run 51604172299 and full preview run 51604172388 were in progress at the latest inspection. The generation is not yet consumed by an NSD coordinator; F-043 remains partial.
+
+A fully integrated debug artifact for the preceding source commit bb92f28925 is available: workflow run 51602221965, artifact 17776260281, size 582,896,110 bytes, SHA-256 8cc6f7f6fa496b753803c16f3f1a69bd1ab53a077751a0f8e22397029030e5c4, expires 27 December 2026 14:26 UTC. It includes the Denon HDMI Audio Out and 4K Signal Format panel text plus the initial local-change generation implementation. The later 1fdbbcece884 mutex-release refinement still awaits its exact full preview.
