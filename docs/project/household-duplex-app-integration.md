@@ -22,6 +22,12 @@ A content-free local change generation signal now advances only after successful
 
 Earlier successful previews include `d72342bb60ca` (run `51595177334`) and `bb92f28925` (run `51602221965`). Failed historical runs remain in Actions history and are not counted as passing.
 
+## Premium eRKVISION theme — executable CI acceptance
+
+The latest premium theme executable revision is `a1f76f36b2a6046870bfd928fe44cea2dd848fd8`. Full integrated preview run `51637695992`: SUCCESS. Phone and TV branded debug APKs assembled; all configured JVM suites and TV D-pad tests passed; Android 35 actual subtitle engine instrumentation passed with status 0; package identity/app label and model hashes verified. Artifact `17790760574` (`erkvision-duplex-integrated-preview`, 582,929,819 bytes), SHA-256 `314c6f4c40569a41955ff1df6948b9106539379d00fba2eb1089df73927eb91d`, expires 27 December 2026 18:01 UTC. [Workflow](https://github.com/decopa-eng/eRKVision/actions/runs/51637695992) · [APK artifact](https://github.com/decopa-eng/eRKVision/actions/runs/51637695992/artifacts/17790760574).
+
+Physical OLED and Android TV visual review, font scaling/clipping and actual device focus/contrast acceptance remain outstanding. The CI result proves build/test acceptance, not physical visual sign-off.
+
 ## Denon AVR-X2400H / XGIMI H2 diagnostic profile
 
 A separate Turkish/English profile is integrated in the playback diagnostics. It documents the Denon 7.2-channel capabilities, listed TrueHD/Atmos and DTS-HD/DTS:X formats, 4K/60 pass-through, ARC (not eARC), HDMI Audio Out AVR vs TV behavior, and Standard vs Enhanced 4K Signal Format. It distinguishes the H2 native Full HD 1920×1080 resolution from the AVR's 4K pass-through, and states that HDR10 decoding is not proof of HDMI HDR output or measured HDR rendering. The UI reads no receiver/projector controls and changes no power, volume, input, HDMI or network settings. Start with 1080p SDR and verify actual Denon input format on its Information screen. Actual HDMI/HDR acceptance requires the physical devices.

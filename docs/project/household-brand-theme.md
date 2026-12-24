@@ -31,3 +31,8 @@ The core palette test now checks application-wide text, gold accent, surface-var
 - Confirm no clipped text at Turkish locale and large accessibility fonts.
 
 This rollout applies a consistent premium brand system to the existing app structure. It does not claim that upstream navigation, content architecture or every component layout has been replaced with a new bespoke design.
+
+
+## Executable build acceptance
+
+Premium theme commit `a1f76f36b2a6046870bfd928fe44cea2dd848fd8` passed the complete integrated preview (run `51637695992`). Phone and TV branded debug APKs, all configured JVM tests, TV D-pad checks, Android 35 subtitle engine instrumentation, application identity and model asset hashes were verified. Artifact `17790760574` has SHA-256 `314c6f4c40569a41955ff1df6948b9106539379d00fba2eb1089df73927eb91d`; expires 27 December 2026 18:01 UTC. This is a debug preview, not a signed production release.
