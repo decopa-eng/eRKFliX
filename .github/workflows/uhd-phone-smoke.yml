@@ -32,11 +32,25 @@ jobs:
           git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.head_sha')" = "$SOURCE_SHA"
-          test "$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.conclusion')" = success
+          actual_sha="$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.head_sha')"
+          conclusion="$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.conclusion')"
+          printf 'Preview source: %s, conclusion: %s\n' "$actual_sha" "$conclusion"
+          test "$actual_sha" = "$SOURCE_SHA"
+          test "$conclusion" = success
           python3 -m py_compile harness/ci/uhd-phone-smoke.py
-          command -v ffmpeg
-          command -v ffprobe
+      - name: Prepare synthetic UHD encoding tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffprobe -version
+          encoders="$(ffmpeg -hide_banner -encoders)"
+          grep -w libx264 <<< "$encoders"
+          grep -w libx265 <<< "$encoders"
       - name: Retrieve exact successful preview artifact and check checksums
         shell: bash
         env:
@@ -84,7 +98,8 @@ jobs:
           python3 harness/ci/uhd-phone-smoke.py | tee evidence/uhd-playback.txt
       - name: Stop disposable emulator
         if: always()
-        run: adb emu kill || true
+        run: |
+          if command -v adb >/dev/null 2>&1; then adb emu kill || true; fi
       - name: Retain synthetic UHD evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
