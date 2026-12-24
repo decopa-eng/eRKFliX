@@ -1,0 +1,92 @@
+name: Phone display diagnostic exact APK retest
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/phone-display-retest.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  display:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SOURCE_RUN: '51547825791'
+      SOURCE_SHA: 71d737d30222487762a9c31ac5359b92e596edde
+      ANDROID_SERIAL: emulator-5554
+      EXPECT_HOME_CINEMA_DISPLAY: '1'
+    steps:
+      - name: Fetch exact corrected test harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 harness/ci/phone-profile-smoke.py --self-test
+      - name: Verify exact successful preview and obtain phone APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/preview-run.json"
+          python3 - <<'PY'
+          import json, os
+          r = json.load(open(os.environ["RUNNER_TEMP"] + "/preview-run.json"))
+          assert r["head_sha"] == os.environ["SOURCE_SHA"]
+          assert r["head_branch"] == "development/erkvision" and r["event"] == "push"
+          assert r["conclusion"] == "success"
+          assert r["head_repository"]["full_name"] == "decopa-eng/eRKVision"
+          PY
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-brand-preview --dir preview-apks
+          (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'x86_64'" <<< "$report"; then matches+=("$apk"); fi
+          done < <(find preview-apks/phone -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/erkvision-apk"
+      - name: Generate independent AVC and AAC track fixture
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update; sudo apt-get install -y --no-install-recommends ffmpeg; fi
+          printf '1\n00:00:00,000 --> 00:01:59,000\nSynthetic subtitle\n' > "$RUNNER_TEMP/smoke-track.srt"
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -f lavfi -i sine=frequency=880:sample_rate=48000 -i "$RUNNER_TEMP/smoke-track.srt" -map 0:v:0 -map 1:a:0 -map 2:a:0 -map 3:s:0 -t 120 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -c:s mov_text -metadata:s:a:0 language=eng -metadata:s:a:1 language=tur -metadata:s:s:0 language=tur -movflags +faststart "$RUNNER_TEMP/smoke-tracks.mp4"
+          echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks.mp4" >> "$GITHUB_ENV"
+      - name: Boot fresh emulator and install unchanged APK
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-display-retest
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
+      - name: Require actual app-owned display and HDR labels
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 harness/ci/phone-profile-smoke.py --video-diagnostics-only | tee evidence/video-diagnostics-smoke.txt
+          grep -F 'PASS selected native AVC track and separately reported video dimensions' evidence/video-diagnostics-smoke.txt
+          grep -F 'PASS Android-reported display mode and advertised HDR:' evidence/video-diagnostics-smoke.txt
+      - name: Collect diagnostic evidence and stop emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 20 adb logcat -d -t 2000 > evidence/logcat.txt 2>&1 || true
+          timeout 15 adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
+          timeout 15 adb emu kill || true
+      - name: Retain exact APK retest evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: phone-display-retest-evidence
+          path: evidence/
+          retention-days: 3
