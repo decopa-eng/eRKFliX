@@ -13,9 +13,12 @@ class ReloadPolicy(
     private val events: DataChangeEvents,
     private val maxAgeMs: Long = DEFAULT_MAX_AGE_MS,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val observeUserDataPushes: Boolean = false,
 ) {
     private var loadedAt: Long? = null
     private var loadedVersion = -1L
+    private var loadedPushVersion = -1L
+    private var pushVersionAtBegin = -1L
 
     // CE (#660): set by invalidate, apart from loadedAt, so that a resume while the player's stop
     // is still to be reported waits for the stop event's load instead of loading twice.
@@ -29,6 +32,7 @@ class ReloadPolicy(
     /** Call when a load starts; hand the result to [complete] when it succeeds. */
     fun begin(): Long {
         invalidationsAtBegin = invalidations
+        pushVersionAtBegin = events.userDataPushVersion.value
         return events.version.value
     }
 
@@ -40,6 +44,7 @@ class ReloadPolicy(
         stale = invalidations != invalidationsAtBegin
         loadedAt = clock()
         loadedVersion = token
+        loadedPushVersion = pushVersionAtBegin
     }
 
     /** The screen itself caused a change and already shows it: that is not "dirty" for itself. */
@@ -58,6 +63,7 @@ class ReloadPolicy(
         stale = false
         loadedAt = clock()
         loadedVersion = events.version.value
+        loadedPushVersion = events.userDataPushVersion.value
     }
 
     /** The page is out of date: the next resume loads, also when a load is running now. */
@@ -73,7 +79,9 @@ class ReloadPolicy(
     fun shouldReload(stopEventFollows: Boolean = false): Boolean {
         val at = loadedAt ?: return true
         if (stopEventFollows && events.playbackPending) return false
-        return stale || events.version.value != loadedVersion || clock() - at > maxAgeMs
+        return stale || events.version.value != loadedVersion ||
+            (observeUserDataPushes && events.userDataPushVersion.value != loadedPushVersion) ||
+            clock() - at > maxAgeMs
     }
 
     companion object {

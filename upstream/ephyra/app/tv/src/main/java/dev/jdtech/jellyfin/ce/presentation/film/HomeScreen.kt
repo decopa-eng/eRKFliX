@@ -98,6 +98,7 @@ import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.ui.components.Direction
 import dev.jdtech.jellyfin.ui.components.ItemCard
+import dev.jdtech.jellyfin.utils.ReloadVisibleUserData
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withTimeoutOrNull
@@ -122,6 +123,10 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ReloadVisibleUserData(viewModel.userDataPushVersion) {
+        viewModel.refreshVisibleUserData()
+    }
     // CE (#810): never a frame of the previous user's rows after a switch.
     val userId = LocalServerSession.current.userId
 

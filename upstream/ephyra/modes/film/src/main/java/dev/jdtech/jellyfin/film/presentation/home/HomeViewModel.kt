@@ -121,10 +121,12 @@ internal constructor(
         private const val CLIENT_SWITCH_POLL_MS = 20L
     }
 
-    private val reloadPolicy = ReloadPolicy(dataChanges)
+    private val reloadPolicy = ReloadPolicy(dataChanges, observeUserDataPushes = true)
+    val userDataPushVersion = dataChanges.userDataPushVersion
     private val serverAwayReload = ServerAwayReload()
     private var serverAway: Boolean? = null
     private var loadStartedVersion = -1L
+    private var loadStartedPushVersion = -1L
     @Volatile private var loadingRows = false
     @Volatile private var loadJob: Job? = null
 
@@ -269,7 +271,8 @@ internal constructor(
             loadingRows &&
                 loadJob?.isActive == true &&
                 serverAwayReload.runningIsCurrent() &&
-                loadStartedVersion == dataChanges.version.value
+                loadStartedVersion == dataChanges.version.value &&
+                loadStartedPushVersion == userDataPushVersion.value
         ) {
             if (!silent) _state.update { it.copy(isLoading = true, error = null) }
             return loadJob!!
@@ -280,6 +283,7 @@ internal constructor(
         storeRetryJob?.cancel()
         serverAwayReload.begin()
         loadStartedVersion = dataChanges.version.value
+        loadStartedPushVersion = userDataPushVersion.value
         loadingRows = true
         val job =
             viewModelScope.launch(
@@ -313,6 +317,17 @@ internal constructor(
         } else {
             Job().apply { complete() }
         }
+    }
+
+    /** Visible-screen refresh, never a write or a new connection. Existing account
+     * generation and load coalescing remain the authority. A switch already loading
+     * is allowed to finish before checking whether another server revision is due.
+     */
+    suspend fun refreshVisibleUserData() {
+        switchLoad?.takeIf { it.isActive }?.join()
+        if (dataChanges.playbackPending || serverAway == true ||
+            runCatching { account.getUserId() }.getOrNull() == null) return
+        if (shouldReload(stopEventFollows = true)) loadData(silent = true).join()
     }
 
     /** CE (#810): the [generation] a load started in. */

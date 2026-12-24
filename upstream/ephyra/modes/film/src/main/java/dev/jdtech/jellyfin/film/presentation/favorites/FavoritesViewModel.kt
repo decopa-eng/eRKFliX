@@ -36,7 +36,7 @@ class FavoritesViewModel
 internal constructor(
     private val lists: ItemLists,
     private val account: CurrentAccount,
-    dataChanges: DataChangeEvents,
+    private val dataChanges: DataChangeEvents,
     /** CE (#779): where the sections are sorted out; the tests run it on their own dispatcher. */
     private val sectionsDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -58,7 +58,15 @@ internal constructor(
      * CE (#782): a sync that finished while the screen was not collecting (the app in the
      * background) has still made the list out of date: the screen loads on resume when this says.
      */
-    private val reloadPolicy = ReloadPolicy(dataChanges)
+    private val reloadPolicy = ReloadPolicy(dataChanges, observeUserDataPushes = true)
+    val userDataPushVersion = dataChanges.userDataPushVersion
+    private var loadStartedPushVersion = -1L
+
+    /** Refresh authenticated current-account rows, not the contents of the push itself. */
+    suspend fun refreshVisibleUserData() {
+        if (dataChanges.playbackPending || sessionUser() == null) return
+        if (shouldReload()) loadItems().join()
+    }
 
     /** Whether coming back to Favorites needs a load, see [ReloadPolicy]. */
     fun shouldReload(): Boolean = switchedTo(sessionUser()) || reloadPolicy.shouldReload()
@@ -98,7 +106,7 @@ internal constructor(
         // CE (#775): the same load twice at once, for the server's return and the error page. CE
         // (#866): not when the one running is for the previous user.
         if (!switchedTo(sessionUser())) {
-            loadJob?.let { if (it.isActive && serverAwayReload.runningIsCurrent()) return it }
+            loadJob?.let { if (it.isActive && serverAwayReload.runningIsCurrent() && loadStartedPushVersion == userDataPushVersion.value) return it }
         }
         // A load for the other state makes way, so it cannot land after this one.
         loadJob?.cancel()
@@ -117,6 +125,7 @@ internal constructor(
         storeRetryJob?.let { if (it.isActive) serverAwayReload.onStoreRetryCancelled() }
         storeRetryJob?.cancel()
         serverAwayReload.begin()
+        loadStartedPushVersion = userDataPushVersion.value
         return load(user).also { loadJob = it }
     }
 

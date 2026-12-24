@@ -80,6 +80,7 @@ import dev.jdtech.jellyfin.presentation.utils.ReloadWhenServerAwayChanges
 import dev.jdtech.jellyfin.presentation.utils.rememberSafePadding
 import dev.jdtech.jellyfin.presentation.utils.showsServerIndicator
 import dev.jdtech.jellyfin.utils.ReloadOnResume
+import dev.jdtech.jellyfin.utils.ReloadVisibleUserData
 import kotlinx.coroutines.launch
 
 @Composable
@@ -95,6 +96,10 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ReloadVisibleUserData(viewModel.userDataPushVersion) {
+        viewModel.refreshVisibleUserData()
+    }
     // CE (#810): never a frame of the previous user's rows after a switch.
     val sessionUser = rememberSessionUser()
 

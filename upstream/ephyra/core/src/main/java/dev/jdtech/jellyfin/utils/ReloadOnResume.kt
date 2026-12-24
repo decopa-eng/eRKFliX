@@ -1,12 +1,18 @@
 package dev.jdtech.jellyfin.utils
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 
@@ -56,3 +62,23 @@ fun ReloadOnResume(shouldReload: () -> Boolean, loadOnEntry: Boolean = true, onR
 
 /** Read and written in lifecycle callbacks only, so it is no Compose state. */
 private class AppearedFlag(var value: Boolean = false)
+
+
+/** Recheck current-account catalog rows only while this screen is resumed. A
+ * StateFlow carries the latest revision through a missed collector; the initial
+ * emission also lets the existing age policy catch changes during background.
+ * Conflation, a short delay and awaiting the load bound bursts; no periodic polling.
+ */
+@Composable
+fun ReloadVisibleUserData(revisions: StateFlow<Long>, onReload: suspend () -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentOnReload by rememberUpdatedState(onReload)
+    LaunchedEffect(lifecycle, revisions) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            revisions.conflate().collect {
+                delay(1_200)
+                currentOnReload()
+            }
+        }
+    }
+}

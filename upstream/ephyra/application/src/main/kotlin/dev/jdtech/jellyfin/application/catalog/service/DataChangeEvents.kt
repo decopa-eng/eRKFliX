@@ -52,6 +52,12 @@ class DataChangeEvents {
         _synced.tryEmit(Unit)
     }
 
+    // A separate monotonic revision for screens whose rows depend on all item
+    // membership (Home/Continue Watching/Favorites). Other screens retain the
+    // existing in-place push and version behavior.
+    private val _userDataPushVersion = MutableStateFlow(0L)
+    val userDataPushVersion: StateFlow<Long> = _userDataPushVersion.asStateFlow()
+
     private val _userDataPushed =
         MutableSharedFlow<Map<ItemId, PushedUserData>>(
             extraBufferCapacity = PUSH_BUFFER,
@@ -75,7 +81,10 @@ class DataChangeEvents {
      * page listening, the push is dropped.
      */
     fun onUserDataPushed(items: Map<ItemId, PushedUserData>) {
-        if (items.isNotEmpty()) _userDataPushed.tryEmit(items)
+        if (items.isNotEmpty()) {
+            _userDataPushVersion.update { it + 1 }
+            _userDataPushed.tryEmit(items)
+        }
     }
 
     private companion object {

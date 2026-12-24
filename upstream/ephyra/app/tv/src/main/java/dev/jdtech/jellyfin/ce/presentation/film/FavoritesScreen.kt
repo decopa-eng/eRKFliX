@@ -64,6 +64,7 @@ import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.theme.spacings
 import dev.jdtech.jellyfin.ui.components.Direction
 import dev.jdtech.jellyfin.ui.components.ItemCard
+import dev.jdtech.jellyfin.utils.ReloadVisibleUserData
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -78,6 +79,10 @@ fun FavoritesScreen(
     viewModel: FavoritesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ReloadVisibleUserData(viewModel.userDataPushVersion) {
+        viewModel.refreshVisibleUserData()
+    }
 
     var initialLoad by rememberSaveable { mutableStateOf(true) }
     var loaded by remember { mutableStateOf(false) }

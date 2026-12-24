@@ -24,6 +24,7 @@ import dev.jdtech.jellyfin.presentation.theme.FindroidTheme
 import dev.jdtech.jellyfin.presentation.utils.LocalServerStatus
 import dev.jdtech.jellyfin.presentation.utils.ReloadWhenServerAwayChanges
 import dev.jdtech.jellyfin.utils.ReloadAfterSync
+import dev.jdtech.jellyfin.utils.ReloadVisibleUserData
 
 @Composable
 fun FavoritesScreen(
@@ -31,6 +32,10 @@ fun FavoritesScreen(
     viewModel: FavoritesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    ReloadVisibleUserData(viewModel.userDataPushVersion) {
+        viewModel.refreshVisibleUserData()
+    }
 
     // CE (#775): the downloaded favourites while the server is away, all of them once it is back.
     ReloadWhenServerAwayChanges(viewModel::onServerAwayChanged)
