@@ -28,7 +28,7 @@ class HouseholdPairingControllerInstrumentedTest {
         val media=HouseholdMediaKey("local-document","a".repeat(64))
         val state=HouseholdProfiles(profiles=listOf(HouseholdProfile(local,"Local")),activeId=local,
             viewing=listOf(HouseholdViewingState(local,media,positionMs=12345)))
-        val store=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
+        val store=HouseholdMigratingStore(FileHouseholdProfileStore(File(root,"profiles.json")),{HouseholdAndroidKeyVault(context)},root)
         val controls=HouseholdPairingController(store)
         val loop=InetAddress.getByAddress(byteArrayOf(127,0,0,1))
         var pair:String?=null

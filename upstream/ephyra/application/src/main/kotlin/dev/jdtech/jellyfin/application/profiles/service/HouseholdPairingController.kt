@@ -1,7 +1,6 @@
-package dev.jdtech.jellyfin.database
+package dev.jdtech.jellyfin.application.profiles.service
 
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
-import dev.jdtech.jellyfin.application.profiles.service.*
 import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -17,7 +16,11 @@ import kotlinx.coroutines.sync.withLock
 /** Foreground explicit single-record pairing candidate. No unattended listener.
  * Invitation is a bearer secret: show only to the physically trusted peer.
  * Activation is local, not a distributed atomic commit. */
-class HouseholdPairingController(private val store:HouseholdMigratingStore):HouseholdPairingControls {
+class HouseholdPairingController(
+    private val store:HouseholdMigratingStore,
+    private val io:CoroutineDispatcher=Dispatchers.IO,
+    private val clocks:HouseholdClocks=HouseholdClocks(),
+):HouseholdPairingControls {
     private val operations=Mutex()
     private var outstanding:LocalOffer?=null
     private fun id()=Uuid.random().toString()
@@ -35,10 +38,10 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
         try{bind(InetSocketAddress(address(host,port),port),1);soTimeout=500}
         catch(e:Throwable){close();throw e}
     }
-    private suspend fun accept(server:ServerSocket,deadline:Long):java.net.Socket=withContext(Dispatchers.IO){
+    private suspend fun accept(server:ServerSocket,deadline:Long):java.net.Socket=withContext(io){
         while(true){
             currentCoroutineContext().ensureActive()
-            if(System.nanoTime()>=deadline)throw SocketTimeoutException("Pairing listener expired")
+            if(clocks.nanoTime()>=deadline)throw SocketTimeoutException("Pairing listener expired")
             try{return@withContext server.accept()}catch(_:SocketTimeoutException){}
         }
         error("unreachable")
@@ -59,7 +62,7 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
             return try{Base64.getUrlEncoder().withoutPadding().encodeToString(b.array())}finally{b.array().fill(0)}
         }
         companion object {
-            fun decode(code:String):Invite {
+            fun decode(code:String,now:Long):Invite {
                 require(code.length==170 && code.matches(Regex("[A-Za-z0-9_-]+")))
                 val bytes=Base64.getUrlDecoder().decode(code)
                 try {
@@ -70,7 +73,6 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
                     val port=b.short.toInt() and 65535
                     HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
                     val expiry=b.long
-                    val now=System.currentTimeMillis()
                     require(expiry in (now+1)..(now+120000))
                     fun uuid()=Uuid.fromByteArray(ByteArray(16).also{b.get(it)}).toString()
                     val pair=uuid();val issuer=uuid();val joiner=uuid()
@@ -84,16 +86,16 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
     }
     private inner class LocalOffer(private val invite:Invite,private val bound:HouseholdLocalBinding,
         private val server:ServerSocket):HouseholdPairingControls.Offer {
-        private val deadline=System.nanoTime()+120_000_000_000L
+        private val deadline=clocks.nanoTime()+120_000_000_000L
         @Volatile private var closed=false
         override val code:String get(){check(!closed);return invite.encode()}
         override suspend fun awaitConfirmed():Unit=operations.withLock {
             check(!closed&&outstanding===this)
             try {
                 val socket=accept(server,deadline)
-                val wire=withContext(Dispatchers.IO){
+                val wire=withContext(io){
                     HouseholdEnrollmentTcp.issue(socket,HouseholdEnrollmentFlow.issuer(invite.secret,invite.pair,
-                        invite.issuer,invite.joiner,setOf(invite.key),invite.expiry),true)
+                        invite.issuer,invite.joiner,setOf(invite.key),invite.expiry,clocks.wallMs,clocks.monotonicMs),true,clocks.nanoTime)
                 }
                 try {
                     currentCoroutineContext().ensureActive()
@@ -117,18 +119,18 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
             outstanding?.close();outstanding=null
             val key=HouseholdSyncKey(id(),id())
             val bound=binding(profileId,media,key)
-            val server=withContext(Dispatchers.IO){listener(bindIpv4,port)}
-            val invite=Invite(id(),id(),id(),key,bindIpv4,port,System.currentTimeMillis()+120000,HouseholdEnrollment.newOutOfBandSecret())
+            val server=withContext(io){listener(bindIpv4,port)}
+            val invite=Invite(id(),id(),id(),key,bindIpv4,port,clocks.wallMs()+120000,HouseholdEnrollment.newOutOfBandSecret())
             LocalOffer(invite,bound,server).also{outstanding=it}
         }
     override suspend fun join(profileId:String,media:HouseholdMediaKey,code:String):Unit=operations.withLock {
         require(status().state==HouseholdPairingControls.State.LOCAL_ONLY)
         outstanding?.close();outstanding=null
-        Invite.decode(code).use{invite->
+        Invite.decode(code,clocks.wallMs()).use{invite->
             val bound=binding(profileId,media,invite.key)
-            val wire=withContext(Dispatchers.IO){
+            val wire=withContext(io){
                 HouseholdEnrollmentTcp.join(HouseholdTcpDelivery.Endpoint.privateIpv4(invite.host,invite.port),
-                    HouseholdEnrollmentFlow.joiner(invite.secret,invite.pair,invite.joiner,invite.issuer,setOf(invite.key),invite.expiry),true)
+                    HouseholdEnrollmentFlow.joiner(invite.secret,invite.pair,invite.joiner,invite.issuer,setOf(invite.key),invite.expiry,clocks.wallMs,clocks.monotonicMs),true,clocks.nanoTime)
             }
             try {
                 currentCoroutineContext().ensureActive()
@@ -143,17 +145,17 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
     }
     override suspend fun receive(bindIpv4:String,port:Int):Unit=operations.withLock {
         require(status().state==HouseholdPairingControls.State.ACTIVE)
-        val server=withContext(Dispatchers.IO){listener(bindIpv4,port)}
-        server.use{store.receiveOne(accept(it,System.nanoTime()+30_000_000_000L),true)}
+        val server=withContext(io){listener(bindIpv4,port)}
+        server.use{store.receiveOne(accept(it,clocks.nanoTime()+30_000_000_000L),true)}
     }
     /** Explicit foreground batch, not an unattended listener. Each message
      * retains its durable ciphertext and authenticated ACK contract. */
     override suspend fun sendPending(host:String,port:Int):Int=operations.withLock {
         val endpoint=HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
         require(status().state==HouseholdPairingControls.State.ACTIVE)
-        val deadline=System.nanoTime()+30_000_000_000L
+        val deadline=clocks.nanoTime()+30_000_000_000L
         var count=0
-        while(count<32 && System.nanoTime()<deadline){
+        while(count<32 && clocks.nanoTime()<deadline){
             currentCoroutineContext().ensureActive()
             if(!store.sendOne(endpoint,true))break
             count++
@@ -162,14 +164,14 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
     }
     override suspend fun receivePending(bindIpv4:String,port:Int):Int=operations.withLock {
         require(status().state==HouseholdPairingControls.State.ACTIVE)
-        val server=withContext(Dispatchers.IO){listener(bindIpv4,port)}
+        val server=withContext(io){listener(bindIpv4,port)}
         server.use {
-            val deadline=System.nanoTime()+30_000_000_000L
+            val deadline=clocks.nanoTime()+30_000_000_000L
             var count=0
-            while(count<32 && System.nanoTime()<deadline){
+            while(count<32 && clocks.nanoTime()<deadline){
                 currentCoroutineContext().ensureActive()
                 // After the first successful delivery, close after a short idle interval.
-                val until=if(count==0)deadline else minOf(deadline,System.nanoTime()+3_000_000_000L)
+                val until=if(count==0)deadline else minOf(deadline,clocks.nanoTime()+3_000_000_000L)
                 val socket=try{accept(server,until)}catch(_:SocketTimeoutException){break}
                 store.receiveOne(socket,true)
                 count++

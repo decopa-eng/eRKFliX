@@ -20,20 +20,13 @@ import dev.jdtech.jellyfin.application.downloads.port.DownloadedFiles
 import dev.jdtech.jellyfin.application.downloads.port.DownloadedItemRows
 import dev.jdtech.jellyfin.application.downloads.port.QueuedDownloads
 import dev.jdtech.jellyfin.application.playback.port.StoredTrackPreferences
-import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
 import dev.jdtech.jellyfin.application.profiles.port.UserLocks
-import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.application.profiles.service.ProfileLock
 import dev.jdtech.jellyfin.application.server.port.ServerAddresses
 import dev.jdtech.jellyfin.application.server.port.StoredServers
 import dev.jdtech.jellyfin.application.server.port.StoredUsers
 import dev.jdtech.jellyfin.application.userdata.port.PendingUserDataStore
 import dev.jdtech.jellyfin.data.files.DownloadedFilesOnDisk
-import dev.jdtech.jellyfin.database.HouseholdMigratingStore
-import dev.jdtech.jellyfin.database.HouseholdPairingController
-import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
-import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
-import javax.inject.Provider
 import dev.jdtech.jellyfin.database.MIGRATION_6_7
 import dev.jdtech.jellyfin.database.RoomDownloadStore
 import dev.jdtech.jellyfin.database.RoomPendingUserDataStore
@@ -51,22 +44,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
-    @Singleton
-    @Provides
-    fun provideMigratingHouseholdStore(@ApplicationContext context: Context,vault:Provider<HouseholdKeyVault>): HouseholdMigratingStore =
-        HouseholdMigratingStore(context,{vault.get()})
-    @Provides
-    fun provideHouseholdProfileStore(store: HouseholdMigratingStore): HouseholdProfileStore = store
-    @Singleton
-    @Provides
-    fun provideHouseholdPairingControls(store: HouseholdMigratingStore): HouseholdPairingControls =
-        HouseholdPairingController(store)
-
-    @Singleton
-    @Provides
-    fun provideHouseholdProfileService(store: HouseholdProfileStore): HouseholdProfileService =
-        HouseholdProfileService(store)
-
     @Singleton
     @Provides
     fun provideServerDatabase(@ApplicationContext app: Context): ServerDatabase =

@@ -34,7 +34,7 @@ class HouseholdNetworkActivationInstrumentedTest {
         val invite=HouseholdEnrollment.newOutOfBandSecret()
         val root=File(context.noBackupFilesDir,"ci-network-activation-"+pair)
         require(root.mkdir())
-        val adapter=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
+        val adapter=HouseholdMigratingStore(FileHouseholdProfileStore(File(root,"profiles.json")),{HouseholdAndroidKeyVault(context)},root)
         val issuerFile=File(root,"ci-issuer.enc")
         val issuerDisk=ByteArray(32){(it+40).toByte()}
         val expiry=System.currentTimeMillis()+120000
@@ -103,7 +103,7 @@ class HouseholdNetworkActivationInstrumentedTest {
                         rejected{adapter.sendOne(endpoint,true)}
                     }
                 }
-                val restarted=HouseholdMigratingStore(context,{HouseholdAndroidKeyVault(context)},root)
+                val restarted=HouseholdMigratingStore(FileHouseholdProfileStore(File(root,"profiles.json")),{HouseholdAndroidKeyVault(context)},root)
                 assertEquals(HouseholdMigratingStore.PairingState.REVOKED,restarted.syncStatus().state)
                 assertEquals(32100L,restarted.read().viewing.single().positionMs)
                 assertTrue(restarted.read().viewing.single().favorite)

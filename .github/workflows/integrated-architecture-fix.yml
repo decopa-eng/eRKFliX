@@ -1,0 +1,52 @@
+name: Integrated architecture correction and generated docs
+on:
+  push:
+    branches: [development/integrated-architecture-fix]
+permissions:
+  contents: read
+jobs:
+  architecture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Fetch exact source
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Generate architecture docs with repository generator
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          EPHYRA_WRITE_GENERATED=1 ./gradlew --no-daemon --console=plain :architecture:test --rerun --tests '*GeneratedDocsTest*'
+          git diff -- docs/architecture/modules.md docs/architecture/model/modules.generated.c4 docs/architecture/rules.md
+          # Generated output is reviewed and committed separately; no repository writes from CI.
+      - name: Verify unchanged architecture tests and household JVM regression
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :architecture:test :application:test --tests '*Household*'
+      - name: Preserve generated docs and exact architecture results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: architecture-generated-docs
+          path: |
+            project/upstream/ephyra/docs/architecture/modules.md
+            project/upstream/ephyra/docs/architecture/model/modules.generated.c4
+            project/upstream/ephyra/docs/architecture/rules.md
+            project/upstream/ephyra/architecture/build/test-results/test/TEST-*.xml
+          retention-days: 3

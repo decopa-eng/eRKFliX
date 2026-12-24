@@ -1,13 +1,10 @@
-package dev.jdtech.jellyfin.database
+package dev.jdtech.jellyfin.application.profiles.service
 
-import android.content.Context
+import kotlinx.coroutines.CoroutineDispatcher
 import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
-import dev.jdtech.jellyfin.application.profiles.service.HouseholdPairedStore
-import dev.jdtech.jellyfin.application.profiles.service.HouseholdPeerEnvelope
-import dev.jdtech.jellyfin.application.profiles.service.HouseholdTcpDelivery
 import java.net.Socket
 import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.io.File
@@ -26,10 +23,13 @@ import kotlinx.coroutines.withContext
  * never fall back to a stale legacy snapshot. Existing legacy bytes are preserved
  * for explicit recovery; removing those bytes requires a separate reviewed policy.
  */
-class HouseholdMigratingStore(context:Context, vaultFactory:()->HouseholdKeyVault, private val root:File =
-    File(context.noBackupFilesDir,"household")) : HouseholdProfileStore {
+class HouseholdMigratingStore(
+    private val legacy:HouseholdProfileStore,
+    vaultFactory:()->HouseholdKeyVault,
+    private val root:File,
+    private val io:CoroutineDispatcher=Dispatchers.IO,
+) : HouseholdProfileStore {
     private val lock=Mutex()
-    private val legacy=FileHouseholdProfileStore(File(root,"profiles.json"))
     private val vault by lazy(vaultFactory)
     private val marker=File(root,"paired-active-v1")
     private var opened:HouseholdPairedStore?=null
@@ -63,14 +63,14 @@ class HouseholdMigratingStore(context:Context, vaultFactory:()->HouseholdKeyVaul
         finally{disk.fill(0)}
     }
     private suspend fun current():HouseholdProfileStore {
-        val id=withContext(Dispatchers.IO){identity()}
+        val id=withContext(io){identity()}
         return if(id==null) {
             check(opened==null){"Active marker missing"}
             // An orphaned staged or previously activated encrypted archive must
             // not silently fall back to potentially stale legacy data.
-            check(withContext(Dispatchers.IO){!root.exists() || (root.listFiles()?.none{it.name.startsWith("paired-") && it.name.endsWith(".enc")} == true)}){"Explicit profile recovery required"}
+            check(withContext(io){!root.exists() || (root.listFiles()?.none{it.name.startsWith("paired-") && it.name.endsWith(".enc")} == true)}){"Explicit profile recovery required"}
             legacy
-        } else withContext(Dispatchers.IO){paired(id)}
+        } else withContext(io){paired(id)}
     }
     override suspend fun read():HouseholdProfiles=lock.withLock{current().read()}
     override suspend fun update(transform:(HouseholdProfiles)->HouseholdProfiles):HouseholdProfiles=
@@ -89,12 +89,12 @@ class HouseholdMigratingStore(context:Context, vaultFactory:()->HouseholdKeyVaul
         val before=legacy.read()
         // Validate the entire snapshot before touching the vault or filesystem.
         HouseholdPairedSnapshot.seed(before,peer,bindings)
-        withContext(Dispatchers.IO){
+        withContext(io){
             require(root.isDirectory||root.mkdirs())
             require(Files.notExists(file(id).toPath()))
             vault.create(id.pair,id.local,id.peer,wire)
         }
-        val candidate=withContext(Dispatchers.IO){
+        val candidate=withContext(io){
             val disk=vault.openDisk(id.pair,id.local,id.peer)
             try{HouseholdPairedStore(file(id),disk,id.pair)}finally{disk.fill(0)}
         }
@@ -103,7 +103,7 @@ class HouseholdMigratingStore(context:Context, vaultFactory:()->HouseholdKeyVaul
             check(candidate.read()==before)
             // Atomic final commit; a failed/ambiguous directory fsync does not
             // cause fallback, because next operation rereads the marker.
-            withContext(Dispatchers.IO){commitMarker(id)}
+            withContext(io){commitMarker(id)}
             opened=candidate
             openedIdentity=id
         }catch(e:Throwable){candidate.close();throw e}
@@ -137,10 +137,10 @@ class HouseholdMigratingStore(context:Context, vaultFactory:()->HouseholdKeyVaul
      * A caller may accept a socket off the UI thread, but must explicitly approve
      * each operation and close its listener when no longer approved. */
     private suspend fun <T> network(block:suspend(HouseholdTcpDelivery)->T):T=lock.withLock {
-        val id=requireNotNull(withContext(Dispatchers.IO){identity()}){"Not paired"}
-        val store=withContext(Dispatchers.IO){paired(id)}
+        val id=requireNotNull(withContext(io){identity()}){"Not paired"}
+        val store=withContext(io){paired(id)}
         require(!store.syncStatus().revoked){"Pairing revoked"}
-        val wire=withContext(Dispatchers.IO){vault.openWire(id.pair,id.local,id.peer)}
+        val wire=withContext(io){vault.openWire(id.pair,id.local,id.peer)}
         try {
             HouseholdPeerEnvelope(wire,id.pair,id.local,id.peer).use { envelope ->
                 block(HouseholdTcpDelivery(store,envelope))
@@ -162,9 +162,9 @@ class HouseholdMigratingStore(context:Context, vaultFactory:()->HouseholdKeyVaul
      * and all caller-owned envelopes closed. Disk data remains authoritative. */
     suspend fun revokeNetwork(transportStopped:Boolean):Unit=lock.withLock {
         require(transportStopped)
-        val id=requireNotNull(withContext(Dispatchers.IO){identity()})
-        val store=withContext(Dispatchers.IO){paired(id)}
+        val id=requireNotNull(withContext(io){identity()})
+        val store=withContext(io){paired(id)}
         store.revoke()
-        withContext(Dispatchers.IO){vault.destroyRevoked(id.pair)}
+        withContext(io){vault.destroyRevoked(id.pair)}
     }
 }
