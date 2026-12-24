@@ -1,0 +1,37 @@
+name: Independent alignment fixture preflight
+on:
+  push:
+    branches: [main]
+    paths: ['ci/subtitle-alignment-preflight.py', '.github/workflows/subtitle-alignment-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact source
+        run: |
+          set -euo pipefail
+          git init source
+          git -C source fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Generate and independently measure encoded fixture
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg espeak-ng
+          python3 -m venv "$RUNNER_TEMP/vad-venv"
+          "$RUNNER_TEMP/vad-venv/bin/pip" install numpy==2.2.6 onnxruntime==1.22.1
+          curl --fail --silent --show-error --location --max-time 90 --retry 2 -o "$RUNNER_TEMP/vad.onnx" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
+          echo "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b  $RUNNER_TEMP/vad.onnx" | sha256sum --check --strict
+          python3 source/ci/subtitle-preview-fixture.py "$RUNNER_TEMP/fixture"
+          "$RUNNER_TEMP/vad-venv/bin/python" source/ci/subtitle-alignment-preflight.py "$RUNNER_TEMP/fixture" "$RUNNER_TEMP/vad.onnx"
+      - name: Preserve independent result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: host-alignment-fixture-report
+          path: ${{ runner.temp }}/fixture/host-alignment-report.json
+          retention-days: 3
