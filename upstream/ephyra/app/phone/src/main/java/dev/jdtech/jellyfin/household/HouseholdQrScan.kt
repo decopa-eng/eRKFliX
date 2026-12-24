@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import dev.jdtech.jellyfin.R
+import dev.jdtech.jellyfin.core.R
 
 /** Phone-only, explicitly opened camera. No network, recording or file output.
  * Camera lifecycle callbacks run on main; image decode on a dedicated thread. */
@@ -179,22 +179,5 @@ internal fun HouseholdQrScanEntry(enabled:Boolean,onCode:(String)->Unit) {
     if(scanning&&enabled) HouseholdQrScan(
         onCode={code->scanning=false;onCode(code)},
         onCancel={scanning=false})
-    else HouseholdQrScanButton(enabled){scanning=true}
-}
-
-
-@Composable
-internal fun HouseholdQrScanEntry(enabled:Boolean,onCode:(String)->Unit) {
-    var scanning by remember {mutableStateOf(false)}
-    val lifecycle=LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle){
-        val observer=LifecycleEventObserver{_,event->
-            if(event==Lifecycle.Event.ON_PAUSE||event==Lifecycle.Event.ON_STOP)scanning=false
-        }
-        lifecycle.addObserver(observer)
-        onDispose{lifecycle.removeObserver(observer)}
-    }
-    LaunchedEffect(enabled){if(!enabled)scanning=false}
-    if(scanning&&enabled) HouseholdQrScan(onCode={code->scanning=false;onCode(code)},onCancel={scanning=false})
     else HouseholdQrScanButton(enabled){scanning=true}
 }
