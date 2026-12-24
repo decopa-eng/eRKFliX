@@ -119,4 +119,16 @@
     <string name="erk_presentation_current_subtitle" translatable="false">Seçili altyazı boyutu: %1$s</string>
     <string name="erk_local_pip" translatable="false">Küçük pencerede oynat (PiP)</string>
     <string name="erk_local_pip_failed" translatable="false">Küçük pencere açılamadı. Android ayarlarını kontrol edin.</string>
+    <string name="erk_video_show" translatable="false">Video tanılaması</string>
+    <string name="erk_video_mime" translatable="false">Seçili video türü: %1$s</string>
+    <string name="erk_video_codec" translatable="false">Codec bildirimi: %1$s</string>
+    <string name="erk_video_source_size" translatable="false">Seçili parça çözünürlüğü: %1$s</string>
+    <string name="erk_video_reported_size" translatable="false">Oynatıcının bildirdiği video boyutu: %1$s</string>
+    <string name="erk_video_fps" translatable="false">Parçada bildirilen kare hızı: %1$s</string>
+    <string name="erk_video_bitrate" translatable="false">Bildirilen ortalama bit hızı: %1$s</string>
+    <string name="erk_video_transfer" translatable="false">Kaynak renk aktarımı: %1$s</string>
+    <string name="erk_video_transfer_pq" translatable="false">PQ (ST 2084)</string>
+    <string name="erk_video_transfer_hlg" translatable="false">HLG</string>
+    <string name="erk_video_transfer_sdr" translatable="false">SDR</string>
+    <string name="erk_video_output_unverified" translatable="false">Kaynak bilgisi fiziksel HDR, Dolby Vision, ekran çözünürlüğü, donanım kod çözücü veya gerçek kare hızı kanıtı değildir.</string>
 </resources>

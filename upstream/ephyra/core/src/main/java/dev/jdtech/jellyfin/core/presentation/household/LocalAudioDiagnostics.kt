@@ -9,6 +9,8 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,8 +74,11 @@ private fun selectedAudioDescription(tracks: Tracks): String? {
 @Composable
 internal fun LocalAudioDiagnostics(player: Player) {
     var expanded by remember { mutableStateOf(false) }
-    TextButton(onClick = { expanded = !expanded }) {
-        Text(stringResource(if (expanded) R.string.erk_audio_hide else R.string.erk_audio_show))
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextButton(onClick = { expanded = !expanded }) {
+            Text(stringResource(if (expanded) R.string.erk_audio_hide else R.string.erk_audio_show))
+        }
+        LocalVideoDiagnostics(player)
     }
     if (!expanded) return
 
