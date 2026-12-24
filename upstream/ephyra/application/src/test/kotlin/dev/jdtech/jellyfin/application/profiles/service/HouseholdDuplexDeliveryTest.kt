@@ -144,6 +144,17 @@ class HouseholdDuplexDeliveryTest {
                 listOf(HouseholdLocalBinding(key,a,ma)),secret,true)
             sb.activateConfirmed(HouseholdPeerState(pair,b,a,setOf(key),setOf(key.profileId)),
                 listOf(HouseholdLocalBinding(key,b,mb)),secret,true)
+            // Initial enrollment deliberately queues one seed snapshot on each peer.
+            // Complete that authenticated round before testing independent local mutations.
+            ServerSocket(0,1,loop).use{seedServer->
+                seedServer.soTimeout=7000
+                val seedReceiver=async(Dispatchers.IO){sb.respondDuplex(seedServer.accept())}
+                val seedSender=sa.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",seedServer.localPort))
+                assertEquals(HouseholdDuplexDelivery.Result(true,true),seedSender)
+                assertEquals(HouseholdDuplexDelivery.Result(true,true),seedReceiver.await())
+            }
+            assertEquals(0,sa.syncStatus().pendingCount)
+            assertEquals(0,sb.syncStatus().pendingCount)
             HouseholdProfileService(sa).recordPlayback(a,ma,43210,false)
             HouseholdProfileService(sb).setFavorite(b,mb,true)
             ServerSocket(0,1,loop).use{server->

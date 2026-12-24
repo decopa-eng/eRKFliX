@@ -16,7 +16,7 @@ interface HouseholdPairingControls {
     suspend fun join(profileId:String,media:HouseholdMediaKey,code:String)
     suspend fun send(host:String,port:Int):Boolean
     suspend fun receive(bindIpv4:String,port:Int)
-    data class ExchangeResult(val sent:Boolean,val received:Boolean)
+    data class ExchangeResult(val sent:Int,val received:Int)
     suspend fun sync(host:String,port:Int):ExchangeResult
     suspend fun acceptSync(bindIpv4:String,port:Int):ExchangeResult
     suspend fun sendPending(host:String,port:Int):Int

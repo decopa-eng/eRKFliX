@@ -140,17 +140,41 @@ class HouseholdPairingController(
             }finally{wire.fill(0)}
         }
     }
+    /** A sync click is one bounded foreground batch of duplex connections.
+     * Stop after an authenticated empty/empty round; never keep a background listener.
+     */
     override suspend fun sync(host:String,port:Int):HouseholdPairingControls.ExchangeResult=operations.withLock{
         require(status().state==HouseholdPairingControls.State.ACTIVE)
-        val result=store.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4(host,port))
-        HouseholdPairingControls.ExchangeResult(result.sent,result.received)
+        val endpoint=HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
+        val deadline=clocks.nanoTime()+30_000_000_000L
+        var sent=0;var received=0
+        repeat(32){
+            currentCoroutineContext().ensureActive()
+            if(clocks.nanoTime()>=deadline)return@repeat
+            val round=store.exchangeDuplex(endpoint)
+            if(round.sent)sent++
+            if(round.received)received++
+            if(!round.sent&&!round.received)return@repeat
+        }
+        HouseholdPairingControls.ExchangeResult(sent,received)
     }
     override suspend fun acceptSync(bindIpv4:String,port:Int):HouseholdPairingControls.ExchangeResult=operations.withLock{
         require(status().state==HouseholdPairingControls.State.ACTIVE)
         val server=withContext(io){listener(bindIpv4,port)}
         server.use{
-            val result=store.respondDuplex(accept(it,clocks.nanoTime()+15_000_000_000L))
-            HouseholdPairingControls.ExchangeResult(result.sent,result.received)
+            val deadline=clocks.nanoTime()+30_000_000_000L
+            var sent=0;var received=0;var rounds=0
+            while(rounds<32 && clocks.nanoTime()<deadline){
+                currentCoroutineContext().ensureActive()
+                val socket=try{accept(it,if(rounds==0)deadline else minOf(deadline,clocks.nanoTime()+3_000_000_000L))}
+                    catch(_:SocketTimeoutException){break}
+                val round=store.respondDuplex(socket)
+                rounds++
+                if(round.sent)sent++
+                if(round.received)received++
+                if(!round.sent&&!round.received)break
+            }
+            HouseholdPairingControls.ExchangeResult(sent,received)
         }
     }
     override suspend fun send(host:String,port:Int):Boolean=operations.withLock {
