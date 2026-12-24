@@ -1,0 +1,323 @@
+name: Combined subtitle phone-emulator-smoke regression
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/combined-phone-emulator-smoke.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: combined-phone-emulator-smoke-34f4e80
+  cancel-in-progress: false
+jobs:
+  harness-self-test:
+    if: github.event_name == 'push' && github.repository == 'decopa-eng/eRKVision'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify harness fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n harness/ci/boot-android-emulator.sh
+          python3 harness/ci/phone-profile-smoke.py --self-test
+  profiles:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      ANDROID_SERIAL: emulator-5554
+      SOURCE_RUN: '51567991377'
+      SOURCE_SHA: 34f4e8015752b44df713fd18a7dd6ccccf22fd2a
+    steps:
+      - name: Fetch trusted test harness from default branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 harness/ci/phone-profile-smoke.py --self-test
+      - name: Retrieve exact successful preview artifact and check checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" | jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "development/subtitle-combined-preview" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' > /dev/null
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-experimental-combined-subtitle-preview --dir preview-apks
+          (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'x86_64'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find preview-apks/phone -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/erkvision-apk"
+          echo "Source run: $SOURCE_RUN; source SHA: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Determine local video scope from exact source tree and generate fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init source-metadata
+          git -C source-metadata fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          test "$(git -C source-metadata rev-parse FETCH_HEAD)" = "$SOURCE_SHA"
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdPinDialog.kt"; then
+            echo "EXPECT_HOUSEHOLD_PIN=1" >> "$GITHUB_ENV"
+            echo "EXPECT_PRESENTATION_SUMMARY=1" >> "$GITHUB_ENV"
+          fi
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdAvatarControls.kt"; then
+            echo "EXPECT_HOUSEHOLD_AVATAR=1" >> "$GITHUB_ENV"
+          fi
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdBackupControls.kt"; then
+            echo "EXPECT_HOUSEHOLD_BACKUP=1" >> "$GITHUB_ENV"
+          fi
+          if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt"; then
+            if ! command -v ffmpeg >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            fi
+            ffmpeg -version
+            duration=180
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdViewingList.kt"; then
+              echo "EXPECT_VIEWING_RECORDS=1" >> "$GITHUB_ENV"
+            fi
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentAccess.kt"; then
+              duration=180
+              echo "EXPECT_REOPEN_ACCESS=1" >> "$GITHUB_ENV"
+            fi
+            echo "SMOKE_VIDEO_DURATION_MS=$((duration * 1000))" >> "$GITHUB_ENV"
+            ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t "$duration" -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/smoke-video.mp4"
+            player_source="$(git -C source-metadata show "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt")"
+            if [[ "$player_source" == *"onRenderedFirstFrame"* && "$player_source" == *"toggleFavorite"* ]]; then
+              echo "EXPECT_FIRST_FRAME_AND_FAVORITES=1" >> "$GITHUB_ENV"
+            fi
+            if [[ "$player_source" == *"LocalAudioDiagnostics(player)"* ]]; then
+              echo "EXPECT_AUDIO_DIAGNOSTICS=1" >> "$GITHUB_ENV"
+            fi
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalTrackControls.kt"; then
+              printf '1\n00:00:00,000 --> 00:01:59,000\nSynthetic subtitle\n' > "$RUNNER_TEMP/smoke-track.srt"
+              ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -f lavfi -i sine=frequency=880:sample_rate=48000 -i "$RUNNER_TEMP/smoke-track.srt" -map 0:v:0 -map 1:a:0 -map 2:a:0 -map 3:s:0 -t 120 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -c:s mov_text -metadata:s:a:0 language=eng -metadata:s:a:1 language=tur -metadata:s:s:0 language=tur -movflags +faststart "$RUNNER_TEMP/smoke-tracks.mp4"
+              echo "EXPECT_LOCAL_TRACKS=1" >> "$GITHUB_ENV"
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalSubtitleAppearance.kt"; then
+                echo "EXPECT_LOCAL_CAPTION_APPEARANCE=1" >> "$GITHUB_ENV"
+              fi
+              track_source="$(git -C source-metadata show "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalTrackControls.kt")"
+              if [[ "$track_source" == *"isLocalTurkishAudioTag"* ]]; then
+                echo "EXPECT_TURKISH_AUDIO_SHORTCUT=1" >> "$GITHUB_ENV"
+              fi
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoDiagnostics.kt"; then
+                echo "EXPECT_LOCAL_VIDEO_DIAGNOSTICS=1" >> "$GITHUB_ENV"
+              fi
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/res/values-tr/erk_home_cinema.xml"; then
+                echo "EXPECT_HOME_CINEMA_DISPLAY=1" >> "$GITHUB_ENV"
+              fi
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPresentationControls.kt"; then
+                echo "EXPECT_LOCAL_PRESENTATION=1" >> "$GITHUB_ENV"
+                if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/profiles/model/HouseholdPresentation.kt"; then
+                  echo "EXPECT_PROFILE_PRESENTATION=1" >> "$GITHUB_ENV"
+                fi
+              fi
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalSubtitlePreference.kt"; then
+                printf '1\n00:00:00,000 --> 00:01:59,000\nSynthetic English subtitle\n' > "$RUNNER_TEMP/smoke-track-en.srt"
+                ffmpeg -hide_banner -loglevel error -i "$RUNNER_TEMP/smoke-tracks.mp4" -i "$RUNNER_TEMP/smoke-track-en.srt" -map 0:v:0 -map 0:a -map 1:s:0 -map 0:s:0 -c copy -c:s:0 mov_text -metadata:s:s:0 language=eng -metadata:s:s:1 language=tur -disposition:s:0 default -disposition:s:1 0 -movflags +faststart "$RUNNER_TEMP/smoke-tracks-bilingual.mp4"
+                echo "EXPECT_TURKISH_SUBTITLE_PREFERENCE=1" >> "$GITHUB_ENV"
+                echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks-bilingual.mp4" >> "$GITHUB_ENV"
+              else
+                echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks.mp4" >> "$GITHUB_ENV"
+              fi
+            fi
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalSubtitleTiming.kt"; then
+              echo "EXPECT_LOCAL_SUBTITLE_TIMING=1" >> "$GITHUB_ENV"
+            fi
+            if [[ "$player_source" == *"importLocalSubtitle"* ]]; then
+              echo "EXPECT_LOCAL_SIDECAR=1" >> "$GITHUB_ENV"
+              parser_source="$(git -C source-metadata show "$SOURCE_SHA:upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/AutoSyncSubtitleCueParser.kt")"
+              if [[ "$parser_source" == *"fields.lastOrNull()"* ]]; then
+                echo "EXPECT_LOCAL_SIDECAR_FORMATS=1" >> "$GITHUB_ENV"
+                if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/DeviceTtmlValidation.kt"; then
+                  echo "EXPECT_LOCAL_TTML=1" >> "$GITHUB_ENV"
+                fi
+              fi
+              if [[ "$player_source" == *"preferTurkishLegacy"* ]]; then
+                echo "EXPECT_TURKISH_LEGACY_SIDECAR=1" >> "$GITHUB_ENV"
+              fi
+            fi
+            if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPictureInPicture.kt"; then
+              echo "EXPECT_LOCAL_PIP=1" >> "$GITHUB_ENV"
+            fi
+            echo "EXPECT_LOCAL_VIDEO=1" >> "$GITHUB_ENV"
+            echo "SMOKE_VIDEO=$RUNNER_TEMP/smoke-video.mp4" >> "$GITHUB_ENV"
+          else
+            echo "EXPECT_LOCAL_VIDEO=0" >> "$GITHUB_ENV"
+          fi
+      - name: Boot disposable Android 35 x86_64 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-smoke
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Install actual debug APK
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
+      - name: Exercise profiles and local playback
+        id: playback
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/playback-screen.png 2>/dev/null || true; cat "$RUNNER_TEMP/phone-smoke.txt" >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py | tee "$RUNNER_TEMP/phone-smoke.txt"
+      - name: Preserve combined playback failure before independent scenarios
+        if: ${{ !cancelled() && steps.playback.outcome == 'failure' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p early-playback-evidence
+          cp "$RUNNER_TEMP/phone-smoke.txt" early-playback-evidence/phone-smoke.txt
+          cp evidence/playback-screen.png early-playback-evidence/ 2>/dev/null || true
+          timeout 20 adb logcat -d -t 3000 > early-playback-evidence/logcat.txt 2>&1 || true
+          timeout 15 adb shell dumpsys activity activities > early-playback-evidence/activity.txt 2>&1 || true
+      - name: Publish early combined playback failure evidence
+        if: ${{ !cancelled() && steps.playback.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: phone-combined-playback-failure
+          path: early-playback-evidence/
+          retention-days: 3
+          if-no-files-found: error
+      - name: Verify profile-only backup if full playback and backup flow fails
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.playback.outcome == 'failure' && env.EXPECT_HOUSEHOLD_BACKUP == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/backup-screen.png 2>/dev/null || true; cat evidence/backup-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --backup-only | tee evidence/backup-smoke.txt
+      - name: Verify profile avatar independently of playback and backup
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_HOUSEHOLD_AVATAR == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/avatar-screen.png 2>/dev/null || true; cat evidence/avatar-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --avatar-only | tee evidence/avatar-smoke.txt
+      - name: Verify native audio and subtitle track selection
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_TRACKS == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/tracks-screen.png 2>/dev/null || true; cat evidence/tracks-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --tracks-only | tee evidence/tracks-smoke.txt
+      - name: Verify native presentation controls independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_PRESENTATION == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/presentation-screen.png 2>/dev/null || true; cat evidence/presentation-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --presentation-only | tee evidence/presentation-smoke.txt
+      - name: Verify persisted profile presentation independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_PROFILE_PRESENTATION == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/profile-presentation-screen.png 2>/dev/null || true; cat evidence/profile-presentation-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --profile-presentation-only | tee evidence/profile-presentation-smoke.txt
+      - name: Verify user-selected local sidecar subtitles
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_SIDECAR == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/sidecar-screen.png 2>/dev/null || true; cat evidence/sidecar-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --sidecar-only | tee evidence/sidecar-smoke.txt
+      - name: Verify local profile PIN lifecycle
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_HOUSEHOLD_PIN == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          # Synthetic credentials only; avoid collecting a screenshot while a PIN field is active.
+          python3 harness/ci/phone-profile-smoke.py --pin-only | tee evidence/pin-smoke.txt
+          cat evidence/pin-smoke.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify local phone picture-in-picture
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_PIP == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/pip-screen.png 2>/dev/null || true; cat evidence/pip-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --pip-only | tee evidence/pip-smoke.txt
+      - name: Verify local video track diagnostics independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_VIDEO_DIAGNOSTICS == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/video-diagnostics-screen.png 2>/dev/null || true; cat evidence/video-diagnostics-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --video-diagnostics-only | tee evidence/video-diagnostics-smoke.txt
+      - name: Verify local codec and container matrix
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_VIDEO_DIAGNOSTICS == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; cat evidence/codec-matrix.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --codec-matrix | tee evidence/codec-matrix.txt
+      - name: Verify profile caption appearance independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_CAPTION_APPEARANCE == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/caption-appearance-screen.png 2>/dev/null || true; cat evidence/caption-appearance-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --caption-appearance-only | tee evidence/caption-appearance-smoke.txt
+      - name: Verify native subtitle formats independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_SIDECAR_FORMATS == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 harness/ci/phone-profile-smoke.py --sidecar-formats-only | tee evidence/sidecar-formats.txt
+      - name: Collect diagnostics and stop emulator
+        if: always()
+        shell: bash
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p evidence
+          timeout 20 adb logcat -d -t 2000 > evidence/logcat.txt 2>&1 || true
+          timeout 15 adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/phone-smoke.txt" evidence/ 2>/dev/null || true
+          timeout 15 adb emu kill || true
+          if [ -f "$RUNNER_TEMP/emulator.pid" ]; then kill "$(cat "$RUNNER_TEMP/emulator.pid")" 2>/dev/null || true; fi
+      - name: Upload synthetic emulator diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: phone-profile-smoke-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: error
