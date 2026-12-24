@@ -38,3 +38,7 @@ Record device firmware/SDK/ABI, topology, selected formats and actual receiver/d
 Verified development/erkvision `upstream/ephyra/buildSrc/src/main/kotlin/Versions.kt` at 0134bc6: TV/library minSdk 28 (Android 9), phone minSdk 29 (Android 10). An H2 still on the reported factory Android 6.0 (API 23) cannot install the current TV APK. Actual H2 firmware is unknown; no broad minimum-SDK downgrade undertaken. External Android TV player is the preferred compatibility route if its original OS remains installed.
 
 Candidate CI commit cb7b539a112624705c115fff9ee5dd7e23ab081d; standard ubuntu-24.04 read-only run [51540576412](https://github.com/decopa-eng/eRKVision/actions/runs/51540576412) was queued at inspection. Requires five video and four audio test cases, no skipped/failing cases. Existing AVR promotion preview [51539684195](https://github.com/decopa-eng/eRKVision/actions/runs/51539684195) still running at inspection; subtitle PCM branch head e031f8d963fa9290355e3a1b56ae977ac2f5e14a unchanged. No existing run cancelled or test result inferred.
+
+## Accepted candidate evidence
+
+Run [51540828824](https://github.com/decopa-eng/eRKVision/actions/runs/51540828824), exact 440dda303a300a65cf92632c303e2c4bb458ee84, SUCCESS with five video and four audio XML cases. Candidate is eligible for active development, not physical hardware acceptance. Product preview and phone UI checks of Android-reported mode/HDR remain separate. No actual Denon/H2 firmware, signal format, HDR output or receiver-reported bitstream measured.

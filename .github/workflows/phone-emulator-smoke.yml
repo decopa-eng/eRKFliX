@@ -122,6 +122,9 @@ jobs:
               if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoDiagnostics.kt"; then
                 echo "EXPECT_LOCAL_VIDEO_DIAGNOSTICS=1" >> "$GITHUB_ENV"
               fi
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/res/values-tr/erk_home_cinema.xml"; then
+                echo "EXPECT_HOME_CINEMA_DISPLAY=1" >> "$GITHUB_ENV"
+              fi
               if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPresentationControls.kt"; then
                 echo "EXPECT_LOCAL_PRESENTATION=1" >> "$GITHUB_ENV"
                 if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/profiles/model/HouseholdPresentation.kt"; then

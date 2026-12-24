@@ -568,6 +568,28 @@ def run_tracks_only():
     until(lambda: visible("Aile profilleri"), "return after track selection")
 
 
+def home_cinema_display_label(root, kind):
+    """Match app-owned, valid reported values; never confuse source dimensions or unknown with a mode."""
+    for node in root.iter("node"):
+        if node.get("package") != PACKAGE or center(node.get("bounds", "")) is None:
+            continue
+        label = node.get("text", "")
+        if kind == "mode":
+            match = re.fullmatch(r"Android tarafından bildirilen ekran modu: ([1-9][0-9]*) × ([1-9][0-9]*) · ([0-9]+(?:\.[0-9]+)?) Hz", label)
+            if match and float(match.group(3)) > 0:
+                return label
+        elif kind == "hdr":
+            prefix = "Bildirilen ekran HDR türleri: "
+            if label.startswith(prefix):
+                values = label[len(prefix):].split(", ")
+                if values == ["Bildirilmedi"] or (values and all(
+                    value in ("Dolby Vision", "HDR10", "HLG", "HDR10+") or
+                    re.fullmatch(r"#[0-9]+", value) for value in values
+                )):
+                    return label
+    return None
+
+
 def run_video_diagnostics_only():
     open_track_fixture(prepare_track_fixture())
     tap("Video tanılaması", scroll=False)
@@ -581,6 +603,10 @@ def run_video_diagnostics_only():
         n.get("text") == "Kaynak bilgisi fiziksel HDR, Dolby Vision, ekran çözünürlüğü, donanım kod çözücü veya gerçek kare hızı kanıtı değildir."
         for n in root.iter("node")) else None)
     print("PASS selected native AVC track and separately reported video dimensions", flush=True)
+    if os.environ.get("EXPECT_HOME_CINEMA_DISPLAY") == "1":
+        mode = dialog_find(lambda root: home_cinema_display_label(root, "mode"))
+        hdr = dialog_find(lambda root: home_cinema_display_label(root, "hdr"))
+        print("PASS Android-reported display mode and advertised HDR:", mode, hdr, flush=True)
     tap("Tamam", scroll=False)
     tap("Kapat ve konumu kaydet", scroll=False)
     until(lambda: visible("Aile profilleri"), "return after video diagnostics")
@@ -1245,6 +1271,19 @@ def run_household_backup():
 
 
 class HarnessTests(unittest.TestCase):
+    def test_home_cinema_display_requires_app_owned_and_valid_values(self):
+        def root(label, package=PACKAGE):
+            return ET.fromstring(f'<hierarchy><node package="{package}" text="{label}" bounds="[1,1][200,40]"/></hierarchy>')
+        mode = "Android tarafından bildirilen ekran modu: 1920 × 1080 · 59.94 Hz"
+        hdr = "Bildirilen ekran HDR türleri: HDR10, HLG"
+        self.assertEqual(mode, home_cinema_display_label(root(mode), "mode"))
+        self.assertIsNone(home_cinema_display_label(root(mode, "other.app"), "mode"))
+        self.assertIsNone(home_cinema_display_label(root(mode.replace("59.94", "0.0")), "mode"))
+        self.assertIsNone(home_cinema_display_label(root("Seçili parça çözünürlüğü: 1920 × 1080"), "mode"))
+        self.assertEqual(hdr, home_cinema_display_label(root(hdr), "hdr"))
+        self.assertEqual("Bildirilen ekran HDR türleri: Bildirilmedi", home_cinema_display_label(root("Bildirilen ekran HDR türleri: Bildirilmedi"), "hdr"))
+        self.assertIsNone(home_cinema_display_label(root("Bildirilen ekran HDR türleri: Bilinmiyor"), "hdr"))
+
     def test_portable_backup_comparison(self):
         initial = {"profiles": [{"id": "one", "name": "One"}], "activeId": "one",
                    "viewing": [{"profileId": "one", "media": {"provider": "local-document", "item": "a"},
