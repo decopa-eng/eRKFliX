@@ -1,0 +1,63 @@
+package dev.jdtech.jellyfin.domain.catalog.rule
+
+/** Account identity is explicit: an item ID or user name alone is not a scope. */
+data class SuggestionAccount(val serverId: String, val userId: String) {
+    init { require(serverId.isNotBlank() && userId.isNotBlank()) }
+}
+
+data class TasteEvidence(
+    val account: SuggestionAccount,
+    val itemId: String,
+    val genres: List<String>,
+    val favorite: Boolean,
+    val watched: Boolean,
+)
+
+data class SuggestionCandidate(
+    val account: SuggestionAccount,
+    val itemId: String,
+    val genres: List<String>,
+)
+
+/** Local genre-preference learning, with no retained model or network calls.
+ * Only reorder the supplied authorized catalog; do not discover or admit new content.
+ */
+object PersonalSuggestionRanker {
+    const val MAX_ITEMS = 200
+    private const val MAX_GENRES = 32
+
+    private fun normalized(genres: List<String>): Set<String> = genres.asSequence()
+        .take(MAX_GENRES)
+        .map { it.trim().lowercase().replace('\u0131', 'i').replace("\u0307", "") }
+        .filter { it.isNotEmpty() && it.length <= 80 }
+        .toSet()
+
+    fun rank(
+        account: SuggestionAccount,
+        evidence: List<TasteEvidence>,
+        candidates: List<SuggestionCandidate>,
+    ): List<String> {
+        require(evidence.size <= MAX_ITEMS && candidates.size <= MAX_ITEMS)
+        require(candidates.all { it.account == account && it.itemId.isNotBlank() })
+        require(candidates.map { it.itemId }.distinct().size == candidates.size)
+        val weights = mutableMapOf<String, Int>()
+        // Each item contributes at most once; duplicate metadata must not amplify a taste.
+        val own = evidence.filter { it.account == account && it.itemId.isNotBlank() }
+        for (records in own.groupBy { it.itemId }.values) {
+            val representative = records.first()
+            val weight = (if (records.any { it.favorite }) 3 else 0) +
+                (if (records.any { it.watched }) 1 else 0)
+            if (weight == 0) continue
+            for (genre in normalized(representative.genres)) {
+                weights[genre] = (weights[genre] ?: 0) + weight
+            }
+        }
+        if (weights.isEmpty()) return candidates.map { it.itemId }
+        // Mean affinity limits the effect of a large number of genres. Unknown
+        // metadata stays neutral. Stable sort retains server order for ties.
+        return candidates.sortedByDescending { candidate ->
+            val genres = normalized(candidate.genres)
+            if (genres.isEmpty()) 0.0 else genres.sumOf { weights[it] ?: 0 }.toDouble() / genres.size
+        }.map { it.itemId }
+    }
+}
