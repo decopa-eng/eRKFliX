@@ -32,7 +32,7 @@ jobs:
   profiles:
     if: github.event_name == 'workflow_run' && github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'development/erkvision' && github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 100
     env:
       ANDROID_SERIAL: emulator-5554
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
@@ -184,6 +184,22 @@ jobs:
           mkdir -p evidence
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/tracks-screen.png 2>/dev/null || true; cat evidence/tracks-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
           python3 harness/ci/phone-profile-smoke.py --tracks-only | tee evidence/tracks-smoke.txt
+      - name: Verify native presentation controls independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_PRESENTATION == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/presentation-screen.png 2>/dev/null || true; cat evidence/presentation-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --presentation-only | tee evidence/presentation-smoke.txt
+      - name: Verify persisted profile presentation independently
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_PROFILE_PRESENTATION == '1' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/profile-presentation-screen.png 2>/dev/null || true; cat evidence/profile-presentation-smoke.txt >> "$GITHUB_STEP_SUMMARY" || true; exit "$code"' EXIT
+          python3 harness/ci/phone-profile-smoke.py --profile-presentation-only | tee evidence/profile-presentation-smoke.txt
       - name: Verify user-selected local sidecar subtitles
         if: ${{ !cancelled() && steps.install.outcome == 'success' && env.EXPECT_LOCAL_SIDECAR == '1' }}
         shell: bash

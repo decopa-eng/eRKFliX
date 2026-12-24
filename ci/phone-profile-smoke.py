@@ -459,7 +459,7 @@ def dialog_tap(label_fn):
     return label
 
 
-def run_tracks_only():
+def prepare_track_fixture():
     fresh_two_profiles()
     path = Path(os.environ["SMOKE_TRACK_VIDEO"])
     assert path.is_file()
@@ -469,9 +469,17 @@ def run_tracks_only():
     adb("push", str(path), remote, timeout=60)
     adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
         "-d", "file://" + remote, check=False)
+    return filename
+
+
+def open_track_fixture(filename):
     choose_video(filename)
     until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
           "track fixture first frame", seconds=35)
+
+
+def run_tracks_only():
+    open_track_fixture(prepare_track_fixture())
     tap("Ses ve altyazı seçimi", scroll=False)
     until(lambda: visible("Ses parçaları"), "native track dialog")
     old = dialog_find(lambda root: track_label(root, "audio", True))
@@ -500,12 +508,19 @@ def run_tracks_only():
             dialog_find(delay_label(value))
         print("PASS manual subtitle delay controls report signed steps and reset", flush=True)
     tap("Tamam", scroll=False)
-    if os.environ.get("EXPECT_LOCAL_PRESENTATION") == "1":
-        run_presentation_controls()
     tap("Kapat ve konumu kaydet", scroll=False)
     until(lambda: visible("Aile profilleri"), "return after track selection")
-    if os.environ.get("EXPECT_PROFILE_PRESENTATION") == "1":
-        run_profile_presentation(filename)
+
+
+def run_presentation_only():
+    open_track_fixture(prepare_track_fixture())
+    run_presentation_controls()
+    tap("Kapat ve konumu kaydet", scroll=False)
+    until(lambda: visible("Aile profilleri"), "return after presentation controls")
+
+
+def run_profile_presentation_only():
+    run_profile_presentation(prepare_track_fixture())
 
 
 def run_presentation_controls():
@@ -972,6 +987,10 @@ if __name__ == "__main__":
         run_sidecar_only()
     elif sys.argv[1:] == ["--tracks-only"]:
         run_tracks_only()
+    elif sys.argv[1:] == ["--presentation-only"]:
+        run_presentation_only()
+    elif sys.argv[1:] == ["--profile-presentation-only"]:
+        run_profile_presentation_only()
     elif sys.argv[1:] == ["--pip-only"]:
         run_pip_only()
     elif sys.argv[1:] == ["--pin-only"]:
