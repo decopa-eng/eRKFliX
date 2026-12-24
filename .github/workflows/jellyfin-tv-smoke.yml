@@ -24,11 +24,11 @@ jobs:
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' &&
-      github.event.workflow_run.head_sha == 'bfa96f4c1491985a5fa7e307ec3270e1d3277e67'))
+      github.event.workflow_run.head_sha == '0134bc6b13fc82294ce8c8ddad5317d572435b7a'))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SOURCE_SHA: bfa96f4c1491985a5fa7e307ec3270e1d3277e67
+      SOURCE_SHA: 0134bc6b13fc82294ce8c8ddad5317d572435b7a
       SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
       EPHYRA_TEST_SERVER_NAME: erkvision-contract-jellyfin
       EPHYRA_TEST_SERVER_PORT: '8096'
