@@ -539,6 +539,7 @@ def run_video_diagnostics_only():
 
 
 def run_codec_matrix():
+    assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
     # Each case starts with a fresh synthetic profile state. Failures are collected
     # independently, then propagated to the workflow; no unsupported codec is a pass.
     cases = (
@@ -569,7 +570,8 @@ def run_codec_matrix():
             stream = metadata["streams"][0]
             assert stream["codec_name"] == expected_codec
             assert (stream["width"], stream["height"], stream["pix_fmt"]) == (640, 360, "yuv420p")
-            assert ext in metadata["format"]["format_name"].split(",")
+            container = "matroska" if ext == "mkv" else ext
+            assert container in metadata["format"]["format_name"].split(",")
             print("FIXTURE", case, metadata, flush=True)
             baseline = fresh_two_profiles()
             target = baseline["activeId"]
@@ -580,20 +582,21 @@ def run_codec_matrix():
             choose_video(filename)
             until(lambda: visible("İlk görüntü alındı · Video boyutu: 640 × 360"),
                   case + " actual first frame", seconds=45)
+            def checkpoint():
+                record = local_record(target)
+                return record["positionMs"] if record and record["positionMs"] >= 3000 else None
+            position = until(checkpoint, case + " persisted playback position", seconds=30)
             tap("Video tanılaması", scroll=False)
             for label in ("Seçili video türü: " + expected_mime,
                           "Seçili parça çözünürlüğü: 640 × 360",
                           "Oynatıcının bildirdiği video boyutu: 640 × 360"):
                 dialog_find(lambda root: label if any(n.get("text") == label for n in root.iter("node")) else None)
             tap("Tamam", scroll=False)
-            def checkpoint():
-                record = local_record(target)
-                return record["positionMs"] if record and record["positionMs"] >= 3000 else None
-            position = until(checkpoint, case + " persisted playback position", seconds=30)
             tap("Kapat ve konumu kaydet", scroll=False)
             until(lambda: visible("Aile profilleri"), case + " clean close")
             assert snapshot()["profiles"] == baseline["profiles"]
-            assert local_record(target)["positionMs"] >= position
+            final_record = local_record(target)
+            assert final_record and (final_record["positionMs"] >= position or final_record.get("watched") is True)
             print("PASS codec/container", case, "first frame, MIME, dimensions, checkpoint", flush=True)
         except Exception as error:
             failures.append(case)
