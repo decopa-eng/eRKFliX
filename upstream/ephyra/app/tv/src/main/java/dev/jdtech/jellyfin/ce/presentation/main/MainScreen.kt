@@ -8,6 +8,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
@@ -419,6 +420,12 @@ fun MainScreenLayout(
                         .testTag("main_drawer_content"),
                 horizontalAlignment = Alignment.Start,
             ) {
+                // The approved eRKVISION emblem anchors the TV navigation rail.
+                Image(
+                    painter = painterResource(CoreR.drawable.erkvision_adaptive_foreground),
+                    contentDescription = "eRKVISION",
+                    modifier = Modifier.padding(start = 8.dp, bottom = 12.dp).size(48.dp),
+                )
                 // Profile header: user + server, OK opens user switch. Two lines, so its own item
                 // (#567).
                 DrawerProfileItem(

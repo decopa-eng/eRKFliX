@@ -38,4 +38,14 @@ class ErkHouseholdPaletteTest {
         assertTrue(contrast(p.Outline, p.Surface) >= 3f)
         assertTrue(contrast(p.Champagne, p.Obsidian) >= 4.5f)
     }
+
+    @Test
+    fun applicationWideBrandPaletteKeepsTextAndAccentContrast() {
+        val p = dev.jdtech.jellyfin.core.presentation.theme.ColorDark
+        assertTrue(contrast(p.primaryDark, p.surfaceDark) >= 4.5f)
+        assertTrue(contrast(p.onPrimaryDark, p.primaryDark) >= 4.5f)
+        assertTrue(contrast(p.onSurfaceDark, p.surfaceDark) >= 4.5f)
+        assertTrue(contrast(p.onSurfaceVariantDark, p.surfaceVariantDark) >= 4.5f)
+        assertTrue(contrast(p.outlineDark, p.surfaceDark) >= 3f)
+    }
 }

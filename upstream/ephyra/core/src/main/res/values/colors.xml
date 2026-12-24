@@ -1,24 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Primary -->
-    <color name="primary_light">#007A8E</color>
-    <color name="primary_container_light">#BDF4FF</color>
-    <color name="on_primary_container_light">#00303A</color>
+    <color name="primary_light">#D8BB83</color>
+    <color name="primary_container_light">#F5DEAD</color>
+    <color name="on_primary_container_light">#0B0B0D</color>
 
-    <color name="primary_dark">#4FD8F0</color>
-    <color name="on_primary_dark">#00303A</color>
-    <color name="primary_container_dark">#0E4F5C</color>
-    <color name="on_primary_container_dark">#BDF4FF</color>
+    <color name="primary_dark">#D8BB83</color>
+    <color name="on_primary_dark">#0B0B0D</color>
+    <color name="primary_container_dark">#403524</color>
+    <color name="on_primary_container_dark">#F5DEAD</color>
 
     <!-- Secondary -->
-    <color name="secondary_light">#3E4DB8</color>
-    <color name="secondary_container_light">#DDE1FF</color>
-    <color name="on_secondary_container_light">#0A1560</color>
+    <color name="secondary_light">#E6E4E0</color>
+    <color name="secondary_container_light">#333437</color>
+    <color name="on_secondary_container_light">#E6E4E0</color>
 
-    <color name="secondary_dark">#A3B0FF</color>
-    <color name="on_secondary_dark">#10207A</color>
-    <color name="secondary_container_dark">#232E66</color>
-    <color name="on_secondary_container_dark">#DDE1FF</color>
+    <color name="secondary_dark">#E6E4E0</color>
+    <color name="on_secondary_dark">#0B0B0D</color>
+    <color name="secondary_container_dark">#333437</color>
+    <color name="on_secondary_container_dark">#333437</color>
 
 
     <color name="blue_300">#67b0ed</color>
@@ -27,8 +27,8 @@
     <color name="green_300">#71ca92</color>
     <color name="green_500">#24B364</color>
     <color name="green_800">#038043</color>
-    <color name="neutral_1000">#03060D</color>
-    <color name="neutral_900">#070B16</color>
+    <color name="neutral_1000">#080809</color>
+    <color name="neutral_900">#0B0B0D</color>
     <color name="neutral_800">#243342</color>
     <color name="neutral_700">#374F67</color>
     <color name="neutral_400">#5D82A7</color>
@@ -42,6 +42,6 @@
     <color name="yellow">#F2C94C</color>
     <color name="player_background">#AA000000</color>
 
-    <color name="logo_primary">#FF3DDC84</color>
-    <color name="logo_secondary">#FF00A4DC</color>
+    <color name="logo_primary">#FFD8BB83</color>
+    <color name="logo_secondary">#FFE6E4E0</color>
 </resources>

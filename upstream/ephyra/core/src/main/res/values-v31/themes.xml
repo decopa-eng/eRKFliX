@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Findroid" parent="Base.Theme.Findroid">
+        <item name="android:windowSplashScreenBackground">#0B0B0D</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/erkvision_adaptive_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#0B0B0D</item>
+        <item name="android:windowSplashScreenBrandingImage">@mipmap/ic_banner</item>
+        <item name="android:windowSplashScreenAnimationDuration">450</item>
+    </style>
+</resources>

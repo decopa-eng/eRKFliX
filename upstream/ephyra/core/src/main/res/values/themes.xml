@@ -10,21 +10,21 @@
 
     <style name="Base.Theme.Findroid" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Primary -->
-        <item name="colorPrimary">@color/primary_light</item>
-        <item name="colorOnPrimary">@android:color/white</item>
-        <item name="colorPrimaryContainer">@color/primary_container_light</item>
-        <item name="colorOnPrimaryContainer">@color/on_primary_container_light</item>
+        <item name="colorPrimary">#D8BB83</item>
+        <item name="colorOnPrimary">#0B0B0D</item>
+        <item name="colorPrimaryContainer">#403524</item>
+        <item name="colorOnPrimaryContainer">#F5DEAD</item>
 
         <!-- Secondary -->
-        <item name="colorSecondary">@color/secondary_light</item>
+        <item name="colorSecondary">#E6E4E0</item>
         <item name="colorOnSecondary">@android:color/white</item>
-        <item name="colorSecondaryContainer">@color/secondary_container_light</item>
-        <item name="colorOnSecondaryContainer">@color/on_secondary_container_light</item>
+        <item name="colorSecondaryContainer">#333437</item>
+        <item name="colorOnSecondaryContainer">#E6E4E0</item>
         <item name="colorControlActivated">?attr/colorPrimary</item>
 
         <!-- Surface -->
-        <item name="android:colorBackground">@color/neutral_50</item>
-        <item name="colorSurface">@color/neutral_100</item>
+        <item name="android:colorBackground">#0B0B0D</item>
+        <item name="colorSurface">#16171A</item>
         <item name="colorSurfaceContainer">?attr/colorSurface</item>
         <item name="colorSurfaceContainerLow">?attr/colorSurface</item>
         <item name="colorSurfaceContainerHigh">?attr/colorSurface</item>
