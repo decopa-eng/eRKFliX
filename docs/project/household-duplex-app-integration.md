@@ -40,3 +40,18 @@ The current code uses an explicit private IPv4 endpoint and a foreground listene
 ## Scope still open
 
 F-043 is not yet hands-off automatic sync. The verified milestone is user-initiated foreground duplex sync with bounded authenticated sessions; NSD/mDNS peer discovery, automatic mutation/foreground triggers and unattended/background lifecycle are not implemented. It must remain LAN-only and opt-in when implemented. The F-087 phone remote and independent online catalog remain deferred under VID-SCOPE-001-A02. Physical phone-TV same-LAN acceptance, physical camera QR scan, and receiver/projector HDMI/HDR acceptance still require the owner's devices.
+
+
+## Final exact build and artifact — d72342bb (24 December 2026)
+
+- Full preview run: https://github.com/decopa-eng/eRKVision/actions/runs/51595177334 — **SUCCESS**.
+- Household domain run: https://github.com/decopa-eng/eRKVision/actions/runs/51595177370 — **SUCCESS**.
+- Android 35 Keystore/enrollment/controller run: https://github.com/decopa-eng/eRKVision/actions/runs/51595177531 — **SUCCESS**.
+- Debug APK archive: https://github.com/decopa-eng/eRKVision/actions/runs/51595177334/artifacts/17773342346
+- Artifact ID: 17773342346; size 582,892,699 bytes; expiration 27 December 2026 13:55 UTC.
+- Artifact SHA-256: 55944fcf7301a21802d8af1921fd65cd7edfaa547492b7cd1ae840b63794a282.
+- Exact source commit: d72342bb60cacf7eff161f06c24dce3b38152e94.
+- Phone and TV package identity and label verified as com.decopa.erkvision.debug / eRKVISION Debug. Model and VAD asset hashes checked inside APKs.
+- Android instrumentation test actualReusableEngineProducesSeparateTrackWithHostParity passed on Android 35; reusable native SRT output matched the host fixture.
+
+This is an unsigned debug preview artifact with short retention, not a signed release APK. Physical two-device LAN, actual camera QR scan, and Denon/XGIMI HDMI/HDR validation remain outside hosted CI.
