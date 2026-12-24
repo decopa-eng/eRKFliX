@@ -1,7 +1,7 @@
-name: Experimental architecture-corrected integrated preview
+name: Experimental duplex-enabled integrated preview
 on:
   push:
-    branches: [development/integrated-architecture-fix]
+    branches: [development/household-duplex-app-integration]
     paths:
       - 'upstream/ephyra/**'
       - '.github/workflows/integrated-preview.yml'
@@ -10,11 +10,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: erkvision-integrated-preview
+  group: erkvision-duplex-integrated-preview
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/integrated-architecture-fix'
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/household-duplex-app-integration'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -137,7 +137,7 @@ jobs:
           git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git f7503ff4e8456d56cd808bca48851c1b87eeae48
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = f7503ff4e8456d56cd808bca48851c1b87eeae48
-          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-integrated-preview
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-duplex-integrated-preview
       - name: Require actual reusable engine text and SRT parity
         working-directory: project/upstream/ephyra
         run: |
@@ -184,7 +184,7 @@ jobs:
       - name: Upload short-lived debug preview artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: erkvision-integrated-preview
+          name: erkvision-duplex-integrated-preview
           path: preview-apks/
           retention-days: 3
           if-no-files-found: error

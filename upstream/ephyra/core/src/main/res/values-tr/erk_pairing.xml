@@ -29,4 +29,6 @@
     <string name="erk_pair_cancel">İşlemi iptal et</string>
     <string name="erk_pair_sync_now">Şimdi eşitle</string>
     <string name="erk_pair_sync_receive">Karşı cihazın eşitlemesini bekle</string>
+    <string name="erk_pair_sync_now">Şimdi eşitle</string>
+    <string name="erk_pair_sync_receive">Tek eşitleme bağlantısını kabul et</string>
 </resources>

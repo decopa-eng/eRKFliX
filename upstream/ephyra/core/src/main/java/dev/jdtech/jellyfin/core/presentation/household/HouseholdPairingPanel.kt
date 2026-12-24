@@ -116,6 +116,8 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                     OutlinedTextField(port,{if(it.length<=5&&it.all(Char::isDigit))port=it},label={Text(stringResource(R.string.erk_pair_port))},enabled=!busy,singleLine=true)
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.acceptSync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_receive))}
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.sync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_now))}
+                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.acceptSync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_receive))}
+                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.sync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_now))}
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.receive(host,port.toInt())}}){Text(stringResource(R.string.erk_pair_receive))}
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.send(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_send))}
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{delivered=controls.receivePending(host,port.toInt())}}){Text(stringResource(R.string.erk_pair_receive_batch))}
