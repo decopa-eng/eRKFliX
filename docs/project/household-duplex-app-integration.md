@@ -2,7 +2,7 @@
 
 ## Verified integrated milestone
 
-The last fully previewed executable candidate is `1fdbbcece8844c1ee36e07ae0743c15b0621265b`. The newer unaccepted candidate `a49d00c30a2e118bc66c6468386a1b95f7d51ffb` adds deterministic peer role election and awaits fresh domain, Android controller and full preview results. Current branch head `bfb8c7116abca6861977f2a1dfa82cd413f64a2e` adds documentation only on top of that tested code; comparison confirms no executable source changed.
+The current fully verified executable candidate is `bc99c40a1905a2d4c1ec1ea8d45c2ecf958d9167`. It includes a deterministic canonical-UUID peer role helper and exposes the derived role through `HouseholdPairingControls.automaticRole()` from the active encrypted pairing identity. The helper and accessor only provide a stable initiator/acceptor decision; they do not start discovery or unattended sync. Current branch head `bfb8c7116abca6861977f2a1dfa82cd413f64a2e` adds documentation only on top of that tested code; comparison confirms no executable source changed.
 
 Authenticated, nonce-bound duplex exchanges carry at most one durable update in each direction per TCP connection. A user starts Sync now on the initiator and Accept one sync connection on the responder. The application controller drains up to 32 authenticated duplex rounds and stops on authenticated empty/empty or bounded timeout. Encrypted durable outbox, ordered sequence, replay checks, exact retry and authenticated ACKs remain authoritative. Android Keystore protects pairing secrets; session keys are cleared after operations.
 
@@ -12,11 +12,12 @@ A content-free local change generation signal now advances only after successful
 
 ## Exact CI evidence for the current executable candidate
 
-- Domain contract run `51604172403`, SHA `1fdbbcece8844c1ee36e07ae0743c15b0621265b`: **SUCCESS**.
+- Domain contract run `51621289559`, SHA `bc99c40a1905a2d4c1ec1ea8d45c2ecf958d9167`: **SUCCESS**, including seven authenticated duplex/application cases and deterministic automatic-role election.
+- Android 35 actual pairing controller / Keystore run `51621289526`, same SHA: **SUCCESS**. The controller API exposes the role derived from the active pair.
 - Android 35 actual pairing controller / Keystore run `51604172299`, same SHA: **SUCCESS**.
-- Full integrated phone/TV preview run `51604172388`, same SHA: **SUCCESS**. Phone and TV branded debug APKs assembled; all configured JVM suites passed; TV D-pad tests passed; local subtitle engine Android 35 instrumentation passed; package ID and app label verified; model hashes pinned; APKs and manifest uploaded.
-- Artifact `17776487909`, name `erkvision-duplex-integrated-preview`, size 582,897,093 bytes, SHA-256 `4f54337420560c378e4be9acca2ec912e53bdc4d8218733a3814f5b32be218de`, expires 27 December 2026 14:44 UTC.
-- [Successful full preview workflow](https://github.com/decopa-eng/eRKVision/actions/runs/51604172388) · [APK artifact](https://github.com/decopa-eng/eRKVision/actions/runs/51604172388/artifacts/17776487909).
+- Full integrated phone/TV preview run `51621289589`, same SHA: **SUCCESS**. Phone and TV branded debug APKs assembled; all configured JVM suites and TV D-pad tests passed; Android 35 emulator completed `actualReusableEngineProducesSeparateTrackWithHostParity` with instrumentation status 0; package ID/app label and pinned model hashes were verified; APKs and SHA256 manifest uploaded. Phone and TV branded debug APKs assembled; all configured JVM suites passed; TV D-pad tests passed; local subtitle engine Android 35 instrumentation passed; package ID and app label verified; model hashes pinned; APKs and manifest uploaded.
+- Artifact `17782499276`, name `erkvision-duplex-integrated-preview`, size 582,923,382 bytes, SHA-256 `f1f7c2c8f3c74fc38289560522d095400e58ce339848e0b75736dffb87332291`, expires 27 December 2026 16:20 UTC.
+- [Successful full preview workflow](https://github.com/decopa-eng/eRKVision/actions/runs/51621289589) · [APK artifact](https://github.com/decopa-eng/eRKVision/actions/runs/51621289589/artifacts/17782499276).
 - Documentation-only current branch head `bfb8c7116abca6861977f2a1dfa82cd413f64a2e`: domain run `51605310751` and Android controller run `51605310776` both **SUCCESS**.
 
 Earlier successful previews include `d72342bb60ca` (run `51595177334`) and `bb92f28925` (run `51602221965`). Failed historical runs remain in Actions history and are not counted as passing.
