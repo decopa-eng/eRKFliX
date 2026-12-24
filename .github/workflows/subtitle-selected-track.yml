@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   native-pcm:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/subtitle-native-integration'
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/subtitle-selected-track'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -78,11 +78,16 @@ jobs:
           ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/tr.wav" -ar 16000 -ac 1 -f s16le "$assets/turkish.pcm"
           ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/en.wav" -f lavfi -i anullsrc=r=16000:cl=mono:d=12 -filter_complex '[0:a]aresample=16000,apad=whole_dur=12,atrim=duration=12[a];[1:a]atrim=duration=12[b]' -map '[a]' -map '[b]' -c:a aac -ar 16000 -ac 1 -b:a 48k -movflags +faststart "$assets/vad-two-tracks.m4a"
           ffprobe -v error -show_entries stream=index,codec_name,sample_rate,channels,duration -of json "$assets/vad-two-tracks.m4a" > evidence/vad-aac-fixture.json
+          ffmpeg -nostdin -v error -y -i "$RUNNER_TEMP/en.wav" -f lavfi -i anullsrc=r=48000:cl=stereo:d=12 -filter_complex '[0:a]aresample=48000,aformat=channel_layouts=stereo,apad=whole_dur=12,atrim=duration=12[a];[1:a]atrim=duration=12[b]' -map '[a]' -map '[b]' -c:a aac -ar 48000 -ac 2 -b:a 96k -movflags +faststart "$assets/vad-two-tracks-48k.m4a"
+          ffprobe -v error -show_entries stream=index,codec_name,sample_rate,channels,duration -of json "$assets/vad-two-tracks-48k.m4a" > evidence/vad-aac-fixture-48k.json
           python3 - <<'PY'
           import json
           streams = json.load(open("evidence/vad-aac-fixture.json"))["streams"]
           assert len(streams) == 2
           assert all(s["codec_name"] == "aac" and s["sample_rate"] == "16000" and s["channels"] == 1 and float(s["duration"]) >= 11.9 for s in streams)
+          streams = json.load(open("evidence/vad-aac-fixture-48k.json"))["streams"]
+          assert len(streams) == 2
+          assert all(s["codec_name"] == "aac" and s["sample_rate"] == "48000" and s["channels"] == 2 and float(s["duration"]) >= 11.9 for s in streams)
           PY
           python3 - "$assets" <<'PY'
           import array, math, pathlib, sys
@@ -192,7 +197,7 @@ jobs:
           from collections import Counter
           from pathlib import Path
           root = "project/upstream/ephyra/player/local/build/"
-          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 3, "SubtitleDriftAlignmentTest": 5, "SpeechSubtitleProposalTest": 5, "PcmSpeechInputTest": 4, "SelectedAudioTrackMappingTest": 5}
+          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 3, "SubtitleDriftAlignmentTest": 5, "SpeechSubtitleProposalTest": 5, "PcmSpeechInputTest": 7, "SelectedAudioTrackMappingTest": 5}
           seen = Counter()
           for path in glob.glob(root + "test-results/testDebugUnitTest/TEST-*.xml"):
               for case in ET.parse(path).getroot().iter("testcase"):
@@ -217,7 +222,7 @@ jobs:
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", vad)
           assert not re.search(r"(?m)^(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!)", vad)
           metrics = Path("evidence/vad-model-metrics.txt").read_text()
-          assert "decoded-track-0 speechFraction=" in metrics and "decoded-track-1 speechFraction=" in metrics
+          assert all(f"decoded-{rate}-track-{track} speechFraction=" in metrics for rate in (16000,48000) for track in (0,1))
           print("PASS exact Android speech model and decoded selected AAC tracks")
           raw = Path("evidence/track-instrumentation.txt").read_text()
           assert "INSTRUMENTATION_STATUS: test=actualMedia3SelectionMapsToTheExpectedDecodedTrack" in raw

@@ -1,3 +1,6 @@
 # F-074 selected track mapping candidate
 
 Based on exact accepted a0e3b89 PCM/VAD candidate; deliberately independent of pending 48k decimator. Restrict metadata mapping to a complete bijection of supported local AAC audio signatures, explicit EN/TR, 16/48 kHz and 1/2 channels; reject duplicate, missing, unknown, mismatched or multiple selected tracks. No group ordinal or track ID equivalence assumption. Test actual Media3 track overrides with generated tagged two-track fixture and verify decoded waveform on each selection, no simulated player. Require 27 JVM and three actual Android cases. Not proof of universal container identity, non-AAC, untagged audio, device output or full sync. A future controller must bind URI and capture to the session and revalidate before proposing or applying changes. No production ONNX dependency or feature UI.
+
+
+Initial run 51556963847 skipped because branch condition still referenced the native integration branch; corrected exact guard. 48 kHz stereo candidate bb46013 completed SUCCESS (51555756536), so reuse its four changed sources and full 48k fixture gate, now 30 JVM + 3 Android cases required. No skipped test accepted.

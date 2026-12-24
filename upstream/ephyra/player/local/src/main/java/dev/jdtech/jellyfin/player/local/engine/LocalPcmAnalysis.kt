@@ -121,7 +121,7 @@ internal object LocalPcmAnalysis {
                         if (encoding != AudioFormat.ENCODING_PCM_16BIT ||
                             rate !in 8_000..192_000 || count !in 1..8) return@withContext reject("unsupported-output-format")
                         if (accumulator != null && (rate != sampleRate || count != channels)) return@withContext reject("output-format-changed")
-                        if (speechInput != null && (rate != 16_000 || count != 1)) return@withContext reject("unsupported-speech-input-format")
+                        if (speechInput != null && (rate != speechInput.sampleRate || count != speechInput.channels)) return@withContext reject("unsupported-speech-input-format")
                         sampleRate = rate
                         channels = count
                         if (accumulator == null) accumulator = PcmActivityWindows(durationMs, rate, count)
