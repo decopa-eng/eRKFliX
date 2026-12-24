@@ -180,13 +180,21 @@ object AutoSyncSubtitleCueParser {
                         )
                 val parts = payload.split(',', limit = fields.size).map { it.trim() }
 
-                val startIndex = fields.indexOf("start").takeIf { it >= 0 } ?: 1
-                val endIndex = fields.indexOf("end").takeIf { it >= 0 } ?: 2
-                val textIndex = fields.indexOf("text").takeIf { it >= 0 } ?: (fields.size - 1)
+                // A malformed explicit Format declaration must not invent column
+                // positions or index beyond a truncated Dialogue row. ASS/SSA text
+                // is the last column, so commas in dialogue remain intact.
+                if (fields.count { it == "start" } != 1 ||
+                    fields.count { it == "end" } != 1 ||
+                    fields.count { it == "text" } != 1 ||
+                    fields.lastOrNull() != "text") continue
+                val startIndex = fields.indexOf("start")
+                val endIndex = fields.indexOf("end")
+                val textIndex = fields.lastIndex
 
-                if (parts.size > textIndex) {
+                if (parts.size == fields.size) {
                     val start = parseTimestampMs(parts[startIndex]) ?: continue
-                    val end = parseTimestampMs(parts[endIndex]) ?: (start + 3000L)
+                    val end = parseTimestampMs(parts[endIndex]) ?: continue
+                    if (end <= start) continue
                     val rawBody = parts[textIndex]
                     val body =
                         normalizeCueText(

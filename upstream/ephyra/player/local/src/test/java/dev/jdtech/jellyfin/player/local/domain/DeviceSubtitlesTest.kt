@@ -100,6 +100,34 @@ class DeviceSubtitlesTest {
     }
 
     @Test
+    fun `malformed ASS dialogue schemas are rejected without cache files or exceptions`() {
+        val malformed = listOf(
+            "Format: Text\nDialogue: Hello",
+            "Format: Text, Start, End\nDialogue: Hello",
+            "Format: Start, End, Start, Text\nDialogue: 0:00:01.00,0:00:02.00,0:00:01.00,Hello",
+            "Format: Start, End, Text\nDialogue: 0:00:01.00",
+            "Format: Start, End, Text\nDialogue: 0:00:01.00,bad,Hello",
+            "Format: Start, End, Text\nDialogue: 0:00:02.00,0:00:01.00,Hello",
+        )
+        for (body in malformed) {
+            val text = "[Script Info]\nScriptType: v4.00+\n[Events]\n$body\n"
+            assertEquals(DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE),
+                copy("malformed.ass", text))
+        }
+        assertTrue(root.listFiles().isNullOrEmpty())
+    }
+
+    @Test
+    fun `valid ASS text retains commas and exact cue timestamps`() {
+        val text = "[Events]\nFormat: Start, End, Text\nDialogue: 0:00:01.00,0:00:03.00,İstanbul, ışık\n"
+        val cue = AutoSyncSubtitleCueParser.parse(text, "test.ass").single()
+        assertEquals(1000L, cue.startTimeMs)
+        assertEquals(3000L, cue.endTimeMs)
+        assertEquals("İstanbul, ışık", cue.text)
+        assertEquals(text, File(copied("valid.ass", text).path).readText())
+    }
+
+    @Test
     fun `an empty file is not a subtitle`() {
         assertEquals(
             DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE),
