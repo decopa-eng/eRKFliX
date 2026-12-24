@@ -36,6 +36,7 @@ internal fun HouseholdViewingList(
     profileId: String,
     viewing: List<HouseholdViewingState>,
     busy: Boolean,
+    voiceSearchEnabled: Boolean = false,
     canReopen: (HouseholdViewingState) -> Boolean,
     onReopen: (HouseholdViewingState) -> Unit,
     onForget: (HouseholdViewingState) -> Unit,
@@ -56,6 +57,9 @@ internal fun HouseholdViewingList(
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+    if (voiceSearchEnabled) {
+        LocalVoiceSearch(profileId, enabled = !busy) { text -> query = text; limit = 20 }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TextButton(
             onClick = { filter = HouseholdLibraryFilter.ALL; limit = 20 },

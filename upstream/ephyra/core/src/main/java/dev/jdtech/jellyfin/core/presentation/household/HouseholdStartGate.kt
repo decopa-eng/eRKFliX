@@ -42,6 +42,7 @@ fun HouseholdStartGate(
     importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     openExistingServer: Boolean = false,
     localPipEnabled: Boolean = false,
+    voiceSearchEnabled: Boolean = false,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
@@ -128,6 +129,7 @@ fun HouseholdStartGate(
                 onOpenServer = { serverMode = true },
                 pickerError = pickerError,
                 documentAccess = access,
+                voiceSearchEnabled = voiceSearchEnabled,
                 onReopenLocalFile = { record ->
                     val uri = runCatching { access.find(record.media) }.getOrNull()
                     if (record.reopenAllowed && uri != null) {

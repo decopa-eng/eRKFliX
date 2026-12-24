@@ -58,6 +58,7 @@ internal fun HouseholdHome(
     onOpenLocalFile: (String) -> Unit,
     onOpenLocalWithSubtitle: (String, Boolean) -> Unit,
     documentAccess: LocalDocumentAccess,
+    voiceSearchEnabled: Boolean = false,
     onReopenLocalFile: (HouseholdViewingState) -> Unit,
 ) {
     var state by remember(service) { mutableStateOf<HouseholdProfiles?>(null) }
@@ -245,6 +246,7 @@ internal fun HouseholdHome(
                         profileId = active.id,
                         viewing = viewing,
                         busy = busy,
+                        voiceSearchEnabled = voiceSearchEnabled,
                         canReopen = { record ->
                             record.reopenAllowed && runCatching { documentAccess.find(record.media) != null }.getOrDefault(false)
                         },

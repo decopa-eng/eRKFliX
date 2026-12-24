@@ -147,4 +147,9 @@
     <string name="erk_caption_limits" translatable="false">Özel stil gömülü yazı stillerini değiştirir. Yükseklik yalnızca kendi konumu olmayan altyazılarda uygulanır. Görüntü tabanlı altyazılarda renk değişmeyebilir. Kalıcı olması için önceki ekrandan profil için kaydedin.</string>
     <string name="erk_caption_current_style" translatable="false">Seçili altyazı stili: %1$s</string>
     <string name="erk_caption_current_height" translatable="false">Seçili altyazı yüksekliği: %1$s</string>
+    <string name="erk_voice_search" translatable="false">Cihazda Türkçe sesli ara</string>
+    <string name="erk_voice_cancel" translatable="false">Dinlemeyi iptal et</string>
+    <string name="erk_voice_ready" translatable="false">Mikrofon izni verildi. Başlamak için tekrar dokunun.</string>
+    <string name="erk_voice_permission_denied" translatable="false">Mikrofon izni verilmedi. Yazıyla arayabilirsiniz.</string>
+    <string name="erk_voice_failed" translatable="false">Cihazda Türkçe ses tanınamadı. Yazıyla arayabilirsiniz.</string>
 </resources>

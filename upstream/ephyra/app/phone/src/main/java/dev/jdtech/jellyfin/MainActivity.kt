@@ -112,6 +112,7 @@ class MainActivity : AppCompatActivity() {
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         localPipEnabled = true,
+                        voiceSearchEnabled = true,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
                     ) {
                     CompositionLocalProvider(
