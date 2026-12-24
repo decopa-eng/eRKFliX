@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: erkvision-premium-brand-preview-final-recheck
+  group: erkvision-premium-brand-preview-with-screenshot
   cancel-in-progress: false
 jobs:
   build:
@@ -154,6 +154,30 @@ jobs:
           assert "INSTRUMENTATION_STATUS: test=actualReusableEngineProducesSeparateTrackWithHostParity" in s
           assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          PY
+      - name: Capture rendered phone UI smoke screenshot
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find app/phone/build/outputs/apk -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -gt 0
+          adb install -r "${apks[0]}"
+          adb shell monkey -p com.decopa.erkvision.debug 1
+          sleep 8
+          mkdir -p ../../../preview-apks/screenshots
+          adb shell screencap -p /sdcard/erkvision-phone-launch.png
+          adb pull /sdcard/erkvision-phone-launch.png ../../../preview-apks/screenshots/phone-launch.png
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageStat
+          p = Path("../../../preview-apks/screenshots/phone-launch.png")
+          assert p.is_file() and p.stat().st_size > 50_000, "missing or unexpectedly small phone screenshot"
+          image = Image.open(p).convert("RGB")
+          assert image.width >= 720 and image.height >= 1280, f"unexpected emulator screenshot size: {image.size}"
+          variance = sum(ImageStat.Stat(image).var) / 3
+          assert variance > 20, f"screen appears blank or uniform: variance={variance}"
+          print(f"PASS phone UI rendered: {image.width}x{image.height}, RGB variance={variance:.1f}")
           PY
       - name: Stop disposable emulator
         if: always()
