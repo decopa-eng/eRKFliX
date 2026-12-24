@@ -161,10 +161,12 @@ def own_favorite_label(root, labels):
 EMPTY_FAVORITES = ("You have no favorites", "Hiç favoriniz yok")
 
 
-def verify_live_favorite_changes(peer, item_id, baseline):
+def verify_live_favorite_changes(peer, item_id, baseline, membership=None):
     """No navigation, refresh gesture or app restart between peer write and UI assertion."""
     def state_matches(favorite):
         root = tree()
+        if membership is not None:
+            return membership(root, item_id, favorite)
         has_item = own_favorite_label(root, (TITLE,))
         empty = own_favorite_label(root, EMPTY_FAVORITES)
         return has_item and not empty if favorite else empty and not has_item

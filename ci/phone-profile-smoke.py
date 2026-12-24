@@ -575,14 +575,14 @@ def home_cinema_display_label(root, kind):
             continue
         label = node.get("text", "")
         if kind == "mode":
-            match = re.fullmatch(r"Android tarafından bildirilen ekran modu: ([1-9][0-9]*) × ([1-9][0-9]*) · ([0-9]+(?:\.[0-9]+)?) Hz", label)
+            match = re.fullmatch(r"(?:Android tarafından bildirilen ekran modu|Android-reported display mode): ([1-9][0-9]*) × ([1-9][0-9]*) · ([0-9]+(?:\.[0-9]+)?) Hz", label)
             if match and float(match.group(3)) > 0:
                 return label
         elif kind == "hdr":
-            prefix = "Bildirilen ekran HDR türleri: "
-            if label.startswith(prefix):
+            prefix = next((p for p in ("Bildirilen ekran HDR türleri: ", "Advertised display HDR types: ") if label.startswith(p)), None)
+            if prefix is not None:
                 values = label[len(prefix):].split(", ")
-                if values == ["Bildirilmedi"] or (values and all(
+                if values in (["Bildirilmedi"], ["None reported"]) or (values and all(
                     value in ("Dolby Vision", "HDR10", "HLG", "HDR10+") or
                     re.fullmatch(r"#[0-9]+", value) for value in values
                 )):
@@ -1283,6 +1283,12 @@ class HarnessTests(unittest.TestCase):
         self.assertEqual(hdr, home_cinema_display_label(root(hdr), "hdr"))
         self.assertEqual("Bildirilen ekran HDR türleri: Bildirilmedi", home_cinema_display_label(root("Bildirilen ekran HDR türleri: Bildirilmedi"), "hdr"))
         self.assertIsNone(home_cinema_display_label(root("Bildirilen ekran HDR türleri: Bilinmiyor"), "hdr"))
+        en_mode = "Android-reported display mode: 320 × 640 · 60.000004 Hz"
+        en_hdr = "Advertised display HDR types: None reported"
+        self.assertEqual(en_mode, home_cinema_display_label(root(en_mode), "mode"))
+        self.assertEqual(en_hdr, home_cinema_display_label(root(en_hdr), "hdr"))
+        self.assertIsNone(home_cinema_display_label(root(en_mode.replace("60.000004", "0.0")), "mode"))
+        self.assertIsNone(home_cinema_display_label(root("Advertised display HDR types: Unknown"), "hdr"))
 
     def test_portable_backup_comparison(self):
         initial = {"profiles": [{"id": "one", "name": "One"}], "activeId": "one",

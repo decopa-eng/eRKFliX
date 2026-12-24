@@ -100,6 +100,45 @@ def open_search():
     select(SEARCH_LABELS)
 
 
+def tv_favorite_membership(root, item_id, favorite):
+    """Exact app-owned favorites card identity, not a row header or drawer label."""
+    if root is None:
+        return False
+    nodes = [n for n in root.iter("node") if n.get("package") == PACKAGE
+             and phone["center"](n.get("bounds", "")) is not None]
+    def tagged(tag):
+        return any(n.get("resource-id", "") in (tag, PACKAGE + ":id/" + tag)
+                   for n in nodes)
+    # Android/Jellyfin IDs can use either compact or canonical UUID notation.
+    import uuid
+    canonical = str(uuid.UUID(item_id))
+    compact = canonical.replace("-", "")
+    item = tagged("ce_favorites_card_" + canonical) or tagged("ce_favorites_card_" + compact)
+    empty = tagged("ce_favorites_empty")
+    if not tagged("ce_favorites_screen"):
+        return False
+    return item and not empty if favorite else empty and not item
+
+
+def verify_tv_favorite_membership_parser():
+    import xml.etree.ElementTree as ET
+    uid = "0123456789abcdef0123456789abcdef"
+    root = ET.Element("hierarchy")
+    def add(tag, package=PACKAGE):
+        return ET.SubElement(root, "node", {"package": package, "resource-id": tag,
+                                             "bounds": "[100,100][300,300]"})
+    add("ce_favorites_screen")
+    add("ce_favorites_card_" + uid, "other.app")
+    add("Movies")
+    assert not tv_favorite_membership(root, uid, True)
+    empty = add("ce_favorites_empty")
+    assert tv_favorite_membership(root, uid, False)
+    root.remove(empty)
+    add("ce_favorites_card_01234567-89ab-cdef-0123-456789abcdef")
+    assert tv_favorite_membership(root, uid, True)
+    assert not tv_favorite_membership(root, uid, False)
+
+
 def verify_drawer_guard():
     import xml.etree.ElementTree as ET
     def make(*labels):
@@ -207,7 +246,12 @@ def run():
         select(("Favorites", "Favoriler"))
         # The TV APK has the same package and the shared account-specific loader.
         # While checking membership, do not send any remote input.
-        phone["verify_live_favorite_changes"](peer, item_id, True)
+        # Older APKs retain the title-based gate; the corrected candidate
+        # exposes exact Compose test tags as accessibility resource IDs.
+        if os.environ.get("EXPECT_TV_FAVORITE_CARD_TAGS") == "1":
+            phone["verify_live_favorite_changes"](peer, item_id, True, membership=tv_favorite_membership)
+        else:
+            phone["verify_live_favorite_changes"](peer, item_id, True)
         key(4)  # The actual CE MainScreen returns other destinations to Home.
         until(lambda: catalog_drawer_state(tree()), "TV returns to authenticated home", seconds=90)
     open_search()
@@ -258,5 +302,6 @@ def run():
 
 if __name__ == "__main__":
     verify_drawer_guard()
+    verify_tv_favorite_membership_parser()
     verify_media_session_parser()
     run()
