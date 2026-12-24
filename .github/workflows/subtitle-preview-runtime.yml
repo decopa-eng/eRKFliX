@@ -1,5 +1,8 @@
 name: Experimental subtitle player runtime
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/subtitle-preview-runtime.yml', 'ci/subtitle-preview-runtime.py']
   workflow_run:
     workflows: ['Experimental local subtitle player preview']
     types: [completed]
@@ -10,7 +13,7 @@ permissions:
   actions: read
 jobs:
   runtime:
-    if: github.repository == 'decopa-eng/eRKVision' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'decopa-eng/eRKVision' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:

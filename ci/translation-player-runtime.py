@@ -7,6 +7,22 @@ import re
 
 h=runpy.run_path(str(Path(__file__).with_name("phone-profile-smoke.py")))
 adb,tap,until,visible,tree=(h[k] for k in ("adb","tap","until","visible","tree"))
+def own_label(*labels):
+    root=tree()
+    return next((label for label in labels if h["own_visible_text"](root,label)),None)
+
+def tap_own(*labels):
+    def locate():
+        r=tree()
+        if r is None:return None
+        for label in labels:
+            if h["own_visible_text"](r,label):
+                pos=h["find_target"](r,label)
+                if pos:return pos
+        return None
+    pos=until(locate,"app-owned enabled control: "+ " / ".join(labels),seconds=40)
+    adb("shell","input","tap",str(pos[0]),str(pos[1]))
+
 root=Path(sys.argv[1])
 reference=json.loads(Path(sys.argv[2]).read_text())
 rows=reference["cases"]
@@ -36,9 +52,9 @@ tap("Video ve altyazı dosyası aç")
 pick("erkvision-translation-video.mp4")
 pick("erkvision-translation-source.srt")
 until(lambda:visible("İlk görüntü alındı · Video boyutu: 640 × 360"),"actual player first frame",seconds=45)
-tap("İngilizce SRT’yi Türkçeye çevir (deneysel)")
-tap("Seçili İngilizce SRT’yi çevir",scroll=False)
-until(lambda:h["own_visible_text"](tree(),"Türkçe parçayı ekle"),"complete local translation",seconds=180)
+tap_own("İngilizce SRT’yi Türkçeye çevir (deneysel)","Translate English SRT to Turkish (experimental)")
+tap_own("Seçili İngilizce SRT’yi çevir","Translate selected English SRT")
+until(lambda:own_label("Türkçe parçayı ekle","Add Turkish track"),"complete local translation",seconds=180)
 # Verify exact isolated synthetic session output via the debuggable APK, not a real user.
 package=h["PACKAGE"]
 def app_files():
@@ -53,8 +69,8 @@ assert len(original)==1
 assert adb("shell","run-as",package,"cat",original[0]).stdout.strip()==source.strip()
 assert adb("shell","run-as",package,"cat",translated[0]).stdout.strip()==expected.strip()
 print("PASS actual local translated SRT equals independent reference; original unchanged",flush=True)
-tap("Türkçe parçayı ekle",scroll=False)
-until(lambda:h["own_visible_text"](tree(),"Türkçe parça eklendi. Ses ve altyazı menüsünden Türkçe veya orijinali seçin."),"actual track added",seconds=60)
+tap_own("Türkçe parçayı ekle","Add Turkish track")
+until(lambda:own_label("Türkçe parça eklendi. Ses ve altyazı menüsünden Türkçe veya orijinali seçin.","Turkish track added. Select it or the original in the track menu."),"actual track added",seconds=60)
 tap("Tamam",scroll=False)
 tap("Ses ve altyazı seçimi",scroll=False)
 def track(root,kind):

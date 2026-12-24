@@ -4,18 +4,17 @@ on:
     workflows: ['Experimental Turkish subtitle player preview']
     types: [completed]
     branches: [development/subtitle-translation-player]
-  workflow_dispatch:
 permissions:
   contents: read
   actions: read
 jobs:
   runtime:
-    if: github.repository == 'decopa-eng/eRKVision' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'e0d65b995c2c4233c0aa84f7578c946456810853'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      SOURCE_RUN: '51560761903'
-      SOURCE_SHA: 58b692b7dd3121caf3141f55eb2be2dbba8ecad2
+      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: e0d65b995c2c4233c0aa84f7578c946456810853
       ANDROID_SERIAL: emulator-5554
     steps:
       - name: Fetch exact harness
