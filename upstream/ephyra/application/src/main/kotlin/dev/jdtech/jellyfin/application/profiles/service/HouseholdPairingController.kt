@@ -109,6 +109,13 @@ class HouseholdPairingController(
         }
         override fun close(){closed=true;runCatching{server.close()};invite.close()}
     }
+    override suspend fun automaticRole():HouseholdPairingControls.AutomaticRole? =
+        when(store.automaticRole()) {
+            HouseholdAutoSyncRole.Role.INITIATOR -> HouseholdPairingControls.AutomaticRole.INITIATOR
+            HouseholdAutoSyncRole.Role.ACCEPTOR -> HouseholdPairingControls.AutomaticRole.ACCEPTOR
+            null -> null
+        }
+
     override suspend fun status():HouseholdPairingControls.Status {
         val s=store.syncStatus()
         return HouseholdPairingControls.Status(HouseholdPairingControls.State.valueOf(s.state.name),s.pendingCount)

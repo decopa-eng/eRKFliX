@@ -144,6 +144,8 @@ class HouseholdDuplexDeliveryTest {
                 listOf(HouseholdLocalBinding(key,a,ma)),secret,true)
             sb.activateConfirmed(HouseholdPeerState(pair,b,a,setOf(key),setOf(key.profileId)),
                 listOf(HouseholdLocalBinding(key,b,mb)),secret,true)
+            assertEquals(HouseholdAutoSyncRole.Role.INITIATOR,sa.automaticRole())
+            assertEquals(HouseholdAutoSyncRole.Role.ACCEPTOR,sb.automaticRole())
             // Initial enrollment deliberately queues one seed snapshot on each peer.
             // Complete that authenticated round before testing independent local mutations.
             // Seed contains both viewing and profile-presentation records, so

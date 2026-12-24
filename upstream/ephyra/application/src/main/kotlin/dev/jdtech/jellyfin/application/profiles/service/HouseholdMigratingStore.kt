@@ -133,6 +133,12 @@ class HouseholdMigratingStore(
         }finally{Files.deleteIfExists(pending)}
     }
 
+    /** Device-ID-based foreground auto-sync role; null for local-only stores. */
+    suspend fun automaticRole():HouseholdAutoSyncRole.Role? = lock.withLock {
+        val active=withContext(io){identity()} ?: return@withLock null
+        HouseholdAutoSyncRole.forPeers(active.local,active.peer)
+    }
+
     enum class PairingState { LOCAL_ONLY, ACTIVE, REVOKED }
     data class Status(val state:PairingState,val pendingCount:Int)
     suspend fun syncStatus():Status=lock.withLock {

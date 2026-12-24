@@ -6,12 +6,15 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
  * short-lived invitation shown to the owner. No automatic discovery. */
 interface HouseholdPairingControls {
     enum class State { LOCAL_ONLY, ACTIVE, REVOKED }
+    enum class AutomaticRole { INITIATOR, ACCEPTOR }
     data class Status(val state:State,val pending:Int)
     interface Offer:AutoCloseable {
         val code:String
         suspend fun awaitConfirmed()
     }
     suspend fun status():Status
+    /** Stable role for future foreground discovery; null when not paired. */
+    suspend fun automaticRole():AutomaticRole?
     suspend fun offer(profileId:String,media:HouseholdMediaKey,bindIpv4:String,port:Int):Offer
     suspend fun join(profileId:String,media:HouseholdMediaKey,code:String)
     suspend fun send(host:String,port:Int):Boolean
