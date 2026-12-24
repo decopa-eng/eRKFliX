@@ -19,6 +19,17 @@ class HouseholdBackupTest {
     }
 
     @Test
+    fun `caption defaults remain compatible and new style survives portable backup`() {
+        val restoredDefault = HouseholdBackup.decode(HouseholdBackup.encode(state))
+        assertEquals(HouseholdPresentation(), restoredDefault.profiles.single().presentation)
+        val chosen = HouseholdPresentation(captionPreset = HouseholdCaptionPreset.YELLOW_OUTLINE,
+            captionHeight = HouseholdCaptionHeight.RAISED)
+        val styled = state.copy(profiles = listOf(profile.copy(presentation = chosen)))
+        assertEquals(chosen, HouseholdBackup.decode(HouseholdBackup.encode(styled)).profiles.single().presentation)
+        assertEquals(HouseholdPresentation(), state.profiles.single().presentation)
+    }
+
+    @Test
     fun `malformed oversized and unauthorized input rejected`() {
         assertFails { HouseholdBackup.decode("{bad".encodeToByteArray()) }
         assertFails { HouseholdBackup.decode(ByteArray(HouseholdBackup.MAX_BYTES + 1)) }

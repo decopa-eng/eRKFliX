@@ -134,4 +134,15 @@
     <string name="erk_tracks_turkish_preference" translatable="false">Yerel videoda otomatik seçim Türkçe etiketli altyazıyı tercih eder. Harici dosya seçilirse bu tercih kuralı uygulanmaz. Elle seçim ve kapatma mümkündür.</string>
     <string name="erk_sidecar_legacy_tr" translatable="false">Video ve eski Türkçe altyazı aç (Windows-1254)</string>
     <string name="erk_tracks_turkish_audio" translatable="false">Türkçe ses seç</string>
+    <string name="erk_caption_appearance" translatable="false">Altyazı görünümü</string>
+    <string name="erk_caption_style" translatable="false">Yazı rengi ve kenar çizgisi</string>
+    <string name="erk_caption_system" translatable="false">Sistem stili</string>
+    <string name="erk_caption_white_outline" translatable="false">Beyaz, siyah kenarlı</string>
+    <string name="erk_caption_yellow_outline" translatable="false">Sarı, siyah kenarlı</string>
+    <string name="erk_caption_white_background" translatable="false">Beyaz, siyah zeminli</string>
+    <string name="erk_caption_height" translatable="false">Varsayılan altyazı yüksekliği</string>
+    <string name="erk_caption_height_normal" translatable="false">Alt konum</string>
+    <string name="erk_caption_height_raised" translatable="false">Yukarı al</string>
+    <string name="erk_caption_height_high" translatable="false">Daha yukarı al</string>
+    <string name="erk_caption_limits" translatable="false">Özel stil gömülü yazı stillerini değiştirir. Yükseklik yalnızca kendi konumu olmayan altyazılarda uygulanır. Görüntü tabanlı altyazılarda renk değişmeyebilir. Kalıcı olması için önceki ekrandan profil için kaydedin.</string>
 </resources>

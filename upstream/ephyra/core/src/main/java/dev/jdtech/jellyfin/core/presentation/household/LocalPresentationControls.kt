@@ -51,7 +51,10 @@ internal fun LocalPresentationSettings.applyTo(view: PlayerView) {
         LocalAspect.STRETCH -> AspectRatioFrameLayout.RESIZE_MODE_FILL
     }
     if (view.resizeMode != mode) view.resizeMode = mode
-    view.subtitleView?.setFractionalTextSize(subtitleSize.fraction)
+    view.subtitleView?.let { subtitle ->
+        subtitle.setFractionalTextSize(subtitleSize.fraction)
+        applyLocalCaptionAppearance(subtitle)
+    }
 }
 
 private fun aspectLabel(aspect: LocalAspect): Int = when (aspect) {
@@ -81,6 +84,7 @@ internal fun LocalPresentationControls(
     onSave: () -> Unit,
 ) {
     var open by remember(player) { mutableStateOf(false) }
+    var appearanceOpen by remember(player) { mutableStateOf(false) }
     var speed by remember(player) { mutableStateOf(player.playbackParameters.speed) }
     var speedAvailable by remember(player) {
         mutableStateOf(player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH))
@@ -106,6 +110,10 @@ internal fun LocalPresentationControls(
         Text(stringResource(R.string.erk_presentation_open))
     }
     if (!open) return
+    if (appearanceOpen) {
+        LocalSubtitleAppearanceDialog(settings, onSettingsChange) { appearanceOpen = false }
+        return
+    }
 
     AlertDialog(
         onDismissRequest = { open = false },
@@ -171,6 +179,9 @@ internal fun LocalPresentationControls(
                 if (saving) Text(stringResource(R.string.erk_presentation_saving))
                 else if (saveFailed) Text(stringResource(R.string.erk_presentation_save_failed), color = MaterialTheme.colorScheme.error)
                 else if (savedSettings != null && settings == savedSettings) Text(stringResource(R.string.erk_presentation_saved))
+                TextButton(onClick = { appearanceOpen = true }) {
+                    Text(stringResource(R.string.erk_caption_appearance))
+                }
                 Text(stringResource(R.string.erk_presentation_scope), style = MaterialTheme.typography.bodySmall)
             }
         },
