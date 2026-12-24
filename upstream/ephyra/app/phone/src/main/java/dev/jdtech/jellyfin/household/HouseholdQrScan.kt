@@ -29,7 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import dev.jdtech.jellyfin.core.R
+import dev.jdtech.jellyfin.R
 
 /** Phone-only, explicitly opened camera. No network, recording or file output.
  * Camera lifecycle callbacks run on main; image decode on a dedicated thread. */
