@@ -25,3 +25,10 @@ Exact dd6fb4f retry 51532592102 passed seven JVM tests; real instrumented case f
 ## AAC priming root cause and correction candidate
 
 Run 51536642378 actual instrumentation reported windows=0/100, inputCount=0, eosInputUs=-21333, outputCount=0, outputFrames=0, sampleRate=48000 channels=1. The decoder input loop incorrectly interpreted the first valid negative AAC priming PTS as EOS. Use extractor.sampleTrackIndex < 0 for absent sample, preserve selected track and original signed PTS, reject preroll exceeding one second. PCM accumulator rounds signed timestamps symmetrically and discards only actual negative-timeline frames (including a buffer crossing zero); no shift, padding or synthetic silence. Existing overlap and 90% window/coverage requirements unchanged. Added a unit case for observed -21333 us AAC priming, crossing-zero and invalid preroll. Android test remains unchanged and mandatory; no claim actual native decode now succeeds until run. Candidate separate from product.
+
+
+## Accepted bounded PCM decode and affine drift follow-up
+
+Exact e031f8d, run 51540928848, job 159289446275: all eight JVM cases and the actual two-track AAC instrumentation test succeeded. This verifies the selected extractor track, timestamped coverage, activity/silence and invalid-track handling on the authorized synthetic Android 35 fixture. It does not verify arbitrary codecs, speech classification or selected player-track to extractor-index mapping.
+
+New pure affine estimator consumes 3–16 independently accepted alignment anchors; rejects invalid confidence, clustered anchors, span below two minutes, residual above 250 ms, movement below 500 ms, excessive drift and out-of-span application. No extrapolation, no automatic subtitle mutation, no dependency/permission change. Five synthetic tests authored; require exact source test execution. Thresholds provisional, not calibrated on speech. Real speech classifier, mixed-audio fixture, player-track mapping, independent windows beyond current PCM origin and reversible UI application remain open.
