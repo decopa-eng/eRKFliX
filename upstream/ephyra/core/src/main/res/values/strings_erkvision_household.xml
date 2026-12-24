@@ -152,4 +152,6 @@
     <string name="erk_voice_ready" translatable="false">Mikrofon izni verildi. Başlamak için tekrar dokunun.</string>
     <string name="erk_voice_permission_denied" translatable="false">Mikrofon izni verilmedi. Yazıyla arayabilirsiniz.</string>
     <string name="erk_voice_failed" translatable="false">Cihazda Türkçe ses tanınamadı. Yazıyla arayabilirsiniz.</string>
+    <string name="erk_local_decoder_capability" translatable="false">Seçili kod çözücü bu medya biçimini veya profilini desteklemiyor. Başka bir cihaz veya uyumlu medya sürümü gerekebilir.</string>
+    <string name="erk_local_decoder_failure" translatable="false">Medya kod çözücüsü başlatılamadı veya oynatma sırasında hata verdi. Bu hata tek başına dosyanın bozuk olduğunu göstermez.</string>
 </resources>

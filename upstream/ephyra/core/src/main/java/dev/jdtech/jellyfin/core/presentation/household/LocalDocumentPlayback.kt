@@ -339,6 +339,9 @@ internal fun LocalDocumentPlayback(
             if (subtitleImportFailed) Text(stringResource(R.string.erk_sidecar_error), Modifier.padding(8.dp))
             if (player == null || failed) {
                 Text(stringResource(R.string.erk_local_error), Modifier.padding(16.dp))
+                localDecoderErrorLabel(player?.playerError?.errorCode)?.let { label ->
+                    Text(stringResource(label), Modifier.padding(horizontal = 16.dp))
+                }
             }
             if (saveFailed) {
                 Text(stringResource(R.string.erk_local_save_error), Modifier.padding(16.dp))
