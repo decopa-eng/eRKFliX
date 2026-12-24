@@ -1,4 +1,5 @@
 """D-pad-only household profile smoke on a disposable Android TV emulator."""
+from collections import deque
 import re
 import runpy
 import sys
@@ -59,6 +60,52 @@ def key(code):
     time.sleep(0.25)
 
 
+DIRECTIONS = (20, 22, 19, 21)
+
+
+def navigation_state(root):
+    # Include visible app labels and geometry so scroll movement is not confused
+    # with a repeated focused node. Only local synthetic CI hierarchies are used.
+    viewport = tuple((n.get("text"), n.get("content-desc"), n.get("bounds"))
+                     for n in root.iter("node") if n.get("package") == PACKAGE
+                     and (n.get("text") or n.get("content-desc")))
+    return focus_signature(root), viewport
+
+
+def next_direction(state, edges):
+    """Find a known route to an untried edge, without assuming inverse keys work."""
+    queue = deque([(state, None)])
+    visited = {state}
+    while queue:
+        current, first = queue.popleft()
+        for direction in DIRECTIONS:
+            if (current, direction) not in edges:
+                return first if first is not None else direction
+        for direction in DIRECTIONS:
+            target = edges[(current, direction)]
+            if target not in visited:
+                visited.add(target)
+                queue.append((target, first if first is not None else direction))
+    return None
+
+
+def explore_focus(root, label, editable=False):
+    # Follow observed edges only. An unexpected transition is learned from the
+    # next real hierarchy, not inferred or treated as successful traversal.
+    edges = {}
+    for _ in range(64):
+        if focused_matches(root, label, editable):
+            return root
+        state = navigation_state(root)
+        direction = next_direction(state, edges)
+        if direction is None:
+            break
+        key(direction)
+        root = until(tree, "TV mixed-direction focus update")
+        edges[(state, direction)] = navigation_state(root)
+    return root
+
+
 def focus(label, editable=False):
     root = until(tree, "TV accessibility hierarchy")
     if focused_matches(root, label, editable):
@@ -76,6 +123,10 @@ def focus(label, editable=False):
             if signature in seen:
                 break
             seen.add(signature)
+    print("TV trying bounded mixed-direction focus traversal:", label, flush=True)
+    root = explore_focus(root, label, editable)
+    if focused_matches(root, label, editable):
+        return
     dump_ui(root, "D-pad could not focus: " + label)
     # Capture actual window and IME state on the disposable CI device.
     # No fallback click, key injection or synthetic success.
@@ -233,6 +284,23 @@ def run():
 
 
 class FocusTests(unittest.TestCase):
+    def test_mixed_focus_planner_uses_observed_routes_not_inverse_assumptions(self):
+        # A reaches B only via down, B reaches A via right, all B edges known.
+        # A's right is unexplored; return right from B rather than assume up.
+        edges = {("A", 20): "B", ("B", 20): "B", ("B", 22): "A",
+                 ("B", 19): "B", ("B", 21): "B"}
+        self.assertEqual(22, next_direction("B", edges))
+        self.assertEqual(22, next_direction("A", edges))
+        for direction in DIRECTIONS:
+            edges[("A", direction)] = "A" if direction != 20 else "B"
+        self.assertIsNone(next_direction("B", edges))
+
+    def test_navigation_state_distinguishes_scroll_with_same_focus(self):
+        def root(bounds):
+            return ET.fromstring(f'<hierarchy><node package="{PACKAGE}" focused="true" bounds="[1,2][3,4]"/><node package="{PACKAGE}" text="Profili sil" bounds="{bounds}"/></hierarchy>')
+        self.assertNotEqual(navigation_state(root("[0,0][10,10]")),
+                            navigation_state(root("[0,20][10,30]")))
+
     def test_focused_merged_label(self):
         root = ET.fromstring('<hierarchy><node focused="true" enabled="true"><node text="Profil ekle"/></node><node text="SmokeTwo" focused="false"/></hierarchy>')
         self.assertTrue(focused_matches(root, "Profil ekle"))
