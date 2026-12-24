@@ -74,6 +74,7 @@ internal fun LocalDocumentPlayback(
     pipEnabled: Boolean,
     analyzeLocalSubtitle: AnalyzeLocalSubtitle?,
     translateLocalSubtitle: TranslateLocalSubtitle?,
+    correctLocalSubtitleDrift: CorrectLocalSubtitleDrift?,
     onClose: () -> Unit,
 ) {
     val pip = rememberLocalPip(pipEnabled)
@@ -390,6 +391,9 @@ internal fun LocalDocumentPlayback(
                     LocalAutoSubtitleControl(player,selection.uri,sidecar,subtitleDelayMs,analyzeLocalSubtitle,
                         canAccess={service.canAccess(selection.profileId)},
                         onChange={subtitleDelayMs=timing.setDelayMs(it)})
+                }
+                if (firstFrame && !closing && !failed && sidecar != null && correctLocalSubtitleDrift != null) {
+                    LocalSubtitleDriftControl(player,selection.uri,sidecar,subtitleRoot,correctLocalSubtitleDrift,canAccess={service.canAccess(selection.profileId)})
                 }
                 if (firstFrame && !closing && !failed && sidecar != null && translateLocalSubtitle != null) {
                     LocalTranslationControl(player,sidecar,subtitleRoot,translateLocalSubtitle,

@@ -1,0 +1,3 @@
+# Subtitle drift player integration candidate
+
+The strict materialization engine from 3aa706e is wired into local document playback. The user pauses playback, analyzes 3–5 measured 40-second windows, and sees progress. No output is generated if any cue endpoint is outside the measured span, any window fails confidence, or the source changes. On success a separate corrected SRT is available; adding it appends a distinct native track; undo restores exact prior MediaItem. Source sidecar is never overwritten. Actual native multi-window Android acceptance, natural media quality and UI lifecycle tests remain mandatory. Not promoted.

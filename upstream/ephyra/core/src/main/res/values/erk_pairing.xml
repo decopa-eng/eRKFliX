@@ -34,4 +34,12 @@
     <string name="erk_pair_scan_failed">Camera unavailable. Enter the invitation manually.</string>
     <string name="erk_pair_scan_cancel">Close camera</string>
     <string name="erk_pair_scan_denied">Camera permission not granted. Manual entry remains available.</string>
+    <string name="erk_drift_open">Correct subtitle drift</string>
+    <string name="erk_drift_scope">Analyzes independent 40-second windows on the selected original audio and subtitle. Playback pauses. No network or source-file edits.</string>
+    <string name="erk_drift_progress">Measured windows: %1$d / %2$d</string>
+    <string name="erk_drift_failed">Reliable full-span drift could not be established. Original subtitle remains unchanged.</string>
+    <string name="erk_drift_analyze">Analyze full subtitle</string>
+    <string name="erk_drift_add">Add corrected subtitle track</string>
+    <string name="erk_drift_undo">Remove corrected track / undo</string>
+    <string name="erk_drift_cancel">Cancel analysis</string>
 </resources>

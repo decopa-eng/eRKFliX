@@ -48,6 +48,8 @@ class LocalDocumentPlayerFactory @Inject constructor(
     suspend fun translateLocalSubtitle(source: ExternalSubtitle,root: File,progress:(Int,Int)->Unit): ExternalSubtitle? =
         LocalSrtTranslation.translate(application,source,root,progress)
 
+    suspend fun correctLocalSubtitleDrift(uri:Uri,source:ExternalSubtitle,tracks:androidx.media3.common.Tracks,durationMs:Long,root:File,progress:(Int,Int)->Unit):ExternalSubtitle? = LocalSubtitleDrift.correct(application,uri,source,tracks,durationMs,root,progress)
+    fun hasSubtitleDriftModel():Boolean=hasSubtitleAnalysisModel()
     fun hasSubtitleAnalysisModel(): Boolean = runCatching {
         application.assets.list("erkvision")?.contains("silero_vad_16k_op15.onnx") == true
     }.getOrDefault(false)

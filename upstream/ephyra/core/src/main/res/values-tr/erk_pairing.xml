@@ -34,4 +34,12 @@
     <string name="erk_pair_scan_failed">Kamera kullanılamıyor. Davet kodunu elle girin.</string>
     <string name="erk_pair_scan_cancel">Kamerayı kapat</string>
     <string name="erk_pair_scan_denied">Kamera izni verilmedi. Elle giriş kullanılabilir.</string>
+    <string name="erk_drift_open">Altyazı kayma oranını düzelt</string>
+    <string name="erk_drift_scope">Seçili orijinal ses ve altyazıda bağımsız 40 saniyelik pencereleri analiz eder. Oynatma duraklatılır. Ağ kullanımı ve kaynak dosyada değişiklik yoktur.</string>
+    <string name="erk_drift_progress">Ölçülen pencereler: %1$d / %2$d</string>
+    <string name="erk_drift_failed">Tüm altyazıyı kapsayan güvenilir kayma ölçülemedi. Orijinal altyazı değiştirilmedi.</string>
+    <string name="erk_drift_analyze">Tüm altyazıyı analiz et</string>
+    <string name="erk_drift_add">Düzeltilmiş altyazıyı ekle</string>
+    <string name="erk_drift_undo">Düzeltilmiş parçayı kaldır / geri al</string>
+    <string name="erk_drift_cancel">Analizi iptal et</string>
 </resources>

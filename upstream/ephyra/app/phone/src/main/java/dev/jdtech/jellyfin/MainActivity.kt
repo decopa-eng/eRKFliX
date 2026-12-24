@@ -118,6 +118,7 @@ class MainActivity : AppCompatActivity() {
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         analyzeLocalSubtitle = if (localDocumentPlayerFactory.hasSubtitleAnalysisModel()) localDocumentPlayerFactory::proposeSubtitleDelay else null,
                         translateLocalSubtitle = if (localDocumentPlayerFactory.hasTranslationModel()) localDocumentPlayerFactory::translateLocalSubtitle else null,
+                        correctLocalSubtitleDrift = if (localDocumentPlayerFactory.hasSubtitleDriftModel()) localDocumentPlayerFactory::correctLocalSubtitleDrift else null,
                         localPipEnabled = true,
                         voiceSearchPermissions = voiceSearchPermissions,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,

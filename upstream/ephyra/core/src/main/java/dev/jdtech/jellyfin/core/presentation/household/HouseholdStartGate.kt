@@ -45,6 +45,7 @@ fun HouseholdStartGate(
     qrScanner: (@Composable (Boolean, (String)->Unit)->Unit)? = null,
     analyzeLocalSubtitle: AnalyzeLocalSubtitle? = null,
     translateLocalSubtitle: TranslateLocalSubtitle? = null,
+    correctLocalSubtitleDrift: CorrectLocalSubtitleDrift? = null,
     openExistingServer: Boolean = false,
     localPipEnabled: Boolean = false,
     voiceSearchPermissions: RuntimePermissions? = null,
@@ -124,7 +125,7 @@ fun HouseholdStartGate(
     if (local != null) {
         ErkHouseholdTheme {
             Surface(Modifier.fillMaxSize()) {
-                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle) { selection = null }
+                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift) { selection = null }
             }
         }
     } else if (!serverMode) {
