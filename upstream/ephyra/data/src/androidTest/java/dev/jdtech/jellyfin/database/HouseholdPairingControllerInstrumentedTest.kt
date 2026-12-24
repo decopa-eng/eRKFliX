@@ -95,8 +95,35 @@ class HouseholdPairingControllerInstrumentedTest {
                                 }
                                 assertTrue(remote.pending().isEmpty())
                                 assertEquals(12345L,store.read().viewing.single().positionMs)
-                                // Both peers have now observed the seed revisions. New independent
-                                // local writes are newer than either seed, independent of UUID order.
+                                // Exercise the actual application-level Sync now operation. Each
+                                // connection sends one durable update per direction; the controller
+                                // opens further authenticated rounds until both queues are empty.
+                                HouseholdProfileService(store).recordPlayback(local,media,42000,false)
+                                HouseholdProfileService(remote).recordPlayback(remoteId,remoteMedia,51000,false)
+                                HouseholdDuplexDelivery(remote,wire,pairing,issuer,joiner).use{duplex->
+                                    ServerSocket(0,4,loop).use{server->
+                                        server.soTimeout=5000
+                                        val peer=async(Dispatchers.IO){
+                                            var sent=0;var received=0
+                                            repeat(32){
+                                                val socket=try{server.accept()}catch(_:java.net.SocketTimeoutException){return@async sent to received}
+                                                val round=duplex.respond(socket)
+                                                if(round.sent)sent++
+                                                if(round.received)received++
+                                                if(!round.sent&&!round.received)return@async sent to received
+                                            }
+                                            sent to received
+                                        }
+                                        val localResult=controls.sync("127.0.0.1",server.localPort)
+                                        val peerResult=peer.await()
+                                        assertTrue(localResult.sent>=1&&localResult.received>=1)
+                                        assertTrue(peerResult.first>=1&&peerResult.second>=1)
+                                    }
+                                }
+                                assertEquals(51000L,store.read().viewing.single().positionMs)
+                                assertEquals(42000L,remote.read().viewing.single().positionMs)
+                                assertEquals(0,controls.status().pending)
+                                assertTrue(remote.pending().isEmpty())
                                 HouseholdProfileService(store).recordPlayback(local,media,32100,false)
                                 HouseholdProfileService(remote).setFavorite(remoteId,remoteMedia,true)
                                 coroutineScope {
@@ -123,7 +150,7 @@ class HouseholdPairingControllerInstrumentedTest {
                         }
                         controls.revoke()
                         assertEquals(HouseholdPairingControls.State.REVOKED,controls.status().state)
-                        assertEquals(state.copy(viewing=listOf(state.viewing.single().copy(positionMs=32100,favorite=true))),store.read())
+                        assertEquals(state.copy(viewing=listOf(state.viewing.single().copy(positionMs=51000,favorite=true))),store.read())
                     }finally{wire.fill(0)}
                 }finally{secret.fill(0)}
             }
