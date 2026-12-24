@@ -1,0 +1,106 @@
+name: Native Android Turkish translation feasibility
+on:
+  push:
+    branches: [development/subtitle-native-translation]
+permissions:
+  contents: read
+jobs:
+  translation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HARNESS_SHA: cf6351841e2886d8c4b3da95a33edd521e30776a
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact candidate and trusted CI harness
+        run: |
+          set -euo pipefail
+          for dir in project harness; do git init "$dir"; done
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$HARNESS_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$HARNESS_SHA"
+          test -s harness/ci/boot-android-emulator.sh
+      - name: Generate exact model and host token reference
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/translation-model"
+          assets=project/upstream/ephyra/player/local/src/androidTest/assets
+          mkdir -p "$root" "$assets" evidence
+          base='https://huggingface.co/Helsinki-NLP/opus-mt_tiny_eng-tur/resolve/daadff27d04f77a1f37b43ab4983ee50468ea7d7'
+          for file in model.tflite source.spm target.spm vocab.json config.json; do
+            curl --fail --silent --show-error --location --proto '=https' --max-time 120 --max-filesize 25000000 --retry 2 -o "$root/$file" "$base/$file"
+          done
+          (cd "$root" && sha256sum -c <<'HASHES'
+          6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723  model.tflite
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  source.spm
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  target.spm
+          5ad08bcc77230030648df7079b1523db693030fb9a206d83effbc66f2944f268  vocab.json
+          480c811721f0a0dca0aa632ceb566570f06c46d15ad9bbdfcbec58af4734aef0  config.json
+          HASHES
+          )
+          python3 -m venv "$RUNNER_TEMP/translation-venv"
+          "$RUNNER_TEMP/translation-venv/bin/python" -m pip install --only-binary=:all: --retries 2 ai-edge-litert==2.5.0 numpy==2.2.6 sentencepiece==0.2.1
+          "$RUNNER_TEMP/translation-venv/bin/python" project/research/translation-native-fixture.py "$root" evidence/translation-fixture.json
+          cp "$root/model.tflite" "$assets/translation-model.tflite"
+          cp "$root/config.json" "$assets/translation-config.json"
+          cp evidence/translation-fixture.json "$assets/translation-fixture.json"
+      - name: Restore Gradle dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Assemble test-only native translation APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/native-translation-$attempt.log"
+            if ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest 2>&1 | tee "$log"; then break; else rc=$?; fi
+            if [ "$attempt" -eq 3 ] || ! grep -Fq 'Received status code 429 from server: Too Many Requests' "$log" || grep -Eq '^e: file:' "$log"; then exit "$rc"; fi
+            sleep "$((attempt * 20))"
+          done
+      - name: Boot Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-translation
+      - name: Execute native model and compare actual token sequences
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          adb shell pm list instrumentation | tr -d '\r' | grep -F "instrumentation:$runner"
+          timeout 240 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.NativeSubtitleTranslationInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/translation-instrumentation.txt
+          adb logcat -d -s eRKVisionTranslation:I > ../../../evidence/translation-metrics.txt
+      - name: Require actual test and nine measured cases
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          raw = Path("evidence/translation-instrumentation.txt").read_text()
+          assert "INSTRUMENTATION_STATUS: class=dev.jdtech.jellyfin.player.local.engine.NativeSubtitleTranslationInstrumentedTest" in raw
+          assert "INSTRUMENTATION_STATUS: test=pinnedModelMatchesHostTokenSequencesOnAndroid" in raw
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$", raw) == ["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", raw)
+          assert not re.search(r"(?m)^(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!)", raw)
+          metrics = Path("evidence/translation-metrics.txt").read_text()
+          assert sorted(map(int,re.findall(r"fixture=(\d+) tokens=\d+ elapsedMs=\d+", metrics))) == list(range(9))
+          print("PASS eight independent host-token references plus repeated first cue on Android")
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: adb emu kill || true
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-translation-feasibility
+          path: evidence/
+          retention-days: 3
