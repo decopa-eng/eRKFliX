@@ -154,4 +154,7 @@
     <string name="erk_voice_failed" translatable="false">Cihazda Türkçe ses tanınamadı. Yazıyla arayabilirsiniz.</string>
     <string name="erk_local_decoder_capability" translatable="false">Seçili kod çözücü bu medya biçimini veya profilini desteklemiyor. Başka bir cihaz veya uyumlu medya sürümü gerekebilir.</string>
     <string name="erk_local_decoder_failure" translatable="false">Medya kod çözücüsü başlatılamadı veya oynatma sırasında hata verdi. Bu hata tek başına dosyanın bozuk olduğunu göstermez.</string>
+    <string name="erk_audio_direct_available" translatable="false">Android medya biçimi sorgusunda bitstream desteği bildirildi. Aktif AVR çıkışı doğrulanmadı.</string>
+    <string name="erk_audio_direct_not_reported" translatable="false">Android medya biçimi sorgusunda bitstream desteği bildirilmedi.</string>
+    <string name="erk_audio_direct_unknown" translatable="false">Android bitstream yetenek sorgusu kullanılamadı veya biçim kesin tanımlanamadı.</string>
 </resources>

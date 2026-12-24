@@ -5,6 +5,7 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.OptIn
@@ -25,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
@@ -57,11 +59,15 @@ private fun advertisedOutputs(manager: AudioManager?): List<AdvertisedDigitalOut
         }
     }.getOrNull()
 
-private fun selectedAudioDescription(tracks: Tracks): String? {
+private fun selectedAudioFormat(tracks: Tracks): Format? {
     val group = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
         ?: return null
     val index = (0 until group.length).firstOrNull { group.isTrackSelected(it) } ?: return null
-    val format = group.getTrackFormat(index)
+    return group.getTrackFormat(index)
+}
+
+private fun selectedAudioDescription(format: Format?): String? {
+    format ?: return null
     return listOfNotNull(
         format.sampleMimeType,
         format.channelCount.takeIf { it > 0 }?.let { "$it ch" },
@@ -69,7 +75,53 @@ private fun selectedAudioDescription(tracks: Tracks): String? {
     ).joinToString(" · ").ifBlank { null }
 }
 
-/** Enumerated output devices and selected track are NOT measurements of the active audio sink. */
+/** Query only exact known MIME families; no core substitution or guessing Atmos/DTS:X. */
+internal fun directQueryEncoding(mime: String?): Int? = when (mime) {
+    "audio/ac3" -> AudioFormat.ENCODING_AC3
+    "audio/eac3" -> AudioFormat.ENCODING_E_AC3
+    "audio/eac3-joc" -> AudioFormat.ENCODING_E_AC3_JOC
+    "audio/true-hd" -> AudioFormat.ENCODING_DOLBY_TRUEHD
+    "audio/vnd.dts" -> AudioFormat.ENCODING_DTS
+    // Generic DTS-HD MIME does not identify MA vs other extension profiles.
+    else -> null
+}
+
+internal enum class DirectBitstreamQuery { AVAILABLE, NOT_REPORTED, UNKNOWN }
+
+internal fun directBitstreamResult(mask: Int?): DirectBitstreamQuery = when {
+    mask == null || mask < 0 -> DirectBitstreamQuery.UNKNOWN
+    mask and AudioManager.DIRECT_PLAYBACK_BITSTREAM_SUPPORTED != 0 -> DirectBitstreamQuery.AVAILABLE
+    else -> DirectBitstreamQuery.NOT_REPORTED
+}
+
+/** Only conventional, explicitly represented channel counts. Do not pad or downmix. */
+internal fun directQueryChannelMask(channels: Int): Int? = when (channels) {
+    1 -> AudioFormat.CHANNEL_OUT_MONO
+    2 -> AudioFormat.CHANNEL_OUT_STEREO
+    6 -> AudioFormat.CHANNEL_OUT_5POINT1
+    8 -> AudioFormat.CHANNEL_OUT_7POINT1_SURROUND
+    else -> null
+}
+
+private fun queryDirectBitstream(manager: AudioManager?, format: Format?): DirectBitstreamQuery {
+    if (Build.VERSION.SDK_INT < 33 || manager == null || format == null) return DirectBitstreamQuery.UNKNOWN
+    val encoding = directQueryEncoding(format.sampleMimeType) ?: return DirectBitstreamQuery.UNKNOWN
+    val channelMask = directQueryChannelMask(format.channelCount) ?: return DirectBitstreamQuery.UNKNOWN
+    if (format.sampleRate !in 8000..192000) return DirectBitstreamQuery.UNKNOWN
+    // Capability probe for conventional media attributes, not an inspection of
+    // the player's actual AudioTrack. The Android platform may still re-encode.
+    return directBitstreamResult(runCatching {
+        manager.getDirectPlaybackSupport(
+            AudioFormat.Builder().setEncoding(encoding).setSampleRate(format.sampleRate)
+                .setChannelMask(channelMask).build(),
+            android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build(),
+        )
+    }.getOrNull())
+}
+
+/** Enumerated devices, selected track and a direct capability query are NOT active sink measurements. */
 @OptIn(UnstableApi::class)
 @Composable
 internal fun LocalAudioDiagnostics(player: Player) {
@@ -85,28 +137,34 @@ internal fun LocalAudioDiagnostics(player: Player) {
     val context = LocalContext.current
     val manager = remember(context) { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
     var outputs by remember(manager) { mutableStateOf(advertisedOutputs(manager)) }
-    var selected by remember(player) { mutableStateOf(selectedAudioDescription(player.currentTracks)) }
+    var selected by remember(player) { mutableStateOf(selectedAudioFormat(player.currentTracks)) }
+    var direct by remember(manager, player) { mutableStateOf(queryDirectBitstream(manager, selected)) }
 
     DisposableEffect(manager, player) {
         val listener = object : Player.Listener {
             override fun onTracksChanged(tracks: Tracks) {
-                selected = selectedAudioDescription(tracks)
+                selected = selectedAudioFormat(tracks)
+                direct = queryDirectBitstream(manager, selected)
             }
         }
         val callback = object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
                 outputs = advertisedOutputs(manager)
+                direct = queryDirectBitstream(manager, selected)
             }
 
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
                 outputs = advertisedOutputs(manager)
+                direct = queryDirectBitstream(manager, selected)
             }
         }
         player.addListener(listener)
         val registered = manager != null && runCatching {
             manager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
         }.isSuccess
-        if (!registered) outputs = advertisedOutputs(manager)
+        outputs = advertisedOutputs(manager)
+        selected = selectedAudioFormat(player.currentTracks)
+        direct = queryDirectBitstream(manager, selected)
         onDispose {
             player.removeListener(listener)
             if (registered) runCatching { manager?.unregisterAudioDeviceCallback(callback) }
@@ -114,7 +172,7 @@ internal fun LocalAudioDiagnostics(player: Player) {
     }
 
     Column(Modifier.padding(horizontal = 8.dp)) {
-        Text(stringResource(R.string.erk_audio_selected, selected ?: stringResource(R.string.erk_audio_unknown)))
+        Text(stringResource(R.string.erk_audio_selected, selectedAudioDescription(selected) ?: stringResource(R.string.erk_audio_unknown)))
         val available = outputs
         if (available.isNullOrEmpty()) {
             Text(stringResource(R.string.erk_audio_no_hdmi))
@@ -130,6 +188,11 @@ internal fun LocalAudioDiagnostics(player: Player) {
                 )
             }
         }
+        Text(stringResource(when (direct) {
+            DirectBitstreamQuery.AVAILABLE -> R.string.erk_audio_direct_available
+            DirectBitstreamQuery.NOT_REPORTED -> R.string.erk_audio_direct_not_reported
+            DirectBitstreamQuery.UNKNOWN -> R.string.erk_audio_direct_unknown
+        }))
         Text(stringResource(R.string.erk_audio_not_verified))
     }
 }
