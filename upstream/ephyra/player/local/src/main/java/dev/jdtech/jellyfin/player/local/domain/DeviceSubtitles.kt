@@ -89,7 +89,11 @@ class DeviceSubtitleImport(
     private val maxBytes: Long = MAX_DEVICE_SUBTITLE_BYTES,
 ) {
     /** Reads the file [displayName] from [open], and copies it when it is a subtitle file. */
-    fun import(displayName: String, open: () -> InputStream): DeviceSubtitleCopy {
+    fun import(displayName: String, open: () -> InputStream): DeviceSubtitleCopy =
+        import(displayName, preferTurkishLegacy = false, open = open)
+
+    /** Explicit Turkish legacy fallback; Unicode detection always takes precedence. */
+    fun import(displayName: String, preferTurkishLegacy: Boolean, open: () -> InputStream): DeviceSubtitleCopy {
         val bytes =
             try {
                 open().use { readAtMost(it) }
@@ -99,15 +103,20 @@ class DeviceSubtitleImport(
                 // No access (SecurityException), or a URI the provider does not take.
                 null
             } ?: return DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.UNREADABLE)
-        val text = decodeSubtitleText(bytes)
+        val text = decodeSubtitleText(bytes, preferTurkishLegacy)
         val format =
             DeviceSubtitleFormat.detect(displayName, text)
                 ?: return DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE)
         if (AutoSyncSubtitleCueParser.parse(text, "subtitle.${format.extension}").isEmpty()) {
             return DeviceSubtitleCopy.Failed(DeviceSubtitleFailure.NOT_SUBTITLE)
         }
-        // The hash of the file as it is: the same file is the same copy, whatever its encoding.
-        val hash = shortHash(bytes)
+        // Distinguish explicit alternate decoding from the original raw-byte cache identity.
+        // The normal upstream import keeps its existing identity and filename convention.
+        val hash = if (preferTurkishLegacy) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            digest.update("erkvision-windows-1254\u0000".toByteArray(Charsets.UTF_8))
+            digest.digest(bytes).take(8).joinToString("") { "%02x".format(it) }
+        } else shortHash(bytes)
         val file = File(root, cacheFileName(hash, format))
         // A copy that is there is this content already. A new one is written next to it first, so
         // a copy that is there is always whole.
@@ -213,7 +222,9 @@ class DeviceSubtitleList {
  * UTF-8 when the bytes are valid UTF-8, else Windows-1252 (an old SRT from Western Europe). Without
  * the mark.
  */
-fun decodeSubtitleText(bytes: ByteArray): String {
+fun decodeSubtitleText(bytes: ByteArray): String = decodeSubtitleText(bytes, preferTurkishLegacy = false)
+
+fun decodeSubtitleText(bytes: ByteArray, preferTurkishLegacy: Boolean): String {
     fun startsWith(vararg mark: Int) =
         bytes.size >= mark.size && mark.indices.all { bytes[it] == mark[it].toByte() }
     return when {
@@ -228,7 +239,7 @@ fun decodeSubtitleText(bytes: ByteArray): String {
                     .decode(ByteBuffer.wrap(bytes))
                     .toString()
             } catch (_: CharacterCodingException) {
-                String(bytes, Charset.forName("windows-1252"))
+                String(bytes, Charset.forName(if (preferTurkishLegacy) "windows-1254" else "windows-1252"))
             }
     }
 }

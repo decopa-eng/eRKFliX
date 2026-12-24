@@ -39,7 +39,7 @@ fun HouseholdStartGate(
     service: HouseholdProfileService,
     serverReady: Boolean,
     createLocalPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
-    importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
+    importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     openExistingServer: Boolean = false,
     localPipEnabled: Boolean = false,
     serverContent: @Composable () -> Unit,
@@ -51,16 +51,19 @@ fun HouseholdStartGate(
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     var pickerError by remember { mutableStateOf(false) }
     var wantsSubtitle by rememberSaveable { mutableStateOf(false) }
+    var preferTurkishLegacy by rememberSaveable { mutableStateOf(false) }
     var subtitleProfile by rememberSaveable { mutableStateOf<String?>(null) }
     var subtitleVideo by rememberSaveable { mutableStateOf<String?>(null) }
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val profileId = subtitleProfile
         val video = subtitleVideo?.let(Uri::parse)
+        val legacy = preferTurkishLegacy
+        preferTurkishLegacy = false
         subtitleProfile = null
         subtitleVideo = null
         if (profileId != null && video?.scheme == "content") {
             if (uri == null || uri.scheme == "content") {
-                selection = LocalDocumentSelection(profileId, video, uri)
+                selection = LocalDocumentSelection(profileId, video, uri, preferTurkishLegacy = uri != null && legacy)
             } else pickerError = true
         }
     }
@@ -69,6 +72,7 @@ fun HouseholdStartGate(
         val withSubtitle = wantsSubtitle
         requestedProfile = null
         wantsSubtitle = false
+        if (uri == null || profileId == null || uri.scheme != "content" || !withSubtitle) preferTurkishLegacy = false
         if (uri != null && profileId != null) {
             if (uri.scheme != "content") pickerError = true
             else if (!withSubtitle) selection = LocalDocumentSelection(profileId, uri)
@@ -80,28 +84,33 @@ fun HouseholdStartGate(
                 } catch (_: ActivityNotFoundException) {
                     subtitleProfile = null
                     subtitleVideo = null
+                    preferTurkishLegacy = false
                     pickerError = true
                 } catch (_: SecurityException) {
                     subtitleProfile = null
                     subtitleVideo = null
+                    preferTurkishLegacy = false
                     pickerError = true
                 }
             }
         }
     }
-    fun pickVideo(profileId: String, withSubtitle: Boolean) {
+    fun pickVideo(profileId: String, withSubtitle: Boolean, legacy: Boolean = false) {
         requestedProfile = profileId
         wantsSubtitle = withSubtitle
+        preferTurkishLegacy = withSubtitle && legacy
         pickerError = false
         try {
             picker.launch(arrayOf("video/*"))
         } catch (_: ActivityNotFoundException) {
             requestedProfile = null
             wantsSubtitle = false
+            preferTurkishLegacy = false
             pickerError = true
         } catch (_: SecurityException) {
             requestedProfile = null
             wantsSubtitle = false
+            preferTurkishLegacy = false
             pickerError = true
         }
     }
@@ -129,7 +138,7 @@ fun HouseholdStartGate(
                     }
                 },
                 onOpenLocalFile = { pickVideo(it, false) },
-                onOpenLocalWithSubtitle = { pickVideo(it, true) },
+                onOpenLocalWithSubtitle = { profileId, legacy -> pickVideo(profileId, true, legacy) },
             )
         }
     } else if (serverReady) {

@@ -149,6 +149,33 @@ class DeviceSubtitlesTest {
     }
 
     @Test
+    fun `explicit Turkish legacy fallback copies dotted and dotless I and Turkish consonants without collision`() {
+        val text = "1\n00:00:01,000 --> 00:00:03,000\nİstanbul, ışık, şğüöç, ĞŞ\n"
+        val bytes = text.toByteArray(charset("windows-1254"))
+        val normal = assertIs<DeviceSubtitleCopy.Copied>(
+            import.import("old.srt") { ByteArrayInputStream(bytes) },
+        ).subtitle
+        val turkish = assertIs<DeviceSubtitleCopy.Copied>(
+            import.import("old.srt", preferTurkishLegacy = true) { ByteArrayInputStream(bytes) },
+        ).subtitle
+        assertEquals(text, File(turkish.path).readText(Charsets.UTF_8))
+        assertTrue(normal.hash != turkish.hash)
+        assertTrue(normal.path != turkish.path)
+        assertTrue(File(normal.path).readText(Charsets.UTF_8) != text)
+        assertEquals(turkish, assertIs<DeviceSubtitleCopy.Copied>(
+            import.import("old.srt", preferTurkishLegacy = true) { ByteArrayInputStream(bytes) },
+        ).subtitle)
+    }
+
+    @Test
+    fun `explicit legacy mode still honors Unicode before fallback`() {
+        val text = "İstanbul ışık şğüöç"
+        assertEquals(text, decodeSubtitleText(text.toByteArray(Charsets.UTF_8), true))
+        val marked = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + text.toByteArray(Charsets.UTF_16LE)
+        assertEquals(text, decodeSubtitleText(marked, true))
+    }
+
+    @Test
     fun `a Windows-1252 SRT is copied as UTF-8`() {
         val text = "1\r\n00:00:01,000 --> 00:00:02,000\r\nCaf\u00e9 cr\u00e8me \u20ac5\r\n"
         val bytes = text.toByteArray(charset("windows-1252"))

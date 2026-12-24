@@ -51,7 +51,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 
-internal data class LocalDocumentSelection(val profileId: String, val uri: Uri, val subtitleUri: Uri? = null)
+internal data class LocalDocumentSelection(
+    val profileId: String,
+    val uri: Uri,
+    val subtitleUri: Uri? = null,
+    val preferTurkishLegacy: Boolean = false,
+)
 
 internal fun localDocumentKey(uriText: String): HouseholdMediaKey {
     val hash = MessageDigest.getInstance("SHA-256").digest(uriText.toByteArray(Charsets.UTF_8))
@@ -65,7 +70,7 @@ internal fun LocalDocumentPlayback(
     selection: LocalDocumentSelection,
     service: HouseholdProfileService,
     createPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
-    importLocalSubtitle: suspend (Uri, File) -> ExternalSubtitle?,
+    importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     pipEnabled: Boolean,
     onClose: () -> Unit,
 ) {
@@ -269,7 +274,7 @@ internal fun LocalDocumentPlayback(
                 val item = MediaItem.Builder().setUri(selection.uri)
                 val external = selection.subtitleUri?.let { uri ->
                     try {
-                        importLocalSubtitle(uri, subtitleRoot).also { subtitleImportFailed = it == null }
+                        importLocalSubtitle(uri, subtitleRoot, selection.preferTurkishLegacy).also { subtitleImportFailed = it == null }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {

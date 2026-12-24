@@ -24,13 +24,13 @@ class LocalDocumentPlayerFactory @Inject constructor(
     private val application: Application,
 ) {
     /** Caller owns a unique, private session cache directory and its cleanup. */
-    suspend fun importSubtitle(uri: Uri, root: File): ExternalSubtitle? = withContext(Dispatchers.IO) {
+    suspend fun importSubtitle(uri: Uri, root: File, preferTurkishLegacy: Boolean): ExternalSubtitle? = withContext(Dispatchers.IO) {
         require(uri.scheme == "content")
         val name = runCatching {
             application.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
         }.getOrNull() ?: "subtitle"
-        when (val result = DeviceSubtitleImport(root).import(name) {
+        when (val result = DeviceSubtitleImport(root).import(name, preferTurkishLegacy) {
             application.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("Subtitle unavailable")
         }) {
             is DeviceSubtitleCopy.Copied -> ExternalSubtitle(
