@@ -642,6 +642,55 @@ def run_presentation_only():
     until(lambda: visible("Aile profilleri"), "return after presentation controls")
 
 
+def run_caption_appearance_only():
+    filename = prepare_track_fixture()
+    before = snapshot()
+    target = before["activeId"]
+    expected = json.loads(json.dumps(before["profiles"]))
+    chosen = next(p for p in expected if p["id"] == target)
+    chosen["presentation"] = {"captionPreset": "YELLOW_OUTLINE", "captionHeight": "RAISED"}
+
+    def open_appearance():
+        tap("Görüntü ve oynatma ayarları", scroll=False)
+        dialog_tap(lambda root: "Altyazı görünümü" if find_target(root, "Altyazı görünümü") else None)
+
+    def expect_text(label):
+        dialog_find(lambda root: label if any(n.get("text") == label for n in root.iter("node")) else None)
+
+    def close_video():
+        tap("Kapat ve konumu kaydet", scroll=False)
+        until(lambda: visible("Aile profilleri"), "close caption fixture")
+
+    open_track_fixture(filename)
+    open_appearance()
+    expect_text("Seçili altyazı stili: Sistem stili")
+    expect_text("Seçili altyazı yüksekliği: Alt konum")
+    for label in ("Sarı, siyah kenarlı", "Yukarı al"):
+        dialog_tap(lambda root: label if find_target(root, label) else None)
+    expect_text("Seçili altyazı stili: Sarı, siyah kenarlı")
+    expect_text("Seçili altyazı yüksekliği: Yukarı al")
+    tap("Tamam", scroll=False)
+    # Session edits are not persisted until the existing explicit profile save action.
+    assert snapshot()["profiles"] == before["profiles"]
+    dialog_tap(lambda root: "Bu profil için kaydet" if find_target(root, "Bu profil için kaydet") else None)
+    expect_state(lambda state: state["profiles"] == expected, "exact profile appearance persisted")
+    tap("Tamam", scroll=False)
+    close_video()
+
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    assert snapshot()["profiles"] == expected
+    open_track_fixture(filename)
+    open_appearance()
+    expect_text("Seçili altyazı stili: Sarı, siyah kenarlı")
+    expect_text("Seçili altyazı yüksekliği: Yukarı al")
+    tap("Tamam", scroll=False)
+    tap("Tamam", scroll=False)
+    close_video()
+    assert snapshot()["profiles"] == expected
+    print("PASS explicit profile appearance save and restart; other profile unchanged", flush=True)
+
+
 def run_profile_presentation_only():
     run_profile_presentation(prepare_track_fixture())
 
@@ -1150,6 +1199,8 @@ if __name__ == "__main__":
         run_video_diagnostics_only()
     elif sys.argv[1:] == ["--presentation-only"]:
         run_presentation_only()
+    elif sys.argv[1:] == ["--caption-appearance-only"]:
+        run_caption_appearance_only()
     elif sys.argv[1:] == ["--profile-presentation-only"]:
         run_profile_presentation_only()
     elif sys.argv[1:] == ["--pip-only"]:
