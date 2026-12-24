@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -112,6 +116,7 @@ internal const val FAVORITES_EMPTY_TAG = "ce_favorites_empty"
 
 internal fun favoritesCardTag(id: ItemId) = "ce_favorites_card_${id.asString()}"
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun FavoritesScreenLayout(
     state: CollectionState,
@@ -126,7 +131,7 @@ internal fun FavoritesScreenLayout(
     // CE (#1240)
     val posterSize = LocalPosterSize.current
 
-    Box(modifier = modifier.fillMaxSize().testTag(FAVORITES_SCREEN_TAG)) {
+    Box(modifier = modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.testTag(FAVORITES_SCREEN_TAG)) {
         when {
             (!loaded || state.isLoading) && state.sections.isEmpty() -> {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -205,34 +210,39 @@ internal fun FavoritesScreenLayout(
         }
     }
 
-    val left = remember { Triple(focusPosition.row, focusPosition.column, focusPosition.key) }
-    RestoreFocus(
-        position = focusPosition,
-        // Not while the error shows: TvLoadError focuses Retry, and the cards after a Retry.
-        ready =
-            loaded &&
-                (!state.isLoading || state.sections.isNotEmpty()) &&
-                (state.error == null || state.sections.isNotEmpty()),
-    ) { position ->
-        if (state.sections.isEmpty()) return@RestoreFocus
-
-        val (leftRow, leftColumn, key) = left
-        val found =
-            state.sections.withIndex().firstNotNullOfOrNull { (r, section) ->
-                section.items
-                    .indexOfFirst { it.id.asString() == key }
-                    .takeIf { it >= 0 }
-                    ?.let { c -> r to c }
+    // Empty <-> populated changes replace the entire focusable subtree. Re-arm
+    // restoration only on that boundary, not on ordinary row updates. The
+    // existing drawer suppression prevents stealing intentionally held focus.
+    key(state.sections.isEmpty()) {
+        val left = remember { Triple(focusPosition.row, focusPosition.column, focusPosition.key) }
+        RestoreFocus(
+            position = focusPosition,
+            // Not while the error shows: TvLoadError focuses Retry, and the cards after a Retry.
+            ready =
+                loaded &&
+                    (!state.isLoading || state.sections.isNotEmpty()) &&
+                    (state.error == null || state.sections.isNotEmpty()),
+        ) { position ->
+            if (state.sections.isEmpty()) return@RestoreFocus
+    
+            val (leftRow, leftColumn, key) = left
+            val found =
+                state.sections.withIndex().firstNotNullOfOrNull { (r, section) ->
+                    section.items
+                        .indexOfFirst { it.id.asString() == key }
+                        .takeIf { it >= 0 }
+                        ?.let { c -> r to c }
+                }
+            if (found != null) {
+                position.save(found.first, found.second, key)
+            } else {
+                val r = leftRow.coerceIn(0, state.sections.lastIndex)
+                position.save(r, leftColumn.coerceIn(0, state.sections[r].items.lastIndex))
             }
-        if (found != null) {
-            position.save(found.first, found.second, key)
-        } else {
-            val r = leftRow.coerceIn(0, state.sections.lastIndex)
-            position.save(r, leftColumn.coerceIn(0, state.sections[r].items.lastIndex))
+            listState.scrollIntoView(1 + position.row)
+            withFrameNanos {}
+            rowStates[state.sections[position.row].id]?.scrollIntoView(position.column)
         }
-        listState.scrollIntoView(1 + position.row)
-        withFrameNanos {}
-        rowStates[state.sections[position.row].id]?.scrollIntoView(position.column)
     }
 }
 

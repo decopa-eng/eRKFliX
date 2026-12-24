@@ -1,0 +1,3 @@
+# TV favorites live refresh focus candidate
+
+Actual 71d737d TV runtime 51549322215 observed peer removal successfully. Readdition persisted server-side and Movies heading appeared but the card label was not accessible while the drawer held automatic profile focus. Root cause hypothesis: RestoreFocus runs once per composition, so replacing empty/nonempty focusable subtrees does not re-arm it. Re-arm on empty/nonempty boundary, preserve existing drawer suppression, expose existing exact favorite card test tags as resource IDs only in this screen. Require all four Compose focus cases and actual peer remove/readd runtime gate; heading alone is not evidence. No new server logic, permissions or dependencies. Candidate unverified until tests pass.

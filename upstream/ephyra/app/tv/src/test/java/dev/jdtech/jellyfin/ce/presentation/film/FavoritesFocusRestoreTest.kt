@@ -75,6 +75,31 @@ class FavoritesFocusRestoreTest {
         hasAnyAncestor(hasTestTag(favoritesCardTag(item.id))) and isFocusable()
 
     @Test
+    fun remoteRemovalAndReadditionRestoresFocusWithoutNavigation() = runComposeUiTest {
+        val populated = CollectionState(
+            sections = listOf(CollectionSection(
+                id = Constants.FAVORITE_TYPE_MOVIES,
+                name = UiText.StringResource(CoreR.string.movies_label),
+                items = listOf(movies[0]),
+            )),
+        )
+        var state by mutableStateOf(populated)
+        setContent {
+            FindroidTheme {
+                FavoritesScreenLayout(state = state, onItemClick = {}, onRetry = {})
+            }
+        }
+        waitForIdle()
+        onNode(card(movies[0])).assertIsFocused()
+        runOnIdle { state = CollectionState(sections = emptyList()) }
+        waitForIdle()
+        onNodeWithTag(FAVORITES_EMPTY_TAG).assertIsDisplayed().assertIsFocused()
+        runOnIdle { state = populated }
+        waitForIdle()
+        onNode(card(movies[0])).assertIsFocused()
+    }
+
+    @Test
     fun firstVisitFocusesTheFirstCard() = runComposeUiTest {
         val state =
             CollectionState(
