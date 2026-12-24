@@ -172,7 +172,8 @@ class HouseholdDuplexDeliveryTest {
             sa.revokeNetwork(true)
             assertFails { sa.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",4444)) }
             assertEquals(43210L,sa.read().viewing.single().positionMs)
-            assertTrue(sa.read().viewing.single().favorite.not())
+            // Revocation disables network only; already-synchronized local state remains.
+            assertTrue(sa.read().viewing.single().favorite)
         } finally {dir.deleteRecursively()}
     }
 }
