@@ -57,6 +57,24 @@ def launch_jellyfin_household():
     raise AssertionError("Jellyfin app did not reach its own household screen")
 
 
+def immersive_education_ack(root):
+    # Android's first immersive-mode education overlay, not an app dialog.
+    if root is None:
+        return None
+    for package in ("com.android.systemui", "android"):
+        nodes = [n for n in root.iter("node") if n.get("package") == package]
+        if not any(n.get("text") == "Viewing full screen" for n in nodes):
+            continue
+        if not any(n.get("text") == "To exit, swipe down from the top of your screen" for n in nodes):
+            continue
+        buttons = [n for n in nodes if n.get("text") == "Got it"
+                   and n.get("class") == "android.widget.Button"
+                   and n.get("clickable") == "true" and n.get("enabled") == "true"]
+        if len(buttons) == 1:
+            return center(buttons[0].get("bounds", ""))
+    return None
+
+
 def verify_launcher_guard():
     import xml.etree.ElementTree as ET
     xml = """<hierarchy><node package="android" text="Pixel Launcher isn't responding"/>
@@ -66,6 +84,19 @@ def verify_launcher_guard():
                     xml.replace('package="android"', 'package="other.app"'),
                     xml.replace('clickable="true"', 'clickable="false"')):
         assert pixel_launcher_anr_close(ET.fromstring(changed)) is None
+
+
+def verify_immersive_guard():
+    import xml.etree.ElementTree as ET
+    xml = """<hierarchy><node package="com.android.systemui" text="Viewing full screen"/>
+    <node package="com.android.systemui" text="To exit, swipe down from the top of your screen"/>
+    <node package="com.android.systemui" text="Got it" class="android.widget.Button" clickable="true" enabled="true" bounds="[10,10][100,100]"/></hierarchy>"""
+    assert immersive_education_ack(ET.fromstring(xml)) == (55, 55)
+    for changed in (xml.replace("Viewing full screen", "Other message"),
+                    xml.replace("To exit, swipe down from the top of your screen", "Other guidance"),
+                    xml.replace("com.android.systemui", PACKAGE),
+                    xml.replace('enabled="true"', 'enabled="false"')):
+        assert immersive_education_ack(ET.fromstring(changed)) is None
 
 
 def tap_any(labels, seconds=60):
@@ -185,9 +216,28 @@ def run():
         session = playing()
         return session if session and session[0] == first[0] and session[1] >= minimum_resume else None
     threshold = until(reached_resume_threshold, "actual session reaches configured server resume threshold", 180)
-    # Stop through normal player navigation, never directly edit server progress.
+    # Dismiss only the observed Android immersive education overlay, if present.
+    # No global setting change, force-stop or direct server mutation.
+    ack = immersive_education_ack(tree())
+    if ack is not None:
+        adb("shell", "input", "tap", str(ack[0]), str(ack[1]))
+        until(lambda: immersive_education_ack(tree()) is None, "immersive education dismissed", 15)
+        print("PASS Android immersive education acknowledged", flush=True)
+    assert player_foreground()
+    print("Reached resume threshold, actual position seconds:", threshold[1] / 10_000_000, flush=True)
     adb("shell", "input", "keyevent", "4")
-    until(lambda: not player_foreground(), "exit actual player", 60)
+    def returned_to_catalog():
+        if player_foreground():
+            return False
+        root = tree()
+        return root is not None and any(n.get("package") == PACKAGE and n.get("text") == TITLE
+                                        for n in root.iter("node"))
+    until(returned_to_catalog, "exit actual player and return to selected film", 60)
+    def stopped():
+        return not any(s.get("Id") == first[0] and
+                       (s.get("NowPlayingItem") or {}).get("Id") == item_id
+                       for s in observer("/Sessions"))
+    until(stopped, "server observes playback stop", 60)
     def saved():
         item = observer("/Items/" + item_id + "?userId=" + uid)
         position = (item.get("UserData") or {}).get("PlaybackPositionTicks", 0)
@@ -199,4 +249,5 @@ def run():
 
 if __name__ == "__main__":
     verify_launcher_guard()
+    verify_immersive_guard()
     run()

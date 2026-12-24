@@ -1,5 +1,10 @@
 name: eRKVISION Jellyfin phone runtime
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'ci/jellyfin-phone-smoke.py'
+      - '.github/workflows/jellyfin-phone-smoke.yml'
   workflow_run:
     workflows: ['eRKVISION brand preview']
     branches: [development/erkvision]
@@ -21,7 +26,7 @@ jobs:
     if: >-
       github.repository == 'decopa-eng/eRKVision' &&
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' &&
       github.event.workflow_run.head_sha == '543f902e5258a428b72cad58ed55f24f72ac67fe'))
@@ -29,7 +34,7 @@ jobs:
     timeout-minutes: 90
     env:
       SOURCE_SHA: 543f902e5258a428b72cad58ed55f24f72ac67fe
-      SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
+      SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run || '51497255387' }}
       EPHYRA_TEST_SERVER_NAME: erkvision-contract-jellyfin
       EPHYRA_TEST_SERVER_PORT: '8096'
       EPHYRA_TEST_SERVER_IMAGE: jellyfin/jellyfin:12.4

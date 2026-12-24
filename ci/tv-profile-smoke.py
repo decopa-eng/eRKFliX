@@ -301,11 +301,13 @@ def launch_tv():
     # An ordinary explicit activity start, with a single bounded retry only when
     # the documented launcher/setup screen obscures the app on this CI emulator.
     for attempt in (1, 2):
-        result = adb("shell", "am", "start", "-W", "-n", phone["ACTIVITY"], timeout=45, check=False)
+        # Do not block on ActivityManager's -W drawn callback: a previous
+        # restart timed out there before the actual UI was inspected.
+        result = adb("shell", "am", "start", "-n", phone["ACTIVITY"], timeout=45, check=False)
         print("TV launch", attempt, result.returncode, result.stdout.strip(), result.stderr.strip(), flush=True)
         if result.returncode != 0 or re.search(r"(?im)^\s*(?:Error|Exception):", result.stdout + result.stderr):
             raise AssertionError("TV explicit activity start failed")
-        deadline = time.monotonic() + 40
+        deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
             root = tree()
             if own_household(root):
