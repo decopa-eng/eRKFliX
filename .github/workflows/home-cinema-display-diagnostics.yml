@@ -1,0 +1,54 @@
+name: Home cinema display diagnostic candidate
+on:
+  push:
+    branches: [development/home-cinema-display-diagnostics]
+    paths:
+      - '.github/workflows/home-cinema-display-diagnostics.yml'
+      - 'upstream/ephyra/core/**'
+permissions:
+  contents: read
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact candidate
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project remote add origin https://github.com/decopa-eng/eRKVision.git
+          git -C project fetch --depth=1 origin "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Compile and execute display diagnostic tests
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :core:testLibreDebugUnitTest --tests 'dev.jdtech.jellyfin.core.presentation.household.LocalVideoDiagnosticsTest' --tests 'dev.jdtech.jellyfin.core.presentation.household.LocalAudioDiagnosticsTest'
+      - name: Require nine actual passing cases
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          base = "project/upstream/ephyra/core/build/test-results/testLibreDebugUnitTest/"
+          for name, count in [("LocalVideoDiagnosticsTest", 5), ("LocalAudioDiagnosticsTest", 4)]:
+              paths = glob.glob(base + "TEST-*" + name + ".xml")
+              assert len(paths) == 1, (name, paths)
+              root = ET.parse(paths[0]).getroot()
+              cases = root.findall("testcase")
+              assert len(cases) == count, (name, len(cases))
+              assert len({c.attrib["name"] for c in cases}) == count
+              assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
+              print(name, count, "passed", [c.attrib["name"] for c in cases])
+          PY
+      - name: Retain test evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: home-cinema-diagnostic-test-results
+          path: project/upstream/ephyra/core/build/test-results/testLibreDebugUnitTest/TEST-*.xml
+          retention-days: 3
