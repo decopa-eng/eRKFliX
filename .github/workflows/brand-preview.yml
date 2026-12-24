@@ -53,6 +53,14 @@ jobs:
           export PATH="$JAVA_HOME/bin:$PATH"
           bash -n ../../ci/run-preview-unit-tests.sh
           bash ../../ci/run-preview-unit-tests.sh
+      - name: Preserve failed unit test evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-preview-unit-test-failure
+          path: project/upstream/ephyra/**/build/test-results/**/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
       - name: Verify package identity and collect APKs
         shell: bash
         run: |
