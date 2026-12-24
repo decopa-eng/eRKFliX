@@ -1,0 +1,116 @@
+name: eRKVISION live Jellyfin contracts
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/jellyfin-live-contracts.yml'
+      - 'ci/prepare-jellyfin-contract-fixture.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-jellyfin-live-contracts
+  cancel-in-progress: false
+jobs:
+  live:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SOURCE_SHA: f0cedd939d88b08229b63b767b1b0d35591a6e55
+      EPHYRA_TEST_SERVER_NAME: erkvision-contract-jellyfin
+      EPHYRA_TEST_SERVER_PORT: '8096'
+      EPHYRA_TEST_SERVER_IMAGE: jellyfin/jellyfin:12.4
+    steps:
+      - name: Fetch exact harness and accepted product
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in harness project; do
+            git init "$dir"
+          done
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          echo "EPHYRA_TEST_SERVER_DIR=$RUNNER_TEMP/erkvision-live-jellyfin" >> "$GITHUB_ENV"
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+      - name: Prepare and start isolated synthetic Jellyfin
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -a project/upstream/ephyra/tools/test-server fixture
+          python3 harness/ci/prepare-jellyfin-contract-fixture.py fixture
+          bash -n fixture/setup.sh
+          python3 -m py_compile fixture/configure.py
+          docker pull "$EPHYRA_TEST_SERVER_IMAGE"
+          digest="$(docker image inspect "$EPHYRA_TEST_SERVER_IMAGE" --format '{{index .RepoDigests 0}}')"
+          [[ "$digest" =~ ^jellyfin/jellyfin@sha256:[0-9a-f]{64}$ ]]
+          export EPHYRA_TEST_SERVER_IMAGE="$digest"
+          echo "Resolved server image: $digest" >> "$GITHUB_STEP_SUMMARY"
+          bash fixture/setup.sh up
+          test "$(docker inspect -f '{{range (index .HostConfig.PortBindings "8096/tcp")}}{{.HostIp}}:{{.HostPort}}{{end}}' "$EPHYRA_TEST_SERVER_NAME")" = '127.0.0.1:8096'
+          python3 fixture/user.py add contract --no-password
+          python3 - <<'PY'
+          import json, os, urllib.request
+          with urllib.request.urlopen("http://127.0.0.1:8096/System/Info/Public", timeout=10) as response:
+              info = json.load(response)
+          assert info["StartupWizardCompleted"] is True
+          assert info["ProductName"] == "Jellyfin Server"
+          version = info["Version"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(f"Jellyfin version: {version}\n")
+          PY
+      - name: Run adapter contracts against the actual disposable server
+        working-directory: project/upstream/ephyra
+        env:
+          EPHYRA_TEST_SERVER: http://127.0.0.1:8096
+          EPHYRA_TEST_USER: contract
+          EPHYRA_TEST_PASSWORD: ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain -Dcontract.record=false :server:jellyfin:testDebugUnitTest --tests '*Contract*' --rerun
+      - name: Summarize live contract results
+        if: always()
+        shell: python3 {0}
+        run: |
+          import glob, os, xml.etree.ElementTree as ET
+          from collections import Counter
+          counts = Counter()
+          for path in glob.glob("project/upstream/ephyra/server/jellyfin/build/test-results/testDebugUnitTest/TEST-*.xml"):
+              root = ET.parse(path).getroot()
+              if not root.get("name", "").endswith("ContractTest"):
+                  continue
+              for k in ("tests", "failures", "errors", "skipped"):
+                  counts[k] += int(root.get(k, "0"))
+          print(dict(counts))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              out.write(f"Live adapter contract cases: {counts['tests']}; failures: {counts['failures']}; errors: {counts['errors']}; skipped: {counts['skipped']}\n")
+              out.write("Optional fixtures may be absent; not an Android playback or full feature acceptance.\n")
+          assert counts["tests"] > counts["skipped"] and counts["failures"] == counts["errors"] == 0
+      - name: Upload synthetic contract test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-live-jellyfin-contract-reports
+          path: project/upstream/ephyra/server/jellyfin/build/test-results/testDebugUnitTest/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Remove disposable server
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if docker container inspect "$EPHYRA_TEST_SERVER_NAME" >/dev/null 2>&1; then
+            docker rm -f "$EPHYRA_TEST_SERVER_NAME"
+          fi
+          test ! "$(docker ps -a --filter "name=^/$EPHYRA_TEST_SERVER_NAME$" --format '{{.Names}}')"
