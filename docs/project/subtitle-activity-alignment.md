@@ -17,3 +17,7 @@ Run 51527837241 on d373122 again passed all seven JVM tests. Explicit adb am ins
 ## Native decoder failure isolation
 
 Run 51530139469 now actually executed the exact Android test; first audio track decode returned null (instrumentation status -2). Seven JVM tests passed. Evidence artifact 17745326915 shows two AAC decoder instances allocated with 48 kHz mono PCM16 output setup and encoder delay 1024; no exact internal rejection identified. Preserve all original decoder validation and coverage checks. Add optional internal diagnostic callback with fixed rejection labels or stage and exception class only, no URI, raw audio, credentials or exception message. Instrumentation assertions now expose the specific failure reason. This is diagnostic instrumentation, not a proven decoder repair. No new dependencies or permission. Candidate stays separate from active product.
+
+## Coverage failure observed
+
+Exact dd6fb4f retry 51532592102 passed seven JVM tests; real instrumented case failed first track with insufficient-coverage (not exception or timeout). The first attempt failed dependency resolution HTTP 429 before tests. Add bounded numeric diagnostic counters for fed samples, input EOS timestamp, decoded frame counts and first/last timestamps plus covered-window count. Existing 90% coverage gate and all validation preserved; no padding, fabricated silence or timestamp rewrite. Need exact runtime counters to localize coverage loss. This is diagnostic work, not a proven decoder fix.

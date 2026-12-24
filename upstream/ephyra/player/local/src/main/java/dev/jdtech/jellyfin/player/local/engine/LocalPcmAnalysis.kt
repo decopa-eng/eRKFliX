@@ -54,6 +54,14 @@ internal object LocalPcmAnalysis {
             var sampleRate = 0
             var channels = 0
             var accumulator: PcmActivityWindows? = null
+            var inputCount = 0
+            var firstInputUs: Long? = null
+            var lastInputUs: Long? = null
+            var outputCount = 0
+            var outputFrames = 0L
+            var firstOutputUs: Long? = null
+            var lastOutputUs: Long? = null
+            var eosInputUs: Long? = null
 
             while (!outputDone) {
                 ensureActive()
@@ -65,6 +73,7 @@ internal object LocalPcmAnalysis {
                         val pts = extractor.sampleTime
                         if (pts < 0 || pts >= durationUs) {
                             decoder.queueInputBuffer(slot, 0, 0, durationUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            eosInputUs = pts
                             inputDone = true
                         } else {
                             if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_ENCRYPTED != 0) return@withContext reject("encrypted")
@@ -73,6 +82,9 @@ internal object LocalPcmAnalysis {
                             val size = extractor.readSampleData(buffer, 0)
                             if (size < 0 || size > buffer.capacity()) return@withContext reject("input-size")
                             decoder.queueInputBuffer(slot, 0, size, pts, 0)
+                            inputCount++
+                            if (firstInputUs == null) firstInputUs = pts
+                            lastInputUs = pts
                             extractor.advance()
                         }
                     }
@@ -109,6 +121,10 @@ internal object LocalPcmAnalysis {
                                 buffer.asShortBuffer().get(samples)
                                 stage = "accumulate"
                                 sink.add(samples, info.presentationTimeUs)
+                                outputCount++
+                                outputFrames += samples.size / channels
+                                if (firstOutputUs == null) firstOutputUs = info.presentationTimeUs
+                                lastOutputUs = info.presentationTimeUs
                             }
                             outputDone = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
                         } finally {
@@ -119,7 +135,13 @@ internal object LocalPcmAnalysis {
             }
             // Missing timeline evidence must not become silent speech-detector input.
             val windows = accumulator?.finish() ?: return@withContext reject("no-pcm")
-            if (windows.size < durationMs / 100 * 0.9) reject("insufficient-coverage") else windows
+            if (windows.size < durationMs / 100 * 0.9) {
+                // Numeric timeline evidence only, no media contents, URI or identity.
+                reject("insufficient-coverage windows=${windows.size}/${durationMs / 100}" +
+                    " inputCount=$inputCount firstInputUs=$firstInputUs lastInputUs=$lastInputUs eosInputUs=$eosInputUs" +
+                    " outputCount=$outputCount outputFrames=$outputFrames firstOutputUs=$firstOutputUs lastOutputUs=$lastOutputUs" +
+                    " sampleRate=$sampleRate channels=$channels")
+            } else windows
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
