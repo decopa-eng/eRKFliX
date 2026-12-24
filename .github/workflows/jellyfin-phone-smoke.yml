@@ -129,6 +129,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m py_compile harness/ci/jellyfin-phone-smoke.py
+          if grep -Fq 'fun ReloadVisibleUserData(' project/upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/utils/ReloadOnResume.kt; then
+            export EXPECT_VISIBLE_USER_DATA_SYNC=1
+          fi
           mkdir -p evidence
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/jellyfin-screen.png 2>/dev/null || true; exit "$code"' EXIT
           python3 harness/ci/jellyfin-phone-smoke.py | tee evidence/jellyfin-phone.txt

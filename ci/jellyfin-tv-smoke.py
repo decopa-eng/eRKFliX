@@ -199,6 +199,17 @@ def run():
     select(("Add user", "Kullanıcı ekle"))
     enter(("Username", "Kullanıcı adı"), USERNAME)
     select(("Login", "Giriş yap"))
+    if os.environ.get("EXPECT_VISIBLE_USER_DATA_SYNC") == "1":
+        drawer = until(lambda: catalog_drawer_state(tree()), "actual TV catalog home or drawer", seconds=90)
+        if drawer == "closed-home":
+            key(4)
+            until(lambda: catalog_drawer_state(tree()) == "open", "TV drawer expanded", seconds=30)
+        select(("Favorites", "Favoriler"))
+        # The TV APK has the same package and the shared account-specific loader.
+        # While checking membership, do not send any remote input.
+        phone["verify_live_favorite_changes"](peer, item_id, True)
+        key(4)  # The actual CE MainScreen returns other destinations to Home.
+        until(lambda: catalog_drawer_state(tree()), "TV returns to authenticated home", seconds=90)
     open_search()
     enter(("Search movies, shows, episodes…", "Filmleri, dizileri, bölümleri arayın…"), "Long Movie")
     select((TITLE,))

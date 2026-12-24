@@ -150,6 +150,38 @@ def api_observer():
             return json.load(response)
     return get
 
+def own_favorite_label(root, labels):
+    if root is None:
+        return False
+    return any(n.get("package") == PACKAGE and
+               n.get("text") in labels and center(n.get("bounds", "")) is not None
+               for n in root.iter("node"))
+
+
+EMPTY_FAVORITES = ("You have no favorites", "Hiç favoriniz yok")
+
+
+def verify_live_favorite_changes(peer, item_id, baseline):
+    """No navigation, refresh gesture or app restart between peer write and UI assertion."""
+    def state_matches(favorite):
+        root = tree()
+        has_item = own_favorite_label(root, (TITLE,))
+        empty = own_favorite_label(root, EMPTY_FAVORITES)
+        return has_item and not empty if favorite else empty and not has_item
+
+    assert peer.state(item_id)[1] == baseline
+    until(lambda: state_matches(baseline), "initial app-owned favorites membership", 60)
+    time.sleep(3)
+    assert state_matches(baseline)
+    for desired in (not baseline, baseline):
+        position, _, played = peer.state(item_id)
+        peer.write(item_id, IsFavorite=desired)
+        until(lambda: peer.state(item_id) == (position, desired, played),
+              "peer favorite-only update persisted without changing playback", 30)
+        until(lambda: state_matches(desired), "visible favorites changes without user refresh", 45)
+        print("PASS actual visible favorite membership follows authenticated peer:", desired, flush=True)
+
+
 def run():
     observer = api_observer()
     users = [u for u in observer("/Users") if u["Name"] == USERNAME]
@@ -181,6 +213,14 @@ def run():
     edit(0, USERNAME)
     hide_ime_if_visible()
     tap_any(("Login", "Giriş yap"))
+    if os.environ.get("EXPECT_VISIBLE_USER_DATA_SYNC") == "1":
+        peer_type = runpy.run_path(str(Path(__file__).with_name("jellyfin-cross-device-smoke.py")),
+                                   run_name="peer_helpers")["Client"]
+        live_peer = peer_type(USERNAME, "erkvision-phone-visible-favorites-peer-ci")
+        assert live_peer.uid == uid and live_peer.catalog()["Id"] == item_id
+        tap_any(("Favorites", "Favoriler"), seconds=90)
+        verify_live_favorite_changes(live_peer, item_id, False)
+        tap_any(("Home", "Ana Sayfa"), seconds=60)
     # The search input is reached only after actual authentication.
     tap_any(("Search movies and TV shows", "Film ve Dizileri ara", "Search", "Ara"), seconds=90)
     edit(0, "Long Movie")
