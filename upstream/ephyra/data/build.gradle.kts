@@ -16,6 +16,7 @@ android {
 
     defaultConfig {
         minSdk = Versions.MIN_SDK
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("int", "VERSION_CODE", Versions.APP_CODE.toString())
         buildConfigField("String", "VERSION_NAME", "\"${Versions.APP_NAME}\"")
@@ -55,6 +56,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.timber)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.androidx.room3.testing)
     testImplementation(libs.junit)
     testImplementation(projects.testing)
