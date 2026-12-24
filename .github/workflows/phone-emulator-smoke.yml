@@ -145,6 +145,9 @@ jobs:
               parser_source="$(git -C source-metadata show "$SOURCE_SHA:upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/AutoSyncSubtitleCueParser.kt")"
               if [[ "$parser_source" == *"fields.lastOrNull()"* ]]; then
                 echo "EXPECT_LOCAL_SIDECAR_FORMATS=1" >> "$GITHUB_ENV"
+                if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/DeviceTtmlValidation.kt"; then
+                  echo "EXPECT_LOCAL_TTML=1" >> "$GITHUB_ENV"
+                fi
               fi
               if [[ "$player_source" == *"preferTurkishLegacy"* ]]; then
                 echo "EXPECT_TURKISH_LEGACY_SIDECAR=1" >> "$GITHUB_ENV"

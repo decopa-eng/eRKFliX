@@ -890,6 +890,14 @@ def run_sidecar_formats_only():
         ("ssa", ssa, True),
         ("ass", "[Script Info]\nScriptType: v4.00+\n[Events]\nFormat: Text\nDialogue: Invalid\n", False),
     )
+    if os.environ.get("EXPECT_LOCAL_TTML") == "1":
+        ttml = ('<tt xmlns="http://www.w3.org/ns/ttml"><body><div>'
+                '<p begin="0s" end="170s">İstanbul, ışık</p></div></body></tt>\n')
+        cases += (
+            ("ttml", ttml, True),
+            ("ttml", '<!DOCTYPE tt [<!ENTITY payload SYSTEM "file:///nonexistent-ci-fixture">]>'
+             + ttml.replace("İstanbul, ışık", "&payload;"), False),
+        )
     failures = []
     for index, (ext, content, valid) in enumerate(cases):
         filename = f"erkvision-format-{index}.{ext}"
@@ -934,7 +942,7 @@ def run_sidecar_formats_only():
                 tap("Tamam", scroll=False)
             else:
                 until(lambda: visible("Altyazı okunamadı veya desteklenmiyor. Video altyazısız açılıyor."),
-                      "malformed ASS rejected without interrupting video")
+                      filename + " malformed subtitle rejected without interrupting video")
             tap("Kapat ve konumu kaydet", scroll=False)
             until(lambda: visible("Aile profilleri"), "format fixture closed")
             def no_copies():
