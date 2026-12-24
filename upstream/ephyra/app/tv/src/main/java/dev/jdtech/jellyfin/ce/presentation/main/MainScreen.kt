@@ -426,6 +426,20 @@ fun MainScreenLayout(
                     contentDescription = "eRKVISION",
                     modifier = Modifier.padding(start = 8.dp, bottom = 12.dp).size(48.dp),
                 )
+                if (drawerState.currentValue == DrawerValue.Open) {
+                    Column(Modifier.padding(start = 8.dp, bottom = 16.dp)) {
+                        Text(
+                            text = "eRKVISION",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "BEYOND THE SCREEN",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                }
                 // Profile header: user + server, OK opens user switch. Two lines, so its own item
                 // (#567).
                 DrawerProfileItem(

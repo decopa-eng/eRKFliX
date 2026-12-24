@@ -108,7 +108,7 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
 
-            FindroidTheme(dynamicColor = state.isDynamicColors) {
+            FindroidTheme() {
                 if (!state.isLoading) {
                     HouseholdStartGate(
                         service = householdProfiles,

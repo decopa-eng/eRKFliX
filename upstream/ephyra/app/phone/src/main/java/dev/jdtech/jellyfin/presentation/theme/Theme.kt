@@ -10,7 +10,7 @@ import dev.jdtech.jellyfin.core.presentation.theme.Spacings
 @Composable
 fun FindroidTheme(
     darkTheme: Boolean? = true,
-    dynamicColor: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = darkTheme ?: true
