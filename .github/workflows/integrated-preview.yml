@@ -1,7 +1,7 @@
-name: Experimental integrated eRKVision preview
+name: Experimental architecture-corrected integrated preview
 on:
   push:
-    branches: [development/integrated-preview]
+    branches: [development/integrated-architecture-fix]
     paths:
       - 'upstream/ephyra/**'
       - '.github/workflows/integrated-preview.yml'
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/integrated-preview'
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/integrated-architecture-fix'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:

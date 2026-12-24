@@ -1,7 +1,7 @@
 name: Household sync contract candidate
 on:
   push:
-    branches: [development/integrated-preview]
+    branches: [development/integrated-architecture-fix]
 permissions:
   contents: read
 jobs:

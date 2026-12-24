@@ -129,6 +129,7 @@ model {
     core -> settings
     core -[test]-> testing
     data -> application
+    data -[test]-> device
     data -> domain
     data -[test]-> testing
     device -> application

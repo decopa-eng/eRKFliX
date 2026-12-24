@@ -64,7 +64,7 @@ flowchart TD
 | `baselineprofile` | Tests and tooling | Macrobenchmark: the baseline profile and startup benchmark of app/phone. | `app/phone` |  |
 | `baselineprofile-tv` | Tests and tooling | Macrobenchmark: the baseline profile and startup benchmark of app/tv. | `app/tv` |  |
 | `core` | Features | Hilt modules, the server in use (CurrentMediaServer), its session keeper and reachability, the sync worker, DownloaderViewModel, MainViewModel and shared Composables. | `application`, `domain`, `player/core`, `settings` | `data`, `testing` |
-| `data` | Adapters | Room: the database and the stores (Room*Store) behind the store ports, and the downloaded files (DownloadedFilesOnDisk); no SDK, and of Android only Room (R20). | `application`, `domain` | `testing` |
+| `data` | Adapters | Room: the database and the stores (Room*Store) behind the store ports, and the downloaded files (DownloadedFilesOnDisk); no SDK, and of Android only Room (R20). | `application`, `domain` | `device`, `testing` |
 | `device` | Adapters | The adapters over the device: the codec probe (DeviceCodecs, what the device profile is built from), the connectivity check (NetworkConnectivity), the network callbacks (NetworkSignals) and the permission states (RuntimePermissions), with its own Hilt module. | `application`, `domain` |  |
 | `domain` | Domain | Pure Kotlin, no Android or SDK: the models (Item, Movie, ItemSource, …), the ids, PlayState, DownloadState, Ticks, ActiveServer and the server ports. |  |  |
 | `downloads` | Features | The download engine (DownloaderImpl, MediaDownloadEngine), the Android side of the download queue (its service, notice and words), smart downloads and their workers. | `application`, `domain`, `settings` | `data`, `testing` |

@@ -23,15 +23,6 @@ jobs:
           key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
-      - name: Generate architecture docs with repository generator
-        working-directory: project/upstream/ephyra
-        run: |
-          set -euo pipefail
-          export JAVA_HOME="$JAVA_HOME_21_X64"
-          export PATH="$JAVA_HOME/bin:$PATH"
-          EPHYRA_WRITE_GENERATED=1 ./gradlew --no-daemon --console=plain :architecture:test --rerun --tests '*GeneratedDocsTest*'
-          git diff -- docs/architecture/modules.md docs/architecture/model/modules.generated.c4 docs/architecture/rules.md
-          # Generated output is reviewed and committed separately; no repository writes from CI.
       - name: Verify unchanged architecture tests and household JVM regression
         working-directory: project/upstream/ephyra
         run: |
