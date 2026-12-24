@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_display_mode">Android tarafından bildirilen ekran modu: %1$s</string>
+    <string name="erk_display_hdr">Bildirilen ekran HDR türleri: %1$s</string>
+    <string name="erk_display_hdr_none">Bildirilmedi</string>
+</resources>
