@@ -89,6 +89,11 @@ class HouseholdPairedStore(file:File,storageKey:ByteArray,private val pairingId:
             persist(old.copy(outbox=old.outbox.drop(1),preparedPacket=null))
         }}
 
+    data class SyncStatus(val revoked:Boolean,val pendingCount:Int)
+    suspend fun syncStatus():SyncStatus=withContext(io){synchronized(lock){
+        val snapshot=load()
+        SyncStatus(snapshot.peer.revoked,snapshot.outbox.size)
+    }}
     suspend fun pending():List<HouseholdPeerUpdate> = withContext(io){synchronized(lock){load().outbox}}
     suspend fun revoke():Unit=withContext(io){synchronized(lock){
         val old=load()

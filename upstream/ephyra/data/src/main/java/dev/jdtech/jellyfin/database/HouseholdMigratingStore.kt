@@ -6,6 +6,8 @@ import android.system.OsConstants
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdPairedStore
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdPeerEnvelope
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdTcpDelivery
+import java.net.Socket
 import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.io.File
 import java.io.FileOutputStream
@@ -27,7 +29,7 @@ class HouseholdMigratingStore(context:Context, private val root:File =
     File(context.noBackupFilesDir,"household")) : HouseholdProfileStore {
     private val lock=Mutex()
     private val legacy=FileHouseholdProfileStore(File(root,"profiles.json"))
-    private val vault=HouseholdAndroidKeyVault(context)
+    private val vault by lazy { HouseholdAndroidKeyVault(context.applicationContext) }
     private val marker=File(root,"paired-active-v1")
     private var opened:HouseholdPairedStore?=null
     private var openedIdentity:Identity?=null
@@ -82,7 +84,7 @@ class HouseholdMigratingStore(context:Context, private val root:File =
         wire:ByteArray,approved:Boolean):Unit=lock.withLock {
         require(approved && wire.size==32 && !peer.revoked && peer.sequence==0L)
         val id=Identity(peer.pairingId,peer.localDevice,peer.peerDevice)
-        check(withContext(Dispatchers.IO){identity()}==null && opened==null)
+        check(current()===legacy && opened==null)
         val before=legacy.read()
         // Validate the entire snapshot before touching the vault or filesystem.
         HouseholdPairedSnapshot.seed(before,peer,bindings)
@@ -116,6 +118,43 @@ class HouseholdMigratingStore(context:Context, private val root:File =
             try{require(OsConstants.S_ISDIR(Os.fstat(fd).st_mode));Os.fsync(fd)}
             finally{Os.close(fd)}
         }finally{Files.deleteIfExists(pending)}
+    }
+
+    enum class PairingState { LOCAL_ONLY, ACTIVE, REVOKED }
+    data class Status(val state:PairingState,val pendingCount:Int)
+    suspend fun syncStatus():Status=lock.withLock {
+        val store=current()
+        if(store===legacy) Status(PairingState.LOCAL_ONLY,0)
+        else {
+            val status=(store as HouseholdPairedStore).syncStatus()
+            Status(if(status.revoked) PairingState.REVOKED else PairingState.ACTIVE,status.pendingCount)
+        }
+    }
+
+    /** No key, store or envelope escapes this adapter. One bounded network
+     * operation at a time, serialized with local profile writes and revocation.
+     * A caller may accept a socket off the UI thread, but must explicitly approve
+     * each operation and close its listener when no longer approved. */
+    private suspend fun <T> network(block:suspend(HouseholdTcpDelivery)->T):T=lock.withLock {
+        val id=requireNotNull(withContext(Dispatchers.IO){identity()}){"Not paired"}
+        val store=withContext(Dispatchers.IO){paired(id)}
+        require(!store.syncStatus().revoked){"Pairing revoked"}
+        val wire=withContext(Dispatchers.IO){vault.openWire(id.pair,id.local,id.peer)}
+        try {
+            HouseholdPeerEnvelope(wire,id.pair,id.local,id.peer).use { envelope ->
+                block(HouseholdTcpDelivery(store,envelope))
+            }
+        } finally {wire.fill(0)}
+    }
+
+    suspend fun sendOne(endpoint:HouseholdTcpDelivery.Endpoint,approved:Boolean):Boolean {
+        require(approved)
+        return network{it.deliverOne(endpoint)}
+    }
+
+    suspend fun receiveOne(socket:Socket,approved:Boolean):Unit=socket.use {
+        require(approved)
+        network{it.receiveOne(socket)}
     }
 
     /** Explicit local revocation only; network lifecycle must already be stopped

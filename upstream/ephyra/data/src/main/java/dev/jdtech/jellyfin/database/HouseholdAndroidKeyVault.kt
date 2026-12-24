@@ -106,6 +106,10 @@ class HouseholdAndroidKeyVault(context:Context) {
         try {Secrets(wire,unwrap(pairing,local,peer,"disk"))}
         catch(e:Exception){wire.fill(0);throw e}
     }
+    /** Caller must enforce committed pairing state; opens no disk secret. */
+    internal fun openWire(pairing:String,local:String,peer:String):ByteArray=synchronized(lock){
+        unwrap(pairing,local,peer,"wire")
+    }
     /** Local read after a durable revoked state, never an authorization to
      * recreate the wire key. Caller owns and clears the returned bytes. */
     fun openDisk(pairing:String,local:String,peer:String):ByteArray=synchronized(lock){
