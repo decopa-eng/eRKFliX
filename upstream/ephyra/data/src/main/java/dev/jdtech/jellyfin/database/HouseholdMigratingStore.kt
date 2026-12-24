@@ -30,6 +30,7 @@ class HouseholdMigratingStore(context:Context, private val root:File =
     private val vault=HouseholdAndroidKeyVault(context)
     private val marker=File(root,"paired-active-v1")
     private var opened:HouseholdPairedStore?=null
+    private var openedIdentity:Identity?=null
 
     private data class Identity(val pair:String,val local:String,val peer:String) {
         init {
@@ -53,15 +54,18 @@ class HouseholdMigratingStore(context:Context, private val root:File =
     }
     private fun file(id:Identity)=File(root,"paired-"+id.pair+".enc")
     private fun paired(id:Identity):HouseholdPairedStore {
-        opened?.let{return it}
+        opened?.let{check(openedIdentity==id){"Active pairing identity changed"};return it}
         val disk=vault.openDisk(id.pair,id.local,id.peer)
-        try{return HouseholdPairedStore(file(id),disk,id.pair).also{opened=it}}
+        try{return HouseholdPairedStore(file(id),disk,id.pair).also{opened=it;openedIdentity=id}}
         finally{disk.fill(0)}
     }
     private suspend fun current():HouseholdProfileStore {
         val id=withContext(Dispatchers.IO){identity()}
         return if(id==null) {
             check(opened==null){"Active marker missing"}
+            // An orphaned staged or previously activated encrypted archive must
+            // not silently fall back to potentially stale legacy data.
+            check(withContext(Dispatchers.IO){!root.exists() || (root.listFiles()?.none{it.name.startsWith("paired-") && it.name.endsWith(".enc")} == true)}){"Explicit profile recovery required"}
             legacy
         } else withContext(Dispatchers.IO){paired(id)}
     }
@@ -98,6 +102,7 @@ class HouseholdMigratingStore(context:Context, private val root:File =
             // cause fallback, because next operation rereads the marker.
             withContext(Dispatchers.IO){commitMarker(id)}
             opened=candidate
+            openedIdentity=id
         }catch(e:Throwable){candidate.close();throw e}
     }
 
