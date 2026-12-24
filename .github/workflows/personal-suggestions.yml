@@ -13,9 +13,9 @@ jobs:
   ranker:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
-      SOURCE_SHA: aafbadac9e25e1afceb13320a5e8ba73734d41c7
+      SOURCE_SHA: 5470d7d8f588e2cc96e226b7d2479bab303af07b
     steps:
       - name: Fetch exact candidate
         shell: bash
@@ -39,21 +39,37 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           ./gradlew --no-daemon --console=plain :domain:test --tests 'dev.jdtech.jellyfin.domain.catalog.rule.PersonalSuggestionRankerTest'
-      - name: Verify six executed passing test cases
+      - name: Compile and test adapter integration and account switching
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :server:jellyfin:testDebugUnitTest \
+            --tests 'dev.jdtech.jellyfin.server.jellyfin.JellyfinPersonalSuggestionsTest'
+      - name: Verify ten executed passing test cases
         shell: python3 {0}
         run: |
           import glob, xml.etree.ElementTree as ET
-          paths = glob.glob("project/upstream/ephyra/domain/build/test-results/test/TEST-*PersonalSuggestionRankerTest.xml")
-          assert len(paths) == 1, paths
-          cases = list(ET.parse(paths[0]).getroot().iter("testcase"))
-          assert len(cases) == 6
-          assert all(case.find(tag) is None for case in cases for tag in ("failure", "error", "skipped"))
-          print("PASS six repository unit tests")
+          suites = {
+              "domain/build/test-results/test/TEST-*PersonalSuggestionRankerTest.xml": 6,
+              "server/jellyfin/build/test-results/testDebugUnitTest/TEST-*JellyfinPersonalSuggestionsTest.xml": 4,
+          }
+          for pattern, expected in suites.items():
+              paths = glob.glob("project/upstream/ephyra/" + pattern)
+              assert len(paths) == 1, paths
+              cases = list(ET.parse(paths[0]).getroot().iter("testcase"))
+              assert len(cases) == expected
+              assert all(case.find(tag) is None for case in cases for tag in ("failure", "error", "skipped"))
+              print("PASS", pattern, expected)
       - name: Retain test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: erkvision-personal-suggestions-evidence
-          path: project/upstream/ephyra/domain/build/test-results/test/TEST-*.xml
+          path: |
+            project/upstream/ephyra/domain/build/test-results/test/TEST-*.xml
+            project/upstream/ephyra/server/jellyfin/build/test-results/testDebugUnitTest/TEST-*.xml
           retention-days: 3
           if-no-files-found: warn

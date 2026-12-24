@@ -141,7 +141,7 @@ def has_playing_owned_session(dump):
         indent = len(line) - len(line.lstrip())
         if owner_indent is not None and indent < owner_indent:
             owner, owner_indent = None, None
-        if owner == PACKAGE and re.search(r"\bPlaybackState\s*\{[^}]*\bstate=3\b", line):
+        if owner == PACKAGE and re.search(r"\bPlaybackState\s*\{[^}]*\bstate=(?:3|PLAYING\(3\))(?=\s*[,}])", line):
             return True
     return False
 
@@ -150,6 +150,12 @@ def verify_media_session_parser():
     def record(package, state):
         return f"  SessionRecord\n    package={package}\n    state=PlaybackState {{state={state}, position=42}}\n"
     assert has_playing_owned_session(record(PACKAGE, 3))
+    # Observed in the actual Android 35 TV artifact, not just a guessed format.
+    assert has_playing_owned_session(record(PACKAGE, "PLAYING(3)"))
+    assert not has_playing_owned_session(record(PACKAGE, "PAUSED(2)"))
+    assert not has_playing_owned_session(record(PACKAGE, "PLAYING(30)"))
+    assert not has_playing_owned_session(record(PACKAGE + ".other", "PLAYING(3)"))
+    assert not has_playing_owned_session(record(PACKAGE, "PAUSED(2)") + record("other.app", "PLAYING(3)"))
     assert not has_playing_owned_session(record(PACKAGE, 2))
     assert not has_playing_owned_session(record(PACKAGE + ".other", 3))
     assert not has_playing_owned_session(record(PACKAGE, 2) + record("other.app", 3))
