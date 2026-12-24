@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity() {
                         service = householdProfiles,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
+                        translateLocalSubtitle = if (localDocumentPlayerFactory.hasTranslationModel()) localDocumentPlayerFactory::translateLocalSubtitle else null,
                         localPipEnabled = true,
                         voiceSearchPermissions = voiceSearchPermissions,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,

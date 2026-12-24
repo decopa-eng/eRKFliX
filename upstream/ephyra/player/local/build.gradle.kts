@@ -13,7 +13,10 @@ android {
     compileSdkMinor = Versions.COMPILE_SDK_MINOR
     buildToolsVersion = Versions.BUILD_TOOLS
 
-    defaultConfig { minSdk = Versions.MIN_SDK }
+    defaultConfig {
+        minSdk = Versions.MIN_SDK
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 
     buildTypes {
         named("release") { isMinifyEnabled = false }
@@ -43,6 +46,11 @@ dependencies {
     // The engines and PlayerViewModel use OkHttp themselves, not only through MediaHttpClient.
     implementation(libs.okhttp)
     implementation(libs.timber)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    // Isolated translation player preview only; exact model asset and JNI required.
+    implementation(libs.litert.translation.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

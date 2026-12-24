@@ -43,6 +43,11 @@ class LocalDocumentPlayerFactory @Inject constructor(
         }
     }
 
+    fun hasTranslationModel(): Boolean = LocalSrtTranslation.available(application)
+
+    suspend fun translateLocalSubtitle(source: ExternalSubtitle,root: File,progress:(Int,Int)->Unit): ExternalSubtitle? =
+        LocalSrtTranslation.translate(application,source,root,progress)
+
     fun create(scope: CoroutineScope, subtitleDelayUs: () -> Long, durationUs: () -> Long): Player {
         // A local preview does not follow HTTP media references or carry server credentials.
         val client = OkHttpClient.Builder().addInterceptor {

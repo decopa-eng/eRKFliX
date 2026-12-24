@@ -107,6 +107,7 @@ class MainActivity : ComponentActivity() {
                         service = householdProfiles,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
+                        translateLocalSubtitle = if (localDocumentPlayerFactory.hasTranslationModel()) localDocumentPlayerFactory::translateLocalSubtitle else null,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,
                         openExistingServer = watchNextLink != null,
                     ) {

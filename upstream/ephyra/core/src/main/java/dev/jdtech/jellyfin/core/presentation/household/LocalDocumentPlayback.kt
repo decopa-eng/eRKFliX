@@ -72,6 +72,7 @@ internal fun LocalDocumentPlayback(
     createPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     pipEnabled: Boolean,
+    translateLocalSubtitle: TranslateLocalSubtitle?,
     onClose: () -> Unit,
 ) {
     val pip = rememberLocalPip(pipEnabled)
@@ -92,6 +93,7 @@ internal fun LocalDocumentPlayback(
     var savedPresentation by remember(player) { mutableStateOf<LocalPresentationSettings?>(null) }
     var presentationSaving by remember(player) { mutableStateOf(false) }
     var presentationSaveFailed by remember(player) { mutableStateOf(false) }
+    var importedSubtitle by remember(selection) { mutableStateOf<ExternalSubtitle?>(null) }
     var subtitleImportFailed by remember(selection) { mutableStateOf(false) }
     var displayTitle by remember(selection.uri) { mutableStateOf<String?>(null) }
     var firstFrame by remember(player) { mutableStateOf(false) }
@@ -282,6 +284,7 @@ internal fun LocalDocumentPlayback(
                         null
                     }
                 }
+                importedSubtitle = external
                 if (external != null) {
                     item.setSubtitleConfigurations(listOf(
                         MediaItem.SubtitleConfiguration.Builder(external.uri)
@@ -380,6 +383,11 @@ internal fun LocalDocumentPlayback(
                 Text(stringResource(R.string.erk_local_output_unverified), Modifier.padding(8.dp))
                 LocalTrackControls(player, subtitleDelayMs) { requested ->
                     subtitleDelayMs = timing.setDelayMs(requested)
+                }
+                val sidecar=importedSubtitle
+                if (firstFrame && !closing && !failed && sidecar != null && translateLocalSubtitle != null) {
+                    LocalTranslationControl(player,sidecar,subtitleRoot,translateLocalSubtitle,
+                        canAccess={service.canAccess(selection.profileId)})
                 }
                 LocalPresentationControls(
                     player = player,
