@@ -39,3 +39,8 @@ F-043 is still **partial**. The verified feature is user-initiated foreground du
 Physical phone-TV same-LAN synchronization, QR scan from a physical screen, real local media permission behavior, Denon input-format readout, HDMI mode and XGIMI projected HDR image remain physical acceptance gates. Hosted runners cannot prove them.
 
 F-087 phone-as-TV-remote and the independent online catalog remain explicitly deferred under owner instruction. Do not reactivate those work packages.
+
+
+## Exact 1080p phone render smoke result
+
+Run `51648622426` on source `4f8854ae906e38be4db1550aeb73d528382e4357`: SUCCESS. The workflow installs and launches the built phone debug APK on Android 35, sets 1080×2400 at 420 dpi, captures `screenshots/phone-launch.png`, and verifies PNG integrity and pixel diversity using the Python standard library. The preview artifact also contains phone/TV debug APKs and checksum manifest. Artifact `17794506747`; size 583,047,678 bytes; SHA-256 `f38aac38f84a02ae26f6e6e88e27c062097f040ee7879f756a7c1a4311dd2196`; expires 27 December 2026 19:12 UTC. This is emulator smoke evidence only; physical display visual acceptance and all-screen review remain outstanding.
