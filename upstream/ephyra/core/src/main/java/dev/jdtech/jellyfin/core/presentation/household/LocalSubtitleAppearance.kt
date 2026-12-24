@@ -73,7 +73,15 @@ internal fun LocalSubtitleAppearanceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.erk_caption_appearance)) },
+        title = {
+            Column {
+                Text(stringResource(R.string.erk_caption_appearance))
+                Text(stringResource(R.string.erk_caption_current_style, stringResource(presetLabel(settings.captionPreset))),
+                    style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.erk_caption_current_height, stringResource(heightLabel(settings.captionHeight))),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        },
         text = {
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.erk_caption_style), style = MaterialTheme.typography.titleMedium)

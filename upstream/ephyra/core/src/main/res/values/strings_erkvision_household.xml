@@ -145,4 +145,6 @@
     <string name="erk_caption_height_raised" translatable="false">Yukarı al</string>
     <string name="erk_caption_height_high" translatable="false">Daha yukarı al</string>
     <string name="erk_caption_limits" translatable="false">Özel stil gömülü yazı stillerini değiştirir. Yükseklik yalnızca kendi konumu olmayan altyazılarda uygulanır. Görüntü tabanlı altyazılarda renk değişmeyebilir. Kalıcı olması için önceki ekrandan profil için kaydedin.</string>
+    <string name="erk_caption_current_style" translatable="false">Seçili altyazı stili: %1$s</string>
+    <string name="erk_caption_current_height" translatable="false">Seçili altyazı yüksekliği: %1$s</string>
 </resources>
