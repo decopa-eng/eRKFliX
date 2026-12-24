@@ -482,6 +482,14 @@ def run_tracks_only():
     open_track_fixture(prepare_track_fixture())
     tap("Ses ve altyazı seçimi", scroll=False)
     until(lambda: visible("Ses parçaları"), "native track dialog")
+    if os.environ.get("EXPECT_TURKISH_SUBTITLE_PREFERENCE") == "1":
+        def selected_turkish(root):
+            label = track_label(root, "subtitle", True)
+            if label and any(part.strip().lower() in ("tr", "tur") for part in label.split(" · ")[1:]):
+                return label
+            return None
+        dialog_find(selected_turkish)
+        print("PASS automatic Turkish tagged subtitle preferred over default English track", flush=True)
     old = dialog_find(lambda root: track_label(root, "audio", True))
     alternate = dialog_tap(lambda root: track_label(root, "audio", False))
     assert old.removeprefix("Seçili: ") != alternate
@@ -553,8 +561,10 @@ def run_presentation_controls():
     print("PASS native playback speed changes and returns to normal", flush=True)
 
     for label in ("Yakınlaştır (kenarları kırp)", "Büyük", "Oranı koru", "Normal"):
+        print("Presentation choice requested:", label, flush=True)
         dialog_tap(lambda root: label if find_target(root, label) else None)
         dialog_find(lambda root: presentation_selected(root, label))
+        print("Presentation choice verified:", label, flush=True)
     print("PASS aspect and text subtitle size controls update their selected state", flush=True)
     tap("Tamam", scroll=False)
 
@@ -780,8 +790,9 @@ def run_pip_only():
 
     # Relaunch the existing task through launcher semantics; do not force-stop or
     # recreate the fixture. A lost player/session is a failed return assertion.
-    adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
+    result = adb("shell", "am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
         "android.intent.category.LAUNCHER", "-f", "0x10000000", "-n", ACTIVITY, timeout=45)
+    print("PiP launcher return:", result.stdout.strip(), flush=True)
     until(lambda: pinned_task() is None and visible("Kapat ve konumu kaydet")
           and visible(filename), "return from PiP to the same local video", seconds=40)
     tap("Kapat ve konumu kaydet", scroll=False)

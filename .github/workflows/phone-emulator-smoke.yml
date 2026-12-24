@@ -121,7 +121,14 @@ jobs:
                   echo "EXPECT_PROFILE_PRESENTATION=1" >> "$GITHUB_ENV"
                 fi
               fi
-              echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks.mp4" >> "$GITHUB_ENV"
+              if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalSubtitlePreference.kt"; then
+                printf '1\n00:00:00,000 --> 00:01:59,000\nSynthetic English subtitle\n' > "$RUNNER_TEMP/smoke-track-en.srt"
+                ffmpeg -hide_banner -loglevel error -i "$RUNNER_TEMP/smoke-tracks.mp4" -i "$RUNNER_TEMP/smoke-track-en.srt" -map 0:v:0 -map 0:a -map 1:s:0 -map 0:s:0 -c copy -c:s:0 mov_text -metadata:s:s:0 language=eng -metadata:s:s:1 language=tur -disposition:s:0 default -disposition:s:1 0 -movflags +faststart "$RUNNER_TEMP/smoke-tracks-bilingual.mp4"
+                echo "EXPECT_TURKISH_SUBTITLE_PREFERENCE=1" >> "$GITHUB_ENV"
+                echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks-bilingual.mp4" >> "$GITHUB_ENV"
+              else
+                echo "SMOKE_TRACK_VIDEO=$RUNNER_TEMP/smoke-tracks.mp4" >> "$GITHUB_ENV"
+              fi
             fi
             if git -C source-metadata cat-file -e "$SOURCE_SHA:upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalSubtitleTiming.kt"; then
               echo "EXPECT_LOCAL_SUBTITLE_TIMING=1" >> "$GITHUB_ENV"
