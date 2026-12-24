@@ -59,8 +59,9 @@ jobs:
           test "$(git -C "$spm" rev-parse HEAD)" = 31646a467d2051eb904e0b45de3a73e91fe1c1e3
           ndk="$ANDROID_HOME/ndk/27.2.12479018"
           if [ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]; then
-            sdkmanager --install 'ndk;27.2.12479018'
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
           fi
+          test -f "$ndk/build/cmake/android.toolchain.cmake"
           cmake -S project/research/native-sentencepiece -B "$RUNNER_TEMP/spm-build" -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
             -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
