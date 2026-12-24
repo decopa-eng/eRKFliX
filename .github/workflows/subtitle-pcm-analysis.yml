@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      SOURCE_SHA: d373122133b6570c8a0034c05bafdf3010f852d5
+      SOURCE_SHA: 2ec291c983afd0d89601d13a112179cb352cb369
       ANDROID_SERIAL: emulator-5554
     steps:
       - name: Fetch exact trusted harness and candidate
@@ -96,6 +96,18 @@ jobs:
           report="$("$aapt" dump badging "${apks[0]}")"
           package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$report")"
           test "$package" = dev.jdtech.jellyfin.player.local.test
+          # Verify definitions in the built APK, not just manifest declarations
+          # or incidental string references. A missing test runner must fail early.
+          dexdump="$(dirname "$aapt")/dexdump"
+          test -x "$dexdump"
+          mkdir -p "$RUNNER_TEMP/pcm-test-dex"
+          unzip -j "${apks[0]}" 'classes*.dex' -d "$RUNNER_TEMP/pcm-test-dex"
+          for dex in "$RUNNER_TEMP/pcm-test-dex/"*.dex; do
+            "$dexdump" "$dex" | awk '/Class descriptor/ {print}'
+          done > "$RUNNER_TEMP/pcm-class-definitions.txt"
+          grep -F "'Landroidx/test/runner/AndroidJUnitRunner;'" "$RUNNER_TEMP/pcm-class-definitions.txt"
+          grep -F "'Ldev/jdtech/jellyfin/player/local/engine/LocalPcmAnalysisInstrumentedTest;'" "$RUNNER_TEMP/pcm-class-definitions.txt"
+          cp "$RUNNER_TEMP/pcm-class-definitions.txt" ../../../evidence/pcm-class-definitions.txt
           adb install -t "${apks[0]}"
           runner="$package/androidx.test.runner.AndroidJUnitRunner"
           adb shell pm list instrumentation | tr -d '\r' | tee "$RUNNER_TEMP/pcm-instrumentation.txt"
