@@ -72,10 +72,29 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest \
+          # Retry only a logged upstream HTTP 429, never a compilation or test failure.
+          gradle_with_rate_limit_retry() {
+            local attempt rc logfile
+            for attempt in 1 2 3; do
+              logfile="$(mktemp "$RUNNER_TEMP/pcm-gradle.XXXXXX")"
+              if ./gradlew --no-daemon --console=plain "$@" 2>&1 | tee "$logfile"; then
+                return 0
+              else
+                rc=$?
+              fi
+              if ! grep -q 'Received status code 429 from server: Too Many Requests' "$logfile" ||
+                 grep -Eq '(^e: file:|[0-9]+ tests? completed, [1-9][0-9]* failed|There were failing tests)' "$logfile" ||
+                 [ "$attempt" -eq 3 ]; then
+                return "$rc"
+              fi
+              echo "Dependency server rate limit; bounded retry $attempt"
+              sleep "$((attempt * 15))"
+            done
+          }
+          gradle_with_rate_limit_retry :player:local:testDebugUnitTest \
             --tests 'dev.jdtech.jellyfin.player.local.domain.SubtitleActivityAlignmentTest' \
             --tests 'dev.jdtech.jellyfin.player.local.domain.PcmActivityWindowsTest'
-          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+          gradle_with_rate_limit_retry :player:local:assembleDebugAndroidTest
       - name: Boot disposable Android 35 emulator
         shell: bash
         run: |
