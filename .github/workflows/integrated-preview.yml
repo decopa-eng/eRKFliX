@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: erkvision-premium-brand-preview
+  group: erkvision-premium-brand-preview-final-recheck
   cancel-in-progress: false
 jobs:
   build:
