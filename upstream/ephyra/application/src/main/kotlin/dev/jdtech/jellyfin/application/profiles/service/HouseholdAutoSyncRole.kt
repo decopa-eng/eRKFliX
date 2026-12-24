@@ -8,7 +8,7 @@ package dev.jdtech.jellyfin.application.profiles.service
  * the higher UUID accepts. This prevents two simultaneously resumed peers
  * from both opening client sessions with incompatible transcript roles.
  */
-internal object HouseholdAutoSyncRole {
+object HouseholdAutoSyncRole {
     enum class Role { INITIATOR, ACCEPTOR }
 
     fun forPeers(localDeviceId: String, peerDeviceId: String): Role {
