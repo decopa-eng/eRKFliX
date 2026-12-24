@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.jdtech.jellyfin.core.presentation.theme.OutfitFamily
 
-/** Outfit roles from docs/identity/VISION.md §4. Body and label keep M3's Roboto defaults. */
+/** Outfit is the single display, body and label family for the eRKVISION premium identity. */
 private val base = Typography()
 
 val Typography =
@@ -75,4 +75,10 @@ val Typography =
                 lineHeight = 17.5.sp,
                 letterSpacing = 0.sp,
             ),
+        bodyLarge = base.bodyLarge.copy(fontFamily = OutfitFamily, fontWeight = FontWeight.Normal),
+        bodyMedium = base.bodyMedium.copy(fontFamily = OutfitFamily, fontWeight = FontWeight.Normal),
+        bodySmall = base.bodySmall.copy(fontFamily = OutfitFamily, fontWeight = FontWeight.Normal),
+        labelLarge = base.labelLarge.copy(fontFamily = OutfitFamily, fontWeight = FontWeight.Medium),
+        labelMedium = base.labelMedium.copy(fontFamily = OutfitFamily, fontWeight = FontWeight.Medium),
+        labelSmall = base.labelSmall.copy(fontFamily = OutfitFamily, fontWeight = FontWeight.Medium),
     )

@@ -2,8 +2,8 @@
 <resources>
     <!-- Primary -->
     <color name="primary_light">#D8BB83</color>
-    <color name="primary_container_light">#F5DEAD</color>
-    <color name="on_primary_container_light">#0B0B0D</color>
+    <color name="primary_container_light">#403524</color>
+    <color name="on_primary_container_light">#F5DEAD</color>
 
     <color name="primary_dark">#D8BB83</color>
     <color name="on_primary_dark">#0B0B0D</color>
@@ -18,7 +18,7 @@
     <color name="secondary_dark">#E6E4E0</color>
     <color name="on_secondary_dark">#0B0B0D</color>
     <color name="secondary_container_dark">#333437</color>
-    <color name="on_secondary_container_dark">#333437</color>
+    <color name="on_secondary_container_dark">#E6E4E0</color>
 
 
     <color name="blue_300">#67b0ed</color>
@@ -29,17 +29,17 @@
     <color name="green_800">#038043</color>
     <color name="neutral_1000">#080809</color>
     <color name="neutral_900">#0B0B0D</color>
-    <color name="neutral_800">#243342</color>
-    <color name="neutral_700">#374F67</color>
-    <color name="neutral_400">#5D82A7</color>
-    <color name="neutral_300">#A9BDD1</color>
-    <color name="neutral_200">#D7E0E9</color>
-    <color name="neutral_100">#F3FBFF</color>
-    <color name="neutral_50">#FFFFFF</color>
+    <color name="neutral_800">#16171A</color>
+    <color name="neutral_700">#212225</color>
+    <color name="neutral_400">#8C8983</color>
+    <color name="neutral_300">#B6B5B3</color>
+    <color name="neutral_200">#D0CBC3</color>
+    <color name="neutral_100">#E6E4E0</color>
+    <color name="neutral_50">#E6E4E0</color>
     <color name="transparent_white_300">#4DFFFFFF</color>
     <color name="transparent_black_300">#4D000000</color>
     <color name="red">#EB5757</color>
-    <color name="yellow">#F2C94C</color>
+    <color name="yellow">#D8BB83</color>
     <color name="player_background">#AA000000</color>
 
     <color name="logo_primary">#FFD8BB83</color>

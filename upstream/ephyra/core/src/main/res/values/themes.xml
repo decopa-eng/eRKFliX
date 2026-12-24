@@ -8,7 +8,7 @@
     <!-- Base application theme. -->
     <style name="Theme.Findroid" parent="Base.Theme.Findroid" />
 
-    <style name="Base.Theme.Findroid" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Base.Theme.Findroid" parent="Theme.Material3.Dark.NoActionBar">
         <!-- Primary -->
         <item name="colorPrimary">#D8BB83</item>
         <item name="colorOnPrimary">#0B0B0D</item>
@@ -17,7 +17,7 @@
 
         <!-- Secondary -->
         <item name="colorSecondary">#E6E4E0</item>
-        <item name="colorOnSecondary">@android:color/white</item>
+        <item name="colorOnSecondary">#0B0B0D</item>
         <item name="colorSecondaryContainer">#333437</item>
         <item name="colorOnSecondaryContainer">#E6E4E0</item>
         <item name="colorControlActivated">?attr/colorPrimary</item>
@@ -31,11 +31,11 @@
 
         <!-- Error -->
         <item name="colorError">@color/red</item>
-        <item name="colorOnError">@android:color/white</item>
+        <item name="colorOnError">#690005</item>
 
         <!-- Status bar -->
         <item name="android:statusBarColor">?attr/colorSurface</item>
-        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+        <item name="android:windowLightStatusBar">false</item>
 
         <!-- Shapes -->
         <item name="shapeAppearanceCornerExtraSmall">
@@ -48,7 +48,7 @@
 
         <!-- Navigation bar -->
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
-        <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>
+        <item name="android:windowLightNavigationBar">false</item>
 
         <!-- Extra -->
         <item name="elevationOverlayEnabled">false</item>

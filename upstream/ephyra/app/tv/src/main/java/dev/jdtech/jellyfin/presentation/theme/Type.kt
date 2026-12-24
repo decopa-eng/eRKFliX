@@ -84,6 +84,7 @@ val Typography =
             ),
         bodyLarge =
             TextStyle(
+                fontFamily = OutfitFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 18.sp,
                 lineHeight = 27.sp,
@@ -91,6 +92,7 @@ val Typography =
             ),
         bodyMedium =
             TextStyle(
+                fontFamily = OutfitFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
@@ -98,6 +100,7 @@ val Typography =
             ),
         bodySmall =
             TextStyle(
+                fontFamily = OutfitFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
@@ -105,6 +108,7 @@ val Typography =
             ),
         labelLarge =
             TextStyle(
+                fontFamily = OutfitFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 16.sp,
                 lineHeight = 20.sp,
@@ -112,6 +116,7 @@ val Typography =
             ),
         labelMedium =
             TextStyle(
+                fontFamily = OutfitFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 lineHeight = 16.sp,
@@ -119,6 +124,7 @@ val Typography =
             ),
         labelSmall =
             TextStyle(
+                fontFamily = OutfitFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
