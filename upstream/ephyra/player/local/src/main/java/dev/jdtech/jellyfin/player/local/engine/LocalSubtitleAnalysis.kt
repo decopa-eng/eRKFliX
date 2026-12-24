@@ -39,7 +39,7 @@ internal object LocalSubtitleAnalysis {
         val selectedText = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.flatMap { g ->
             (0 until g.length).filter { g.isTrackSelected(it) }.map { g.getTrackFormat(it) }
         }
-        if (selectedText.size != 1 || selectedText.single().id != "erkvision-local-sidecar") return reject("selected-sidecar-identity")
+        if (selectedText.size != 1 || selectedText.single().id != "1:erkvision-local-sidecar") return reject("selected-sidecar-identity")
         val audio = LocalSelectedAudioTrack.snapshot(tracks) ?: return reject("audio-selection")
         val sig = audio.signatures[audio.selectedIndex]
         val start = ((positionMs-WINDOW/2).coerceIn(0L,durationMs-WINDOW)/100)*100

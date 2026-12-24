@@ -34,6 +34,17 @@ internal fun LocalAutoSubtitleControl(player: Player,uri: Uri,subtitle: External
     var preview by remember(player,subtitle) { mutableStateOf<Pair<Long,Long>?>(null) }
     var generation by remember(player,subtitle) { mutableStateOf(0L) }
 
+    // Media3 1.11.1 DefaultMediaSourceFactory assigns original media source 0,
+    // and external configurations source i+1. MergingMediaPeriod prefixes Format.id.
+    // Require the original URI and first configuration in addition to selected ID.
+    fun matchesOriginalSidecar(): Boolean {
+        val configuration=player.currentMediaItem?.localConfiguration ?: return false
+        if(configuration.uri!=uri) return false
+        val entries=configuration.subtitleConfigurations
+        val first=entries.firstOrNull() ?: return false
+        return first.id=="erkvision-local-sidecar" && first.uri==subtitle.uri &&
+            first.mimeType==subtitle.mimeType && entries.count{it.id=="erkvision-local-sidecar"}==1
+    }
     fun undo() {
         val prior = preview
         if (prior != null && currentDelay == prior.second) change(prior.first)
@@ -78,7 +89,7 @@ internal fun LocalAutoSubtitleControl(player: Player,uri: Uri,subtitle: External
                         busy=true
                         job=scope.launch {
                             try {
-                                if (canAccess() && token==generation && player.currentTracks==captured && proposal==candidate) {
+                                if (canAccess() && matchesOriginalSidecar() && token==generation && player.currentTracks==captured && proposal==candidate) {
                                     preview=currentDelay to candidate.delayMs
                                     change(candidate.delayMs)
                                 } else if (token==generation) failed=true
@@ -100,9 +111,9 @@ internal fun LocalAutoSubtitleControl(player: Player,uri: Uri,subtitle: External
                     busy=true
                     job=scope.launch {
                         try {
-                            val result=if(canAccess()) analyze(uri,subtitle,tracks,pos,duration) else null
+                            val result=if(canAccess() && matchesOriginalSidecar()) analyze(uri,subtitle,tracks,pos,duration) else null
                             if(token==generation) {
-                                if(player.currentTracks==tracks && !player.playWhenReady && canAccess()) proposal=result
+                                if(player.currentTracks==tracks && !player.playWhenReady && canAccess() && matchesOriginalSidecar()) proposal=result
                                 failed=proposal==null
                             }
                         } catch(e: CancellationException) {throw e}

@@ -51,6 +51,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     // Isolated experimental preview only; exact CI model asset required.
     implementation(libs.onnxruntime.android)
+    implementation(libs.litert.translation.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

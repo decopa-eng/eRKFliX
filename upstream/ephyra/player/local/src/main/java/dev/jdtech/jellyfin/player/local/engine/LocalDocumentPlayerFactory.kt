@@ -43,6 +43,11 @@ class LocalDocumentPlayerFactory @Inject constructor(
         }
     }
 
+    fun hasTranslationModel(): Boolean = LocalSrtTranslation.available(application)
+
+    suspend fun translateLocalSubtitle(source: ExternalSubtitle,root: File,progress:(Int,Int)->Unit): ExternalSubtitle? =
+        LocalSrtTranslation.translate(application,source,root,progress)
+
     fun hasSubtitleAnalysisModel(): Boolean = runCatching {
         application.assets.list("erkvision")?.contains("silero_vad_16k_op15.onnx") == true
     }.getOrDefault(false)

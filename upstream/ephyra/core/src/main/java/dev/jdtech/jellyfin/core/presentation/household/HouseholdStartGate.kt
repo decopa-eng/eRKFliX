@@ -42,6 +42,7 @@ fun HouseholdStartGate(
     createLocalPlayer: (CoroutineScope, () -> Long, () -> Long) -> Player,
     importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     analyzeLocalSubtitle: AnalyzeLocalSubtitle? = null,
+    translateLocalSubtitle: TranslateLocalSubtitle? = null,
     openExistingServer: Boolean = false,
     localPipEnabled: Boolean = false,
     voiceSearchPermissions: RuntimePermissions? = null,
@@ -121,7 +122,7 @@ fun HouseholdStartGate(
     if (local != null) {
         ErkHouseholdTheme {
             Surface(Modifier.fillMaxSize()) {
-                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle) { selection = null }
+                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle) { selection = null }
             }
         }
     } else if (!serverMode) {

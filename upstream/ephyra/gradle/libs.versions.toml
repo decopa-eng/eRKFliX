@@ -1,5 +1,6 @@
 [versions]
 onnxruntime-test = "1.22.0"
+litert-translation-runtime = "1.4.2"
 aboutlibraries = "15.3.0"
 android-plugin = "9.5.3"
 androidx-activity = "1.13.1"
@@ -57,6 +58,7 @@ slf4j-android = "2.0.20-0"
 
 [libraries]
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime-test" }
+litert-translation-runtime = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert-translation-runtime" }
 aboutlibraries-core = { group = "com.mikepenz", name = "aboutlibraries-core", version.ref = "aboutlibraries" }
 aboutlibraries-compose-m3 = { group = "com.mikepenz", name = "aboutlibraries-compose-m3", version.ref = "aboutlibraries" }
 androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "androidx-activity" }
