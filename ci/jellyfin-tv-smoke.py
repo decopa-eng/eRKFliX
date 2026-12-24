@@ -70,6 +70,56 @@ def enter(labels, value):
         until(lambda: tv["ime_state"]() is False and exact(), "TV keyboard closed, exact input retained", seconds=30)
     assert exact()
 
+SEARCH_LABELS = ("Search", "Ara")
+
+
+def catalog_drawer_state(root):
+    # MainScreenLayout exposes labels only when the navigation drawer expands.
+    # Never issue a Back key on an unidentified screen or an open drawer.
+    if own_label(root, SEARCH_LABELS):
+        return "open"
+    if not own_label(root, ("Suggestions", "Öneriler")):
+        return None
+    if not own_label(root, (TITLE, "Resume Show", "Short Movie (2021)", "Hevc Movie (2023)")):
+        return None
+    if any(n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"
+           for n in root.iter("node")):
+        return None
+    return "closed-home"
+
+
+def open_search():
+    state = until(lambda: catalog_drawer_state(tree()), "actual TV catalog home or expanded drawer", seconds=90)
+    print("PASS actual authenticated TV catalog visible", flush=True)
+    if state == "closed-home":
+        # MainScreenLayout BackHandler: Home + closed drawer -> open drawer
+        # and focus Home. Exactly one normal remote Back; never a second blind
+        # Back, which could finish the activity.
+        key(4)
+        until(lambda: catalog_drawer_state(tree()) == "open", "TV drawer expanded by ordinary Back", seconds=30)
+    select(SEARCH_LABELS)
+
+
+def verify_drawer_guard():
+    import xml.etree.ElementTree as ET
+    def make(*labels):
+        return ET.fromstring("<hierarchy>" + "".join(
+            f'<node package="{PACKAGE}" text="{label}"/>' for label in labels
+        ) + "</hierarchy>")
+    assert catalog_drawer_state(make("Suggestions", TITLE)) == "closed-home"
+    assert catalog_drawer_state(make("Suggestions", TITLE, "Search")) == "open"
+    assert catalog_drawer_state(make("Suggestions")) is None
+    assert catalog_drawer_state(make(TITLE)) is None
+    assert catalog_drawer_state(None) is None
+    root = make("Suggestions", TITLE)
+    for node in root.iter("node"):
+        node.set("package", "other.app")
+    assert catalog_drawer_state(root) is None
+    root = make("Suggestions", TITLE)
+    ET.SubElement(root, "node", {"package": PACKAGE, "class": "android.widget.EditText"})
+    assert catalog_drawer_state(root) is None
+
+
 def player_view():
     root = tree()
     return root is not None and any(n.get("package") == PACKAGE and
@@ -107,7 +157,7 @@ def run():
     select(("Add user", "Kullanıcı ekle"))
     enter(("Username", "Kullanıcı adı"), USERNAME)
     select(("Login", "Giriş yap"))
-    select(("Search", "Ara"))
+    open_search()
     enter(("Search movies, shows, episodes…", "Filmleri, dizileri, bölümleri arayın…"), "Long Movie")
     select((TITLE,))
     select(("Resume", "Devam et", "Devam", "Sürdür"))
@@ -153,4 +203,5 @@ def run():
     print("PASS TV normal exit and independent peer reads updated checkpoint", flush=True)
 
 if __name__ == "__main__":
+    verify_drawer_guard()
     run()
