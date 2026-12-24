@@ -8,6 +8,8 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdSubtitleSize
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -239,15 +241,32 @@ class HouseholdProfileServiceTest {
     }
 
     @Test
-    fun `five wrong PINs limit subsequent attempts and lock does not erase records`() = runBlocking {
-        val service = HouseholdProfileService(Store()) { "one" }
+    fun `five wrong PINs limit subsequent attempts for exactly thirty seconds without erasing records`() = runTest {
+        var now = 1_000_000_000L
+        val service = HouseholdProfileService(
+            Store(),
+            pinDispatcher = StandardTestDispatcher(testScheduler),
+            monotonicNanos = { now },
+        ) { "one" }
         service.create("One")
+        val media = HouseholdMediaKey("local-document", "a".repeat(64))
+        service.recordPlayback("one", media, 1234, false)
         service.changePin("one", null, "1234")
         service.lockActive()
         repeat(5) { assertFailsWith<IllegalArgumentException> { service.unlockAndSelect("one", "0000") } }
         assertFailsWith<IllegalArgumentException> { service.unlockAndSelect("one", "1234") }
+        now += 29_999_999_999L
+        assertFailsWith<IllegalArgumentException> { service.unlockAndSelect("one", "1234") }
         assertEquals(false, service.canAccess("one"))
         assertEquals("one", service.snapshot().activeId)
+        now += 1L
+        service.unlockAndSelect("one", "1234")
+        assertTrue(service.canAccess("one"))
+        assertEquals(1234L, service.snapshot().viewing.single().positionMs)
+        service.lockActive()
+        assertFailsWith<IllegalArgumentException> { service.unlockAndSelect("one", "0000") }
+        service.unlockAndSelect("one", "1234")
+        assertTrue(service.canAccess("one"))
     }
 
     @Test

@@ -10,6 +10,7 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdPresentation
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,8 @@ import kotlinx.coroutines.sync.withLock
 
 class HouseholdProfileService(
     private val store: HouseholdProfileStore,
+    private val pinDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val monotonicNanos: () -> Long = System::nanoTime,
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
     private val mutex = Mutex()
@@ -53,15 +56,15 @@ class HouseholdProfileService(
 
     private suspend fun verify(profile: HouseholdProfile, pin: String) {
         val credential = requireNotNull(profile.pin)
-        val now = System.nanoTime()
+        val now = monotonicNanos()
         val prior = attempts[profile.id]
         val blockedAt = prior?.blockedAt
         if (blockedAt != null && now - blockedAt < 30_000_000_000L) {
             throw IllegalArgumentException("PIN attempts temporarily limited")
         }
         val count = if (blockedAt == null) prior?.count ?: 0 else 0
-        if (!withContext(Dispatchers.Default) { ProfilePinHasher.verify(pin, credential.salt, credential.hash) }) {
-            attempts[profile.id] = Attempts(count + 1, if (count + 1 >= 5) System.nanoTime() else null)
+        if (!withContext(pinDispatcher) { ProfilePinHasher.verify(pin, credential.salt, credential.hash) }) {
+            attempts[profile.id] = Attempts(count + 1, if (count + 1 >= 5) monotonicNanos() else null)
             throw IllegalArgumentException("Incorrect PIN")
         }
         attempts.remove(profile.id)
@@ -91,7 +94,7 @@ class HouseholdProfileService(
         if (profile.pin != null) verify(profile, currentPin.orEmpty())
         if (newPin != null) require(ProfilePinHasher.isValid(newPin)) { "PIN must be 4 to 6 digits" }
         val nextPin = newPin?.let {
-            withContext(Dispatchers.Default) {
+            withContext(pinDispatcher) {
                 val salt = ProfilePinHasher.newSalt()
                 HouseholdPin(salt, ProfilePinHasher.hash(it, salt))
             }
