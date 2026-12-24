@@ -148,13 +148,14 @@ class HouseholdPairingController(
         val endpoint=HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
         val deadline=clocks.nanoTime()+30_000_000_000L
         var sent=0;var received=0
-        repeat(32){
+        var rounds=0
+        while(rounds<32 && clocks.nanoTime()<deadline){
             currentCoroutineContext().ensureActive()
-            if(clocks.nanoTime()>=deadline)return@repeat
             val round=store.exchangeDuplex(endpoint)
+            rounds++
             if(round.sent)sent++
             if(round.received)received++
-            if(!round.sent&&!round.received)return@repeat
+            if(!round.sent&&!round.received)break
         }
         HouseholdPairingControls.ExchangeResult(sent,received)
     }
