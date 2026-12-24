@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_auto_sync_open">Automatic subtitle alignment (experimental)</string>
+    <string name="erk_auto_sync_scope">Local analysis of selected AAC audio and plain SRT. Playback pauses. The proposal is reversible.</string>
+    <string name="erk_auto_sync_busy">Analyzing a bounded window…</string>
+    <string name="erk_auto_sync_failed">No reliable proposal. Check the selected audio, SRT and coverage.</string>
+    <string name="erk_auto_sync_value">Proposed subtitle delay: %1$d ms</string>
+    <string name="erk_auto_sync_preview">Preview offset</string>
+    <string name="erk_auto_sync_undo">Undo preview</string>
+    <string name="erk_auto_sync_analyze">Analyze selected track</string>
+    <string name="erk_auto_sync_cancel">Cancel analysis</string>
+</resources>

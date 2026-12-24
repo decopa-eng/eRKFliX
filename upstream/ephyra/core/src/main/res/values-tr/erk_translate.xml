@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_translate_open">İngilizce SRT’yi Türkçeye çevir (deneysel)</string>
+    <string name="erk_translate_scope">Seçili düz SRT dosyasının İngilizce olduğunu doğrulayın. Yalnızca yerel model, en fazla 2000 altyazı. Orijinal korunur. Oynatma duraklatılır. Makine çevirisi hatalı olabilir.</string>
+    <string name="erk_translate_progress">Çevrilen altyazı: %1$d / %2$d</string>
+    <string name="erk_translate_failed">Çeviri yapılamadı veya desteklenmiyor; orijinal değişmedi.</string>
+    <string name="erk_translate_added">Türkçe parça eklendi. Ses ve altyazı menüsünden Türkçe veya orijinali seçin.</string>
+    <string name="erk_translate_add">Türkçe parçayı ekle</string>
+    <string name="erk_translate_start">Seçili İngilizce SRT’yi çevir</string>
+    <string name="erk_translate_cancel">İptal</string>
+</resources>

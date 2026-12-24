@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_translate_open">Translate English SRT to Turkish (experimental)</string>
+    <string name="erk_translate_scope">Confirm that the selected plain SRT is English. Local model only; up to 2,000 cues. Original is kept. Playback pauses. Machine translation can be inaccurate.</string>
+    <string name="erk_translate_progress">Translated cues: %1$d / %2$d</string>
+    <string name="erk_translate_failed">Translation not available or unsupported; original unchanged.</string>
+    <string name="erk_translate_added">Turkish track added. Select it or the original in the track menu.</string>
+    <string name="erk_translate_add">Add Turkish track</string>
+    <string name="erk_translate_start">Translate selected English SRT</string>
+    <string name="erk_translate_cancel">Cancel</string>
+</resources>
