@@ -1,0 +1,62 @@
+# F-043 — Foreground automatic household synchronization discovery design
+
+Date: 24 December 2026
+Status: implementation design / acceptance gate; not implemented
+Scope authority: VID-SCOPE-001, F-043 explicitly selected automatic phone/TV synchronization. User-authorized boundary: private household LAN only, authenticated device pairing, local state, no public server or cloud. F-087 phone-as-TV-remote and online catalog are separate deferred work packages.
+
+## Current verified baseline
+
+The app already has an authenticated, nonce-bound duplex transport and a user-initiated foreground controller. A single Sync now action drains up to 32 authenticated duplex TCP rounds, with one durable update at most each way per connection. Empty/empty is authenticated; encrypted durable outbox, ordered sequence, replay rejection and authenticated acknowledgement remain authoritative. Android Keystore protects the pairing key. Explicit accept runs a bounded foreground listener. Phone live QR is integrated; TV renders invitation QR and does not request camera access.
+
+The latest fully verified code revision is d72342bb60ca. Domain contract run 51595177370: SUCCESS. Android 35 Keystore/controller run 51595177531: SUCCESS. Full phone/TV preview run 51595177334: SUCCESS; artifact 17773342346. The branch head may contain later diagnostic UI and documentation revisions; use exact CI evidence before promoting those revisions.
+
+Current limitations: explicit private IPv4 endpoint and manual initiator/responder actions. No NSD/mDNS service discovery, dynamic advertised port, mutation event flow, foreground automatic coordinator or unattended scheduling.
+
+## Android 17 / API 37 permission constraints
+
+The repository currently compiles against API 37, targets API 37, and declares ACCESS_LOCAL_NETWORK in both phone and TV manifests. The phone app already provides a local-network permission request path; the TV activity currently exposes local-network block state but does not use the phone Compose permission-request helper.
+
+Android documentation states that local network protection is enforced from Android 17 / API 37 for apps targeting API 37+. Raw local sockets and NsdManager access are within the permission scope. The NSD API also documents a system service picker path (DiscoveryRequest.FLAG_SHOW_PICKER) for a user-selected service, which grants access to that specific selected service rather than granting general local-network access. This exact picker path, service advertisement, inbound listener and connection behavior must be validated on API 37; do not assume the picker authorizes both client and server operations.
+
+References:
+- Android local network permission: https://developer.android.com/privacy-and-security/local-network-permission
+- Android NsdManager: https://developer.android.com/reference/android/net/nsd/NsdManager
+- Android NsdManager picker / service info callback reference: https://developer.android.com/reference/android/net/nsd/NsdManager
+
+## Proposed user-visible behavior
+
+1. Automatic sync is opt-in per installation and disabled by default. The user explicitly enables it on both devices after they are paired.
+2. First activation shows a system peer/service picker or the Android local-network permission request only where required. The app clearly names the permission purpose and allows cancellation. Denial means manual sync remains available; no repeated prompts.
+3. Discovery and advertising are active only while the app is foreground/resumed and automatic sync is enabled. Stop discovery, unregister the service, close listener sockets and clear transient endpoints on pause/stop, revocation, permission loss, network change or user disable.
+4. A mutation event from the local profile store is debounced and queued; it never causes a sync while the app is backgrounded. On resume, one bounded reconciliation may run if the peer is already authorized and present.
+5. Only the previously paired peer can exchange data. NSD service name/TXT records contain no profile IDs, pairing secret, credentials, content identifiers, display names or permanent device identity. Discovery is not authentication. The existing mutual nonce/HMAC handshake is mandatory before any data frame or queue status is trusted.
+6. Use an ephemeral listener port and the selected LAN network only. Do not persist discovered IP addresses. Do not bind to all interfaces by default. Restrict candidate addresses to the selected private LAN and explicitly reject public, loopback and unrelated VPN routes.
+7. When both peers discover each other simultaneously, choose one initiator deterministically from the paired device IDs (lexicographically smaller ID initiates; the other accepts). This prevents both sides opening client sessions with incompatible client/server transcript roles. A bounded connection timeout, retry backoff and one-session mutex prevent storms or duplicate writers.
+8. Sync remains limited to explicitly mapped profile/media progress, favorites and approved presentation preferences. Hardware settings, source credentials, server tokens, local URIs, storage grants and private filesystem paths never sync.
+9. No WorkManager/boot receiver, background listener, public listener, WAN traversal, UPnP port mapping or cloud relay is introduced by F-043.
+
+## Implementation work packages
+
+- AUTO-01 Permission contract: implement the API 37 picker/permission flow on phone and TV, test grant, denial, one-time selection, revocation from Settings and app resume. Confirm whether NSD advertising and inbound accept are covered by the system picker; if not, require the broad ACCESS_LOCAL_NETWORK permission only when the user explicitly enables automatic sync.
+- AUTO-02 NSD adapter: advertise an ephemeral _erkvision-household._tcp service only while foreground opt-in is active; discover/resolve on the selected network. Use SDK extension checks for newer NsdManager callbacks; use legacy resolve path where required. Stop all callbacks on lifecycle exit.
+- AUTO-03 Endpoint listener: allocate an ephemeral port bound only to an eligible LAN interface. Advertise the current port; do not retain stale address/port after network changes.
+- AUTO-04 Role arbitration: compare the two paired device IDs; one deterministic dialer and one acceptor. Ensure both sides agree on pairing ID, local/peer roles and nonce transcript. Reject simultaneous mismatched role sessions before data exchange.
+- AUTO-05 Mutation events: expose bounded profile-store change events from the existing storage adapter. Debounce, coalesce and bound queued triggers; do not poll every second or retain sensitive content in event payloads. On each foreground operation, reconcile pending durable updates.
+- AUTO-06 UI and controls: disabled-by-default opt-in toggle, visible peer state, last successful sync, pending count, permission status, manual fallback and immediate disable/revoke.
+- AUTO-07 Host tests: fake NsdManager, permission state, network changes and deterministic role election. Test duplicate advertisements, service loss, stale endpoints, mismatched pair, invalid TXT metadata, callback race, cancellation, retry and no background execution.
+- AUTO-08 Android 37 instrumentation: service picker, actual registration/discovery, permission denial/revocation, selected peer TCP handshake, one-sided and simultaneous app resume, lifecycle teardown, Wi-Fi change, and key revocation.
+- AUTO-09 Physical acceptance: actual phone and Android TV on same private Wi-Fi; test same LAN, guest isolation, hotspot, subnet change, airplane mode, app background/force-stop, screen off, router multicast isolation, peer absent and revoked peer. Confirm no Internet listener or traffic to public hosts.
+
+## Security and acceptance invariants
+
+- Discovery data is untrusted; HMAC identity and pair scope remain the only authorization.
+- Do not send any sync metadata, even empty-queue status, before successful mutual authentication.
+- At most one in-flight sync session per pair. The existing durable outbox is the only retry source of truth.
+- Keep the 32-round and 30-second total operation bounds or tighten them; never silently extend into indefinite sync.
+- A local user edit remains committed locally even when peer sync fails. Automatic delivery retry does not roll back local state.
+- Revocation closes listener, unregisters NSD, clears ephemeral endpoint/key state and prevents future sessions. The encrypted local archive remains recoverable under the established recovery policy.
+- If permission, network, discovery or listener is unavailable, display a precise reason and retain manual code/IP sync. Never turn failure into broader permission or public connectivity.
+
+## Current decision
+
+Do not mark F-043 complete until AUTO-01 through AUTO-08 pass and AUTO-09 physical phone/TV acceptance is recorded. The current manual foreground duplex implementation is a valid milestone, not the full selected feature. No change to deferred F-087 or independent online catalog scope.
