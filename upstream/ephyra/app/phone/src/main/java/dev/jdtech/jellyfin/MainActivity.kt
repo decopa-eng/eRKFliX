@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity() {
                         service = householdProfiles,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
+                        analyzeLocalSubtitle = if (localDocumentPlayerFactory.hasSubtitleAnalysisModel()) localDocumentPlayerFactory::proposeSubtitleDelay else null,
                         localPipEnabled = true,
                         voiceSearchPermissions = voiceSearchPermissions,
                         serverReady = state.hasServers && state.hasCurrentServer && state.hasCurrentUser,

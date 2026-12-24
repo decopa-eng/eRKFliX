@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_auto_sync_open">Otomatik altyazı eşitlemesi (deneysel)</string>
+    <string name="erk_auto_sync_scope">Seçili AAC ve düz SRT için yerel analiz. Oynatma duraklatılır. Öneriyi geri alabilirsiniz.</string>
+    <string name="erk_auto_sync_busy">Sınırlı ses bölgesi analiz ediliyor…</string>
+    <string name="erk_auto_sync_failed">Güvenilir öneri bulunamadı. Ses izi, SRT ve ses kapsamını kontrol edin.</string>
+    <string name="erk_auto_sync_value">Önerilen altyazı gecikmesi: %1$d ms</string>
+    <string name="erk_auto_sync_preview">Gecikmeyi önizle</string>
+    <string name="erk_auto_sync_undo">Önizlemeyi geri al</string>
+    <string name="erk_auto_sync_analyze">Seçili ses izini analiz et</string>
+    <string name="erk_auto_sync_cancel">Analizi iptal et</string>
+</resources>

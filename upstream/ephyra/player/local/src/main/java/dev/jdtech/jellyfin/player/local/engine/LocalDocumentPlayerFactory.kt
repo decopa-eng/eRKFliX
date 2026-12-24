@@ -43,6 +43,15 @@ class LocalDocumentPlayerFactory @Inject constructor(
         }
     }
 
+    fun hasSubtitleAnalysisModel(): Boolean = runCatching {
+        application.assets.list("erkvision")?.contains("silero_vad_16k_op15.onnx") == true
+    }.getOrDefault(false)
+
+    suspend fun proposeSubtitleDelay(uri: Uri,subtitle: ExternalSubtitle,
+        tracks: androidx.media3.common.Tracks,positionMs: Long,durationMs: Long):
+        dev.jdtech.jellyfin.player.core.domain.models.LocalSubtitleProposal? =
+        LocalSubtitleAnalysis.propose(application,uri,subtitle,tracks,positionMs,durationMs)
+
     fun create(scope: CoroutineScope, subtitleDelayUs: () -> Long, durationUs: () -> Long): Player {
         // A local preview does not follow HTTP media references or carry server credentials.
         val client = OkHttpClient.Builder().addInterceptor {
