@@ -100,7 +100,7 @@ class HouseholdPairingControllerInstrumentedTest {
                                 // opens further authenticated rounds until both queues are empty.
                                 HouseholdProfileService(store).recordPlayback(local,media,42000,false)
                                 HouseholdProfileService(remote).recordPlayback(remoteId,remoteMedia,51000,false)
-                                HouseholdDuplexDelivery(remote,wire,pairing,issuer,joiner).use{duplex->
+                                HouseholdDuplexDelivery(remote,wire,pairing,joiner,issuer).use{duplex->
                                     ServerSocket(0,4,loop).use{server->
                                         server.soTimeout=5000
                                         val peer=async(Dispatchers.IO){
