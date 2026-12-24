@@ -10,6 +10,7 @@ import dev.jdtech.jellyfin.settings.presentation.enums.DeviceType
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceCategory
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceGroup
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceIntInput
+import dev.jdtech.jellyfin.settings.presentation.models.PreferenceSelect
 import dev.jdtech.jellyfin.settings.presentation.models.PreferenceSwitch
 import dev.jdtech.jellyfin.settings.presentation.models.ServerFeature
 import javax.inject.Inject
@@ -40,13 +41,6 @@ constructor(@ApplicationContext context: Context, tree: SettingsTree) :
                             backendPreference = appPreferences.posterSize,
                             options = R.array.ce_poster_size,
                             optionValues = R.array.ce_poster_size_values,
-                        ),
-                        PreferenceSwitch(
-                            nameStringResource = R.string.dynamic_colors,
-                            descriptionStringRes = R.string.dynamic_colors_summary,
-                            enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                            supportedDeviceTypes = listOf(DeviceType.PHONE),
-                            backendPreference = appPreferences.dynamicColors,
                         ),
                         PreferenceSwitch(
                             nameStringResource = R.string.ce_pref_side_backdrop,
