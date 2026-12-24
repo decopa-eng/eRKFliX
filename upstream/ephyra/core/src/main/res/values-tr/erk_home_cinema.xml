@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="erk_display_mode">Android tarafından bildirilen ekran modu: %1$s</string>
-    <string name="erk_display_hdr">Bildirilen ekran HDR türleri: %1$s</string>
-    <string name="erk_display_hdr_none">Bildirilmedi</string>
+    <string name="erk_homecinema_open">AVR / projeksiyon profili</string>
+    <string name="erk_homecinema_title">Denon AVR-X2400H · XGIMI H2</string>
+    <string name="erk_homecinema_denon_title">Denon AVR-X2400H — alıcı yetenekleri</string>
+    <string name="erk_homecinema_denon_capabilities">Alıcı Dolby TrueHD / Dolby Atmos ve DTS-HD Master Audio / DTS:X desteğiyle belirtilmiştir. 7.2 kanallıdır. Desteklenen özgün bitstream'i koru; Android'in bildirdiği biçimler ve oynatıcıdaki seçili iz, alıcının gerçekte ne aldığını kanıtlamaz.</string>
+    <string name="erk_homecinema_arc">Alıcıda ARC vardır, eARC yoktur. ARC'yi kayıpsız TrueHD veya DTS-HD dönüş yolu kabul etme. Harici oynatıcıyı Denon HDMI girişine, Denon ana HDMI monitor çıkışını projektöre bağlamak tercih edilen yoldur.</string>
+    <string name="erk_homecinema_h2_title">XGIMI H2 — projektör yetenekleri</string>
+    <string name="erk_homecinema_h2_capabilities">H2'nin doğal çözünürlüğü Full HD 1920 × 1080'dir. XGIMI HDR10 çözmeyi belgeliyor; bu, HDR10 HDMI çıkış modunu veya ölçülmüş HDR görüntüsünü garanti etmez. 4K kaynak, yansıtılan görüntüyü doğal 4K yapmaz. Yalnızca model adına bakarak 4K, HDR veya yenileme hızı zorlama.</string>
+    <string name="erk_homecinema_topology">Tercih edilen yol: harici Android TV oynatıcı → Denon AVR-X2400H HDMI girişi → Denon ana HDMI monitor çıkışı → XGIMI H2 HDMI girişi. Önce 1080p SDR'yi karşılaştır; UHD'den Full HD'ye ölçeklemeyi ve HDR10'u alıcının gerçek bilgi ekranı ile projektör görüntüsü üzerinden ayrı ayrı dene.</string>
+    <string name="erk_homecinema_verify">Uygulamadaki değerler yalnızca kaynak/oynatıcı ve Android'in bildirdiği yeteneklerdir. Uygulama Denon giriş bitstream'ini, HDMI kablosundaki gerçek modu veya projektörün ışık çıkışını okuyamaz. Alınan kesin ses biçimini Denon bilgi ekranından doğrula. Gerçek HDMI ve HDR kabulü fiziksel cihazları gerektirir.</string>
 </resources>

@@ -131,6 +131,7 @@ internal fun LocalAudioDiagnostics(player: Player) {
             Text(stringResource(if (expanded) R.string.erk_audio_hide else R.string.erk_audio_show))
         }
         LocalVideoDiagnostics(player)
+        LocalHomeCinemaTargetDiagnostics()
     }
     if (!expanded) return
 

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="erk_display_mode">Android-reported display mode: %1$s</string>
-    <string name="erk_display_hdr">Advertised display HDR types: %1$s</string>
-    <string name="erk_display_hdr_none">None reported</string>
+    <string name="erk_homecinema_open">AVR / projector profile</string>
+    <string name="erk_homecinema_title">Denon AVR-X2400H · XGIMI H2</string>
+    <string name="erk_homecinema_denon_title">Denon AVR-X2400H — receiver capability reference</string>
+    <string name="erk_homecinema_denon_capabilities">The receiver is specified for Dolby TrueHD / Dolby Atmos and DTS-HD Master Audio / DTS:X. It is a 7.2-channel receiver. Keep the original supported bitstream selected; Android advertised formats and the selected player track are not proof of what the receiver actually receives.</string>
+    <string name="erk_homecinema_arc">The receiver has ARC but not eARC. Do not treat ARC as a lossless TrueHD or DTS-HD return path. Prefer an external player connected to a Denon HDMI input, then the Denon main HDMI monitor output to the projector.</string>
+    <string name="erk_homecinema_h2_title">XGIMI H2 — projector capability reference</string>
+    <string name="erk_homecinema_h2_capabilities">The H2 is a native Full HD 1920 × 1080 projector. XGIMI documents HDR10 decoding, not a guaranteed HDR10 HDMI output mode or measured HDR rendering. A 4K source does not make the projected image native 4K. Do not force 4K, HDR or refresh rate from model names alone.</string>
+    <string name="erk_homecinema_topology">Preferred path: external Android TV player → Denon AVR-X2400H HDMI input → Denon main HDMI monitor output → XGIMI H2 HDMI input. Compare 1080p SDR first; then test UHD-to-Full-HD downscaling and HDR10 separately using the actual receiver information screen and projector image.</string>
+    <string name="erk_homecinema_verify">The values in this app are source/player and Android-reported capabilities only. The app cannot read the Denon input bitstream, the HDMI wire mode or the projector's actual light output. Confirm the exact incoming audio format on the Denon information screen. Actual HDMI and HDR acceptance still requires the physical devices.</string>
 </resources>
