@@ -1,0 +1,121 @@
+name: Integrated tv-emulator-smoke regression
+on:
+  workflow_run:
+    workflows: ['Experimental integrated eRKVision preview']
+    types: [completed]
+    branches: [development/integrated-preview]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: integrated-tv-emulator-smoke-f3fe6f8
+  cancel-in-progress: false
+jobs:
+  profiles:
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'f3fe6f87856d4d2f18c23f3d03d650b5f26243f5'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ANDROID_SERIAL: emulator-5554
+      # Explicit one-shot historical replay uses a previously accepted build, not a new build.
+      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_SHA: f3fe6f87856d4d2f18c23f3d03d650b5f26243f5
+    steps:
+      - name: Fetch trusted TV harness and self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 harness/ci/tv-profile-smoke.py --self-test
+      - name: Discover compatible Android TV image and ABI
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
+          python3 - <<'PY'
+          import os, pathlib, re
+          catalog = pathlib.Path(os.environ["RUNNER_TEMP"], "sdk-list.txt").read_text()
+          candidates = []
+          for api, tag, abi in re.findall(r'system-images;android-(\d+);(android-tv|google-tv);(x86_64|x86)(?=\s|\|)', catalog):
+              if 28 <= int(api) <= 37:
+                  candidates.append((abi == "x86_64", int(api), tag, abi))
+          if not candidates:
+              print("TV catalog lines:", *[s for s in catalog.splitlines() if "android-tv" in s or "google-tv" in s], sep="\n")
+              raise SystemExit("No compatible Android TV image in SDK catalog")
+          _, api, tag, abi = max(candidates)
+          image = f"system-images;android-{api};{tag};{abi}"
+          print("Selected:", image)
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              print(f"TV_IMAGE={image}\nTV_ABI={abi}", file=out)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print(f"TV emulator image: {image}", file=out)
+          PY
+      - name: Verify and select exact TV APK
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$SOURCE_SHA" '
+              .name == "Experimental integrated eRKVision preview" and
+              .head_repository.full_name == "decopa-eng/eRKVision" and
+              .head_branch == "development/integrated-preview" and .event == "push" and
+              .head_sha == $sha and .status == "completed" and .conclusion == "success"
+            ' > /dev/null
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-integrated-preview --dir preview-apks
+          (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'${TV_ABI}'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find preview-apks/tv -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/erkvision-tv-apk"
+          echo "Source run: $SOURCE_RUN; source SHA: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Boot an actual Android TV system image
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "$TV_IMAGE" erkvision-tv-smoke
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          bash -n harness/ci/prepare-tv-emulator.sh
+          bash harness/ci/prepare-tv-emulator.sh
+      - name: Install and test TV D-pad profile flow
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb install "$(cat "$RUNNER_TEMP/erkvision-tv-apk")"
+          python3 harness/ci/tv-profile-smoke.py | tee "$RUNNER_TEMP/tv-smoke.txt"
+          cat "$RUNNER_TEMP/tv-smoke.txt" >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect diagnostics and stop emulator
+        if: always()
+        shell: bash
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p evidence
+          timeout 20 adb logcat -d -t 2000 > evidence/logcat.txt 2>&1 || true
+          timeout 15 adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/tv-smoke.txt" evidence/ 2>/dev/null || true
+          timeout 15 adb emu kill || true
+          if [ -f "$RUNNER_TEMP/emulator.pid" ]; then kill "$(cat "$RUNNER_TEMP/emulator.pid")" 2>/dev/null || true; fi
+      - name: Upload synthetic TV diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tv-profile-smoke-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: error
