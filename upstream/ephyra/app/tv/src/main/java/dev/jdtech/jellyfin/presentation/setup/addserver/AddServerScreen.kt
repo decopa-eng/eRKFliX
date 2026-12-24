@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -82,6 +83,7 @@ fun AddServerScreen(onSuccess: () -> Unit, viewModel: AddServerViewModel = hiltV
 private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAction) -> Unit) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
+    val connectRequester = remember { FocusRequester() }
 
     var serverAddress by rememberSaveable { mutableStateOf("") }
 
@@ -170,14 +172,16 @@ private fun AddServerScreenLayout(state: AddServerState, onAction: (AddServerAct
                 modifier =
                     Modifier.width(360.dp)
                         .focusRequester(focusRequester)
-                        .tvTextFieldEditing(addressEditing), // CE
+                        .focusProperties { down = connectRequester }
+                        .tvTextFieldEditing(addressEditing, setupDpadNavigation = true), // CE
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.medium))
             Box {
                 Button(
                     onClick = { doConnect() },
                     enabled = !state.isLoading,
-                    modifier = Modifier.width(360.dp),
+                    modifier = Modifier.width(360.dp).focusRequester(connectRequester)
+                        .focusProperties { up = focusRequester },
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
                         if (state.isLoading) {

@@ -1,6 +1,12 @@
 package dev.jdtech.jellyfin.presentation.setup.login
 
 import android.app.Application
+import android.view.InputDevice
+import android.view.KeyEvent
+import androidx.compose.ui.focus.FocusDirection
+import dev.jdtech.jellyfin.ce.ui.setupDpadVerticalDirection
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -63,6 +69,16 @@ class LoginKeyboardTest {
 
     private fun ComposeUiTest.assertReadOnly(matcher: SemanticsMatcher) =
         onNode(matcher).assert(!editable)
+
+    @Test
+    fun `only vertical remote events request setup focus movement`() {
+        fun event(code: Int, source: Int) = KeyEvent(0, 0, KeyEvent.ACTION_DOWN, code, 0, 0, 0, 0, 0, source)
+        assertEquals(FocusDirection.Down, setupDpadVerticalDirection(event(KeyEvent.KEYCODE_DPAD_DOWN, InputDevice.SOURCE_DPAD)))
+        assertEquals(FocusDirection.Up, setupDpadVerticalDirection(event(KeyEvent.KEYCODE_DPAD_UP, InputDevice.SOURCE_DPAD)))
+        assertNull(setupDpadVerticalDirection(event(KeyEvent.KEYCODE_DPAD_DOWN, InputDevice.SOURCE_KEYBOARD)))
+        assertNull(setupDpadVerticalDirection(event(KeyEvent.KEYCODE_DPAD_LEFT, InputDevice.SOURCE_DPAD)))
+        assertNull(setupDpadVerticalDirection(event(KeyEvent.KEYCODE_DPAD_CENTER, InputDevice.SOURCE_DPAD)))
+    }
 
     @Test
     fun `focus on a field doesn't make it editable, OK does`() = runComposeUiTest {

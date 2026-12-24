@@ -1,5 +1,6 @@
 package dev.jdtech.jellyfin.ce.ui
 
+import android.view.InputDevice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -10,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -20,6 +22,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.launch
@@ -58,9 +61,13 @@ class TvTextFieldEditing internal constructor() {
  * hardware keyboard does the same and then reaches the field.
  */
 @Composable
-fun Modifier.tvTextFieldEditing(state: TvTextFieldEditing): Modifier {
+fun Modifier.tvTextFieldEditing(
+    state: TvTextFieldEditing,
+    setupDpadNavigation: Boolean = false,
+): Modifier {
     val keyboardController = LocalSoftwareKeyboardController.current
     val view = LocalView.current
+    val focusManager = LocalFocusManager.current
     val scope = rememberCoroutineScope()
     // Keys typed while the field turns editable, sent again once it is. Plain fields: no state.
     val held = remember { mutableListOf<android.view.KeyEvent>() }
@@ -80,6 +87,20 @@ fun Modifier.tvTextFieldEditing(state: TvTextFieldEditing): Modifier {
                 held.isNotEmpty() -> {
                     held += event.nativeKeyEvent
                     true
+                }
+                // Single-line setup fields must not trap a physical remote's
+                // vertical navigation after text entry. Keyboard arrows remain
+                // ordinary editing keys; the IME still handles its own keys.
+                setupDpadNavigation && state.editing &&
+                    setupDpadVerticalDirection(event.nativeKeyEvent) != null -> {
+                    if (event.type == KeyEventType.KeyDown) {
+                        val direction = setupDpadVerticalDirection(event.nativeKeyEvent)!!
+                        if (focusManager.moveFocus(direction)) {
+                            state.stopEditing()
+                            keyboardController?.hide()
+                            true
+                        } else false
+                    } else false
                 }
                 state.editing -> false
                 event.key.isOk() -> {
@@ -111,3 +132,13 @@ private fun Key.isOk() = this == Key.DirectionCenter || this == Key.Enter || thi
 
 private fun androidx.compose.ui.input.key.KeyEvent.isTyped(): Boolean =
     utf16CodePoint != 0 && !isCtrlPressed && !isAltPressed && !isMetaPressed && !key.isOk()
+
+/** Limit this behavior to vertical remote events in opted-in setup fields. */
+internal fun setupDpadVerticalDirection(event: android.view.KeyEvent): FocusDirection? {
+    if (!event.isFromSource(InputDevice.SOURCE_DPAD)) return null
+    return when (event.keyCode) {
+        android.view.KeyEvent.KEYCODE_DPAD_DOWN -> FocusDirection.Down
+        android.view.KeyEvent.KEYCODE_DPAD_UP -> FocusDirection.Up
+        else -> null
+    }
+}

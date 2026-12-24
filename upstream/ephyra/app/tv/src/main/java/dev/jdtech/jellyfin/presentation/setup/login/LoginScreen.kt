@@ -112,6 +112,8 @@ internal fun LoginScreenLayout(
     var password by rememberSaveable { mutableStateOf("") }
 
     val focusRequester = remember { FocusRequester() }
+    val passwordRequester = remember { FocusRequester() }
+    val loginRequester = remember { FocusRequester() }
     // CE (#557): no direction finds the form from the server button (the scrolling form is one
     // focus group as tall and wide as the screen), so Down and Left go to the form by hand and the
     // form puts focus back on the element that was left (Username the first time).
@@ -211,7 +213,8 @@ internal fun LoginScreenLayout(
                 modifier =
                     Modifier.width(360.dp)
                         .focusRequester(focusRequester)
-                        .tvTextFieldEditing(usernameEditing), // CE
+                        .focusProperties { down = passwordRequester }
+                        .tvTextFieldEditing(usernameEditing, setupDpadNavigation = true), // CE
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.medium))
             OutlinedTextField(
@@ -251,7 +254,9 @@ internal fun LoginScreenLayout(
                         )
                     }
                 },
-                modifier = Modifier.width(360.dp).tvTextFieldEditing(passwordEditing), // CE
+                modifier = Modifier.width(360.dp).focusRequester(passwordRequester)
+                    .focusProperties { up = focusRequester; down = loginRequester }
+                    .tvTextFieldEditing(passwordEditing, setupDpadNavigation = true), // CE
             )
             Spacer(modifier = Modifier.height(MaterialTheme.spacings.default))
             Box {
@@ -260,7 +265,8 @@ internal fun LoginScreenLayout(
                     enabled = !state.isLoading,
                     border = ephyraButtonBorder(), // CE (#540)
                     modifier =
-                        Modifier.width(360.dp)
+                        Modifier.width(360.dp).focusRequester(loginRequester)
+                            .focusProperties { up = passwordRequester }
                             .then(if (state.quickConnectEnabled) Modifier else scrollToEndOnFocus),
                 ) {
                     Box(modifier = Modifier.fillMaxWidth()) {
