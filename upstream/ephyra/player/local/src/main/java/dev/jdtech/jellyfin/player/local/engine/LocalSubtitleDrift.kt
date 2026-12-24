@@ -59,7 +59,7 @@ internal object LocalSubtitleDrift {
                     val proposal=LocalSubtitleAnalysis.propose(context,uri,original,tracks,center,durationMs)
                         ?:return@withTimeoutOrNull null
                     anchors+=SubtitleDelayAnchor(center,SubtitleAlignment(proposal.delayMs.toInt(),
-                        proposal.overlapScore,proposal.peakMargin))
+                        proposal.overlap,proposal.margin))
                     progress(anchors.size,centers.size)
                 }
                 SafeSubtitleCues.correctDrift(cues,anchors,durationMs)
