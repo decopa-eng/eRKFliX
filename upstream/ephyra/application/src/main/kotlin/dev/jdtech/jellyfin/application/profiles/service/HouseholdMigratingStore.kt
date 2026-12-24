@@ -14,6 +14,7 @@ import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -78,16 +79,14 @@ class HouseholdMigratingStore(
         } else withContext(io){paired(id)}
     }
     override suspend fun read():HouseholdProfiles=lock.withLock{current().read()}
-    override suspend fun update(transform:(HouseholdProfiles)->HouseholdProfiles):HouseholdProfiles=
-        lock.withLock {
-            val committed=current().update(transform)
-            // Conflated signal: rapid local edits can be coalesced by a future
-            // foreground auto-sync coordinator. No profile values or identifiers
-            // leave this adapter, and failed writes never advance the signal.
-            _localChangeGeneration.value =
-                if(_localChangeGeneration.value==Long.MAX_VALUE) 0L else _localChangeGeneration.value+1L
-            committed
-        }
+    override suspend fun update(transform:(HouseholdProfiles)->HouseholdProfiles):HouseholdProfiles {
+        val committed=lock.withLock { current().update(transform) }
+        // Publish only after the durable write and after releasing the store
+        // mutex. A future collector may safely call back into this adapter.
+        // The conflated generation carries no profile values or identifiers.
+        _localChangeGeneration.update { if(it==Long.MAX_VALUE) 0L else it+1L }
+        return committed
+    }
 
     /** Caller is the confirmed enrollment controller, not untrusted wire data.
      * No implicit association by title, filename or URI. Existing local profiles
