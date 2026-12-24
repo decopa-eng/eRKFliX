@@ -111,7 +111,7 @@ private fun queryDirectBitstream(manager: AudioManager?, format: Format?): Direc
     // Capability probe for conventional media attributes, not an inspection of
     // the player's actual AudioTrack. The Android platform may still re-encode.
     return directBitstreamResult(runCatching {
-        manager.getDirectPlaybackSupport(
+        AudioManager.getDirectPlaybackSupport(
             AudioFormat.Builder().setEncoding(encoding).setSampleRate(format.sampleRate)
                 .setChannelMask(channelMask).build(),
             android.media.AudioAttributes.Builder()
