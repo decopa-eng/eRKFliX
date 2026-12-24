@@ -2,24 +2,40 @@ package dev.jdtech.jellyfin.database
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdPairedStore
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class HouseholdAndroidKeyVaultInstrumentedTest {
-    @Test fun actualKeystoreWrappingReopenWrongScopeAndRevocation() {
+    @Test fun actualKeystoreWrappingReopenWrongScopeAndRevocation()=runBlocking {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val pair=UUID.randomUUID().toString()
         val local=UUID.randomUUID().toString()
         val peer=UUID.randomUUID().toString()
+        val logical=HouseholdSyncKey(UUID.randomUUID().toString(),UUID.randomUUID().toString())
+        val media=HouseholdMediaKey("local-document","a".repeat(64))
+        val binding=HouseholdLocalBinding(logical,local,media)
+        val initial=HouseholdProfiles(profiles=listOf(HouseholdProfile(local,"Local")),activeId=local,
+            viewing=listOf(HouseholdViewingState(local,media)))
+        val ledger=HouseholdPeerState(pair,local,peer,setOf(logical),setOf(logical.profileId))
         val wire=ByteArray(32){(it+17).toByte()}
         val vault=HouseholdAndroidKeyVault(context)
-        val alias="erkvision.household.wrap.v1."+pair
-        val file=File(context.noBackupFilesDir,"household-pair-keys/"+alias+".enc")
+        val prefix="erkvision.household.wrap.v2."
+        val wireAlias=prefix+"wire."+pair
+        val diskAlias=prefix+"disk."+pair
+        val dir=File(context.noBackupFilesDir,"household-pair-keys")
+        val file=File(dir,wireAlias+".enc")
+        val diskFile=File(dir,diskAlias+".enc")
+        val profileFile=File(context.noBackupFilesDir,"ci-paired-"+pair+".enc")
+        val ks=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
         fun rejects(block:()->Unit) {
             var rejected=false
             try{block()}catch(_:Exception){rejected=true}
@@ -28,19 +44,24 @@ class HouseholdAndroidKeyVaultInstrumentedTest {
         try {
             rejects{vault.open(pair,local,peer).close()}
             vault.create(pair,local,peer,wire)
-            val ks=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
-            assertNull(ks.getKey(alias,null).encoded)
-            assertEquals(93L,file.length())
+            assertNull(ks.getKey(wireAlias,null).encoded)
+            assertNull(ks.getKey(diskAlias,null).encoded)
+            assertEquals(61L,file.length())
+            assertEquals(61L,diskFile.length())
             val before=file.readBytes()
-            lateinit var expectedDisk:ByteArray
+            val diskBefore=diskFile.readBytes()
             vault.open(pair,local,peer).use{
                 assertArrayEquals(wire,it.wire)
                 assertFalse(wire.contentEquals(it.disk))
-                expectedDisk=it.disk.copyOf()
+                HouseholdPairedStore(profileFile,it.disk,pair).use{paired->
+                    paired.initialize(initial,ledger,listOf(binding))
+                    HouseholdProfileService(paired).recordPlayback(local,media,12345,false)
+                    HouseholdProfileService(paired).setFavorite(local,media,true)
+                    paired.revoke()
+                    assertTrue(paired.pending().isEmpty())
+                }
             }
             val reopened=HouseholdAndroidKeyVault(context)
-            reopened.open(pair,local,peer).use{assertArrayEquals(expectedDisk,it.disk)}
-            expectedDisk.fill(0)
             rejects{reopened.create(pair,local,peer,wire)}
             rejects{reopened.open(pair,peer,local).close()}
             assertArrayEquals(before,file.readBytes())
@@ -49,9 +70,28 @@ class HouseholdAndroidKeyVaultInstrumentedTest {
             file.writeBytes(before)
             reopened.destroyRevoked(pair)
             assertFalse(file.exists())
-            assertFalse(KeyStore.getInstance("AndroidKeyStore").apply{load(null)}.containsAlias(alias))
+            assertFalse(ks.containsAlias(wireAlias))
+            assertTrue(ks.containsAlias(diskAlias))
+            assertArrayEquals(diskBefore,diskFile.readBytes())
             file.writeBytes(before)
             rejects{HouseholdAndroidKeyVault(context).open(pair,local,peer).close()}
-        }finally{vault.destroyRevoked(pair);wire.fill(0)}
+            rejects{reopened.create(pair,local,peer,wire)}
+            val disk=HouseholdAndroidKeyVault(context).openDisk(pair,local,peer)
+            try {
+                HouseholdPairedStore(profileFile,disk,pair).use{paired->
+                    assertEquals(12345L,paired.read().viewing.single().positionMs)
+                    assertTrue(paired.read().viewing.single().favorite)
+                    assertTrue(paired.pending().isEmpty())
+                    HouseholdProfileService(paired).recordPlayback(local,media,20000,false)
+                    assertEquals(20000L,paired.read().viewing.single().positionMs)
+                    assertTrue(paired.pending().isEmpty())
+                }
+            }finally{disk.fill(0)}
+        }finally{
+            // Destructive cleanup limited to fresh synthetic test files and aliases.
+            vault.destroyRevoked(pair)
+            if(ks.containsAlias(diskAlias))ks.deleteEntry(diskAlias)
+            diskFile.delete();file.delete();profileFile.delete();wire.fill(0)
+        }
     }
 }

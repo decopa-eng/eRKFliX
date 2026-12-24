@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.timber)
     androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation("androidx.test:runner:1.7.0")
     testImplementation(libs.androidx.room3.testing)
     testImplementation(libs.junit)
     testImplementation(projects.testing)

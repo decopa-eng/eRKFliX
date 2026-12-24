@@ -15,99 +15,110 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Candidate Android key vault. App-scoped single instance, explicit pairing
- * consent before create. Non-exportable AES wrapping key; random disk key
- * and pre-provisioned wire secret are wrapped separately from profile data.
- * No backup, logging, automatic regeneration, or network use.
- */
+/** Candidate app-scoped vault. Separate non-exportable wrapping keys for
+ * network and local data. Revoking network access never destroys the only
+ * key to the local profile archive. No automatic recreation or backup. */
 class HouseholdAndroidKeyVault(context:Context) {
     private val root=File(context.noBackupFilesDir,"household-pair-keys")
     private val random=SecureRandom()
     private val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
     private val lock=Any()
-
     class Secrets internal constructor(val wire:ByteArray,val disk:ByteArray):AutoCloseable {
         override fun close(){wire.fill(0);disk.fill(0)}
     }
 
-    private fun alias(pairing:String):String {
+    private fun alias(pairing:String,kind:String):String {
         HouseholdRevision(1,pairing)
-        return "erkvision.household.wrap.v1."+pairing
+        require(kind=="wire" || kind=="disk")
+        return "erkvision.household.wrap.v2."+kind+"."+pairing
     }
-    private fun aad(pairing:String,local:String,peer:String):ByteArray {
+    private fun aad(pairing:String,local:String,peer:String,kind:String):ByteArray {
         HouseholdRevision(1,local);HouseholdRevision(1,peer);require(local!=peer)
-        return "eRKVision/household-key-v1/$pairing/$local/$peer".encodeToByteArray()
+        return "eRKVision/household-key-v2/$kind/$pairing/$local/$peer".encodeToByteArray()
     }
-    private fun file(pairing:String)=File(root,alias(pairing)+".enc")
-
-    /** A separate disk key is generated once. A crash may leave an orphan
-     * alias; fail closed and require explicit cleanup/new pairing, not reset. */
-    fun create(pairing:String,local:String,peer:String,wire:ByteArray):Unit=synchronized(lock){
-        require(wire.size==32)
-        val name=alias(pairing)
-        val context=aad(pairing,local,peer)
-        val target=file(pairing)
-        require(root.isDirectory||root.mkdirs())
-        check(Files.notExists(target.toPath())&&!store.containsAlias(name))
+    private fun file(pairing:String,kind:String)=File(root,alias(pairing,kind)+".enc")
+    private fun syncDirectory() {
+        val fd=android.system.Os.open(root.absolutePath,android.system.OsConstants.O_RDONLY,0)
+        try {
+            require(android.system.OsConstants.S_ISDIR(android.system.Os.fstat(fd).st_mode))
+            android.system.Os.fsync(fd)
+        } finally {android.system.Os.close(fd)}
+    }
+    private fun wrap(pairing:String,local:String,peer:String,kind:String,plain:ByteArray) {
+        val name=alias(pairing,kind)
         val generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore")
         generator.init(KeyGenParameterSpec.Builder(name,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256).setRandomizedEncryptionRequired(true).build())
         val key=generator.generateKey()
-        val plain=ByteArray(64)
-        val disk=ByteArray(32).also(random::nextBytes)
+        val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE,key)
+        require(cipher.iv.size==12)
+        cipher.updateAAD(aad(pairing,local,peer,kind))
+        val bytes=byteArrayOf(2)+cipher.iv+cipher.doFinal(plain)
+        require(bytes.size==61)
+        val pending=Files.createTempFile(root.toPath(),".key-",".pending")
         try {
-            wire.copyInto(plain);disk.copyInto(plain,32)
-            val cipher=Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE,key)
-            require(cipher.iv.size==12)
-            cipher.updateAAD(context)
-            val bytes=byteArrayOf(1)+cipher.iv+cipher.doFinal(plain)
-            require(bytes.size==93)
-            val pending=Files.createTempFile(root.toPath(),".key-",".pending")
-            try {
-                FileOutputStream(pending.toFile()).use{it.write(bytes);it.fd.sync()}
-                Files.move(pending,target.toPath(),StandardCopyOption.ATOMIC_MOVE)
-                // Test on actual Android; durability still does not prevent
-                // malicious rollback of the full app-private data directory.
-                val fd=android.system.Os.open(root.absolutePath,android.system.OsConstants.O_RDONLY,0)
-                try{
-                    require(android.system.OsConstants.S_ISDIR(android.system.Os.fstat(fd).st_mode))
-                    android.system.Os.fsync(fd)
-                }finally{android.system.Os.close(fd)}
-            }finally{Files.deleteIfExists(pending)}
-        }finally{plain.fill(0);disk.fill(0)}
+            FileOutputStream(pending.toFile()).use{it.write(bytes);it.fd.sync()}
+            Files.move(pending,file(pairing,kind).toPath(),StandardCopyOption.ATOMIC_MOVE)
+            syncDirectory()
+        } finally {Files.deleteIfExists(pending)}
     }
-
-    fun open(pairing:String,local:String,peer:String):Secrets=synchronized(lock){
-        val name=alias(pairing)
-        val context=aad(pairing,local,peer)
-        val target=file(pairing)
-        check(store.containsAlias(name)){"Missing pairing key"}
-        require(target.isFile&&target.length()==93L)
+    private fun unwrap(pairing:String,local:String,peer:String,kind:String):ByteArray {
+        val name=alias(pairing,kind)
+        val target=file(pairing,kind)
+        check(store.containsAlias(name)){"Missing key"}
+        require(target.isFile&&target.length()==61L)
         val bytes=target.inputStream().use{input->
-            val data=ByteArray(93)
+            val data=ByteArray(61)
             java.io.DataInputStream(input).readFully(data)
             require(input.read()==-1)
             data
         }
-        require(bytes[0]==1.toByte())
-        val key=store.getKey(name,null) as? SecretKey ?: error("Missing pairing key")
+        require(bytes[0]==2.toByte())
+        val key=store.getKey(name,null) as? SecretKey ?: error("Missing key")
         val cipher=Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,bytes.copyOfRange(1,13)))
-        cipher.updateAAD(context)
-        val plain=cipher.doFinal(bytes,13,80)
-        try{require(plain.size==64);Secrets(plain.copyOfRange(0,32),plain.copyOfRange(32,64))}
-        finally{plain.fill(0)}
+        cipher.updateAAD(aad(pairing,local,peer,kind))
+        return cipher.doFinal(bytes,13,48).also{require(it.size==32)}
     }
 
-    /** Called only after durable peer revocation and shutdown of live sessions.
-     * Delete the wrapping key first: surviving ciphertext cannot be opened. */
+    /** Only a fresh, explicitly approved pairing ID. A partially created
+     * record is not silently repaired or reused. Disk wrapping precedes wire. */
+    fun create(pairing:String,local:String,peer:String,wire:ByteArray):Unit=synchronized(lock){
+        require(wire.size==32)
+        aad(pairing,local,peer,"disk")
+        require(root.isDirectory||root.mkdirs())
+        for(kind in listOf("disk","wire"))
+            check(Files.notExists(file(pairing,kind).toPath())&&!store.containsAlias(alias(pairing,kind)))
+        // Reject the abandoned, never-admitted v1 format rather than overwrite it.
+        val old="erkvision.household.wrap.v1."+pairing
+        check(!store.containsAlias(old)&&Files.notExists(File(root,old+".enc").toPath()))
+        val disk=ByteArray(32).also(random::nextBytes)
+        try {
+            wrap(pairing,local,peer,"disk",disk)
+            wrap(pairing,local,peer,"wire",wire)
+        } finally {disk.fill(0)}
+    }
+    fun open(pairing:String,local:String,peer:String):Secrets=synchronized(lock){
+        val wire=unwrap(pairing,local,peer,"wire")
+        try {Secrets(wire,unwrap(pairing,local,peer,"disk"))}
+        catch(e:Exception){wire.fill(0);throw e}
+    }
+    /** Local read after a durable revoked state, never an authorization to
+     * recreate the wire key. Caller owns and clears the returned bytes. */
+    fun openDisk(pairing:String,local:String,peer:String):ByteArray=synchronized(lock){
+        unwrap(pairing,local,peer,"disk")
+    }
+
+    /** Call only after durable store revocation and closing all live envelopes.
+     * Delete only network wrapping key. The retained disk key is required to
+     * keep local data readable, including after process restart. */
     fun destroyRevoked(pairing:String):Unit=synchronized(lock){
-        val name=alias(pairing)
+        val name=alias(pairing,"wire")
         if(store.containsAlias(name))store.deleteEntry(name)
         check(!store.containsAlias(name))
-        Files.deleteIfExists(file(pairing).toPath())
+        if(Files.deleteIfExists(file(pairing,"wire").toPath()))syncDirectory()
     }
 }
