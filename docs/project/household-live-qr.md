@@ -1,0 +1,3 @@
+# Architecture-corrected live QR candidate
+
+Original a142f20 compiled but mandatory architecture failed R22, R28 and two generated documents. Rebase onto 4519039 (R22 fixed and exact CI-generated docs committed). Phone app owns optional Camera2 permission/preview and lifecycle; common core provides an optional composable slot and pure bounded ZXing decoder, no permission inspection. TV passes null and adds no camera permission. Prior three decoder tests retained. Explicit scan and review before pairing, no image recording or network. Full APK and mandatory architecture/tests required. Physical camera scan, orientation, permission and lifecycle still unverified. No active promotion.

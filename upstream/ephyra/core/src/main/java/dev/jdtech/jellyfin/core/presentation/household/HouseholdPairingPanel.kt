@@ -33,7 +33,7 @@ import kotlinx.coroutines.*
 /** Experimental explicit foreground pairing, not automatic background sync. */
 @Composable
 internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:HouseholdProfiles,
-    parentBusy:Boolean,onRefresh:()->Unit) {
+    parentBusy:Boolean,qrScanner:(@Composable (Boolean,(String)->Unit)->Unit)?,onRefresh:()->Unit) {
     var open by remember {mutableStateOf(false)}
     var status by remember {mutableStateOf<HouseholdPairingControls.Status?>(null)}
     var busy by remember {mutableStateOf(false)}
@@ -103,6 +103,7 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                         Text(displayCode,style=MaterialTheme.typography.bodySmall)
                     }
                     OutlinedTextField(invitation,{if(it.length<=170)invitation=it},label={Text(stringResource(R.string.erk_pair_code))},visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),enabled=!busy)
+                    qrScanner?.invoke(!busy&&selected!=null){invitation=it}
                     Button(enabled=!busy&&selected!=null&&invitation.length==170,onClick={
                         val record=selected?:return@Button
                         val code=invitation

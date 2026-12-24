@@ -56,6 +56,7 @@ internal fun HouseholdHome(
     service: HouseholdProfileService,
     onOpenServer: () -> Unit,
     pairingControls: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls? = null,
+    qrScanner: (@Composable (Boolean, (String)->Unit)->Unit)? = null,
     pickerError: Boolean,
     onOpenLocalFile: (String) -> Unit,
     onOpenLocalWithSubtitle: (String, Boolean) -> Unit,
@@ -138,7 +139,7 @@ internal fun HouseholdHome(
             }
             state?.let { snapshot ->
                 HouseholdBackupControls(service, snapshot, busy, ::execute)
-                if(pairingControls!=null) HouseholdPairingPanel(pairingControls,snapshot,busy){execute{service.snapshot()}}
+                if(pairingControls!=null) HouseholdPairingPanel(pairingControls,snapshot,busy,qrScanner){execute{service.snapshot()}}
                 for (profile in snapshot.profiles) {
                     val active = snapshot.activeId == profile.id
                     Button(

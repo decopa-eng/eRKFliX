@@ -113,6 +113,7 @@ class MainActivity : AppCompatActivity() {
                     HouseholdStartGate(
                         service = householdProfiles,
                         pairingControls = householdPairing,
+                        qrScanner = { enabled, onCode -> dev.jdtech.jellyfin.household.HouseholdQrScanEntry(enabled,onCode) },
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         analyzeLocalSubtitle = if (localDocumentPlayerFactory.hasSubtitleAnalysisModel()) localDocumentPlayerFactory::proposeSubtitleDelay else null,
