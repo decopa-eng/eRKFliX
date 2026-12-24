@@ -88,31 +88,47 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon --console=plain :player:local:connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=dev.jdtech.jellyfin.player.local.engine.LocalPcmAnalysisInstrumentedTest
+          # Install the exact library instrumentation APK and use the platform
+          # runner directly; the prior connected task produced no individual test evidence.
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          report="$("$aapt" dump badging "${apks[0]}")"
+          package="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<< "$report")"
+          test "$package" = dev.jdtech.jellyfin.player.local.test
+          adb install -t "${apks[0]}"
+          runner="$package/androidx.test.runner.AndroidJUnitRunner"
+          adb shell pm list instrumentation | tr -d '\r' | tee "$RUNNER_TEMP/pcm-instrumentation.txt"
+          grep -F "instrumentation:$runner (target=$package)" "$RUNNER_TEMP/pcm-instrumentation.txt"
+          timeout 120 adb shell am instrument -w -r -e class \
+            dev.jdtech.jellyfin.player.local.engine.LocalPcmAnalysisInstrumentedTest \
+            "$runner" | tr -d '\r' | tee ../../../evidence/instrumentation.txt
       - name: Require actual JVM and Android test evidence
         if: always()
         shell: python3 {0}
         run: |
-          import glob, xml.etree.ElementTree as ET
+          import glob, re, xml.etree.ElementTree as ET
           from collections import Counter
+          from pathlib import Path
           root = "project/upstream/ephyra/player/local/build/"
-          expected = {
-              "SubtitleActivityAlignmentTest": 5,
-              "PcmActivityWindowsTest": 2,
-              "LocalPcmAnalysisInstrumentedTest": 1,
-          }
+          expected = {"SubtitleActivityAlignmentTest": 5, "PcmActivityWindowsTest": 2}
           seen = Counter()
-          for pattern in ("test-results/testDebugUnitTest/TEST-*.xml", "outputs/androidTest-results/**/TEST-*.xml"):
-              for path in glob.glob(root + pattern, recursive=True):
-                  for case in ET.parse(path).getroot().iter("testcase"):
-                      name = case.get("classname", "").split(".")[-1]
-                      if name not in expected:
-                          continue
-                      assert all(case.find(tag) is None for tag in ("failure", "error", "skipped")), (name, case.get("name"))
+          for path in glob.glob(root + "test-results/testDebugUnitTest/TEST-*.xml"):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  name = case.get("classname", "").split(".")[-1]
+                  if name in expected:
+                      assert all(case.find(tag) is None for tag in ("failure", "error", "skipped"))
                       seen[name] += 1
-          print("Executed passing test cases:", dict(seen))
+          print("Executed passing JVM cases:", dict(seen))
           assert dict(seen) == expected, (seen, expected)
+          raw = Path("evidence/instrumentation.txt").read_text()
+          assert "INSTRUMENTATION_STATUS: class=dev.jdtech.jellyfin.player.local.engine.LocalPcmAnalysisInstrumentedTest" in raw
+          assert "INSTRUMENTATION_STATUS: test=exactExtractorTrackAndTimelineAreMeasured" in raw
+          codes = re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$", raw)
+          assert codes == ["1", "0"], codes
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$", raw)
+          assert not re.search(r"(?m)^(?:INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED|FAILURES!!!)", raw)
+          print("PASS exact Android instrumentation case with start and success status")
       - name: Preserve diagnostics and stop emulator
         if: always()
         shell: bash

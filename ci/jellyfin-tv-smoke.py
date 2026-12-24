@@ -126,12 +126,48 @@ def player_view():
         ("SurfaceView" in n.get("class", "") or "TextureView" in n.get("class", ""))
         for n in root.iter("node"))
 
+def has_playing_owned_session(dump):
+    # Android session dumps can use record headers rather than "Session #N:".
+    # Associate state with the exact package field in the same record.
+    owner = None
+    owner_indent = None
+    for line in dump.splitlines():
+        package = re.fullmatch(r"(\s*)package\s*=\s*([A-Za-z0-9_.]+)\s*", line)
+        if package:
+            owner, owner_indent = package.group(2), len(package.group(1))
+            continue
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        if owner_indent is not None and indent < owner_indent:
+            owner, owner_indent = None, None
+        if owner == PACKAGE and re.search(r"\bPlaybackState\s*\{[^}]*\bstate=3\b", line):
+            return True
+    return False
+
+
+def verify_media_session_parser():
+    def record(package, state):
+        return f"  SessionRecord\n    package={package}\n    state=PlaybackState {{state={state}, position=42}}\n"
+    assert has_playing_owned_session(record(PACKAGE, 3))
+    assert not has_playing_owned_session(record(PACKAGE, 2))
+    assert not has_playing_owned_session(record(PACKAGE + ".other", 3))
+    assert not has_playing_owned_session(record(PACKAGE, 2) + record("other.app", 3))
+    assert not has_playing_owned_session(record("other.app", 3) + record(PACKAGE, 2))
+    assert not has_playing_owned_session("  package=" + PACKAGE + "\nOther section\n  state=PlaybackState {state=3}")
+    assert not has_playing_owned_session("unrelated " + PACKAGE + " PlaybackState {state=3}")
+
+
 def playing_media_session():
-    # Android's own media-session service, not the app's stored checkpoint.
+    # Preserve the raw independent system evidence on this disposable device.
     dump = adb("shell", "dumpsys", "media_session").stdout
-    blocks = re.split(r"(?m)^\s*Session #\d+:", dump)
-    return any(PACKAGE in block and re.search(r"PlaybackState\s*\{[^}]*\bstate=3\b", block)
-               for block in blocks if len(block) < 100000)
+    evidence = Path("evidence")
+    evidence.mkdir(exist_ok=True)
+    first = evidence / "media-session-first.txt"
+    if not first.exists():
+        first.write_text(dump)
+    (evidence / "media-session-last.txt").write_text(dump)
+    return has_playing_owned_session(dump)
 
 def run():
     observer = phone["api_observer"]()
@@ -172,6 +208,7 @@ def run():
         return (row["Id"], position) if position > 0 else None
     first = until(playing, "TV first reported server position", seconds=90)
     assert target - 50_000_000 <= first[1] <= target + 250_000_000, (first[1], target)
+    print("PASS TV first server position matches peer checkpoint:", first[1] / 10_000_000, flush=True)
     # UI surface is useful evidence, but Android accessibility may omit it.
     # Require the app's actual active playback media session, independently of
     # the server, before claiming a TV playback scenario passed.
@@ -204,4 +241,5 @@ def run():
 
 if __name__ == "__main__":
     verify_drawer_guard()
+    verify_media_session_parser()
     run()
