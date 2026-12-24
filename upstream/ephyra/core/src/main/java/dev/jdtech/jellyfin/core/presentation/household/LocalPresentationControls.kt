@@ -2,6 +2,8 @@ package dev.jdtech.jellyfin.core.presentation.household
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -124,19 +126,24 @@ internal fun LocalPresentationControls(
             Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.erk_presentation_speed), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.erk_presentation_actual_speed, speedLabel(speed)))
-                for (choice in localPlaybackSpeeds) {
-                    TextButton(
-                        enabled = speedAvailable && choice != speed,
-                        onClick = {
-                            failed = false
-                            try {
-                                check(player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH))
-                                player.setPlaybackSpeed(choice)
-                            } catch (_: Exception) {
-                                failed = true
-                            }
-                        },
-                    ) { Text(speedLabel(choice)) }
+                for (choices in localPlaybackSpeeds.chunked(3)) {
+                    Row(Modifier.fillMaxWidth()) {
+                        for (choice in choices) {
+                            TextButton(
+                                modifier = Modifier.weight(1f),
+                                enabled = speedAvailable && choice != speed,
+                                onClick = {
+                                    failed = false
+                                    try {
+                                        check(player.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH))
+                                        player.setPlaybackSpeed(choice)
+                                    } catch (_: Exception) {
+                                        failed = true
+                                    }
+                                },
+                            ) { Text(speedLabel(choice)) }
+                        }
+                    }
                 }
                 if (failed) Text(stringResource(R.string.erk_presentation_speed_error), color = MaterialTheme.colorScheme.error)
                 Text(stringResource(R.string.erk_presentation_audio_warning))
@@ -148,11 +155,14 @@ internal fun LocalPresentationControls(
                     ) { Text(stringResource(aspectLabel(choice))) }
                 }
                 Text(stringResource(R.string.erk_presentation_subtitle_size), style = MaterialTheme.typography.titleMedium)
-                for (choice in LocalSubtitleSize.entries) {
-                    TextButton(
-                        enabled = choice != settings.subtitleSize,
-                        onClick = { onSettingsChange(settings.copy(subtitleSize = choice)) },
-                    ) { Text(stringResource(subtitleLabel(choice))) }
+                Row(Modifier.fillMaxWidth()) {
+                    for (choice in LocalSubtitleSize.entries) {
+                        TextButton(
+                            modifier = Modifier.weight(1f),
+                            enabled = choice != settings.subtitleSize,
+                            onClick = { onSettingsChange(settings.copy(subtitleSize = choice)) },
+                        ) { Text(stringResource(subtitleLabel(choice))) }
+                    }
                 }
                 TextButton(
                     enabled = savedSettings != null && settings != savedSettings && !saving,
