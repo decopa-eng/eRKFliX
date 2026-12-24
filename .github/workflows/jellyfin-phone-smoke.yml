@@ -1,11 +1,15 @@
 name: eRKVISION Jellyfin phone runtime
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/jellyfin-phone-smoke.yml'
-      - 'ci/jellyfin-phone-smoke.py'
+  workflow_run:
+    workflows: ['eRKVISION brand preview']
+    branches: [development/erkvision]
+    types: [completed]
   workflow_dispatch:
+    inputs:
+      source_run:
+        description: Successful preview run for the exact setup-fix revision
+        required: true
+        type: string
 permissions:
   contents: read
   actions: read
@@ -14,12 +18,18 @@ concurrency:
   cancel-in-progress: false
 jobs:
   phone:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'decopa-eng/eRKVision' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' &&
+      github.event.workflow_run.head_sha == '69dcaeccab20f5e60a516cea70e38a023af41335'))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SOURCE_SHA: f0cedd939d88b08229b63b767b1b0d35591a6e55
-      SOURCE_RUN: '51484727527'
+      SOURCE_SHA: 69dcaeccab20f5e60a516cea70e38a023af41335
+      SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
       EPHYRA_TEST_SERVER_NAME: erkvision-contract-jellyfin
       EPHYRA_TEST_SERVER_PORT: '8096'
       EPHYRA_TEST_SERVER_IMAGE: jellyfin/jellyfin:12.4
@@ -44,7 +54,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
           test "$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.head_sha')" = "$SOURCE_SHA"
+          test "$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.head_branch')" = development/erkvision
+          test "$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.name')" = 'eRKVISION brand preview'
           test "$(gh api repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN --jq '.conclusion')" = success
       - name: Retrieve exact successful preview artifact and check checksums
         shell: bash
