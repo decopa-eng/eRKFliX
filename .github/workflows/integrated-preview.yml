@@ -163,7 +163,7 @@ jobs:
           mapfile -d '' apks < <(find app/phone/build/outputs/apk -type f -name '*.apk' -print0)
           test "${#apks[@]}" -gt 0
           adb install -r "${apks[0]}"
-          adb shell wm size 1080x2400
+          adb shell wm size 1080x1920
           adb shell wm density 420
           adb shell monkey -p com.decopa.erkvision.debug 1
           sleep 8
