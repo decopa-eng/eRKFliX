@@ -1,0 +1,43 @@
+name: Subtitle speech detector feasibility
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/subtitle-vad-feasibility.yml', 'ci/subtitle-vad-feasibility.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch exact research harness and pinned model
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p evidence
+          curl --fail --silent --show-error --location --max-time 90 --retry 2 -o "$RUNNER_TEMP/silero_vad_16k_op15.onnx" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
+          test "$(git hash-object "$RUNNER_TEMP/silero_vad_16k_op15.onnx")" = 5c410bd6007678b51ae10154497ee4ad553864c2
+      - name: Install bounded host-only research tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+          python3 -m venv "$RUNNER_TEMP/vad-venv"
+          "$RUNNER_TEMP/vad-venv/bin/python" -m pip install --only-binary=:all: --retries 2 numpy==2.2.6 onnxruntime==1.22.1
+      - name: Measure pinned model on synthetic positive and negative controls
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/vad-venv/bin/python" harness/ci/subtitle-vad-feasibility.py "$RUNNER_TEMP/silero_vad_16k_op15.onnx" evidence
+      - name: Retain numeric research evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: subtitle-vad-feasibility
+          path: evidence/vad-report.json
+          retention-days: 3
+          if-no-files-found: warn
