@@ -131,4 +131,5 @@
     <string name="erk_video_transfer_hlg" translatable="false">HLG</string>
     <string name="erk_video_transfer_sdr" translatable="false">SDR</string>
     <string name="erk_video_output_unverified" translatable="false">Kaynak bilgisi fiziksel HDR, Dolby Vision, ekran çözünürlüğü, donanım kod çözücü veya gerçek kare hızı kanıtı değildir.</string>
+    <string name="erk_tracks_turkish_preference" translatable="false">Yerel videoda otomatik seçim Türkçe etiketli altyazıyı tercih eder. Seçilen harici dosya ve elle yapılan seçimler önceliklidir.</string>
 </resources>

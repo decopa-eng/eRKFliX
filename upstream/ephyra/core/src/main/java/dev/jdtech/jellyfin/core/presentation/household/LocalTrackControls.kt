@@ -147,6 +147,7 @@ internal fun LocalTrackControls(player: Player, subtitleDelayMs: Long, onDelayCh
                 Text(stringResource(R.string.erk_subtitle_delay_scope), style = MaterialTheme.typography.bodySmall)
                 if (failure) Text(stringResource(R.string.erk_tracks_error), color = MaterialTheme.colorScheme.error)
                 Text(stringResource(R.string.erk_tracks_scope), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.erk_tracks_turkish_preference), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {

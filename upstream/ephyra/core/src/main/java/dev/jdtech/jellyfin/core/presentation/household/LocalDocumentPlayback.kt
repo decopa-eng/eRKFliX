@@ -287,6 +287,12 @@ internal fun LocalDocumentPlayback(
                             .build(),
                     ))
                 }
+                if (player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)) {
+                    player.trackSelectionParameters = localTurkishSubtitlePreference(
+                        player.trackSelectionParameters,
+                        hasExplicitSidecar = external != null,
+                    )
+                }
                 player.setMediaItem(item.build(), previous?.positionMs ?: 0L)
                 player.prepare()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) player.play()
