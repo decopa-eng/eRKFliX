@@ -40,4 +40,20 @@ class LocalVideoDiagnosticsTest {
         assertEquals(R.string.erk_video_transfer_hlg, localVideoTransferLabel(C.COLOR_TRANSFER_HLG))
         assertEquals(R.string.erk_video_transfer_sdr, localVideoTransferLabel(C.COLOR_TRANSFER_SDR))
     }
+
+    @Test
+    fun displayModeDoesNotConfuseInvalidValuesWithReportedResolution() {
+        assertEquals("1920 × 1080 · 23.976 Hz", displayModeDescription(1920, 1080, 23.976f))
+        assertEquals("3840 × 2160 · 60.0 Hz", displayModeDescription(3840, 2160, 60f))
+        assertNull(displayModeDescription(0, 1080, 60f))
+        assertNull(displayModeDescription(1920, 1080, Float.NaN))
+        assertNull(displayModeDescription(1920, 1080, 0f))
+    }
+
+    @Test
+    fun hdrTypesAreDeduplicatedWithoutInferringActiveHdr() {
+        assertEquals(emptyList<String>(), displayHdrLabels(intArrayOf()))
+        assertEquals(listOf("Dolby Vision", "HDR10", "HLG", "HDR10+", "#99"),
+            displayHdrLabels(intArrayOf(4, 2, 3, 1, 2, 99)))
+    }
 }
