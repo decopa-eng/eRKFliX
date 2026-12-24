@@ -1,9 +1,21 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class LocalTrackControlsTest {
+    @Test
+    fun turkishAudioMatchesLanguageTagsNotDescriptiveLabels() {
+        for (tag in listOf("tr", "tur", "TR", "tr-TR", "tur-Latn")) {
+            assertTrue(isLocalTurkishAudioTag(tag))
+        }
+        for (tag in listOf(null, "", "und", "en", "Turkish", "Türkçe", "trailer", "en-TR")) {
+            assertFalse(isLocalTurkishAudioTag(tag))
+        }
+    }
+
     @Test
     fun labelsIncludeStableOrdinalAndKnownMetadata() {
         assertEquals("2 · tr · Turkish · audio/mp4a-latm · 2 ch",

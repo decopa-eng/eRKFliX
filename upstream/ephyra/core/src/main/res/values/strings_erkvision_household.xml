@@ -133,4 +133,5 @@
     <string name="erk_video_output_unverified" translatable="false">Kaynak bilgisi fiziksel HDR, Dolby Vision, ekran çözünürlüğü, donanım kod çözücü veya gerçek kare hızı kanıtı değildir.</string>
     <string name="erk_tracks_turkish_preference" translatable="false">Yerel videoda otomatik seçim Türkçe etiketli altyazıyı tercih eder. Harici dosya seçilirse bu tercih kuralı uygulanmaz. Elle seçim ve kapatma mümkündür.</string>
     <string name="erk_sidecar_legacy_tr" translatable="false">Video ve eski Türkçe altyazı aç (Windows-1254)</string>
+    <string name="erk_tracks_turkish_audio" translatable="false">Türkçe ses seç</string>
 </resources>

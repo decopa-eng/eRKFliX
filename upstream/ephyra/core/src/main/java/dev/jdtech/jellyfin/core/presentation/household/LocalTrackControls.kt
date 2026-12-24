@@ -26,6 +26,10 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import dev.jdtech.jellyfin.core.R
 
+/** Match only actual ISO language metadata, never a filename or a dub claim. */
+internal fun isLocalTurkishAudioTag(language: String?): Boolean =
+    language?.trim()?.lowercase()?.substringBefore('-') in setOf("tr", "tur")
+
 internal fun localTrackTitle(
     ordinal: Int,
     language: String?,
@@ -100,6 +104,8 @@ internal fun LocalTrackControls(player: Player, subtitleDelayMs: Long, onDelayCh
     }
     if (!open) return
     val audio = choices(tracks, C.TRACK_TYPE_AUDIO)
+    val turkishAudio = audio.filter { isLocalTurkishAudioTag(it.group.getTrackFormat(it.index).language) }
+        .let { matches -> matches.firstOrNull { it.group.isTrackSelected(it.index) } ?: matches.firstOrNull() }
     val subtitles = choices(tracks, C.TRACK_TYPE_TEXT)
     AlertDialog(
         onDismissRequest = { open = false },
@@ -109,6 +115,11 @@ internal fun LocalTrackControls(player: Player, subtitleDelayMs: Long, onDelayCh
                 Text(stringResource(R.string.erk_tracks_audio), style = MaterialTheme.typography.titleMedium)
                 TextButton(onClick = { apply(C.TRACK_TYPE_AUDIO) }) {
                     Text(stringResource(R.string.erk_tracks_audio_auto))
+                }
+                if (turkishAudio != null) {
+                    TextButton(onClick = { apply(C.TRACK_TYPE_AUDIO, turkishAudio) }) {
+                        Text(stringResource(R.string.erk_tracks_turkish_audio))
+                    }
                 }
                 if (audio.isEmpty()) Text(stringResource(R.string.erk_tracks_none))
                 for (choice in audio) {
