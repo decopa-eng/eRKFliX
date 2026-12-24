@@ -13,6 +13,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.stringResource
+import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
@@ -29,6 +38,7 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     var status by remember {mutableStateOf<HouseholdPairingControls.Status?>(null)}
     var busy by remember {mutableStateOf(false)}
     var failed by remember {mutableStateOf(false)}
+    var delivered by remember {mutableStateOf<Int?>(null)}
     var confirmRevoke by remember {mutableStateOf(false)}
     var host by remember {mutableStateOf("")}
     var port by remember {mutableStateOf("48721")}
@@ -41,10 +51,17 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     val profile=snapshot.profiles.firstOrNull{it.id==snapshot.activeId&&it.pin==null}
     val records=snapshot.viewing.filter{it.profileId==profile?.id&&it.media.provider=="local-document"}
     fun cancel(){offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation=""}
-    DisposableEffect(controls){onDispose{cancel()}}
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(controls,lifecycle){
+        val observer=LifecycleEventObserver{_,event->
+            if(event==Lifecycle.Event.ON_STOP){cancel();open=false}
+        }
+        lifecycle.addObserver(observer)
+        onDispose{lifecycle.removeObserver(observer);cancel()}
+    }
     fun run(action:suspend()->Unit){
         if(busy)return
-        busy=true;failed=false
+        busy=true;failed=false;delivered=null
         job=scope.launch {
             try{action();status=controls.status();onRefresh()}
             catch(e:CancellationException){throw e}
@@ -52,63 +69,67 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
             finally{offer?.close();offer=null;displayCode="";invitation="";busy=false}
         }
     }
-    TextButton(enabled=!parentBusy,onClick={open=true;run{status=controls.status()}}){Text("Cihaz eşitlemesi (deneysel)")}
+    TextButton(enabled=!parentBusy,onClick={open=true;run{status=controls.status()}}){Text(stringResource(R.string.erk_pair_open))}
     if(!open)return
     AlertDialog(onDismissRequest={if(!busy){open=false;cancel()}},
-        title={Text("Cihaz eşitlemesi (deneysel)")},
+        title={Text(stringResource(R.string.erk_pair_open))},
+        properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),
         text={Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
-            Text("Yalnızca güvendiğiniz cihazla, yerel ağda ve açık onayla. İlk eşleştirme tek medya kaydı içindir. İki cihazda aynı içeriği seçin.")
-            if(failed)Text("İşlem tamamlanamadı. Yerel kayıt korunur; iki cihazın durumunu kontrol edin.",color=MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.erk_pair_scope))
+            if(failed)Text(stringResource(R.string.erk_pair_failed),color=MaterialTheme.colorScheme.error)
             if(busy)CircularProgressIndicator()
             when(status?.state){
                 HouseholdPairingControls.State.LOCAL_ONLY -> {
-                    Text("Eşleştirme yok")
-                    if(profile==null)Text("PIN koruması olmayan etkin profil gerekli.")
+                    Text(stringResource(R.string.erk_pair_none))
+                    if(profile==null)Text(stringResource(R.string.erk_pair_pin))
                     for(record in records.take(100)){
                         TextButton(enabled=!busy,onClick={selected=record}){
                             Text((if(selected==record)"✓ " else "")+(record.displayTitle?:record.media.item.take(12)))
                         }
                     }
-                    if(records.isEmpty())Text("Önce yerel bir video oynatın.")
-                    OutlinedTextField(host,{if(it.length<=15)host=it},label={Text("Bu cihazın yerel IPv4 adresi")},enabled=!busy,singleLine=true)
-                    OutlinedTextField(port,{if(it.length<=5&&it.all(Char::isDigit))port=it},label={Text("Bağlantı noktası")},enabled=!busy,singleLine=true)
+                    if(records.isEmpty())Text(stringResource(R.string.erk_pair_empty))
+                    OutlinedTextField(host,{if(it.length<=15)host=it},label={Text(stringResource(R.string.erk_pair_local_ipv4))},enabled=!busy,singleLine=true)
+                    OutlinedTextField(port,{if(it.length<=5&&it.all(Char::isDigit))port=it},label={Text(stringResource(R.string.erk_pair_port))},enabled=!busy,singleLine=true)
                     Button(enabled=!busy&&selected!=null&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={
                         val record=selected?:return@Button
                         run {
                             val session=controls.offer(record.profileId,record.media,host,port.toInt())
                             offer=session;displayCode=session.code;session.awaitConfirmed()
                         }
-                    }){Text("İki dakikalık davet oluştur")}
+                    }){Text(stringResource(R.string.erk_pair_offer))}
                     if(displayCode.isNotEmpty()){
-                        Text("Gizli davet. Yalnızca fiziksel olarak güvendiğiniz cihazla paylaşın; ekran görüntüsü veya bulut kaydı almayın.")
+                        Text(stringResource(R.string.erk_pair_secret))
                         PairingQr(displayCode)
                         Text(displayCode,style=MaterialTheme.typography.bodySmall)
                     }
-                    OutlinedTextField(invitation,{if(it.length<=170)invitation=it},label={Text("Gizli davet kodu")},visualTransformation=PasswordVisualTransformation(),enabled=!busy)
+                    OutlinedTextField(invitation,{if(it.length<=170)invitation=it},label={Text(stringResource(R.string.erk_pair_code))},visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password),enabled=!busy)
                     Button(enabled=!busy&&selected!=null&&invitation.length==170,onClick={
                         val record=selected?:return@Button
                         val code=invitation
                         run{controls.join(record.profileId,record.media,code)}
-                    }){Text("Davetle eşleş")}
+                    }){Text(stringResource(R.string.erk_pair_join))}
                 }
                 HouseholdPairingControls.State.ACTIVE -> {
-                    Text("Yerel eşleştirme etkin · bekleyen: ${status?.pending ?: 0}")
-                    Text("Karşı cihazın da eşleştirmeyi tamamladığını doğrulayın. Alıcıda önce dinlemeyi başlatın, göndericide tek güncelleme gönderin.")
-                    OutlinedTextField(host,{if(it.length<=15)host=it},label={Text("Alıcı IPv4 / dinleme için kendi IPv4 adresiniz")},enabled=!busy,singleLine=true)
-                    OutlinedTextField(port,{if(it.length<=5&&it.all(Char::isDigit))port=it},label={Text("Bağlantı noktası")},enabled=!busy,singleLine=true)
-                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.receive(host,port.toInt())}}){Text("30 saniye dinle")}
-                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.send(host,port.toInt());Unit}}){Text("Bir güncelleme gönder")}
+                    Text(stringResource(R.string.erk_pair_active,status?.pending ?: 0))
+                    Text(stringResource(R.string.erk_pair_instructions))
+                    OutlinedTextField(host,{if(it.length<=15)host=it},label={Text(stringResource(R.string.erk_pair_endpoint))},enabled=!busy,singleLine=true)
+                    OutlinedTextField(port,{if(it.length<=5&&it.all(Char::isDigit))port=it},label={Text(stringResource(R.string.erk_pair_port))},enabled=!busy,singleLine=true)
+                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.receive(host,port.toInt())}}){Text(stringResource(R.string.erk_pair_receive))}
+                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.send(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_send))}
+                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{delivered=controls.receivePending(host,port.toInt())}}){Text(stringResource(R.string.erk_pair_receive_batch))}
+                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{delivered=controls.sendPending(host,port.toInt())}}){Text(stringResource(R.string.erk_pair_send_batch))}
+                    delivered?.let{Text(stringResource(R.string.erk_pair_delivered,it))}
                     if(confirmRevoke){
-                        Text("Ağ eşleştirmesi iptal edilir; yerel kayıt korunur. Yeniden eşleştirme bu adayda yok.")
-                        Button(enabled=!busy,onClick={confirmRevoke=false;run{controls.revoke()}}){Text("İptali onayla")}
-                    }else TextButton(enabled=!busy,onClick={confirmRevoke=true}){Text("Eşleştirmeyi iptal et")}
+                        Text(stringResource(R.string.erk_pair_revoke_notice))
+                        Button(enabled=!busy,onClick={confirmRevoke=false;run{controls.revoke()}}){Text(stringResource(R.string.erk_pair_revoke_confirm))}
+                    }else TextButton(enabled=!busy,onClick={confirmRevoke=true}){Text(stringResource(R.string.erk_pair_revoke))}
                 }
-                HouseholdPairingControls.State.REVOKED -> Text("Ağ eşleştirmesi iptal edildi. Yerel profil kullanılabilir.")
-                null -> if(!busy)Text("Durum okunamadı.")
+                HouseholdPairingControls.State.REVOKED -> Text(stringResource(R.string.erk_pair_revoked))
+                null -> if(!busy)Text(stringResource(R.string.erk_pair_unknown))
             }
         }},
-        confirmButton={TextButton(enabled=!busy,onClick={open=false;cancel()}){Text("Tamam")}},
-        dismissButton={if(busy)TextButton(onClick={cancel()}){Text("İşlemi iptal et")}})
+        confirmButton={TextButton(enabled=!busy,onClick={open=false;cancel()}){Text(stringResource(R.string.erk_pair_done))}},
+        dismissButton={if(busy)TextButton(onClick={cancel()}){Text(stringResource(R.string.erk_pair_cancel))}})
 }
 @Composable private fun PairingQr(code:String){
     val matrix=remember(code){QRCodeWriter().encode(code,BarcodeFormat.QR_CODE,0,0,mapOf(EncodeHintType.MARGIN to 4))}

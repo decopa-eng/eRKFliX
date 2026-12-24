@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_pair_open">Cihaz eşitlemesi (deneysel)</string>
+    <string name="erk_pair_scope">Yalnızca güvendiğiniz cihazla, yerel ağda ve açık onayla. İlk eşleştirme tek medya kaydı içindir. İki cihazda aynı içeriği seçin.</string>
+    <string name="erk_pair_failed">İşlem tamamlanamadı. Yerel kayıt korunur; iki cihazın durumunu kontrol edin.</string>
+    <string name="erk_pair_none">Eşleştirme yok</string>
+    <string name="erk_pair_pin">PIN koruması olmayan etkin profil gerekli.</string>
+    <string name="erk_pair_empty">Önce yerel bir video oynatın.</string>
+    <string name="erk_pair_local_ipv4">Bu cihazın yerel IPv4 adresi</string>
+    <string name="erk_pair_port">Bağlantı noktası</string>
+    <string name="erk_pair_offer">İki dakikalık davet oluştur</string>
+    <string name="erk_pair_secret">Gizli davet. Yalnızca fiziksel olarak güvendiğiniz cihazla paylaşın; ekran görüntüsü veya bulut kaydı almayın.</string>
+    <string name="erk_pair_code">Gizli davet kodu</string>
+    <string name="erk_pair_join">Davetle eşleş</string>
+    <string name="erk_pair_active">Yerel eşleştirme etkin · bekleyen: %1$d</string>
+    <string name="erk_pair_instructions">Karşı cihazın da eşleştirmeyi tamamladığını doğrulayın. Alıcıda önce dinlemeyi başlatın. Toplu aktarım en fazla 32 güncelleme ve sınırlı süre içindir.</string>
+    <string name="erk_pair_endpoint">Alıcı IPv4 / dinleme için kendi IPv4 adresiniz</string>
+    <string name="erk_pair_receive">30 saniye dinle</string>
+    <string name="erk_pair_send">Bir güncelleme gönder</string>
+    <string name="erk_pair_receive_batch">Bekleyen güncellemeleri al</string>
+    <string name="erk_pair_send_batch">Bekleyen güncellemeleri gönder</string>
+    <string name="erk_pair_delivered">Bu işlemde aktarılan: %1$d</string>
+    <string name="erk_pair_revoke_notice">Ağ eşleştirmesi iptal edilir; yerel kayıt korunur. Yeniden eşleştirme bu adayda yok.</string>
+    <string name="erk_pair_revoke_confirm">İptali onayla</string>
+    <string name="erk_pair_revoke">Eşleştirmeyi iptal et</string>
+    <string name="erk_pair_revoked">Ağ eşleştirmesi iptal edildi. Yerel profil kullanılabilir.</string>
+    <string name="erk_pair_unknown">Durum okunamadı.</string>
+    <string name="erk_pair_done">Tamam</string>
+    <string name="erk_pair_cancel">İşlemi iptal et</string>
+</resources>

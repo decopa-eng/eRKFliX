@@ -96,7 +96,11 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
                         invite.issuer,invite.joiner,setOf(invite.key),invite.expiry),true)
                 }
                 try {
+                    currentCoroutineContext().ensureActive()
+                    check(!closed)
                     binding(bound.localProfile,bound.localMedia,invite.key)
+                    currentCoroutineContext().ensureActive()
+                    check(!closed)
                     store.activateConfirmed(invite.ledger(invite.issuer,invite.joiner),listOf(bound),wire,true)
                 }finally{wire.fill(0)}
             }finally{close();outstanding=null}
@@ -127,7 +131,9 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
                     HouseholdEnrollmentFlow.joiner(invite.secret,invite.pair,invite.joiner,invite.issuer,setOf(invite.key),invite.expiry),true)
             }
             try {
+                currentCoroutineContext().ensureActive()
                 binding(profileId,media,invite.key)
+                currentCoroutineContext().ensureActive()
                 store.activateConfirmed(invite.ledger(invite.joiner,invite.issuer),listOf(bound),wire,true)
             }finally{wire.fill(0)}
         }
@@ -139,6 +145,37 @@ class HouseholdPairingController(private val store:HouseholdMigratingStore):Hous
         require(status().state==HouseholdPairingControls.State.ACTIVE)
         val server=withContext(Dispatchers.IO){listener(bindIpv4,port)}
         server.use{store.receiveOne(accept(it,System.nanoTime()+30_000_000_000L),true)}
+    }
+    /** Explicit foreground batch, not an unattended listener. Each message
+     * retains its durable ciphertext and authenticated ACK contract. */
+    override suspend fun sendPending(host:String,port:Int):Int=operations.withLock {
+        val endpoint=HouseholdTcpDelivery.Endpoint.privateIpv4(host,port)
+        require(status().state==HouseholdPairingControls.State.ACTIVE)
+        val deadline=System.nanoTime()+30_000_000_000L
+        var count=0
+        while(count<32 && System.nanoTime()<deadline){
+            currentCoroutineContext().ensureActive()
+            if(!store.sendOne(endpoint,true))break
+            count++
+        }
+        count
+    }
+    override suspend fun receivePending(bindIpv4:String,port:Int):Int=operations.withLock {
+        require(status().state==HouseholdPairingControls.State.ACTIVE)
+        val server=withContext(Dispatchers.IO){listener(bindIpv4,port)}
+        server.use {
+            val deadline=System.nanoTime()+30_000_000_000L
+            var count=0
+            while(count<32 && System.nanoTime()<deadline){
+                currentCoroutineContext().ensureActive()
+                // After the first successful delivery, close after a short idle interval.
+                val until=if(count==0)deadline else minOf(deadline,System.nanoTime()+3_000_000_000L)
+                val socket=try{accept(server,until)}catch(_:SocketTimeoutException){break}
+                store.receiveOne(socket,true)
+                count++
+            }
+            count
+        }
     }
     override suspend fun revoke():Unit=operations.withLock {
         outstanding?.close();outstanding=null

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_pair_open">Device sync (experimental)</string>
+    <string name="erk_pair_scope">Use only a trusted device on your local network with explicit consent. Initial pairing covers one media record. Select the same content on both devices.</string>
+    <string name="erk_pair_failed">Operation not completed. Local data is retained; check both devices.</string>
+    <string name="erk_pair_none">Not paired</string>
+    <string name="erk_pair_pin">An active profile without PIN protection is required.</string>
+    <string name="erk_pair_empty">Play a local video first.</string>
+    <string name="erk_pair_local_ipv4">This device’s local IPv4 address</string>
+    <string name="erk_pair_port">Port</string>
+    <string name="erk_pair_offer">Create two-minute invitation</string>
+    <string name="erk_pair_secret">Secret invitation. Share only with a physically trusted device. Do not capture or upload it.</string>
+    <string name="erk_pair_code">Secret invitation code</string>
+    <string name="erk_pair_join">Pair using invitation</string>
+    <string name="erk_pair_active">Local pairing active · pending: %1$d</string>
+    <string name="erk_pair_instructions">Confirm the other device is paired. Start receiving first. Batch transfer is bounded to 32 updates and a limited interval.</string>
+    <string name="erk_pair_endpoint">Receiver IPv4 / own IPv4 for listening</string>
+    <string name="erk_pair_receive">Listen for 30 seconds</string>
+    <string name="erk_pair_send">Send one update</string>
+    <string name="erk_pair_receive_batch">Receive pending updates</string>
+    <string name="erk_pair_send_batch">Send pending updates</string>
+    <string name="erk_pair_delivered">Transferred this operation: %1$d</string>
+    <string name="erk_pair_revoke_notice">Network pairing is revoked; local data remains. Re-pairing is not available in this candidate.</string>
+    <string name="erk_pair_revoke_confirm">Confirm revocation</string>
+    <string name="erk_pair_revoke">Revoke pairing</string>
+    <string name="erk_pair_revoked">Network pairing revoked. Local profile remains usable.</string>
+    <string name="erk_pair_unknown">Status unavailable.</string>
+    <string name="erk_pair_done">Done</string>
+    <string name="erk_pair_cancel">Cancel operation</string>
+</resources>

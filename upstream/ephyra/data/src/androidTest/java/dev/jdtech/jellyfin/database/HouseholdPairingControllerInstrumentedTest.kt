@@ -63,6 +63,38 @@ class HouseholdPairingControllerInstrumentedTest {
                         assertEquals(state,store.read())
                         val vault=HouseholdAndroidKeyVault(context)
                         vault.open(pairing,issuer,joiner).use{assertArrayEquals(wire,it.wire)}
+                        val remoteId=UUID.randomUUID().toString()
+                        val remoteMedia=HouseholdMediaKey("local-document","b".repeat(64))
+                        val remoteState=HouseholdProfiles(profiles=listOf(HouseholdProfile(remoteId,"Peer")),activeId=remoteId,
+                            viewing=listOf(HouseholdViewingState(remoteId,remoteMedia)))
+                        HouseholdPairedStore(File(root,"ci-remote.enc"),ByteArray(32){(it+64).toByte()},pairing).use{remote->
+                            remote.initialize(remoteState,HouseholdPeerState(pairing,joiner,issuer,setOf(key),setOf(key.profileId)),
+                                listOf(HouseholdLocalBinding(key,remoteId,remoteMedia)))
+                            HouseholdPeerEnvelope(wire,pairing,joiner,issuer).use{env->
+                                val delivery=HouseholdTcpDelivery(remote,env)
+                                coroutineScope {
+                                    ServerSocket(0,2,loop).use{server->
+                                        server.soTimeout=7000
+                                        val receive=async(Dispatchers.IO){repeat(2){delivery.receiveOne(server.accept())}}
+                                        assertEquals(2,controls.sendPending("127.0.0.1",server.localPort))
+                                        receive.await()
+                                    }
+                                }
+                                assertEquals(0,controls.status().pending)
+                                assertEquals(12345L,remote.read().viewing.single().positionMs)
+                                val listenPort=ServerSocket(0,1,loop).use{it.localPort}
+                                coroutineScope {
+                                    val receive=async{controls.receivePending("127.0.0.1",listenPort)}
+                                    // Wait for the listener without connecting an unauthenticated probe.
+                                    delay(500)
+                                    val endpoint=HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",listenPort)
+                                    repeat(2){assertTrue(delivery.deliverOne(endpoint))}
+                                    assertEquals(2,receive.await())
+                                }
+                                assertTrue(remote.pending().isEmpty())
+                                assertEquals(12345L,store.read().viewing.single().positionMs)
+                            }
+                        }
                         controls.revoke()
                         assertEquals(HouseholdPairingControls.State.REVOKED,controls.status().state)
                         assertEquals(state,store.read())
