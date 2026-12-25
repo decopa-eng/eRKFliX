@@ -31,7 +31,10 @@ jobs:
       - name: Install pinned native toolchain
         run: |
           set -euo pipefail
-          sdkmanager 'ndk;28.2.13676358' 'cmake;3.22.1'
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          test -x "$ANDROID_HOME/ndk/28.2.13676358/ndk-build"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
       - name: Assemble actual player library instrumentation
         working-directory: project/upstream/ephyra
         run: |
@@ -81,7 +84,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: manual-zip-api28-diagnostics-results
+          name: manual-zip-descriptor-api${{ matrix.api }}-results
           path: |
             evidence/zip-content-uri.txt
             evidence/api28-rejections.txt
