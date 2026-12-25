@@ -6,7 +6,11 @@ Formerly eRKFliX. Canonical repository: [decopa-eng/eRKVision](https://github.co
 
 Personal-use native video player for Android phones and Android TV.
 
-## Current delivery — revision 101 (2026-12-25)
+## Current delivery — revision 109 (2026-12-25)
+
+**Newest independently qualified debug candidate:** source `49d3c38e30b25dd83a9a74590f0f065f6a48bdb9`, [eight APKs](https://github.com/decopa-eng/eRKVision/actions/runs/51787810999/artifacts/17849719604), expires 2026-12-28 16:03:54 Turkey time. [Build](https://github.com/decopa-eng/eRKVision/actions/runs/51787810999), [signature/native audit](https://github.com/decopa-eng/eRKVision/actions/runs/51789756027), [actual 16 KiB phone](https://github.com/decopa-eng/eRKVision/actions/runs/51789756004) and [actual TV capability](https://github.com/decopa-eng/eRKVision/actions/runs/51789756082) passed. Includes voice search, deterministic suggestions, Jellyfin enrichment and Home account isolation changes. **Different debug signing certificate: not an in-place update of the previous preview.** Do not uninstall or clear data; [update continuity and backup limitations](docs/project/debug-update-continuity.md). No compatible TV ZIP playback, actual microphone quality, live TMDB, physical or release acceptance.
+
+### Prior runtime-accepted baseline (retained)
 
 Exact integrated debug preview: `dcc5af3d2b069e1cd3938d39f0c17163d676b927`. [Download eight phone/TV APKs](https://github.com/decopa-eng/eRKVision/actions/runs/51778275738/artifacts/17845479710) (expires 2026-12-28 14:46:55 Turkey time). [Build](https://github.com/decopa-eng/eRKVision/actions/runs/51778275738), [independent signature/native audit](https://github.com/decopa-eng/eRKVision/actions/runs/51780625875) and [actual 16 KiB phone runtime](https://github.com/decopa-eng/eRKVision/actions/runs/51780215039) passed. [Actual TV](https://github.com/decopa-eng/eRKVision/actions/runs/51780215020) passed D-pad capability-error and closed TMDB inspection, not TV ZIP playback; [three official image probes](docs/project/zip-current-acceptance.md) establish the tested DocumentsStub restriction. No final release or physical acceptance.
 
