@@ -1,6 +1,8 @@
 package dev.jdtech.jellyfin.player.local.domain
 
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import org.junit.jupiter.api.Test
 
@@ -58,5 +60,34 @@ class LocalDisplaySessionTest {
         life.foreground(true)
         life.changed()
         assertEquals(emptyList(),calls)
+    }
+
+    @Test fun `display eligibility rejects every stale or unavailable playback combination`() {
+        val values = listOf(false, true)
+        for (media in values) for (terminal in values) for (disabled in values) for (error in values) {
+            val eligible = displayPlaybackEligible(media, terminal, disabled, error)
+            assertEquals(media && !terminal && !disabled && !error, eligible)
+        }
+    }
+
+    @Test fun `error releases the owned display request and only clean recovery can reacquire`() {
+        val lease = DisplayModePreferenceLease()
+        var preference = 0
+        val writes = mutableListOf<Int>()
+        fun write(value: Int) { preference = value; writes.add(value) }
+        fun reconcile(error: Boolean, terminal: Boolean = false) {
+            if (displayPlaybackEligible(true, terminal, false, error))
+                lease.reconcile(preference, 6, 1, ::write)
+            else lease.restore(preference, ::write)
+        }
+        assertTrue(displayPlaybackEligible(true, false, false, false))
+        reconcile(false)
+        reconcile(true)
+        reconcile(true)
+        reconcile(false, terminal = true)
+        assertFalse(displayPlaybackEligible(true, false, false, true))
+        assertEquals(listOf(6, 0), writes)
+        reconcile(false)
+        assertEquals(listOf(6, 0, 6), writes)
     }
 }

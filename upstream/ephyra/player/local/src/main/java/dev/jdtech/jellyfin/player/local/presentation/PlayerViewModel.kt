@@ -80,8 +80,10 @@ import dev.jdtech.jellyfin.player.local.PlayerTexts
 import dev.jdtech.jellyfin.player.local.R
 import dev.jdtech.jellyfin.player.local.domain.AutoSyncSubtitleCueParser
 import dev.jdtech.jellyfin.player.local.domain.DisplayRefreshRateManager
-import dev.jdtech.jellyfin.player.local.domain.exactDisplayResolution
-import dev.jdtech.jellyfin.player.local.domain.unambiguousSelectedFrameRate
+import dev.jdtech.jellyfin.player.local.domain.LocalSelectedVideo
+import dev.jdtech.jellyfin.player.local.domain.LocalVideoGeometry
+import dev.jdtech.jellyfin.player.local.domain.displayPlaybackEligible
+import dev.jdtech.jellyfin.player.local.domain.localDisplayEvidence
 import dev.jdtech.jellyfin.player.local.domain.NeighbourLoader
 import dev.jdtech.jellyfin.player.local.domain.NetworkRecovery
 import dev.jdtech.jellyfin.player.local.domain.NowPlaying
@@ -1543,6 +1545,8 @@ constructor(
     fun setZoomMode(enabled: Boolean): Boolean = enginePlayer.setZoomMode(enabled)
 
     override fun onPlayerError(error: PlaybackException) {
+        displayRefreshRateManager.reset()
+        clearDisplayRateLog()
         Timber.e(error, "Player error: ${error.errorCodeName}")
         if (enginePlayer.onPlayerError(error)) {
             // Stays on the same item and position, and keeps playing if it was. The engine logs
@@ -1687,30 +1691,35 @@ constructor(
     }
 
     private fun handleDisplayRefreshRate(tracks: Tracks) {
-        val selected = if (
-            player.currentMediaItem != null &&
-            player.playbackState != ExoPlayer.STATE_IDLE &&
-            player.playbackState != ExoPlayer.STATE_ENDED &&
-            C.TRACK_TYPE_VIDEO !in player.trackSelectionParameters.disabledTrackTypes
-        ) {
-            buildList {
-                for (group in tracks.groups) {
-                    if (group.type == C.TRACK_TYPE_VIDEO) {
-                        for (i in 0 until group.length) {
-                            if (group.isTrackSelected(i)) add(group.getTrackFormat(i))
+        if (!displayPlaybackEligible(
+                hasMedia = player.currentMediaItem != null,
+                idleOrEnded = player.playbackState == ExoPlayer.STATE_IDLE || player.playbackState == ExoPlayer.STATE_ENDED,
+                videoDisabled = C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes,
+                hasError = player.playerError != null,
+            )) {
+            displayRefreshRateManager.reset()
+            clearDisplayRateLog()
+            return
+        }
+        val selected = buildList {
+            for (group in tracks.groups) {
+                if (group.type == C.TRACK_TYPE_VIDEO) {
+                    for (i in 0 until group.length) {
+                        if (group.isTrackSelected(i)) {
+                            val format = group.getTrackFormat(i)
+                            add(LocalSelectedVideo(
+                                LocalVideoGeometry(format.width, format.height, format.pixelWidthHeightRatio),
+                                format.frameRate,
+                            ))
                         }
                     }
                 }
             }
-        } else emptyList()
-        val frameRate = unambiguousSelectedFrameRate(selected.map { it.frameRate })
+        }
         val video = player.videoSize
-        val source = exactDisplayResolution(video.width, video.height, video.pixelWidthHeightRatio)
-            ?.takeIf { selected.isNotEmpty() && selected.all { format ->
-                format.width == it.width && format.height == it.height && format.pixelWidthHeightRatio == 1f
-            } }
-        displayRefreshRateManager.reconcileVideo(frameRate, source)
-        if (frameRate == null) clearDisplayRateLog() else logDisplayRefreshRate(frameRate)
+        val evidence = localDisplayEvidence(selected, LocalVideoGeometry(video.width, video.height, video.pixelWidthHeightRatio))
+        displayRefreshRateManager.reconcileVideo(evidence.frameRate, evidence.resolution)
+        if (evidence.frameRate == null) clearDisplayRateLog() else logDisplayRefreshRate(evidence.frameRate)
     }
 
     /**

@@ -5,6 +5,10 @@ internal data class LocalSelectedVideo(val geometry: LocalVideoGeometry, val fra
 
 internal data class LocalDisplayEvidence(val frameRate: Float?, val resolution: DisplayResolution?)
 
+/** A stale selected track must never renew a display request after playback stops or errors. */
+internal fun displayPlaybackEligible(hasMedia: Boolean, idleOrEnded: Boolean, videoDisabled: Boolean, hasError: Boolean): Boolean =
+    hasMedia && !idleOrEnded && !videoDisabled && !hasError
+
 internal fun localDisplayEvidence(selected: List<LocalSelectedVideo>, size: LocalVideoGeometry): LocalDisplayEvidence {
     val rate = unambiguousSelectedFrameRate(selected.map { it.frameRate })
     val resolution = exactDisplayResolution(size.width, size.height, size.pixelRatio)

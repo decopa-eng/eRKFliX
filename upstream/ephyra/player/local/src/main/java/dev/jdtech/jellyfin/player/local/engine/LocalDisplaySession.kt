@@ -17,6 +17,7 @@ import dev.jdtech.jellyfin.player.local.domain.LocalDisplayLifetime
 import dev.jdtech.jellyfin.player.local.domain.LocalSelectedVideo
 import dev.jdtech.jellyfin.player.local.domain.LocalVideoGeometry
 import dev.jdtech.jellyfin.player.local.domain.localDisplayEvidence
+import dev.jdtech.jellyfin.player.local.domain.displayPlaybackEligible
 import timber.log.Timber
 
 /**
@@ -37,9 +38,12 @@ internal fun bindLocalDisplaySession(
     }
     val manager = DisplayRefreshRateManager(settings)
     fun reconcile() {
-        if (player.playerError != null || player.currentMediaItem == null ||
-            player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED ||
-            C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes) {
+        if (!displayPlaybackEligible(
+                hasMedia = player.currentMediaItem != null,
+                idleOrEnded = player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED,
+                videoDisabled = C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes,
+                hasError = player.playerError != null,
+            )) {
             manager.reset()
             return
         }
