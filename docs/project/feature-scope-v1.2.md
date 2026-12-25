@@ -19,6 +19,10 @@ Keep F-025 ordinary Android TV D-pad navigation, F-043 automatic phone/TV synchr
 
 The original 91 IDs and priority assignments below are preserved for traceability. Current acceptance must apply this amendment before interpreting their historical wording. No implementation or test success is established by this scope decision.
 
+## Owner amendment VID-SCOPE-001-A03 — 2026-12-25
+
+Owner approved direct TMDB metadata integration for local films and series, independent of Jellyfin. Add title/year/type matching with user confirmation, posters/backdrops, Turkish metadata, credits, TMDB ratings, seasons/episodes, similar-title recommendations and local caching. Preserve local file identity, playback authority and profile isolation. Use official read-only API with user-provisioned credentials, explicit network consent, secure device-local storage, required TMDB approved logo and attribution, and no secret in the public repository or APK. Network failure must not block local playback. This is metadata enrichment, not independent online catalog aggregation, streaming-source discovery or source admission; A02 deferrals remain unchanged. F-087 stays deferred; F-027–032/F-040/F-089 applicable metadata clauses extend to local media. This is scope approval, not completed implementation or license acceptance on behalf of the user.
+
 ## Scope accounting and priorities
 
 - 86 original numbered items retained as F-001 through F-086.
