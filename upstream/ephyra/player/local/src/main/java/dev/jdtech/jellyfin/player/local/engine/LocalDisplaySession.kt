@@ -10,10 +10,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import dev.jdtech.jellyfin.application.settings.port.PlayerSettings
 import dev.jdtech.jellyfin.player.local.domain.DisplayRefreshRateManager
 import dev.jdtech.jellyfin.player.local.domain.LocalDisplayLifetime
+import dev.jdtech.jellyfin.player.local.domain.LocalDisplayEvidence
 import dev.jdtech.jellyfin.player.local.domain.LocalSelectedVideo
 import dev.jdtech.jellyfin.player.local.domain.LocalVideoGeometry
 import dev.jdtech.jellyfin.player.local.domain.localDisplayEvidence
@@ -38,33 +40,9 @@ internal fun bindLocalDisplaySession(
     }
     val manager = DisplayRefreshRateManager(settings)
     fun reconcile() {
-        if (!displayPlaybackEligible(
-                hasMedia = player.currentMediaItem != null,
-                idleOrEnded = player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED,
-                videoDisabled = C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes,
-                hasError = player.playerError != null,
-            )) {
-            manager.reset()
-            return
-        }
-        val selected = buildList {
-            for (group in player.currentTracks.groups) {
-                if (group.type == C.TRACK_TYPE_VIDEO) {
-                    for (i in 0 until group.length) {
-                        if (group.isTrackSelected(i)) {
-                            val format = group.getTrackFormat(i)
-                            add(LocalSelectedVideo(
-                                LocalVideoGeometry(format.width, format.height, format.pixelWidthHeightRatio),
-                                format.frameRate,
-                            ))
-                        }
-                    }
-                }
-            }
-        }
-        val size = player.videoSize
-        val evidence = localDisplayEvidence(selected, LocalVideoGeometry(size.width, size.height, size.pixelWidthHeightRatio))
-        manager.reconcileVideo(evidence.frameRate,evidence.resolution)
+        val evidence = readDisplayEvidence(player)
+        if (evidence == null) manager.reset()
+        else manager.reconcileVideo(evidence.frameRate, evidence.resolution)
     }
     // A device-specific preference failure must not abort otherwise playable media.
     fun safe(action: () -> Unit) {
@@ -126,4 +104,32 @@ internal fun bindLocalDisplaySession(
         throw e
     }
     return AutoCloseable { close() }
+}
+
+/** Shared Media3 boundary: reject stale playback and map only selected track geometry. */
+@OptIn(UnstableApi::class)
+internal fun readDisplayEvidence(player: Player, tracks: Tracks = player.currentTracks): LocalDisplayEvidence? {
+    if (!displayPlaybackEligible(
+            hasMedia = player.currentMediaItem != null,
+            idleOrEnded = player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED,
+            videoDisabled = C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes,
+            hasError = player.playerError != null,
+        )) return null
+    val selected = buildList {
+        for (group in tracks.groups) {
+            if (group.type == C.TRACK_TYPE_VIDEO) {
+                for (i in 0 until group.length) {
+                    if (group.isTrackSelected(i)) {
+                        val format = group.getTrackFormat(i)
+                        add(LocalSelectedVideo(
+                            LocalVideoGeometry(format.width, format.height, format.pixelWidthHeightRatio),
+                            format.frameRate,
+                        ))
+                    }
+                }
+            }
+        }
+    }
+    val size = player.videoSize
+    return localDisplayEvidence(selected, LocalVideoGeometry(size.width, size.height, size.pixelWidthHeightRatio))
 }

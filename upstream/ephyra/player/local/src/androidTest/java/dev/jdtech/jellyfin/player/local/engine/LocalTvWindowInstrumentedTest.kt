@@ -34,7 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** Actual disposable Android Activity callbacks; never shipped in the product APK. */
-class DisplayFixtureActivity : Activity(), LifecycleOwner {
+open class DisplayFixtureActivity : Activity(), LifecycleOwner {
     private val registry = LifecycleRegistry(this)
     override val lifecycle: Lifecycle get() = registry
     override fun onCreate(state: Bundle?) {
@@ -48,6 +48,9 @@ class DisplayFixtureActivity : Activity(), LifecycleOwner {
     override fun onStop() { registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP); super.onStop() }
     override fun onDestroy() { registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY); super.onDestroy() }
 }
+
+/** Distinct component prevents NEW_TASK from simply bringing the first activity forward. */
+class DisplayCoverActivity : DisplayFixtureActivity()
 
 @OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -78,8 +81,8 @@ class LocalTvWindowInstrumentedTest {
         }
         throw AssertionError("Timeout: " + label)
     }
-    private fun launch(): DisplayFixtureActivity =
-        instrument.startActivitySync(Intent(instrument.targetContext, DisplayFixtureActivity::class.java)
+    private fun launch(component: Class<out DisplayFixtureActivity> = DisplayFixtureActivity::class.java): DisplayFixtureActivity =
+        instrument.startActivitySync(Intent(instrument.targetContext, component)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as DisplayFixtureActivity
 
     private fun setPreference(activity: DisplayFixtureActivity, id: Int) {
@@ -168,7 +171,8 @@ class LocalTvWindowInstrumentedTest {
                 binding = bindLocalDisplaySession(engine, activity.window, activity.lifecycle, settings)
                 assertEquals(foreign, activity.window.attributes.preferredDisplayModeId)
             }
-            val other = launch().also { cover = it }
+            val other = launch(DisplayCoverActivity::class.java).also { cover = it }
+            assertTrue(other !== activity && other is DisplayCoverActivity)
             waitFor("actual Activity pause/stop") {
                 !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                     other.lifecycle.currentState == Lifecycle.State.RESUMED
