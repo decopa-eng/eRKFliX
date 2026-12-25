@@ -18,7 +18,7 @@ import dev.jdtech.jellyfin.application.profiles.service.HouseholdNsdContract
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.util.UUID
+import kotlin.uuid.Uuid
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -171,7 +171,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
 
     private suspend fun resolvePickerSelection(raw: NsdServiceInfo): HouseholdPeerDiscovery.Peer =
         suspendCancellableCoroutine { continuation ->
-            val handle = UUID.randomUUID().toString()
+            val handle = Uuid.random().toString()
             val latest = AtomicReference(raw)
             val completed = AtomicBoolean(false)
             val callback = object : NsdManager.ServiceInfoCallback {
