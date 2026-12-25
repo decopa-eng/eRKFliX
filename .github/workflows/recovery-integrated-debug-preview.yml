@@ -1,5 +1,8 @@
 name: Integrated network recovery debug preview
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recovery-integrated-debug-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
