@@ -9,16 +9,16 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: erkvision-branded-native-audit-51759157064
+  group: erkvision-branded-native-audit-51759766055
   cancel-in-progress: false
 jobs:
   audit:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.id == 51759157064 && github.event.workflow_run.head_sha == '68ccab30c50107b395fc1d19e445bcd1c6d07c40' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success'))
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.id == 51759766055 && github.event.workflow_run.head_sha == 'be1ba0179d29a67130864da5bbfd18f600c1b318' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      PREVIEW_RUN: '51759157064'
-      PREVIEW_SHA: 68ccab30c50107b395fc1d19e445bcd1c6d07c40
+      PREVIEW_RUN: '51759766055'
+      PREVIEW_SHA: be1ba0179d29a67130864da5bbfd18f600c1b318
     steps:
       - name: Require exact successful preview and fetch audited harness
         env:
@@ -37,7 +37,8 @@ jobs:
         run: |
           set -euo pipefail
           gh run download "$PREVIEW_RUN" --repo decopa-eng/eRKVision --name erkvision-manual-zip-debug-preview --dir preview-apks
-          diff -u <(printf '%s\n%s\n' '5808ae287869a90e190359cc594d9dfede80aecc' '51754967870') preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n%s\n' '0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9' '51754967870') preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' '5808ae287869a90e190359cc594d9dfede80aecc') preview-apks/COMPONENT-SOURCE.txt
           diff -u <(printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5') preview-apks/ADDITIONAL-QUALIFICATION.txt
           python3 - <<'PY'
           import hashlib

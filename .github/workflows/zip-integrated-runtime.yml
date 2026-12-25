@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       source_run:
-        description: Exact successful 5808ae28 preview run ID
+        description: Exact successful 0310c221 preview run ID
         required: true
         type: string
 permissions:
@@ -15,7 +15,7 @@ permissions:
   actions: read
 jobs:
   playback:
-    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51759766055 && github.event.workflow_run.head_sha == 'be1ba0179d29a67130864da5bbfd18f600c1b318' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +25,8 @@ jobs:
     env:
       ANDROID_SERIAL: emulator-5554
       ZIP_REQUIRE_RECOVERY: '1'
-      SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      SOURCE_SHA: 0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9
+      COMPONENT_SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
       QUALIFICATION_RUN: '51754967870'
       SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
     steps:
@@ -69,7 +70,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
+          test "$SOURCE_RUN" = 51759766055
           gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/preview-run.json"
           jq -e '.name == "Manual ZIP SRT branded debug preview" and .path == ".github/workflows/zip-integrated-preview.yml" and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' "$RUNNER_TEMP/preview-run.json" >/dev/null
           preview_sha="$(jq -er '.head_sha' "$RUNNER_TEMP/preview-run.json")"
@@ -80,6 +81,7 @@ jobs:
           cmp "$RUNNER_TEMP/preview-workflow.yml" harness/.github/workflows/zip-integrated-preview.yml
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-manual-zip-debug-preview --dir preview-apks
           diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN") preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' "$COMPONENT_SOURCE_SHA") preview-apks/COMPONENT-SOURCE.txt
           diff -u <(printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5') preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
           abi=x86_64
