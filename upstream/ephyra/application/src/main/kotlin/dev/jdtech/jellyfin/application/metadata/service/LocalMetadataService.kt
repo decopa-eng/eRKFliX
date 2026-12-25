@@ -61,6 +61,8 @@ class LocalMetadataService(
             ) { action() }
         }
 
+    suspend fun verify(selection: Selection) = guarded(selection) { Unit }
+
     suspend fun search(selection: Selection, title: String, kind: MetadataKind, year: Int?): Results {
         val query = title.trim()
         require(query.length in 1..180 && query.none { it.isISOControl() || it == '/' || it == '\\' })
