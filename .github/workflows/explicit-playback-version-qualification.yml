@@ -1,0 +1,86 @@
+name: Explicit playback version qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/explicit-playback-version-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  versions:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: 54ccf1899aad90362f10ccac6e4d61dd170b4e2e
+    steps:
+      - name: Fetch exact playback candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Verify exact two-path explicit version delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "13605dba7c5fb53c1109d705f699720d2c7f6184"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/PlaylistManager.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/PlaylistManagerResolvedStreamTest.kt
+          PATHS
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
+      - name: Execute player application and architecture regressions
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          mkdir -p ../../../evidence
+          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest :application:test :architecture:test | tee ../../../evidence/versions.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          def suite(folder, minimum):
+              cases=[c for p in Path(folder).glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+              assert len(cases)>=minimum,(folder,len(cases))
+              assert len(cases)==len({(c.get("classname"),c.get("name")) for c in cases})
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+              print("PASS",folder,len(cases))
+              return cases
+          cases=suite("player/local/build/test-results/testDebugUnitTest",564)
+          selected=[c for c in cases if c.get("classname","").endswith(".PlaylistManagerResolvedStreamTest")]
+          expected={"explicit version does not silently play another server source",
+            "explicit version selects the matching source rather than first available",
+            "explicit version still prefers its finished downloaded copy",
+            "bitrate retry cannot silently replace a disappearing version"}
+          assert len(selected)==10 and expected.issubset({c.get("name","").removesuffix("()") for c in selected})
+          print("PASS four explicit version identity cases and six existing stream cases")
+          app=suite("application/build/test-results/test",493)
+          old=[c for c in app if c.get("classname","").endswith(".ResolvePlaybackTest")]
+          assert "the source with the asked id plays, or the first one when none has it" in {c.get("name","").removesuffix("()") for c in old}
+          print("PASS existing generic fallback contract unchanged")
+          suite("architecture/build/test-results/test",75)
+          PY
+          git diff --exit-code -- docs/architecture
+      - name: Preserve exact explicit version qualification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: explicit-playback-version-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/
+            project/upstream/ephyra/application/build/test-results/test/
+            project/upstream/ephyra/architecture/build/test-results/test/
+          retention-days: 3
