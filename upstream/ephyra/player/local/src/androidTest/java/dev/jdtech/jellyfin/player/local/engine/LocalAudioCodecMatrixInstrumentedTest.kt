@@ -83,6 +83,11 @@ class LocalAudioCodecMatrixInstrumentedTest {
         Fixture("truehd", "audio/true-hd", "mka"),
     ), listOf(2), diagnostic = true)
 
+    // Identical encoded samples remuxed without recoding; changes only the extraction path.
+    @Test fun actualTrueHdStereoMp4ClockDiagnostic() = runMatrix(listOf(
+        Fixture("truehd", "audio/true-hd", "mp4"),
+    ), listOf(2), diagnostic = true)
+
     private fun runMatrix(fixtures: List<Fixture>, channelCounts: List<Int> = listOf(2, 6), diagnostic: Boolean = false) {
         val failures = mutableListOf<String>()
         for (fixture in fixtures) for (channels in channelCounts) {
