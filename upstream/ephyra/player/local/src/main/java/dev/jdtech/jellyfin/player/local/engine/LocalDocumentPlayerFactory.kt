@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import dev.jdtech.jellyfin.domain.playback.model.PlayerEngineId
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
 import dev.jdtech.jellyfin.player.local.archive.AndroidZipSubtitleImport
@@ -94,7 +95,7 @@ class LocalDocumentPlayerFactory @Inject constructor(
         val client = OkHttpClient.Builder().addInterceptor {
             throw IOException("Network media is disabled in local document preview")
         }.build()
-        return engines.getValue(PlayerEngineId.EXOPLAYER).create(
+        val player = engines.getValue(PlayerEngineId.EXOPLAYER).create(
             PlayerEngineConfig(
                 httpClient = client,
                 subtitleDelayUs = subtitleDelayUs,
@@ -103,5 +104,8 @@ class LocalDocumentPlayerFactory @Inject constructor(
                 scope = scope,
             ),
         ).player
+        // This observer never changes tracks, codec priority, buffer targets or playback.
+        if (player is ExoPlayer) player.addAnalyticsListener(LocalVideoTelemetry())
+        return player
     }
 }
