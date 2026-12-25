@@ -26,10 +26,15 @@ final class VerifiedSrtSidecar {
 
     static Path write(Path root,ManualZipSubtitleSession.Subtitle subtitle,BooleanSupplier current)throws IOException{
         Objects.requireNonNull(subtitle,"validated subtitle");
+        return writeText(root,subtitle.getText(),current);
+    }
+    // Package-private: only for already independently validated UTF-8 worker output.
+    static Path writeText(Path root,String text,BooleanSupplier current)throws IOException{
+        Objects.requireNonNull(text,"validated text");
         Objects.requireNonNull(current,"session guard");
         active(current);
         PrivateArchiveStage.privateDirectory(root);
-        byte[] bytes=subtitle.getText().getBytes(StandardCharsets.UTF_8);
+        byte[] bytes=text.getBytes(StandardCharsets.UTF_8);
         Path output=null;
         boolean complete=false;
         try{

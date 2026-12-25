@@ -36,7 +36,8 @@ final class ArchiveStageOwner {
     /** Called only with the exclusive root lock held. Validate entire bounded inventory
      * before deleting any known orphan. No recursive deletion or following links.
      */
-    static int sweep(Path root)throws IOException{
+    static int sweep(Path root)throws IOException{return sweep(root,false);}
+    static int sweep(Path root,boolean worker)throws IOException{
         List<Path> dirs=new ArrayList<>();long total=0;int seen=0;
         try(DirectoryStream<Path> stream=Files.newDirectoryStream(root)){
             for(Path dir:stream){
@@ -48,7 +49,9 @@ final class ArchiveStageOwner {
                 Path data=dir.resolve("archive.bin");int children=0;
                 try(DirectoryStream<Path> entries=Files.newDirectoryStream(dir)){
                     for(Path child:entries){
-                        need(++children==1&&child.equals(data)&&regularPrivate(child),"unknown stage entry");
+                        String childName=child.getFileName().toString();
+                        need(++children<=(worker?3:1)&&regularPrivate(child)&&
+                            (child.equals(data)||(worker&&childName.matches("worker-[0-9]{1,20}\\.private"))),"unknown stage entry");
                         long n=Files.size(child);
                         need(n>=0&&n<=PrivateArchiveStage.LIMIT&&n<=QUOTA-total,"orphan quota");
                         total+=n;
@@ -57,7 +60,14 @@ final class ArchiveStageOwner {
                 dirs.add(dir);need(dirs.size()<=MAX_ORPHANS,"orphan count");
             }
         }
-        for(Path dir:dirs)PrivateArchiveStage.delete(dir.resolve("archive.bin"),dir);
+        for(Path dir:dirs){
+            if(worker){
+                try(DirectoryStream<Path> entries=Files.newDirectoryStream(dir)){
+                    for(Path child:entries)Files.delete(child);
+                }
+                Files.delete(dir);
+            }else PrivateArchiveStage.delete(dir.resolve("archive.bin"),dir);
+        }
         return dirs.size();
     }
     static final class Owner implements AutoCloseable{
@@ -70,7 +80,9 @@ final class ArchiveStageOwner {
         Owner(Path root,FileChannel channel,FileLock lock,int recovered){
             this.root=root;this.channel=channel;this.lock=lock;this.recovered=recovered;
         }
-        static Owner open(Path root)throws Exception{
+        static Owner open(Path root)throws Exception{return open(root,false);}
+        static Owner openWorker(Path root)throws Exception{return open(root,true);}
+        private static Owner open(Path root,boolean worker)throws Exception{
 
             PrivateArchiveStage.privateDirectory(root);
             root=root.toRealPath();
@@ -90,7 +102,7 @@ final class ArchiveStageOwner {
                 try{lock=c.tryLock();}catch(OverlappingFileLockException busy){throw new IOException("owner busy",busy);}
                 need(lock!=null,"owner busy");
 
-                int n=sweep(root);
+                int n=sweep(root,worker);
 
                 checkSpace(root);
                 Owner owner=new Owner(root,c,lock,n);transferred=true;return owner;
@@ -100,6 +112,15 @@ final class ArchiveStageOwner {
                     finally{if(c==null||!c.isOpen())unclaim(root);}
                 }
             }
+        }
+        synchronized Path createWorkerStage()throws IOException{
+            need(!closed&&lock.isValid()&&active==null,"owner state");
+            need(root.toFile().getUsableSpace()>=RESERVE+PrivateArchiveStage.LIMIT+1024L*1024+4L*1024*1024,"worker space reserve");
+            return Files.createTempDirectory(root,"stage-",PosixFilePermissions.asFileAttribute(PrivateArchiveStage.DIR));
+        }
+        synchronized void clearWorkerStage()throws IOException{
+            need(!closed&&lock.isValid()&&active==null,"owner state");
+            sweep(root,true);
         }
         synchronized void stage(InputStream input,java.util.function.BooleanSupplier stop)throws Exception{
             try{

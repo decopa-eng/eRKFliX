@@ -16,7 +16,7 @@ public final class ManualZipSubtitleSession implements AutoCloseable {
     public static final class Choice {
         private final int index;
         private final String name;
-        private Choice(int index,String name){this.index=index;this.name=name;}
+        Choice(int index,String name){this.index=index;this.name=name;}
         public int getIndex(){return index;}
         public String getName(){return name;}
     }

@@ -85,13 +85,15 @@ internal class AndroidZipSubtitleImport(context: Context) {
                 val job = checkNotNull(currentCoroutineContext()[Job])
                 PrivateArchiveStage.privateDirectory(playbackRoot.toPath())
                 requireCurrent()
-                val subtitle = read(uri, encoding, runtimeMs) { choices ->
+                // Experimental integration branch: no fallback to the former
+                // blocking in-process archive reader on a worker failure.
+                val text = IsolatedZipImport(app).readText(uri, encoding, runtimeMs) { choices ->
                     requireCurrent()
                     select(choices).also { requireCurrent() }
                 } ?: return@withContext null
                 job.ensureActive()
                 requireCurrent()
-                val file = VerifiedSrtSidecar.write(playbackRoot.toPath(), subtitle, BooleanSupplier {
+                val file = VerifiedSrtSidecar.writeText(playbackRoot.toPath(), text, BooleanSupplier {
                     job.isActive && current.asBoolean
                 })
                 output.set(file)

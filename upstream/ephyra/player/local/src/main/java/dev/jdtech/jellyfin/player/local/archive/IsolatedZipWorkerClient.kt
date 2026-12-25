@@ -252,6 +252,8 @@ internal class IsolatedZipWorkerClient(context: Context) {
         }
     }
 
+    fun isQuarantined(): Boolean = quarantined.get()
+
     private companion object {
         val gate = Mutex()
         val quarantined = AtomicBoolean(false)
