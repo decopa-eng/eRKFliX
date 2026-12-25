@@ -1,5 +1,40 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
+Revision 69, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+
+## Current candidate and published reference
+
+- Selected debug candidate: [5808ae28](https://github.com/decopa-eng/eRKVision/commit/5808ae287869a90e190359cc594d9dfede80aecc), exact source used by branded build. Test-only [5bb236d8](https://github.com/decopa-eng/eRKVision/commit/5bb236d8f30b31b2c587c0496059182048acc1d5) admits API29 in two test guards and has byte-identical production code; not a different application candidate.
+- Current branded preview [51757415795](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795), workflow c215269a, job 160004365995: assembly and general regression steps SUCCESS; reusable engine instrumentation assembly active at checkpoint. No completed preview or accepted artifact yet.
+- Prior published experimental ZIP debug: [e80df03e](https://github.com/decopa-eng/eRKVision/commit/e80df03e76079a82d63bd161cb128fe3336bd99b), [51741701656](https://github.com/decopa-eng/eRKVision/actions/runs/51741701656), artifact [17830479886](https://github.com/decopa-eng/eRKVision/actions/runs/51741701656/artifacts/17830479886), recorded expiry 2026-12-28T06:58:17Z. Prior phone 4/4 actual scenarios and visual sample; not evidence of current isolated candidate. Original non-ZIP reference 2c8d66c5 / 51714952825 remains separate.
+- No release enablement, production signing, independent provider catalog or phone-as-remote scope change.
+
+## Acceptance ledger
+
+| Gate | State | Exact evidence and boundary |
+|---|---|---|
+| Android API28 and API35 | PASS 22/22 | [51754967870](https://github.com/decopa-eng/eRKVision/actions/runs/51754967870), 5808ae28; actual worker, provider, cancellation, modes, limits, handoff and retry |
+| Android API29 | PASS 11/11 | [51756709988](https://github.com/decopa-eng/eRKVision/actions/runs/51756709988), production-identical test-only child; actual adapter JNI in all four ABIs statically checked |
+| Native adapter package | PASS 4/4 | Same API29 instrumentation APK: ARM64 4216 B, ARMv7 2868 B, x86 3188 B, x86_64 4184 B; not physical ARM runtime |
+| Branded phone/TV assembly and general regressions | PASS steps | [51757415795](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795), current exact build; no general test count claimed until log review |
+| Reusable engine and rendered screen | IN PROGRESS | Same preview; require actual text/SRT parity, rendered UI, eight ABI splits and complete artifact |
+| Full native ELF, ZIP alignment, signatures and SHA256 | PENDING | Exact-artifact workflow zip-branded-native-audit.yml; no duplicate product build; verify actual results independently of playback |
+| R8 consumer-rule JNI runtime | BUILD PASS; RUNTIME OPEN | [51758240572](https://github.com/decopa-eng/eRKVision/actions/runs/51758240572), fixture assembly and mapping step SUCCESS, API29 emulator boot active. Fixture-only, not full product release |
+| External SAF and bounded blocked acquisition | PRIOR PASS | [51750098807](https://github.com/decopa-eng/eRKVision/actions/runs/51750098807), test-only 9d6e120e child of older 9f675682; independent grant/revoke/regrant and late-open/busy recovery; exact-current integrated runtime separate |
+| Host death while worker live | PRIOR ORDERED RECOVERY PASS | [51753216407](https://github.com/decopa-eng/eRKVision/actions/runs/51753216407), 2ebd3862 on older combined source. Actual Binder death before ordered sweep; automatic restart before remote death not proven |
+| Current integrated phone playback/restart | OPEN | Exact preview artifact required; native selected track, skip, unsafe rejection, background cancel and real main process death/fresh playback |
+| Current integrated TV playback/visual | OPEN | Legitimate system picker and D-pad only; known DocumentsStub guard is not playback |
+| Representative performance, physical TV/AVR/HDR, release/minified product | OPEN | Component and fixture evidence cannot close these gates |
+
+## Next actions (in order)
+
+1. Inspect existing preview and R8 fixture runs; do not duplicate either. Repair only an observed failing step with narrow source/test changes.
+2. Require exact completed preview and inspect its automatically triggered full-native/signature audit and actual phone/TV playback runs. Do not publish a final APK on compile success alone.
+3. Inspect exact runtime screenshots/track evidence and report genuine picker/physical limits. If current artifact has a concrete defect, retain evidence and qualify the affected successor.
+4. Close actual remaining recovery/representative performance and physical gates before production enablement. No unverified provider or RAR admission. Owner-deferred F-087 and independent online catalog remain deferred, not blockers.
+
+## Historical checkpoint (Revision 54 header retained)
+
 Revision 54, 2026-12-25. This is a scope-specific current status, not a release or overall project completion percentage. Historical evidence remains in hosted-runner-results.md and archive-subtitle-integration-gates.md.
 
 ## Candidate identities
@@ -30,7 +65,6 @@ Revision 54, 2026-12-25. This is a scope-specific current status, not a release 
 5. RAR production admission and provider permission remain independent: genuine compressed SRT corpus, resource and cancellation evidence, legally permitted provider access. No automatic download or unverified permission. Deferred phone remote and independent catalog remain out of current scope.
 
 No new research matrix, application change, or duplicate APK build was initiated in revision 53. This file replaces the need to reconstruct current acceptance state from successive historical notes. Update after material evidence or source changes; keep histories intact.
-
 
 ## Revision 54 — preview published, exact TV preflight correction, isolated worker source — 2026-12-25
 
@@ -112,7 +146,7 @@ Exact API28 diagnostic [51753451311](https://github.com/decopa-eng/eRKVision/act
 
 Diagnostic run [51753451311](https://github.com/decopa-eng/eRKVision/actions/runs/51753451311), exact 4abc9f34, FAILED 1/1; host still reported COPY REJECTED detail=0. Source review: Os.fcntlInt is public only from API30 (https://developer.android.com/sdk/api_diff/30/changes/android.system.Os); Android28 source marks it hidden (https://android.googlesource.com/platform/prebuilts/fullsdk/sources/android-28/+/refs/heads/androidx-autofill-release/android/system/Os.java). A LinkageError could bypass the Exception catch and produce default zero in finally. This is a concrete incompatible API use and a leading root-cause hypothesis, not an observed isolated exception. No hidden API exemption, reflection, or permission weakening.
 
-Candidate [05952c68](https://github.com/decopa-eng/eRKVision/commit/05952c682e7e299ab093124ad8129d25dc8ea590) on qualification/manual-zip-api28-diagnostics preserves exact F_GETFL/O_ACCMODE checks using public NDK fcntl on API28/29 and existing public Android API on API30+. JNI accepts only borrowed integer FD, retries EINTR, fails closed on negative flags or linkage failure; no pathname or descriptor reopening. Added consumer JNI keep rule, pinned CMake/NDK, negative read-write input/output test before STARTED with zero output and successful retry. Linux host JNI probe using copied candidate code and minimal Android stubs passed compilation (-Wall -Wextra -Werror), symbol resolution, read-only/write-only/read-write/invalid FD checks; not Android ABI/package or isolated-process evidence. First matrix run [51754793483](https://github.com/decopa-eng/eRKVision/actions/runs/51754793483) FAILED both jobs before compilation because sdkmanager was absent from PATH, not an Android test result. Corrected [5808ae28](https://github.com/decopa-eng/eRKVision/commit/5808ae287869a90e190359cc594d9dfede80aecc) to use existing harness SDK path, verify tool installation and separate matrix artifact names. Exact successor [51754967870](undefined) in_progress at inspection, conclusion pending. Matrix requires 11 named actual instrumentation tests per API28/API35 (22 total), including mode rejection, cancellation, recovery, content provider, handoff and measurements. API29 runtime, actual phone/TV ABI packaging and integrated playback still require qualification before promotion. Main production source and existing APK remain unchanged; combined preview/release remains gated. No duplicate runner requests or unsupported acceptance claims.
+Candidate [05952c68](https://github.com/decopa-eng/eRKVision/commit/05952c682e7e299ab093124ad8129d25dc8ea590) on qualification/manual-zip-api28-diagnostics preserves exact F_GETFL/O_ACCMODE checks using public NDK fcntl on API28/29 and existing public Android API on API30+. JNI accepts only borrowed integer FD, retries EINTR, fails closed on negative flags or linkage failure; no pathname or descriptor reopening. Added consumer JNI keep rule, pinned CMake/NDK, negative read-write input/output test before STARTED with zero output and successful retry. Linux host JNI probe using copied candidate code and minimal Android stubs passed compilation (-Wall -Wextra -Werror), symbol resolution, read-only/write-only/read-write/invalid FD checks; not Android ABI/package or isolated-process evidence. First matrix run [51754793483](https://github.com/decopa-eng/eRKVision/actions/runs/51754793483) FAILED both jobs before compilation because sdkmanager was absent from PATH, not an Android test result. Corrected [5808ae28](https://github.com/decopa-eng/eRKVision/commit/5808ae287869a90e190359cc594d9dfede80aecc) to use existing harness SDK path, verify tool installation and separate matrix artifact names. Exact successor [51754967870](https://github.com/decopa-eng/eRKVision/actions/runs/51754967870) in_progress at inspection, conclusion pending. Matrix requires 11 named actual instrumentation tests per API28/API35 (22 total), including mode rejection, cancellation, recovery, content provider, handoff and measurements. API29 runtime, actual phone/TV ABI packaging and integrated playback still require qualification before promotion. Main production source and existing APK remain unchanged; combined preview/release remains gated. No duplicate runner requests or unsupported acceptance claims.
 
 ## Revision 62 — reproducible local verification and native APK preflight — 2026-12-25
 
