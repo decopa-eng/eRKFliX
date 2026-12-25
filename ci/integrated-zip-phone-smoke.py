@@ -43,6 +43,33 @@ FIRST = "1\n00:00:01,000 --> 00:02:50,000\nBirinci bölüm.\n"
 SECOND = "1\n00:00:01,000 --> 00:02:50,000\nİkinci bölüm, İstanbul.\n"
 SIDE_ROOT = "cache/erkvision-local-subtitles"
 STAGE_ROOT = "cache/erkvision-manual-zip-v1"
+LEASE_ROOT = "cache/erkvision-zip-playback-owners-v1"
+PLAIN_SENTINEL_ROOT = SIDE_ROOT + "/00000000-0000-4000-8000-000000000099"
+PLAIN_SENTINEL = PLAIN_SENTINEL_ROOT + "/plain-ci.srt"
+
+def lease_marker(sidecar):
+    match = re.fullmatch(re.escape(SIDE_ROOT) +
+        r"/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/archive-srt-[0-9]{1,20}\.srt", sidecar)
+    return "lease-" + match.group(1) if match else None
+
+def lease_names():
+    result = adb("shell", "run-as", PACKAGE, "ls", "-A", LEASE_ROOT)
+    return set(result.stdout.splitlines())
+
+def process_ids():
+    result = adb("shell", "pidof", PACKAGE, check=False)
+    if result.returncode != 0:
+        if result.returncode == 1 and not result.stdout.strip():
+            return set()
+        raise AssertionError("Cannot inspect synthetic app process")
+    ids = result.stdout.split()
+    assert ids and all(re.fullmatch(r"[1-9][0-9]*", item) for item in ids)
+    return set(ids)
+
+def exists(path):
+    result = adb("shell", "run-as", PACKAGE, "test", "-e", path, check=False)
+    assert result.returncode in (0, 1), "Cannot inspect synthetic path"
+    return result.returncode == 0
 
 def archive_bytes(invalid=False):
     output = io.BytesIO()
@@ -117,7 +144,8 @@ def live_stage_matches(expected):
 
 def capture_screen(name):
     # Synthetic disposable CI only. Diagnostic image, not a pixel/cue oracle.
-    assert name in ("phone-zip-playback", "phone-zip-track", "tv-zip-playback", "tv-zip-track")
+    assert name in ("phone-zip-playback", "phone-zip-track", "tv-zip-playback", "tv-zip-track",
+                    "phone-zip-recovered", "tv-zip-picker-blocked")
     assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
     evidence = Path("evidence")
     evidence.mkdir(exist_ok=True)
@@ -290,8 +318,54 @@ def run():
     until(lambda: own(tree(), "Aile profilleri") and not own(tree(), CHOOSER), "resumed household, canceled chooser absent")
     assert phone["snapshot"]() == before, "pending ZIP request changed persisted household state"
     print("PASS background cancels unresolved ZIP selection without publication or archive change", flush=True)
+    if os.environ.get("ZIP_REQUIRE_RECOVERY") == "1":
+        # Run only against the new combined APK. Do not manufacture its lease
+        # marker or remove an orphan in the harness. Exercise actual SIGKILL.
+        assert lease_names() == {"owner.lock"}
+        open_zip(good)
+        until(lambda: own(tree(), CHOOSER), "chooser before abrupt process loss")
+        tap_owned("episode2.srt")
+        first_frame()
+        until(exact_selected_text, "actual owned subtitle before abrupt process loss")
+        old = sidecars()[0]
+        marker = lease_marker(old)
+        assert marker and lease_names() == {"owner.lock", marker}
+        assert not exists(PLAIN_SENTINEL_ROOT)
+        adb("shell", "run-as", PACKAGE, "mkdir", PLAIN_SENTINEL_ROOT)
+        # Fixed synthetic content and fixed path; no input from the device.
+        adb("shell", f"run-as {PACKAGE} sh -c 'printf plain-ci-preserved > {PLAIN_SENTINEL}'")
+        assert adb("shell", "run-as", PACKAGE, "cat", PLAIN_SENTINEL).stdout == "plain-ci-preserved"
+        ids = process_ids()
+        assert len(ids) == 1, "Expected one exact main app process"
+        old_pid = next(iter(ids))
+        adb("shell", "run-as", PACKAGE, "kill", "-9", old_pid)
+        until(lambda: old_pid not in process_ids(), "actual main process death", seconds=20)
+        assert exists(old) and lease_names() == {"owner.lock", marker}, "No actual retained orphan"
+        phone["launch"]()
+        until(lambda: process_ids() and old_pid not in process_ids(), "new app process", seconds=20)
+        open_zip(good)
+        until(lambda: own(tree(), CHOOSER) and own(tree(), "episode2.srt"), "fresh chooser after process death")
+        until(lambda: not exists(old) and not exists(old.rsplit("/",1)[0]), "marked orphan recovered by application")
+        names = lease_names()
+        assert len(names) == 2 and "owner.lock" in names and marker not in names
+        assert adb("shell", "run-as", PACKAGE, "cat", PLAIN_SENTINEL).stdout == "plain-ci-preserved"
+        adb("shell", "run-as", PACKAGE, "rm", PLAIN_SENTINEL)
+        adb("shell", "run-as", PACKAGE, "rmdir", PLAIN_SENTINEL_ROOT)
+        tap_owned("episode2.srt")
+        first_frame()
+        until(exact_selected_text, "new exact subtitle after process recovery")
+        capture_screen("phone-zip-recovered")
+        close()
+        assert lease_names() == {"owner.lock"}
+        print("PASS abrupt main process death recovers only marked ZIP root and fresh playback", flush=True)
 
 class Helpers(unittest.TestCase):
+    def test_exact_lease_marker(self):
+        root = SIDE_ROOT + "/00000000-0000-4000-8000-000000000001/"
+        self.assertEqual(lease_marker(root + "archive-srt-123.srt"), "lease-00000000-0000-4000-8000-000000000001")
+        for value in (root + "plain.srt", root + "../archive-srt-123.srt",
+                      root + "archive-srt-123.srt.extra", SIDE_ROOT + "/bad/archive-srt-123.srt"):
+            self.assertIsNone(lease_marker(value))
     def test_fixture(self):
         with zipfile.ZipFile(io.BytesIO(archive_bytes())) as z:
             self.assertEqual(z.namelist(), ["episode1.srt", "episode2.srt"])

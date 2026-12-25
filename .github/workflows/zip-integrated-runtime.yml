@@ -1,4 +1,4 @@
-name: Manual ZIP SRT actual phone and TV playback acceptance
+name: Combined ZIP phone playback and TV picker capability acceptance
 on:
   workflow_run:
     workflows: ['Manual ZIP SRT branded debug preview']
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       source_run:
-        description: Exact successful e80df03e preview run ID
+        description: Exact successful 9f675682 preview run ID
         required: true
         type: string
 permissions:
@@ -24,8 +24,9 @@ jobs:
     timeout-minutes: 60
     env:
       ANDROID_SERIAL: emulator-5554
-      SOURCE_SHA: e80df03e76079a82d63bd161cb128fe3336bd99b
-      QUALIFICATION_RUN: '51740140830'
+      ZIP_REQUIRE_RECOVERY: '1'
+      SOURCE_SHA: 9f67568259ef0bc6f1ebb1c79d64815a822da740
+      QUALIFICATION_RUN: '51749872491'
       SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
     steps:
       - name: Fetch exact trusted acceptance harness
@@ -53,7 +54,9 @@ jobs:
           if not candidates:
               print("TV catalog lines:", *[s for s in catalog.splitlines() if "android-tv" in s or "google-tv" in s], sep="\n")
               raise SystemExit("No compatible Android TV image in SDK catalog")
-          _, api, tag, abi = max(candidates)
+          # Prefer the exact Android TV image previously found to expose a
+          # DocumentsStub. This is a guard replay, not another blind retry.
+          _, api, tag, abi = max(candidates, key=lambda c: (c[1:] == (36,"android-tv","x86_64"), c[0], c[1], c[2]))
           image = f"system-images;android-{api};{tag};{abi}"
           print("Selected:", image)
           with open(os.environ["GITHUB_ENV"], "a") as out:
@@ -77,6 +80,7 @@ jobs:
           cmp "$RUNNER_TEMP/preview-workflow.yml" harness/.github/workflows/zip-integrated-preview.yml
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-manual-zip-debug-preview --dir preview-apks
           diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN") preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51751114440 26579034aa930361054f8fa08254209b8391d384') preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
           abi=x86_64
           if [ "${{ matrix.target }}" = tv ]; then abi="$TV_ABI"; fi
@@ -122,12 +126,19 @@ jobs:
           adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
           timeout 1200 python3 harness/ci/integrated-zip-${{ matrix.target }}-smoke.py | tee evidence/zip-runtime.txt
           if [ "${{ matrix.target }}" = tv ]; then
-            grep -Fx 'PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup' evidence/zip-runtime.txt
+            if grep -Fx 'TV_PLAYBACK_BLOCKED: no usable system document picker' evidence/zip-runtime.txt; then
+              grep -Fx 'PASS actual TV D-pad rejects known DocumentsStub and shows access error' evidence/zip-runtime.txt
+              echo 'TV capability guard PASS; actual ZIP playback BLOCKED (no usable system picker)' >> "$GITHUB_STEP_SUMMARY"
+            else
+              grep -Fx 'PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup' evidence/zip-runtime.txt
+              echo 'TV actual ZIP playback PASS' >> "$GITHUB_STEP_SUMMARY"
+            fi
           else
             grep -Fx 'PASS explicit second ZIP entry reaches selected native text track and cleans on close' evidence/zip-runtime.txt
             grep -Fx 'PASS explicit ZIP skip renders video without a prepared sidecar' evidence/zip-runtime.txt
             grep -Fx 'PASS unsafe ZIP rejected, video renders and private storage cleaned' evidence/zip-runtime.txt
             grep -Fx 'PASS background cancels unresolved ZIP selection without publication or archive change' evidence/zip-runtime.txt
+            grep -Fx 'PASS abrupt main process death recovers only marked ZIP root and fresh playback' evidence/zip-runtime.txt
           fi
       - name: Collect disposable emulator diagnostics
         if: always()

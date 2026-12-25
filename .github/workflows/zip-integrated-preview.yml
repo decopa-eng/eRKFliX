@@ -1,31 +1,33 @@
 name: Manual ZIP SRT branded debug preview
 on:
   workflow_run:
-    workflows: ['Manual ZIP SRT component qualification']
+    workflows: ['Combined ZIP API28 API35 compatibility and post-write handoff']
     types: [completed]
-    branches: [development/manual-zip-srt-integration]
+    branches: [qualification/manual-zip-combined-api-handoff]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: erkvision-manual-zip-preview-e80df03e
+  group: erkvision-manual-zip-preview-9f675682
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51740140830 && github.event.workflow_run.head_sha == 'e80df03e76079a82d63bd161cb128fe3336bd99b' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51751114440 && github.event.workflow_run.head_sha == '26579034aa930361054f8fa08254209b8391d384' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      SOURCE_SHA: e80df03e76079a82d63bd161cb128fe3336bd99b
-      QUALIFICATION_RUN: '51740140830'
+      SOURCE_SHA: 9f67568259ef0bc6f1ebb1c79d64815a822da740
+      QUALIFICATION_RUN: '51749872491'
     steps:
       - name: Require exact successful candidate qualification
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$SOURCE_SHA" '.name == "Manual ZIP SRT component qualification" and .head_sha == $sha and .head_branch == "development/manual-zip-srt-integration" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$SOURCE_SHA" '.name == "Manual ZIP SRT combined isolation and recovery qualification" and .head_sha == $sha and .head_branch == "development/manual-zip-combined" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51750098807" | jq -e '.name == "Isolated ZIP external document acquisition qualification" and .head_sha == "9d6e120ee50711a14e8844e1ba5980fd14652e63" and .head_branch == "qualification/manual-zip-isolated-document-acquisition" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51751114440" | jq -e '.name == "Combined ZIP API28 API35 compatibility and post-write handoff" and .head_sha == "26579034aa930361054f8fa08254209b8391d384" and .head_branch == "qualification/manual-zip-combined-api-handoff" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
       - name: Fetch exact qualified source revision
         shell: bash
         run: |
@@ -274,6 +276,7 @@ jobs:
             echo "$target: $count branded debug APK(s); package and default label verified" >> "$GITHUB_STEP_SUMMARY"
           done
           printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
+          printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51751114440 26579034aa930361054f8fa08254209b8391d384' > preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
       - name: Upload short-lived debug preview artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

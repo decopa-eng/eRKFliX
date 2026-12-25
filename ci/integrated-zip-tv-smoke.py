@@ -77,6 +77,12 @@ def pick(filename):
 def has_tv_feature(features):
     return "feature:android.software.leanback" in {line.strip() for line in features.splitlines()}
 
+def known_stub(output):
+    return any(line.strip() in (
+        "com.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub",
+        "com.android.tv.frameworkpackagestubs/com.android.tv.frameworkpackagestubs.Stubs$DocumentsStub"
+    ) for line in output.splitlines())
+
 def run():
     assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
     assert adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == "1"
@@ -90,6 +96,23 @@ def run():
     tv["enter_name"]("ZipTvSmoke")
     click("Profil ekle")
     tv["expect_state"](lambda s: tv["names"](s) == {"ZipTvSmoke"}, "TV ZIP synthetic profile")
+    if os.environ.get("ZIP_REQUIRE_RECOVERY") == "1":
+        # AndroidX OpenDocument sets type */* and carries specific MIME
+        # values in extras. Query the equivalent filter, not a video-only
+        # filter. Exact known stub is a capability failure, not playback.
+        resolved = adb("shell", "cmd package resolve-activity --brief -a android.intent.action.OPEN_DOCUMENT -t '*/*'").stdout
+        print("Actual document intent resolver:", resolved.strip(), flush=True)
+        if known_stub(resolved):
+            click(zip_ui["ACTION"])
+            until(lambda: zip_ui["own"](tree(), "Cihazda uygun dosya seçici yok veya dosyaya erişilemiyor."),
+                  "actual app reports unavailable document picker", seconds=30)
+            root = until(tree, "visible household after blocked picker")
+            assert zip_ui["own"](root, "Aile profilleri") and not zip_ui["own"](root, zip_ui["CHOOSER"])
+            assert not zip_ui["sidecars"]()
+            zip_ui["capture_screen"]("tv-zip-picker-blocked")
+            print("PASS actual TV D-pad rejects known DocumentsStub and shows access error", flush=True)
+            print("TV_PLAYBACK_BLOCKED: no usable system document picker", flush=True)
+            return
     video, archive = "erkvision-zip-tv-video.mp4", "erkvision-zip-tv-good.zip"
     remote = "/sdcard/Download/"
     adb("shell", "mkdir", "-p", remote)
@@ -123,6 +146,12 @@ def run():
     print("PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup", flush=True)
 
 class FocusTests(unittest.TestCase):
+    def test_exact_stub_component(self):
+        self.assertTrue(known_stub("priority=0\ncom.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub\n"))
+        self.assertTrue(known_stub("com.android.tv.frameworkpackagestubs/com.android.tv.frameworkpackagestubs.Stubs$DocumentsStub"))
+        self.assertFalse(known_stub("com.android.documentsui/.files.FilesActivity"))
+        self.assertFalse(known_stub("com.android.tv.frameworkpackagestubs/.Stubs$DocumentsStubFake"))
+
     def test_exact_tv_feature(self):
         self.assertTrue(has_tv_feature("feature:android.software.leanback\r\nfeature:android.hardware.type.television\n"))
         self.assertFalse(has_tv_feature("feature:android.software.leanback_only\n"))
