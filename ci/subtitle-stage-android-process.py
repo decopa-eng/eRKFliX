@@ -26,7 +26,8 @@ root = remote + "/root"
 jar = remote + "/probe.zip"
 shell("mkdir -m 700 " + root)
 adb("push", sys.argv[2], jar, timeout=30)
-prefix = "CLASSPATH=" + jar + " app_process /system/bin SubtitleStageOwnerProbe "
+# env is an executable; exec CLASSPATH=... is not a shell assignment.
+prefix = "env CLASSPATH=" + jar + " app_process /system/bin SubtitleStageOwnerProbe "
 holder = None
 pid = None
 try:
@@ -39,9 +40,13 @@ try:
             data = (evidence / "android-holder.txt").read_bytes()
             if b"READY owner holds staged archive" in data:
                 break
-            assert holder.poll() is None, "holder exited before ready"
+            if holder.poll() is not None:
+                print("Synthetic holder exit:", holder.returncode, flush=True)
+                print(data[-4096:].decode("utf-8",errors="replace"), flush=True)
+                raise AssertionError("holder exited before ready")
             time.sleep(.25)
         else:
+            print((evidence / "android-holder.txt").read_bytes()[-4096:].decode("utf-8",errors="replace"),flush=True)
             raise AssertionError("holder did not become ready")
         assert b"PASS same JVM duplicate owner blocked before cross-process check" in data
         raw = shell("cat " + remote + "/holder.pid").stdout.strip()

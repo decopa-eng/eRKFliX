@@ -597,3 +597,6 @@ Revision 32: both updated private staging (18/18) and owner (15/15) API matrices
 
 
 Revision 33: owned private ZIP/RAR composition exact 51718982439 SUCCESS 22/22 on both APIs. Added targeted independent Android process contention and killed-owner recovery workflow using accepted owner code, strict disposable emulator and launched-PID identity guards, two gates per API. Pending actual CI. Multi-entry RAR 51719448099 and TV 51719128163 active at inspection. No new application source or APK.
+
+
+Revision 34: actual Android independent holder launch API35 failed before READY in 51719773223; source audit found exec of an environment assignment. Corrected env/exec sequence and bounded synthetic early-exit diagnostics, strict identity checks unchanged. New exact replay pending. Prior multi-entry RAR 24/24 both APIs confirmed. No APK change.
