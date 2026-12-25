@@ -1,0 +1,22 @@
+name: Execution plan scope integrity
+on:
+  push:
+    branches: [main]
+    paths: ['docs/project/execution-plan.md', 'docs/project/feature-scope-v1.2.md', 'tools/check-execution-plan.py', '.github/workflows/execution-plan-integrity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scope:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check exact committed plan and feature ownership without building
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 project/tools/check-execution-plan.py
