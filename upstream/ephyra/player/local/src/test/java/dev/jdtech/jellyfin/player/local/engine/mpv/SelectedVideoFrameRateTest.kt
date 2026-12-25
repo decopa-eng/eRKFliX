@@ -39,4 +39,11 @@ class SelectedVideoFrameRateTest {
             selectedVideoFrameRate(listOf(video(Format.NO_VALUE.toFloat(), selected = true))),
         )
     }
+
+    @Test
+    fun `nonfinite selected track cannot hint the display`() {
+        for (fps in listOf(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN)) {
+            assertNull(selectedVideoFrameRate(listOf(video(fps, selected = true), video(24f, selected = false))))
+        }
+    }
 }

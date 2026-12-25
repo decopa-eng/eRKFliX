@@ -40,7 +40,7 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
     }
 
     fun onVideoFrameRateDetected(frameRate: Float) {
-        if (frameRate <= 0f || frameRate.isNaN()) return
+        if (!frameRate.isFinite() || frameRate <= 0f) return
         lastDetectedFrameRate = frameRate
         applyMatchingDisplayMode(frameRate)
     }
@@ -111,17 +111,20 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
             currentMode: DisplayModeCandidate,
             targetFrameRate: Float,
         ): DisplayModeCandidate? {
-            if (targetFrameRate <= 0f || targetFrameRate.isNaN() || modes.isEmpty()) return null
+            if (!targetFrameRate.isFinite() || targetFrameRate <= 0f || modes.isEmpty()) return null
+            if (currentMode.physicalWidth <= 0 || currentMode.physicalHeight <= 0) return null
 
-            // Prioritize modes matching current display resolution to avoid downscaling/upscaling
-            val sameResolutionModes = modes.filter {
-                it.physicalWidth == currentMode.physicalWidth &&
+            // Frame-rate matching must never select a different resolution.
+            // A separate explicit resolution policy owns that decision.
+            val candidates = modes.filter {
+                it.modeId > 0 && it.refreshRate.isFinite() && it.refreshRate > 0f &&
+                    it.physicalWidth == currentMode.physicalWidth &&
                     it.physicalHeight == currentMode.physicalHeight
             }
-            val candidates = if (sameResolutionModes.isNotEmpty()) sameResolutionModes else modes
 
             val matchingModes = candidates.mapNotNull { candidate ->
                 val ratio = candidate.refreshRate / targetFrameRate
+                if (!ratio.isFinite() || ratio >= Int.MAX_VALUE.toFloat()) return@mapNotNull null
                 val roundedRatio = Math.round(ratio)
                 if (roundedRatio < 1) return@mapNotNull null
 
@@ -148,7 +151,8 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
                     compareBy<MatchedMode> { !it.isExact }
                         .thenBy { it.normalizedDiff }
                         .thenBy { it.roundedRatio }
-                        .thenBy { !it.isCurrent },
+                        .thenBy { !it.isCurrent }
+                        .thenBy { it.candidate.modeId },
                 )
                 .firstOrNull()
                 ?.candidate

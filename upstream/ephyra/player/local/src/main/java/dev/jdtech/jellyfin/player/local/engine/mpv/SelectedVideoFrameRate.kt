@@ -14,7 +14,7 @@ internal data class VideoTrackCandidate(val isSelected: Boolean, val frameRate: 
 internal fun selectedVideoFrameRate(candidates: List<VideoTrackCandidate>): Float? {
     val candidate =
         candidates.firstOrNull { it.isSelected } ?: candidates.firstOrNull() ?: return null
-    return candidate.frameRate.takeIf { it > 0f && !it.isNaN() }
+    return candidate.frameRate.takeIf { it.isFinite() && it > 0f }
 }
 
 internal fun selectedVideoFrameRate(tracks: Tracks): Float? =

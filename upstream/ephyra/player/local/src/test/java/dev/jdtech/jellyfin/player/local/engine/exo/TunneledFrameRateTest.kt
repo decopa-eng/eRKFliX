@@ -111,4 +111,20 @@ class TunneledFrameRateTest {
 
         override fun skipData(positionUs: Long) = 0
     }
+
+    @Test
+    fun `nonfinite server rate never changes the tunneled stream or format`() {
+        val stream = FormatStream(mkvVideo)
+        for (fps in listOf(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.NaN)) {
+            assertSame(stream, frameRateStream(stream, tunneling = true, fps = fps))
+            assertSame(mkvVideo, mkvVideo.withFrameRate(fps))
+        }
+    }
+
+    @Test
+    fun `nonfinite container rate can be filled only by valid server evidence`() {
+        val invalid = mkvVideo.buildUpon().setFrameRate(Float.POSITIVE_INFINITY).build()
+        assertEquals(24f, invalid.withFrameRate(24f).frameRate)
+        assertSame(invalid, invalid.withFrameRate(Float.POSITIVE_INFINITY))
+    }
 }

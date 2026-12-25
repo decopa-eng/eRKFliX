@@ -126,12 +126,12 @@ internal fun Timeline.serverFrameRate(periodUid: Any): Float? {
  */
 @OptIn(UnstableApi::class)
 internal fun frameRateStream(stream: SampleStream, tunneling: Boolean, fps: Float?): SampleStream =
-    if (tunneling && fps != null && fps > 0f) FrameRateSampleStream(stream, fps) else stream
+    if (tunneling && fps != null && fps.isFinite() && fps > 0f) FrameRateSampleStream(stream, fps) else stream
 
 /** This format with the frame rate [fps] if it is a video format without one. */
 @OptIn(UnstableApi::class)
 internal fun Format.withFrameRate(fps: Float): Format =
-    if (frameRate > 0f || !(fps > 0f) || !MimeTypes.isVideo(sampleMimeType)) {
+    if ((frameRate.isFinite() && frameRate > 0f) || !fps.isFinite() || fps <= 0f || !MimeTypes.isVideo(sampleMimeType)) {
         this
     } else {
         buildUpon().setFrameRate(fps).build()

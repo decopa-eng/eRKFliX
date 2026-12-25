@@ -203,4 +203,34 @@ class DisplayRefreshRateManagerTest {
         assertNull(DisplayRefreshRateManager.findBestDisplayMode(allModes, mode1080p60, Float.NaN))
         assertNull(DisplayRefreshRateManager.findBestDisplayMode(emptyList(), mode1080p60, 24f))
     }
+
+    @Test
+    fun `never falls back to another resolution when current resolution is absent`() {
+        assertNull(DisplayRefreshRateManager.findBestDisplayMode(listOf(mode4k24), mode1080p60, 24f))
+        assertNull(DisplayRefreshRateManager.findBestDisplayMode(listOf(mode1080p60, mode4k24), mode1080p60, 24f))
+    }
+
+    @Test
+    fun `invalid rates modes and overflowing cadence ratios cannot be selected`() {
+        for (fps in listOf(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.MIN_VALUE)) {
+            assertNull(DisplayRefreshRateManager.findBestDisplayMode(allModes, mode1080p60, fps))
+        }
+        val malformed = listOf(
+            mode1080p24.copy(refreshRate = Float.POSITIVE_INFINITY),
+            mode1080p24.copy(refreshRate = Float.NaN),
+            mode1080p24.copy(refreshRate = -24f),
+            mode1080p24.copy(modeId = 0),
+        )
+        assertNull(DisplayRefreshRateManager.findBestDisplayMode(malformed, mode1080p60, 24f))
+        assertEquals(mode1080p24, DisplayRefreshRateManager.findBestDisplayMode(malformed + mode1080p24, mode1080p60, 24f))
+    }
+
+    @Test
+    fun `equal alternatives use deterministic mode identity independent of enumeration order`() {
+        val duplicate = mode1080p24.copy(modeId = 42)
+        for (modes in listOf(listOf(duplicate, mode1080p24), listOf(mode1080p24, duplicate))) {
+            assertEquals(mode1080p24, DisplayRefreshRateManager.findBestDisplayMode(modes, mode1080p60, 24f))
+            assertEquals(duplicate, DisplayRefreshRateManager.findBestDisplayMode(modes, duplicate, 24f))
+        }
+    }
 }
