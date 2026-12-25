@@ -7,10 +7,11 @@ on:
       - '.github/workflows/physical-preflight.yml'
 permissions:
   contents: read
+  actions: read
 jobs:
   fixture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Fetch trusted exact harness
         run: |
@@ -21,3 +22,22 @@ jobs:
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Exercise synthetic device eligibility and privacy tests
         run: python3 harness/tools/physical-preflight.py --self-test
+      - name: Verify original exact preview archive and manifest without rebuilding
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The signed artifact ID and digest are pinned in the trusted helper.
+          # Do not use an extracted/repacked ZIP or substitute a newer build.
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17845479710/zip > "$RUNNER_TEMP/exact-preview.zip"
+          python3 - <<'PY'
+          import os
+          import runpy
+          from pathlib import Path
+          helper = runpy.run_path("harness/tools/physical-preflight.py")
+          archive = Path(os.environ["RUNNER_TEMP"], "exact-preview.zip")
+          manifest = helper["verified_manifest"](archive)
+          assert len(manifest)==8
+          print("PASS actual exact preview ZIP digest and eight APK manifest entries")
+          PY
+          rm "$RUNNER_TEMP/exact-preview.zip"
