@@ -12,6 +12,10 @@ public final class GrantControlReceiver extends BroadcastReceiver {
         String recipient="dev.jdtech.jellyfin.player.local.test";
         int mode=Intent.FLAG_GRANT_READ_URI_PERMISSION;
         if("dev.decopa.erkvision.fixture.GRANT".equals(intent.getAction())){
+            try {
+                // Fail explicitly if the exact installed recipient is not visible.
+                context.getPackageManager().getPackageInfo(recipient,0);
+            }catch(android.content.pm.PackageManager.NameNotFoundException e){setResultCode(2);return;}
             context.grantUriPermission(recipient,uri,mode);
         }else if("dev.decopa.erkvision.fixture.REVOKE".equals(intent.getAction())){
             context.revokeUriPermission(recipient,uri,mode);

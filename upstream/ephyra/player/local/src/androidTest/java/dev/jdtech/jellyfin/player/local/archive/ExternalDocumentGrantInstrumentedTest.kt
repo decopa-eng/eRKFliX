@@ -47,7 +47,7 @@ class ExternalDocumentGrantInstrumentedTest {
         assertTrue(stage.list()?.all { it == "owner.lock" } == true)
     }
     private suspend fun accepted() {
-        assertTrue(granted())
+        assertTrue("OS did not grant read access to the test UID",granted())
         val info = requireNotNull(context.packageManager.resolveContentProvider(uri.authority!!, 0))
         assertEquals("dev.decopa.erkvision.fixture", info.packageName)
         assertNotEquals(Process.myUid(), info.applicationInfo.uid)
