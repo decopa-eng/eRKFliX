@@ -135,6 +135,9 @@ internal fun HouseholdHome(
             execute { service.snapshot() }
         }
     }
+    val activeMediaProfile = state?.let { snapshot -> snapshot.profiles.firstOrNull { it.id == snapshot.activeId } }
+    val mediaActionsVisible = activeMediaProfile != null &&
+        (activeMediaProfile.pin == null || (unlockedId == activeMediaProfile.id && service.isAccessible(activeMediaProfile)))
     Surface(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -145,7 +148,7 @@ internal fun HouseholdHome(
             Text(stringResource(R.string.erk_household_notice))
             if (busy) CircularProgressIndicator()
             if (grantCleanupFailed) Text(stringResource(R.string.erk_records_grant_cleanup_error), color = MaterialTheme.colorScheme.error)
-            if (pickerError) Text(stringResource(R.string.erk_local_picker_error), color = MaterialTheme.colorScheme.error)
+            if (pickerError && !mediaActionsVisible) HouseholdPickerError()
             if (failed) {
                 Text(stringResource(R.string.erk_household_error), color = MaterialTheme.colorScheme.error)
                 Button(enabled = !busy, onClick = { execute { service.snapshot() } }) {
@@ -266,6 +269,7 @@ internal fun HouseholdHome(
                             Text(stringResource(R.string.erk_zip_open))
                         }
                     }
+                    if (pickerError) HouseholdPickerError(reveal = true)
                     HouseholdAvatarControls(active, busy) { avatar ->
                         execute { service.setAvatar(active.id, avatar) }
                     }
