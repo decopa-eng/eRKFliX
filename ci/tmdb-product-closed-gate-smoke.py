@@ -30,9 +30,9 @@ PRIVATE = ("no_backup/tmdb-token-v1.enc", "no_backup/tmdb-token-v1.enc.bak",
 def observe(root):
     if root is None:
         return set()
-    labels = {n.get("text") for n in root.iter("node")
+    labels = {value for n in root.iter("node")
               if n.get("package") == PACKAGE and phone["center"](n.get("bounds", ""))
-              and n.get("text")}
+              for value in (n.get("text"), n.get("content-desc")) if value}
     assert not labels & FORBIDDEN, "Unexpected visible product admission/reset control"
     return labels
 
@@ -89,8 +89,10 @@ def run(target):
         def reveal(label):
             tv["explore"](lambda root: label in observe(root), "TMDB product " + label)
         def activate(label):
-            tv["explore"](lambda root: (observe(root) is not None and
-                                       tv["owned_focus"](root, label)), "TMDB product action " + label)
+            def focused(root):
+                observe(root)
+                return tv["owned_focus"](root, label)
+            tv["explore"](focused, "TMDB product action " + label)
             root = until(tree, "focused TMDB product action")
             observe(root)
             assert tv["owned_focus"](root, label)
@@ -127,6 +129,10 @@ class Checks(unittest.TestCase):
         for label in FORBIDDEN:
             root = ET.Element("hierarchy")
             n = ET.SubElement(root, "node", package=PACKAGE, text=label, bounds="[0,0][100,40]")
+            with self.assertRaises(AssertionError):
+                observe(root)
+            n.set("text", "")
+            n.set("content-desc", label)
             with self.assertRaises(AssertionError):
                 observe(root)
             n.set("bounds", "[0,0][0,0]")
