@@ -8,6 +8,7 @@ import dev.jdtech.jellyfin.application.profiles.service.HouseholdPairedStore
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.io.File
+import java.nio.file.Files
 import java.security.KeyStore
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -94,6 +95,59 @@ class HouseholdAndroidKeyVaultInstrumentedTest {
             vault.destroyRevoked(pair)
             if(ks.containsAlias(diskAlias))ks.deleteEntry(diskAlias)
             diskFile.delete();file.delete();profileFile.delete();wire.fill(0)
+        }
+    }
+
+    @Test fun foreignKeyFilesRejectCreationReadAndRevocationWithoutLosingDiskKey() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val pair=UUID.randomUUID().toString()
+        val local=UUID.randomUUID().toString()
+        val peer=UUID.randomUUID().toString()
+        val wire=ByteArray(32){(it+31).toByte()}
+        val vault=HouseholdAndroidKeyVault(context)
+        val root=File(context.noBackupFilesDir,"household-pair-keys")
+        val wireAlias="erkvision.household.wrap.v2.wire."+pair
+        val diskAlias="erkvision.household.wrap.v2.disk."+pair
+        val wireFile=File(root,wireAlias+".enc")
+        val diskFile=File(root,diskAlias+".enc")
+        val foreign=File(root,"ci-foreign-"+pair)
+        val ks=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
+        try {
+            assertTrue(root.isDirectory || root.mkdir())
+            Files.createSymbolicLink(wireFile.toPath(),foreign.toPath())
+            assertTrue(runCatching{vault.create(pair,local,peer,wire)}.isFailure)
+            assertFalse(ks.containsAlias(wireAlias))
+            assertFalse(ks.containsAlias(diskAlias))
+            assertTrue(Files.isSymbolicLink(wireFile.toPath()))
+            Files.delete(wireFile.toPath())
+            vault.create(pair,local,peer,wire)
+            val diskBefore=diskFile.readBytes()
+            val disk=vault.openDisk(pair,local,peer)
+            try {
+                Files.move(wireFile.toPath(),foreign.toPath())
+                val foreignBytes=foreign.readBytes()
+                Files.createSymbolicLink(wireFile.toPath(),foreign.toPath())
+                assertTrue(runCatching{HouseholdAndroidKeyVault(context).openWire(pair,local,peer)}.isFailure)
+                assertTrue(runCatching{vault.destroyRevoked(pair)}.isFailure)
+                assertFalse(ks.containsAlias(wireAlias))
+                assertTrue(ks.containsAlias(diskAlias))
+                assertTrue(Files.isSymbolicLink(wireFile.toPath()))
+                assertArrayEquals(foreignBytes,foreign.readBytes())
+                assertArrayEquals(diskBefore,diskFile.readBytes())
+                val reopened=HouseholdAndroidKeyVault(context).openDisk(pair,local,peer)
+                try{assertArrayEquals(disk,reopened)}finally{reopened.fill(0)}
+                Files.delete(wireFile.toPath())
+                assertTrue(wireFile.mkdir())
+                assertTrue(runCatching{vault.destroyRevoked(pair)}.isFailure)
+                assertTrue(wireFile.isDirectory)
+                assertTrue(wireFile.delete())
+                vault.destroyRevoked(pair)
+            }finally{disk.fill(0)}
+        }finally{
+            Files.deleteIfExists(wireFile.toPath())
+            vault.destroyRevoked(pair)
+            if(ks.containsAlias(diskAlias))ks.deleteEntry(diskAlias)
+            diskFile.delete();foreign.delete();wire.fill(0)
         }
     }
 }

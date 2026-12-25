@@ -9,6 +9,9 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdRevision
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.NoSuchFileException
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.StandardCopyOption
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -24,7 +27,8 @@ class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
     private val root=File(context.noBackupFilesDir,"household-pair-keys")
     private val random=SecureRandom()
     private val store=KeyStore.getInstance("AndroidKeyStore").apply{load(null)}
-    private val lock=Any()
+    // Serialize all vault instances in this app process, including revocation.
+    private companion object { val lock=Any() }
     class Secrets internal constructor(val wire:ByteArray,val disk:ByteArray):AutoCloseable {
         override fun close(){wire.fill(0);disk.fill(0)}
     }
@@ -39,7 +43,15 @@ class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
         return "eRKVision/household-key-v2/$kind/$pairing/$local/$peer".encodeToByteArray()
     }
     private fun file(pairing:String,kind:String)=File(root,alias(pairing,kind)+".enc")
+    private fun attributes(file:File):BasicFileAttributes? =
+        try { Files.readAttributes(file.toPath(),BasicFileAttributes::class.java,NOFOLLOW_LINKS) }
+        catch(_:NoSuchFileException){null}
+    private fun requireRoot(create:Boolean=false) {
+        if(create && attributes(root)==null) Files.createDirectory(root.toPath())
+        check(attributes(root)?.isDirectory==true){"Invalid key vault directory"}
+    }
     private fun syncDirectory() {
+        requireRoot()
         val fd=android.system.Os.open(root.absolutePath,android.system.OsConstants.O_RDONLY,0)
         try {
             require(android.system.OsConstants.S_ISDIR(android.system.Os.fstat(fd).st_mode))
@@ -47,7 +59,9 @@ class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
         } finally {android.system.Os.close(fd)}
     }
     private fun wrap(pairing:String,local:String,peer:String,kind:String,plain:ByteArray) {
+        requireRoot()
         val name=alias(pairing,kind)
+        check(attributes(file(pairing,kind))==null && !store.containsAlias(name))
         val generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore")
         generator.init(KeyGenParameterSpec.Builder(name,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -63,6 +77,8 @@ class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
         val pending=Files.createTempFile(root.toPath(),".key-",".pending")
         try {
             FileOutputStream(pending.toFile()).use{it.write(bytes);it.fd.sync()}
+            requireRoot()
+            check(attributes(file(pairing,kind))==null)
             Files.move(pending,file(pairing,kind).toPath(),StandardCopyOption.ATOMIC_MOVE)
             syncDirectory()
         } finally {Files.deleteIfExists(pending)}
@@ -71,8 +87,10 @@ class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
         val name=alias(pairing,kind)
         val target=file(pairing,kind)
         check(store.containsAlias(name)){"Missing key"}
-        require(target.isFile&&target.length()==61L)
-        val bytes=target.inputStream().use{input->
+        requireRoot()
+        val attrs=attributes(target)
+        require(attrs!=null && attrs.isRegularFile && attrs.size()==61L)
+        val bytes=Files.newInputStream(target.toPath(),NOFOLLOW_LINKS).use{input->
             val data=ByteArray(61)
             java.io.DataInputStream(input).readFully(data)
             require(input.read()==-1)
@@ -91,12 +109,12 @@ class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
     override fun create(pairing:String,local:String,peer:String,wire:ByteArray):Unit=synchronized(lock){
         require(wire.size==32)
         aad(pairing,local,peer,"disk")
-        require(root.isDirectory||root.mkdirs())
+        requireRoot(create=true)
         for(kind in listOf("disk","wire"))
-            check(Files.notExists(file(pairing,kind).toPath())&&!store.containsAlias(alias(pairing,kind)))
+            check(attributes(file(pairing,kind))==null&&!store.containsAlias(alias(pairing,kind)))
         // Reject the abandoned, never-admitted v1 format rather than overwrite it.
         val old="erkvision.household.wrap.v1."+pairing
-        check(!store.containsAlias(old)&&Files.notExists(File(root,old+".enc").toPath()))
+        check(!store.containsAlias(old)&&attributes(File(root,old+".enc"))==null)
         val disk=ByteArray(32).also(random::nextBytes)
         try {
             wrap(pairing,local,peer,"disk",disk)
@@ -125,6 +143,16 @@ class HouseholdAndroidKeyVault(context:Context):HouseholdKeyVault {
         val name=alias(pairing,"wire")
         if(store.containsAlias(name))store.deleteEntry(name)
         check(!store.containsAlias(name))
-        if(Files.deleteIfExists(file(pairing,"wire").toPath()))syncDirectory()
+        // Revoke the network alias first even if its file is malformed.
+        // Never follow or remove a foreign file/directory as recovery.
+        if(attributes(root)!=null) {
+            requireRoot()
+            val target=file(pairing,"wire")
+            val attrs=attributes(target)
+            if(attrs!=null) {
+                check(attrs.isRegularFile){"Invalid revoked wire key file type"}
+                if(Files.deleteIfExists(target.toPath()))syncDirectory()
+            }
+        }
     }
 }
