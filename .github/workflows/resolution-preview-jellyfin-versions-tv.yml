@@ -148,6 +148,8 @@ jobs:
           python3 -m py_compile harness/ci/jellyfin-version-tv-smoke.py
           trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/jellyfin-screen.png 2>/dev/null || true; exit "$code"' EXIT
           python3 harness/ci/jellyfin-version-tv-smoke.py | tee evidence/jellyfin-versions.txt
+          grep -Fxq 'PASS five owned remote focus guard cases' evidence/jellyfin-versions.txt
+          grep -Fxq 'PASS TV remote reached server action from household' evidence/jellyfin-versions.txt
           grep -Fxq 'PASS actual TV version UI and both exact Jellyfin source sessions' evidence/jellyfin-versions.txt
       - name: Stop emulator and remove disposable server
         if: always()

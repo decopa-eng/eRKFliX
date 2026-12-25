@@ -35,6 +35,25 @@ def version_target(root, width, height):
             current = parents.get(current)
     return next(iter(positions)) if len(positions) == 1 else None
 
+def own_focused_control(root, label):
+    if root is None:
+        return False
+    return any(n.get("package")==PACKAGE and n.get("focused")=="true"
+        and n.get("enabled")=="true" and any(c.get("package")==PACKAGE
+            and label in (c.get("text"),c.get("content-desc")) for c in n.iter("node"))
+        for n in root.iter("node"))
+
+def open_jellyfin():
+    # The household is a scrollable column; the server button may be below
+    # the initial TV viewport. Do not wait for it to become visible by itself.
+    tv=tvh["tv"]
+    until(lambda: tv["own_household"](tree()),"app-owned household before remote traversal",60)
+    label="Jellyfin modunu aç"
+    tv["focus"](label)
+    until(lambda: own_focused_control(tree(),label),"app-owned enabled server control focused",15)
+    key(23)
+    print("PASS TV remote reached server action from household",flush=True)
+
 def selftest():
     import xml.etree.ElementTree as ET
     def root(pkg=PACKAGE, enabled="true", duplicate=False):
@@ -47,6 +66,15 @@ def selftest():
     assert version_target(root(duplicate=True),1280,720) is None
     assert version_target(root(),640,360) is None
     print("PASS five source-row locator guard cases",flush=True)
+    def focus_fixture(pkg=PACKAGE, enabled="true", focused="true", child_pkg=PACKAGE):
+        return ET.fromstring(f'<hierarchy><node package="{pkg}" enabled="{enabled}" focused="{focused}"><node package="{child_pkg}" text="Jellyfin modunu aç"/></node></hierarchy>')
+    label="Jellyfin modunu aç"
+    assert own_focused_control(focus_fixture(),label)
+    assert not own_focused_control(focus_fixture(pkg="other.app"),label)
+    assert not own_focused_control(focus_fixture(enabled="false"),label)
+    assert not own_focused_control(focus_fixture(focused="false"),label)
+    assert not own_focused_control(focus_fixture(child_pkg="other.app"),label)
+    print("PASS five owned remote focus guard cases",flush=True)
 
 def run():
     observer=h["api_observer"]()
@@ -72,7 +100,7 @@ def run():
     # Disposable CI emulator, no user data or existing installation.
     adb("shell","pm","clear",PACKAGE)
     tvh["tv"]["launch_tv"]()
-    select(("Jellyfin modunu aç",))
+    open_jellyfin()
     select(("Continue","Devam et"))
     route=select(("Not now","Şimdi değil","Add server","Sunucu ekle"))
     if route in ("Not now","Şimdi değil"):
