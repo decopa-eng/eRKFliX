@@ -121,7 +121,7 @@ internal fun LocalDocumentPlayback(
     val saveLock = remember { Mutex() }
     // Scope the experimental ZIP request to this exact local playback composition.
     val archiveCurrent = remember(selection) { AtomicBoolean(true) }
-    val archiveReleased = remember(player, selection) { CompletableDeferred<Unit>() }
+    val archiveReleased = remember(player, selection) { CompletableDeferred<Boolean>() }
     var archiveAttached by remember(selection) { mutableStateOf(false) }
     var archiveChoice by remember(selection) { mutableStateOf<LocalZipChoiceRequest?>(null) }
 
@@ -178,8 +178,10 @@ internal fun LocalDocumentPlayback(
     fun close() {
         if (closing || favoriteBusy || grantBusy || presentationSaving) return
         closing = true
-        archiveCurrent.set(false)
-        archiveChoice?.answer?.complete(null)
+        if (selection.archiveZip && !archiveAttached) {
+            archiveCurrent.set(false)
+            archiveChoice?.answer?.complete(null)
+        }
         player?.pause()
         scope.launch {
             checkpoint()
@@ -298,7 +300,13 @@ internal fun LocalDocumentPlayback(
                 archiveChoice?.answer?.complete(null)
                 player.removeListener(listener)
                 lifecycle.removeObserver(observer)
-                try { player.release() } finally { archiveReleased.complete(Unit) }
+                var released = false
+                try {
+                    player.release()
+                    released = true
+                } finally {
+                    archiveReleased.complete(released)
+                }
             }
         }
         LaunchedEffect(player, selection) {
@@ -383,10 +391,12 @@ internal fun LocalDocumentPlayback(
                 failed = true
             } finally {
                 if (selection.subtitleUri != null) {
+                    // Read composition state on Main before switching dispatcher.
+                    val waitForRelease = selection.archiveZip && archiveAttached
                     withContext(NonCancellable + Dispatchers.IO) {
-                        // An attached ZIP sidecar belongs to the player until release.
-                        if (selection.archiveZip && archiveAttached) archiveReleased.await()
-                        subtitleRoot.deleteRecursively()
+                        // Do not delete a potentially live sidecar if release throws.
+                        // A failed-release root is retained for later safe recovery.
+                        if (!waitForRelease || archiveReleased.await()) subtitleRoot.deleteRecursively()
                     }
                 }
             }
