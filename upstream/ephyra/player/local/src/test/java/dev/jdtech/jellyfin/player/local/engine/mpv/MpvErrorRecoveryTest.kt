@@ -254,4 +254,65 @@ class MpvErrorRecoveryTest {
 
         assertEquals(PlaybackException.ERROR_CODE_IO_UNSPECIFIED, recovery.loadErrorCode(null))
     }
+
+    @Test
+    fun `explicit HTTP rejection ends network recovery even after a connection error`() {
+        for (scheme in listOf("http", "https")) {
+            for (status in listOf(401, 403, 404, 429, 500, 502, 504)) {
+                recovery.onError(0, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
+                recovery.onPrepare(itemCount = 1)
+                val rejection = "ffmpeg: $scheme: HTTP error $status"
+                val connect = "ffmpeg: tcp: Connection refused"
+                val generic = "stream: Failed to open http://host/video"
+                assertEquals(
+                    PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+                    recovery.loadErrorCode(generic, listOf(connect, rejection, generic)),
+                )
+                assertEquals(
+                    PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+                    recovery.loadErrorCode(rejection, listOf(connect)),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `known unsupported format after network loss is not an automatic retry`() {
+        recovery.onError(0, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+        recovery.onPrepare(itemCount = 1)
+        assertEquals(
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            recovery.loadErrorCode("ffmpeg/demuxer: Failed to recognize file format."),
+        )
+        assertEquals(
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            recovery.loadErrorCode(null, emptyList(), MpvError.MPV_ERROR_UNKNOWN_FORMAT),
+        )
+    }
+
+    @Test
+    fun `denied reload ends the domain wait while later manual retry remains possible`() {
+        val network = dev.jdtech.jellyfin.player.local.domain.NetworkRecovery(
+            setOf(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED),
+        ) { 0L }
+        val connection = PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+        assertEquals(
+            dev.jdtech.jellyfin.player.local.domain.NetworkRecovery.OnError.WAIT,
+            network.onError(connection, "item", true),
+        )
+        recovery.onError(0, connection)
+        recovery.onPrepare(1)
+        val denied = recovery.loadErrorCode("ffmpeg: https: HTTP error 403 Forbidden")
+        assertEquals(
+            dev.jdtech.jellyfin.player.local.domain.NetworkRecovery.OnError.GIVE_UP,
+            network.onError(denied, "item", true),
+        )
+        assertEquals(
+            dev.jdtech.jellyfin.player.local.domain.NetworkRecovery.Check.STOPPED,
+            network.check("item"),
+        )
+        recovery.onError(0, denied)
+        assertEquals(0, recovery.onPrepare(1))
+        assertEquals(PlaybackException.ERROR_CODE_IO_UNSPECIFIED, recovery.loadErrorCode(null))
+    }
 }

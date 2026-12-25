@@ -13,7 +13,7 @@ import dev.jdtech.mpv.MPVLib.MpvError
  *
  * A load that fails while reloading after a network error is reported as a network error, so the
  * player keeps waiting for the network ([dev.jdtech.jellyfin.player.local.domain.NetworkRecovery])
- * instead of giving up at the first failed retry.
+ * instead of giving up at the first failed retry, unless a definite HTTP or format error is known.
  *
  * CE (#576): so is a first load that fails because the server could not be reached (the next
  * episode of a queue while the network is down), as ExoPlayer reports it: the player waits for the
@@ -73,14 +73,18 @@ internal class MpvErrorRecovery {
         mpvError: Int? = null,
     ): Int =
         when {
-            reloadingAfterNetworkError -> PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+            // A server's explicit HTTP rejection is not loss of connectivity. Even if the
+            // previous attempt failed on the network, stop automatic recovery at this answer.
+            (errors + listOfNotNull(message)).any(::isHttpError) ->
+                PlaybackException.ERROR_CODE_IO_UNSPECIFIED
             errors.any(::isConnectionError) ->
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
             message?.contains("recognize file format") == true ->
                 PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
-            // #786: the same, when the report did not wait for that line.
             mpvError == MpvError.MPV_ERROR_UNKNOWN_FORMAT ->
                 PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED
+            reloadingAfterNetworkError ->
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
             else -> PlaybackException.ERROR_CODE_IO_UNSPECIFIED
         }
 
@@ -116,14 +120,19 @@ internal class MpvErrorRecovery {
          * HTTP status answer from the server ("ffmpeg: http: HTTP error 404 Not Found") is no
          * connection error, as ExoPlayer's bad HTTP status is none.
          */
+        private fun httpBody(error: String): String? =
+            when {
+                error.startsWith("ffmpeg: http:") -> error.removePrefix("ffmpeg: http:")
+                error.startsWith("ffmpeg: https:") -> error.removePrefix("ffmpeg: https:")
+                else -> null
+            }?.trimStart()
+
+        private fun isHttpError(error: String): Boolean =
+            httpBody(error)?.startsWith("HTTP error") == true
+
         fun isConnectionError(error: String): Boolean {
             if (error.startsWith("ffmpeg: tcp:")) return true
-            val httpBody =
-                when {
-                    error.startsWith("ffmpeg: http:") -> error.removePrefix("ffmpeg: http:")
-                    error.startsWith("ffmpeg: https:") -> error.removePrefix("ffmpeg: https:")
-                    else -> return false
-                }.trimStart()
+            val httpBody = httpBody(error) ?: return false
             if (httpBody.startsWith("HTTP error")) return false
             return HTTP_CONNECTION_ERROR_REASONS.any { httpBody.contains(it, ignoreCase = true) }
         }
