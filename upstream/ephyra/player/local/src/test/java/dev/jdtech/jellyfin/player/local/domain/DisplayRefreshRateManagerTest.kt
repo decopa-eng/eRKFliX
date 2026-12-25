@@ -233,4 +233,25 @@ class DisplayRefreshRateManagerTest {
             assertEquals(duplicate, DisplayRefreshRateManager.findBestDisplayMode(modes, duplicate, 24f))
         }
     }
+
+    @Test
+    fun `conflicting valid cadence mode identities are rejected before size filtering`() {
+        val sameIdDifferentRate = mode1080p24.copy(refreshRate = 48f)
+        val sameIdDifferentSize = mode4k24.copy(modeId = mode1080p24.modeId)
+        for (conflict in listOf(sameIdDifferentRate, sameIdDifferentSize)) {
+            for (rows in listOf(listOf(mode1080p24, conflict), listOf(conflict, mode1080p24))) {
+                assertNull(DisplayRefreshRateManager.findBestDisplayMode(rows, mode1080p60, 24f))
+            }
+        }
+        assertEquals(mode1080p24, DisplayRefreshRateManager.findBestDisplayMode(
+            listOf(mode1080p24, mode1080p24), mode1080p60, 24f))
+    }
+
+    @Test
+    fun `invalid or conflicting current cadence identity cannot select a mode`() {
+        for (current in listOf(mode1080p60.copy(modeId = 0), mode1080p60.copy(refreshRate = Float.NaN),
+            mode1080p60.copy(refreshRate = 0f), mode1080p60.copy(refreshRate = 50f))) {
+            assertNull(DisplayRefreshRateManager.findBestDisplayMode(allModes, current, 24f))
+        }
+    }
 }

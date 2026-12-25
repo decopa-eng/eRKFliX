@@ -148,13 +148,20 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
             targetFrameRate: Float,
         ): DisplayModeCandidate? {
             if (!targetFrameRate.isFinite() || targetFrameRate <= 0f || modes.isEmpty()) return null
-            if (currentMode.physicalWidth <= 0 || currentMode.physicalHeight <= 0) return null
+            fun valid(mode: DisplayModeCandidate): Boolean =
+                mode.modeId > 0 && mode.refreshRate.isFinite() && mode.refreshRate > 0f &&
+                    mode.physicalWidth > 0 && mode.physicalHeight > 0
+            if (!valid(currentMode)) return null
+            val validModes = modes.filter(::valid)
+            // Reject conflicting valid mode identities before narrowing to
+            // the current size. A mode ID cannot safely name two timings or
+            // geometries. Identical duplicate rows are harmless.
+            if ((validModes + currentMode).groupBy { it.modeId }.values.any { it.distinct().size > 1 }) return null
 
             // Frame-rate matching must never select a different resolution.
             // A separate explicit resolution policy owns that decision.
-            val candidates = modes.filter {
-                it.modeId > 0 && it.refreshRate.isFinite() && it.refreshRate > 0f &&
-                    it.physicalWidth == currentMode.physicalWidth &&
+            val candidates = validModes.filter {
+                it.physicalWidth == currentMode.physicalWidth &&
                     it.physicalHeight == currentMode.physicalHeight
             }
 
