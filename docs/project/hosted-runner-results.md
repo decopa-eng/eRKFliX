@@ -567,3 +567,6 @@ Revision 27: both corrected owner jobs of 51716822230 terminated Android runtime
 
 
 Revision 27 closure: [51717159157](https://github.com/decopa-eng/eRKVision/actions/runs/51717159157) SUCCESS on both API28/35, actual shell runtime 15/15, cleanup marker, exit 0; prior 137 cause not isolated. Independent host process-death verified, Android actual process-death/app context not yet tested. New standalone RAR framing preflight [51717482120](https://github.com/decopa-eng/eRKVision/actions/runs/51717482120) pending. Combined 2c8d66c5 preview now reached trusted emulator boot, success-gated pairing/TV acceptance still pending. No app source change or new APK acceptance.
+
+
+Revision 28: bounded RAR framing [51717482120](https://github.com/decopa-eng/eRKVision/actions/runs/51717482120) SUCCESS 241/241 including 221 prefix truncations. Added eight exact limit boundary checks, separate PASS marker, new CI pending. Preview 51714952825 reached artifact upload; pairing/TV workflows still exact-success-gated. No app source change or production acceptance.

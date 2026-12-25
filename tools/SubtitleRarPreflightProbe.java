@@ -105,6 +105,68 @@ public final class SubtitleRarPreflightProbe {
         try{scan(f);}catch(IOException e){return;}
         throw new AssertionError("unexpected framing acceptance");
     }
+    static void vint(ByteArrayOutputStream out,long value){
+        do{int b=(int)(value&127);value>>>=7;out.write(b|(value==0?0:128));}while(value!=0);
+    }
+    static void frame5(ByteArrayOutputStream out,byte[] body)throws IOException{
+        ByteArrayOutputStream b=new ByteArrayOutputStream();
+        vint(b,body.length);b.write(body);byte[] raw=b.toByteArray();
+        long c=crc(raw,0,raw.length);
+        for(int i=0;i<4;i++)out.write((int)(c>>>(8*i))&255);
+        out.write(raw);
+    }
+    // Framing-only synthetic body, not a valid semantic RAR entry or decoder fixture.
+    static byte[] framed5(int... lengths)throws IOException{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        out.write(new byte[]{82,97,114,33,26,7,1,0});
+        frame5(out,new byte[]{1,0,0});
+        for(int n:lengths){
+            byte[] b=new byte[n];b[0]=2;b[1]=2;b[2]=1;
+            frame5(out,b);out.write(42);
+        }
+        frame5(out,new byte[]{5,0,0});return out.toByteArray();
+    }
+    static void expect(File f,byte[] bytes,String reason)throws Exception{
+        Files.write(f.toPath(),bytes);
+        try{scan(f);}catch(IOException e){need(reason.equals(e.getMessage()),"wrong rejection: "+e.getMessage());return;}
+        throw new AssertionError("unexpected framing acceptance: "+reason);
+    }
+    static int budgets(File root)throws Exception{
+        File f=File.createTempFile("rar-budget-", ".bin",root);
+        try{
+            int[] counts=new int[512];Arrays.fill(counts,4);
+            Files.write(f.toPath(),framed5(counts));
+            need(scan(f).files==512,"512 files accepted");
+            int[] tooMany=new int[513];Arrays.fill(tooMany,4);
+            expect(f,framed5(tooMany),"data extent");
+            Files.write(f.toPath(),framed5(MAX_HEADER));
+            need(scan(f).files==1,"64KiB header accepted");
+            expect(f,framed5(MAX_HEADER+1),"header budget");
+            // main/end = 8 bytes each; each 64KiB body carries 7 bytes
+            // of framing. 15 full headers and a final smaller body.
+            int[] total=new int[16];Arrays.fill(total,MAX_HEADER);
+            total[15]=(int)(MAX_HEADER_BYTES-16-15L*(MAX_HEADER+7)-7);
+            Files.write(f.toPath(),framed5(total));
+            need(scan(f).headerBytes==MAX_HEADER_BYTES,"exact aggregate metadata budget");
+            total[15]++;
+            expect(f,framed5(total),"header budget");
+            // 512 repeated actual RAR4 file frames, with explicit terminal block.
+            byte[] raw=Files.readAllBytes(new File(root,"4-valid.rar").toPath());
+            int mainEnd=7+u16(raw,12),endStart=raw.length-7;
+            ByteArrayOutputStream four=new ByteArrayOutputStream();
+            four.write(raw,0,mainEnd);
+            for(int i=0;i<512;i++)four.write(raw,mainEnd,endStart-mainEnd);
+            four.write(raw,endStart,7);
+            Files.write(f.toPath(),four.toByteArray());
+            need(scan(f).files==512,"RAR4 file count at limit");
+            four.reset();four.write(raw,0,mainEnd);
+            for(int i=0;i<513;i++)four.write(raw,mainEnd,endStart-mainEnd);
+            four.write(raw,endStart,7);
+            expect(f,four.toByteArray(),"data extent");
+            System.out.println("PASS RAR framing budget checks=8");
+            return 8;
+        }finally{Files.delete(f.toPath());}
+    }
     public static void main(String[] args)throws Exception{
         File root=new File(args[0]);int checks=0;
         for(int v:new int[]{4,5}){
@@ -131,5 +193,6 @@ public final class SubtitleRarPreflightProbe {
             reject(new File(root,"5-"+label+".rar"));checks++;
         }
         System.out.println("PASS RAR framing research checks="+checks);
+        budgets(root);
     }
 }
