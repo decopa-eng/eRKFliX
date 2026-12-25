@@ -214,9 +214,9 @@ class IsolatedZipWorkerService : Service() {
                     phase = "destination_fstat"
                     val destinationStat = Os.fstat(output.fd)
                     phase = "source_fcntl"
-                    val sourceFlags = Os.fcntlInt(input.fd, OsConstants.F_GETFL, 0)
+                    val sourceFlags = ArchiveDescriptorFlags.get(task.input)
                     phase = "destination_fcntl"
-                    val destinationFlags = Os.fcntlInt(output.fd, OsConstants.F_GETFL, 0)
+                    val destinationFlags = ArchiveDescriptorFlags.get(task.output)
                     phase = "source_mode"
                     require(sourceFlags and OsConstants.O_ACCMODE == OsConstants.O_RDONLY)
                     phase = "destination_mode"
@@ -304,6 +304,10 @@ class IsolatedZipWorkerService : Service() {
                 }
             }
             code = ZipWorkerProtocol.COMPLETE
+        } catch (e: LinkageError) {
+            // Missing platform/native symbols must fail closed, never yield a zero diagnostic.
+            detail = rejectDetail(phase, IOException("Descriptor implementation unavailable", e))
+            android.util.Log.i("ErkZipReject", "op=$operation phase=$phase linkage=${e.javaClass.simpleName}")
         } catch (e: Exception) {
             detail = rejectDetail(phase,e)
             rejectLog(operation, phase, e)

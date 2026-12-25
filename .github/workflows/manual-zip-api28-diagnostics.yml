@@ -1,4 +1,4 @@
-name: ZIP API28 isolated request rejection diagnostics
+name: ZIP API28 and API35 descriptor compatibility qualification
 on:
   push:
     branches: [qualification/manual-zip-api28-diagnostics]
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [28]
+        api: [28, 35]
     runs-on: ubuntu-24.04
     timeout-minutes: 65
     steps:
@@ -28,6 +28,10 @@ jobs:
           key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
+      - name: Install pinned native toolchain
+        run: |
+          set -euo pipefail
+          sdkmanager 'ndk;28.2.13676358' 'cmake;3.22.1'
       - name: Assemble actual player library instrumentation
         working-directory: project/upstream/ephyra
         run: |
@@ -54,16 +58,16 @@ jobs:
           adb install -t "${apks[0]}"
           mkdir -p ../../../evidence
           runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
-          timeout 360 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.archive.IsolatedArchiveCompatibilityTest#isolatedPrivateProviderSelectionAndSidecar "$runner" | tr -d '\r' | tee ../../../evidence/zip-content-uri.txt
+          timeout 600 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.archive.IsolatedArchiveCompatibilityTest,dev.jdtech.jellyfin.player.local.archive.ZipHandoffCancellationTest,dev.jdtech.jellyfin.player.local.archive.IsolatedZipWorkerInstrumentedTest,dev.jdtech.jellyfin.player.local.archive.IsolatedZipWorkerClientInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/zip-content-uri.txt
           python3 - <<'PY'
           import re
           from pathlib import Path
           s=Path("../../../evidence/zip-content-uri.txt").read_text()
-          expected={"isolatedPrivateProviderSelectionAndSidecar"}
+          expected={"isolatedPrivateProviderSelectionAndSidecar","isolatedUnavailableSourceFailsWithoutSelectionThenRecovers","cancelledCallerAfterWrittenSidecar","staleGenerationAfterWrittenSidecar","isolatedCopyInventoryAndExactSelectedSubtitle","rejectsReadWriteInputAndOutputBeforeStartedThenRecovers","explicitCancellationKillsBlockedIsolatedReader","deadlineKillsBlockedIsolatedReader","hostCancelsBlockedReaderAndDeletesOnlyProvisionalOutput","hostRejectsOversizeAndRemovesPartialOutput","hostMeasuresCopyInventoryAndSelectedOutput"}
           assert set(re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s))==expected
-          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*len(expected)
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
-          print("PASS targeted API28 isolated prepare check=1")
+          print(f"PASS isolated descriptor and handoff qualification checks={len(expected)}")
           PY
       - name: Preserve bounded rejection diagnostics before shutdown
         if: always()

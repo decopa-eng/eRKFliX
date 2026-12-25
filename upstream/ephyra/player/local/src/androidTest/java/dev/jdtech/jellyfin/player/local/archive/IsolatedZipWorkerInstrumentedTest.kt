@@ -60,9 +60,10 @@ class IsolatedZipWorkerInstrumentedTest {
             }
         }
         fun send(operation: Int, id: Int, input: ParcelFileDescriptor, output: File,
-                 deadline: Long = 10_000L, index: Int = -1, name: String = "") {
+                 deadline: Long = 10_000L, index: Int = -1, name: String = "",
+                 outputMode: Int = ParcelFileDescriptor.MODE_WRITE_ONLY) {
             check(output.createNewFile())
-            ParcelFileDescriptor.open(output, ParcelFileDescriptor.MODE_WRITE_ONLY).use { target ->
+            ParcelFileDescriptor.open(output, outputMode).use { target ->
                 val msg = Message.obtain(null, operation, id, 0).apply {
                     replyTo = reply
                     data = Bundle().apply {
@@ -139,6 +140,29 @@ class IsolatedZipWorkerInstrumentedTest {
             val selected = root.resolve("result.srt")
             assertEquals(1, request(session, ZipWorkerProtocol.EXTRACT, 3, staged, selected, 1, "second.srt"))
             assertEquals(TEXT, selected.readText())
+        }
+    }
+
+    @Test
+    fun rejectsReadWriteInputAndOutputBeforeStartedThenRecovers() = withRoot { root ->
+        val input = fixture(root)
+        Session(context).use { session ->
+            val badInput = root.resolve("bad-input")
+            ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_WRITE).use {
+                session.send(ZipWorkerProtocol.COPY, 1, it, badInput)
+            }
+            assertEquals(93000, session.expect(ZipWorkerProtocol.REJECTED, 1))
+            assertEquals(0L, badInput.length())
+            val badOutput = root.resolve("bad-output")
+            ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY).use {
+                session.send(ZipWorkerProtocol.COPY, 2, it, badOutput,
+                    outputMode = ParcelFileDescriptor.MODE_READ_WRITE)
+            }
+            assertEquals(103000, session.expect(ZipWorkerProtocol.REJECTED, 2))
+            assertEquals(0L, badOutput.length())
+            val copy = root.resolve("valid-copy")
+            assertEquals(input.length().toInt(), request(session, ZipWorkerProtocol.COPY, 3, input, copy))
+            assertArrayEquals(input.readBytes(), copy.readBytes())
         }
     }
 
