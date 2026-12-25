@@ -3,6 +3,7 @@ package dev.jdtech.jellyfin.core.presentation.household
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,26 +35,26 @@ import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope
 import dev.jdtech.jellyfin.application.metadata.service.LocalMetadataService
 import dev.jdtech.jellyfin.application.metadata.service.TmdbSessionController
 import dev.jdtech.jellyfin.core.R
-import dev.jdtech.jellyfin.domain.metadata.model.MetadataDetails
+import dev.jdtech.jellyfin.domain.metadata.model.MetadataEpisode
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataKind
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Injected by the app roots; no direct adapter dependency from core.
- * Artwork function takes only a verified details object's poster path.
+ * Artwork function takes only a verified preview's poster or backdrop path.
  */
 class TmdbUiAccess(
     val session: TmdbSessionController,
     val selections: LocalMetadataService,
     private val load: suspend (String) -> Bitmap?,
 ) {
-    suspend fun poster(selection: LocalMetadataService.Selection, details: MetadataDetails): Bitmap? {
-        selections.verify(selection)
-        val url = details.match.poster ?: return null
+    suspend fun artwork(preview: LocalMetadataService.Preview, backdrop: Boolean = false): Bitmap? {
+        selections.verify(preview)
+        val url = (if (backdrop) preview.details.backdrop else preview.details.match.poster) ?: return null
         val bitmap = load(url)
         try {
-            selections.verify(selection)
+            selections.verify(preview)
             return bitmap
         } catch (e: Exception) {
             bitmap?.recycle()
@@ -135,8 +136,13 @@ internal fun TmdbSettingsPanel(access: TmdbUiAccess, enabled: Boolean) {
 internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScope, onDismiss: () -> Unit) {
     var selection by remember(record) { mutableStateOf<LocalMetadataService.Selection?>(null) }
     var results by remember(record) { mutableStateOf<LocalMetadataService.Results?>(null) }
-    var details by remember(record) { mutableStateOf<MetadataDetails?>(null) }
-    var poster by remember(record) { mutableStateOf<Bitmap?>(null) }
+    var detailPreview by remember(record) { mutableStateOf<LocalMetadataService.Preview?>(null) }
+    var artwork by remember(record) { mutableStateOf<Bitmap?>(null) }
+    var showingBackdrop by remember(record) { mutableStateOf(false) }
+    var selectedSeason by remember(record) { mutableStateOf<Int?>(null) }
+    var episodes by remember(record) { mutableStateOf<List<MetadataEpisode>>(emptyList()) }
+    var seasonLimit by remember(record) { mutableStateOf(12) }
+    var episodeLimit by remember(record) { mutableStateOf(12) }
     var title by remember(record) { mutableStateOf("") }
     var year by remember(record) { mutableStateOf("") }
     var kind by remember(record) { mutableStateOf(MetadataKind.MOVIE) }
@@ -169,23 +175,32 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
             finally { busy = false }
         }
     }
-    fun resetResult() { results = null; details = null; poster = null }
+    fun resetPreview() {
+        detailPreview = null
+        artwork = null
+        showingBackdrop = false
+        selectedSeason = null
+        episodes = emptyList()
+        seasonLimit = 12
+        episodeLimit = 12
+    }
+    fun resetResult() { results = null; resetPreview() }
     fun preview(selected: LocalMetadataService.Selection, admitted: LocalMetadataService.Results?, id: MetadataId) {
-        details = null
-        poster = null
+        resetPreview()
         perform {
-            val info = access.selections.details(selected, admitted, id)
-            val art = try { access.poster(selected, info) }
+            val info = access.selections.preview(selected, admitted, id)
+            val art = try { access.artwork(info) }
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { null }
-            try { access.selections.verify(selected) }
+            try { access.selections.verify(info) }
             catch (e: Exception) { art?.recycle(); throw e }
-            details = info
-            poster = art
+            detailPreview = info
+            artwork = art
         }
     }
     val current = selection
-    val chosen = details
+    val verified = detailPreview
+    val chosen = verified?.details
     val found = results
     val validYear = year.isEmpty() || year.toIntOrNull()?.let { it in 1870..2100 } == true
     AlertDialog(
@@ -233,12 +248,27 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                         Text(listOfNotNull(match.title, match.year?.toString()).joinToString(" · "))
                     }
                 }
-                if (chosen != null) {
+                if (chosen != null && verified != null) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            poster?.let { bitmap ->
+                            artwork?.let { bitmap ->
                                 Image(remember(bitmap) { bitmap.asImageBitmap() }, chosen.match.title,
-                                    modifier = Modifier.size(width = 112.dp, height = 168.dp), contentScale = ContentScale.Fit)
+                                    modifier = if (showingBackdrop) Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+                                        else Modifier.size(width = 112.dp, height = 168.dp),
+                                    contentScale = ContentScale.Fit)
+                            }
+                            val targetBackdrop = !showingBackdrop
+                            val targetExists = if (targetBackdrop) chosen.backdrop != null else chosen.match.poster != null
+                            if (targetExists) {
+                                TextButton(enabled = !busy, onClick = {
+                                    artwork = null
+                                    perform {
+                                        artwork = access.artwork(verified, targetBackdrop)
+                                        showingBackdrop = targetBackdrop
+                                    }
+                                }) {
+                                    Text(stringResource(if (targetBackdrop) R.string.erk_tmdb_show_backdrop else R.string.erk_tmdb_show_poster))
+                                }
                             }
                             Text(chosen.match.title, style = MaterialTheme.typography.titleLarge)
                             chosen.rating?.let { Text(stringResource(R.string.erk_tmdb_rating, it)) }
@@ -246,7 +276,50 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                             if (chosen.genres.isNotEmpty()) Text(chosen.genres.joinToString(" · "))
                             if (chosen.cast.isNotEmpty()) Text(stringResource(R.string.erk_tmdb_cast, chosen.cast.joinToString(", ")))
                             if (chosen.directors.isNotEmpty()) Text(stringResource(R.string.erk_tmdb_directors, chosen.directors.joinToString(", ")))
-                            if (chosen.seasons.isNotEmpty()) Text(chosen.seasons.joinToString(" · ") { it.title })
+                            val seasons = chosen.seasons.filter { it.number in 0..1000 }.distinctBy { it.number }.sortedBy { it.number }
+                            if (chosen.match.id.kind == MetadataKind.TV && seasons.isNotEmpty()) {
+                                Text(stringResource(R.string.erk_tmdb_seasons), style = MaterialTheme.typography.titleMedium)
+                                for (season in seasons.take(seasonLimit)) {
+                                    TextButton(enabled = !busy, onClick = {
+                                        selectedSeason = null
+                                        episodes = emptyList()
+                                        episodeLimit = 12
+                                        perform {
+                                            episodes = access.selections.episodes(verified, season.number)
+                                            selectedSeason = season.number
+                                        }
+                                    }, modifier = Modifier.fillMaxWidth()) {
+                                        Text(season.title)
+                                    }
+                                }
+                                if (seasons.size > seasonLimit) {
+                                    TextButton(enabled = !busy, onClick = { seasonLimit += 12 }) {
+                                        Text(stringResource(R.string.erk_records_more))
+                                    }
+                                }
+                                selectedSeason?.let { number ->
+                                    Text(stringResource(R.string.erk_tmdb_episode_header, number), style = MaterialTheme.typography.titleMedium)
+                                    if (episodes.isEmpty()) Text(stringResource(R.string.erk_records_no_match))
+                                    for (episode in episodes.take(episodeLimit)) {
+                                        Text(stringResource(R.string.erk_tmdb_episode_title, episode.number, episode.title),
+                                            style = MaterialTheme.typography.titleSmall)
+                                        episode.overview?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 5) }
+                                    }
+                                    if (episodes.size > episodeLimit) {
+                                        TextButton(enabled = !busy, onClick = { episodeLimit += 12 }) {
+                                            Text(stringResource(R.string.erk_records_more))
+                                        }
+                                    }
+                                }
+                            }
+                            val recommendations = chosen.recommendations.filter { it.id != chosen.match.id }.distinctBy { it.id }.take(12)
+                            if (recommendations.isNotEmpty()) {
+                                Text(stringResource(R.string.erk_tmdb_recommendations), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.erk_tmdb_recommendations_notice), style = MaterialTheme.typography.bodySmall)
+                                for (match in recommendations) {
+                                    Text(listOfNotNull(match.title, match.year?.toString()).joinToString(" · "))
+                                }
+                            }
                         }
                     }
                 }

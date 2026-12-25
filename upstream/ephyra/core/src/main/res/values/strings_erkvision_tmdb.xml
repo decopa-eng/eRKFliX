@@ -28,4 +28,11 @@
     <string name="erk_tmdb_loading" translatable="false">İşlem sürüyor…</string>
     <string name="erk_tmdb_unbind" translatable="false">Eşleştirmeyi kaldır</string>
     <string name="erk_tmdb_confirm" translatable="false">Bu eşleştirmeyi onayla</string>
+    <string name="erk_tmdb_show_backdrop" translatable="false">Arka plan görselini göster</string>
+    <string name="erk_tmdb_show_poster" translatable="false">Afişi göster</string>
+    <string name="erk_tmdb_seasons" translatable="false">Sezonlar ve bölümler</string>
+    <string name="erk_tmdb_episode_header" translatable="false">Sezon %1$d — Bölümler</string>
+    <string name="erk_tmdb_episode_title" translatable="false">Bölüm %1$d · %2$s</string>
+    <string name="erk_tmdb_recommendations" translatable="false">Benzer film ve diziler</string>
+    <string name="erk_tmdb_recommendations_notice" translatable="false">Bilgi amaçlı öneriler; çevrimiçi izleme bağlantısı değildir.</string>
 </resources>
