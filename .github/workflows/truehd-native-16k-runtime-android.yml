@@ -16,7 +16,7 @@ jobs:
       SOURCE_SHA: b71b00799f672b4e72a285d4a47a9164fc9d81d2
       ANDROID_SERIAL: emulator-5554
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - name: Fetch exact candidate and trusted harness
         run: |

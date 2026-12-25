@@ -6,85 +6,36 @@ test "${RUNNER_OS:-}" = Linux
 test "${RUNNER_ARCH:-}" = X64
 test "$(git -C project rev-parse HEAD)" = b71b00799f672b4e72a285d4a47a9164fc9d81d2
 root="$PWD"
-mkdir -p evidence "$RUNNER_TEMP/truehd-native-candidate"
-work="$RUNNER_TEMP/truehd-native-candidate"
-test ! -e "$work/media" && test ! -e "$work/ffmpeg"
-fetch_exact() {
-  git init "$1"
-  git -C "$1" fetch --depth=1 --no-tags "$2" "$3"
-  git -C "$1" checkout --detach FETCH_HEAD
-  test "$(git -C "$1" rev-parse HEAD)" = "$3"
-}
-fetch_exact "$work/media" https://github.com/androidx/media.git 7cc1056f840ce226598d3b990d4a6f7cd17e2831
-fetch_exact "$work/ffmpeg" https://github.com/FFmpeg/FFmpeg.git 37c90f55d8b6c3948c79449b04755527b4ae1351
-jni="$work/media/libraries/decoder_ffmpeg/src/main/jni"
-test "$(git hash-object "$jni/ffmpeg_jni.cc")" = 43ecf04edce92d162a74318fa1ce31ff0c5df67b
-test "$(git hash-object "$work/ffmpeg/libavcodec/mlpdec.c")" = 0ee1f0982c63da215e879d46cb1e837809170b97
-python3 - "$jni/ffmpeg_jni.cc" <<'PY'
-from pathlib import Path
-import sys
-p=Path(sys.argv[1])
-s=p.read_text()
-def replace(old,new):
-    global s
-    assert s.count(old)==1,old
-    s=s.replace(old,new)
-# The pinned FFmpeg's read_major_sync uses the predeclared stereo count for
-# a stereo TrueHD substream. Only seed known stereo, not unknown or surround.
-replace('  context->err_recognition = AV_EF_IGNORE_ERR;',
-'''  if (context->codec_id == AV_CODEC_ID_TRUEHD && rawChannelCount == 2) {
-    av_channel_layout_default(&context->ch_layout, 2);
-  }
-  context->err_recognition = AV_EF_IGNORE_ERR;''')
-# Keep the upstream TrueHD recreate workaround, but preserve the known
-# channel count before releasing the old context. No general flush change.
-replace('    releaseContext(context);\n    const AVCodec* codec = avcodec_find_decoder(codecId);',
-'''    const int previousChannelCount = context->ch_layout.nb_channels;
-    releaseContext(context);
-    const AVCodec* codec = avcodec_find_decoder(codecId);''')
-replace('/* rawChannelCount= */ -1);','/* rawChannelCount= */ previousChannelCount);')
-p.write_text(s)
-PY
-git -C "$work/media" diff --check
-test "$(git -C "$work/media" diff --name-only)" = libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc
-git -C "$work/media" diff > evidence/truehd-candidate.patch
-ndk="$ANDROID_HOME/ndk/26.1.10909125"
-cmake="$ANDROID_HOME/cmake/3.22.1/bin/cmake"
-"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;26.1.10909125' 'cmake;3.22.1'
-toolchain="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$toolchain/clang" --version > evidence/native-toolchain.txt
-"$cmake" --version >> evidence/native-toolchain.txt
-# Same x86_64 API23 configuration and decoder set as the pinned publisher
-# build.sh and Media3 build_ffmpeg.sh; no unrelated ABI builds.
-(
-  cd "$work/ffmpeg"
-  ./configure --libdir=android-libs/x86_64 --arch=x86_64 --cpu=x86-64 \
-    --cross-prefix="$toolchain/x86_64-linux-android23-" \
-    --nm="$toolchain/llvm-nm" --ar="$toolchain/llvm-ar" \
-    --ranlib="$toolchain/llvm-ranlib" --strip="$toolchain/llvm-strip" \
-    --target-os=android --enable-static --disable-shared --disable-doc \
-    --disable-programs --disable-everything --disable-avdevice --disable-avformat \
-    --disable-swscale --disable-postproc --disable-avfilter --disable-symver \
-    --enable-swresample --extra-ldexeflags=-pie --disable-v4l2-m2m --disable-vulkan \
-    --disable-asm --enable-decoder=flac,alac,pcm_mulaw,pcm_alaw,mp3,aac,ac3,eac3,dca,mlp,truehd
-  make -j2
-  make install-libs
-)
-ln -s "$work/ffmpeg" "$jni/ffmpeg"
-"$cmake" -S "$jni" -B "$work/jni-build" -G Ninja \
-  -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-23 -DANDROID_STL=c++_static \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,common-page-size=16384
-"$cmake" --build "$work/jni-build" --parallel 2
-lib="$work/jni-build/libffmpegJNI.so"
+# Reuse the exact successful four-ABI recipe, including its clean sequence,
+# work directory, decoder flags, toolchain and linker options.
+test "$(git -C harness rev-parse HEAD)" = b5e843c5498ca0adde27689eb98186632e639cfa
+test "$(git -C harness hash-object ci/audit-truehd-native-abis.sh)" = "$(git -C harness rev-parse HEAD:ci/audit-truehd-native-abis.sh)"
+bash -n harness/ci/audit-truehd-native-abis.sh
+bash harness/ci/audit-truehd-native-abis.sh
+work="$RUNNER_TEMP/truehd-native-abi-audit"
+lib="$work/candidate/x86_64.so"
 test -s "$lib"
-"$toolchain/llvm-readelf" -h -l -d "$lib" > evidence/candidate-elf.txt
-grep -q 'Advanced Micro Devices X86-64' evidence/candidate-elf.txt
-"$toolchain/llvm-strip" --strip-unneeded "$lib"
+# Publish the actual digest before enforcing equality so failures are diagnosable.
+sha256sum "$lib" | tee evidence/rebuilt-native.sha256
+python3 - <<'PY'
+import json
+from pathlib import Path
+report=json.loads(Path("evidence/abi-audit.json").read_text())
+expected={
+    "armeabi-v7a":"f78e69caf634cc379989f50961823ea8f27d5bc99dc06b99b97913c473673df2",
+    "arm64-v8a":"21d4e84597e770c66a8d7c2e1deadde7b16177ec2b697cb0e2cd0d468ad1af00",
+    "x86":"1c0c7b7b17b59ec28c57a0e1b90d9938efe8644e88dea7dda5c913a9de780bd1",
+    "x86_64":"e12ec42be009e78b816bf41393fb6181df1180f86ff3f6ba0f09a226aa2dcda8",
+}
+actual={r["abi"]:r["candidate_sha256"] for r in report["rows"]}
+print("Previous audited hashes:",json.dumps(expected,sort_keys=True))
+print("Rebuilt audited hashes:",json.dumps(actual,sort_keys=True))
+assert len(report["rows"])==4 and actual==expected,"Native byte reproduction gate failed"
+assert report["stock_aar_sha256"]=="dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181"
+print("PASS exact four audited native hashes reproduced")
+PY
 test "$(sha256sum "$lib" | cut -d' ' -f1)" = e12ec42be009e78b816bf41393fb6181df1180f86ff3f6ba0f09a226aa2dcda8
-# Official Maven artifact, same Java classes and same non-x86_64 entries.
 url='https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.aar'
-curl --fail --silent --show-error --retry 3 --proto '=https' "$url" -o "$work/stock.aar"
 curl --fail --silent --show-error --retry 3 --proto '=https' "$url.sha1" -o "$work/stock.sha1"
 python3 - "$work" "$lib" "$root" <<'PY'
 import hashlib,json,re,sys,zipfile
