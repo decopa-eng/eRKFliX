@@ -1,0 +1,182 @@
+name: Exact storage preview native signature audit
+on:
+  workflow_run:
+    workflows: ['Integrated storage continuity debug preview']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-storage-native-audit-51798870933
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.id == 51798870933 && github.event.workflow_run.head_sha == '3b3128e52be374a6fa5bfe1b8209dc1abcaa88c3' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PREVIEW_RUN: '51798870933'
+      PREVIEW_SHA: 3b3128e52be374a6fa5bfe1b8209dc1abcaa88c3
+    steps:
+      - name: Require exact successful preview and fetch audited harness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$PREVIEW_RUN" | jq -e --arg sha "$PREVIEW_SHA" '.name == "Integrated storage continuity debug preview" and .path == ".github/workflows/storage-integrated-debug-preview.yml" and .head_sha == $sha and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' >/dev/null
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$PREVIEW_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$PREVIEW_SHA"
+          python3 harness/ci/test-audit-native-apk.py
+          git init verifier
+          git -C verifier fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C verifier checkout --detach FETCH_HEAD
+          test "$(git -C verifier rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 verifier/ci/verify-debug-apk-signers.py --self-test
+      - name: Download exact artifact and verify complete manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$PREVIEW_RUN" --repo decopa-eng/eRKVision --name erkvision-storage-debug-preview --dir preview-apks
+          diff -u <(printf '%s\n%s\n' '4a0098b54f1ab171533813489abbf57f4eb6e66b' '51798002458') preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' '0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9') preview-apks/BASELINE-SOURCE.txt
+          diff -u <(printf '%s\n' 'TMDB activation closed; debug preview only, not release or physical device acceptance.') preview-apks/ADMISSION.txt
+          test "$(wc -l < preview-apks/CHANGED-PATHS.txt)" -eq 68
+          test "$(wc -l < preview-apks/SUCCESSOR-CHANGED-PATHS.txt)" -eq 8
+          diff -u <(printf '%s\n' '49d3c38e30b25dd83a9a74590f0f065f6a48bdb9') preview-apks/PREVIOUS-PREVIEW-SOURCE.txt
+          diff -u <(printf '%s\n' '51795361621 legacy-store' '51796192131 paired-store' '51797344206 Android-storage' '51798002458 Android-vault') preview-apks/SUCCESSOR-QUALIFICATION.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          root=Path("preview-apks")
+          workflow=Path("harness/.github/workflows/storage-integrated-debug-preview.yml").read_text()
+          expected_paths=re.findall(r"<<'PATHS'\n([\s\S]*?)\n          PATHS",workflow)
+          assert len(expected_paths)==2
+          for name, body, count in zip(("CHANGED-PATHS.txt","SUCCESSOR-CHANGED-PATHS.txt"),expected_paths,(68,8)):
+              expected=[line.strip() for line in body.splitlines()]
+              assert len(expected)==len(set(expected))==count
+              assert (root/name).read_text().splitlines()==expected
+          s=(root/"COMBINED-STORAGE-EVIDENCE.txt").read_text()
+          expected={"explicitMigrationPreservesLegacyAndRevocationKeepsCurrentLocalState",
+                    "invalidMarkerCannotSelectLegacyOrForeignArchive",
+                    "actualLegacySnapshotRejectsMalformedBytesAndOversizedFile",
+                    "actualKeystoreWrappingReopenWrongScopeAndRevocation",
+                    "foreignKeyFilesRejectCreationReadAndRevocationWithoutLosingDiskKey"}
+          names=re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)
+          assert set(names)==expected and all(names.count(n)==2 for n in expected)
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*5
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          print("PASS exact 68/8 path lists and five combined Android storage cases")
+          PY
+          diff -u <(printf '%s\n' '5808ae287869a90e190359cc594d9dfede80aecc') preview-apks/COMPONENT-SOURCE.txt
+          diff -u <(printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5') preview-apks/ADDITIONAL-QUALIFICATION.txt
+          python3 - <<'PY'
+          import hashlib
+          import pathlib
+          import re
+          root = pathlib.Path("preview-apks")
+          declared = {}
+          for line in (root / "SHA256SUMS.txt").read_text().splitlines():
+              match = re.fullmatch(r"([0-9a-f]{64})  \./((?:phone|tv)/[A-Za-z0-9._-]+\.apk)", line)
+              if not match or match[2] in declared:
+                  raise SystemExit("Malformed or duplicate APK hash manifest entry")
+              declared[match[2]] = match[1]
+          actual = {p.relative_to(root).as_posix() for p in root.rglob("*.apk")}
+          if actual != set(declared) or len(actual) != 8:
+              raise SystemExit("Incomplete or unexpected APK manifest")
+          for target in ("phone", "tv"):
+              if sum(p.startswith(target + "/") for p in actual) != 4:
+                  raise SystemExit(f"Unexpected split count: {target}")
+          for name, expected in sorted(declared.items()):
+              path = root / name
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit(f"Not a regular APK: {name}")
+              with path.open("rb") as stream:
+                  actual_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+              if actual_hash != expected:
+                  raise SystemExit(f"APK SHA256 mismatch: {name}")
+              print("PASS SHA256", name)
+          PY
+      - name: Audit all eight exact APK splits
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          apksigner="$(dirname "$aapt")/apksigner"
+          zipalign="$(dirname "$aapt")/zipalign"
+          test -x "$apksigner"
+          test -x "$zipalign"
+          failed=0
+          for target in phone tv; do
+            declare -A seen=()
+            for apk in preview-apks/"$target"/*.apk; do
+              report="$(basename "$apk")"
+              stem="evidence/$target-$report"
+              if ! "$aapt" dump badging "$apk" > "$stem.badging.txt"; then
+                failed=1; continue
+              fi
+              native="$(grep '^native-code:' "$stem.badging.txt" || true)"
+              if [[ "$native" =~ ^native-code:[[:space:]]\'(armeabi-v7a|arm64-v8a|x86|x86_64)\'[[:space:]]*$ ]]; then
+                abi="${BASH_REMATCH[1]}"
+              else
+                echo "FAIL unexpected native ABI: $apk" >&2
+                failed=1; continue
+              fi
+              if [[ -n "${seen[$abi]:-}" ]]; then
+                echo "FAIL duplicate $target ABI $abi" >&2
+                failed=1
+              fi
+              seen[$abi]=1
+              if ! grep -q "^package: name='com.decopa.erkvision.debug'" "$stem.badging.txt"; then failed=1; fi
+              if ! grep -q "^application-label:'eRKVISION Debug'" "$stem.badging.txt"; then failed=1; fi
+              "$aapt" dump xmltree "$apk" AndroidManifest.xml > "$stem.manifest.txt"
+              if grep -E '^[[:space:]]*E: instrumentation([[:space:]]|$)' "$stem.manifest.txt"; then failed=1; fi
+              if ! timeout 180 "$apksigner" verify --verbose --print-certs "$apk" > "$stem.signature.txt" 2>&1; then failed=1; fi
+              if ! unzip -p "$apk" assets/erkvision/translation/model.tflite | sha256sum | grep -F '6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723' > "$stem.model.txt"; then failed=1; fi
+              if ! unzip -p "$apk" assets/erkvision/silero_vad_16k_op15.onnx | sha256sum | grep -F '59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b' > "$stem.vad.txt"; then failed=1; fi
+              page=4
+              case "$abi" in arm64-v8a|x86_64) page=16 ;; esac
+              if ! "$zipalign" -c -P "$page" 4 "$apk" > "$stem.zipalign.txt" 2>&1; then failed=1; fi
+              if ! timeout 180 python3 harness/ci/audit-native-apk.py "$apk" --abi "$abi" > "$stem.native.json"; then
+                echo "FAIL native audit: $target $abi" >&2
+                failed=1
+              fi
+              echo "Audited $target $abi"
+            done
+            if [[ "${#seen[@]}" -ne 4 ]]; then failed=1; fi
+          done
+          python3 verifier/ci/verify-debug-apk-signers.py evidence
+          # The previous exact preview's verified public certificate digest is
+          # evidence, not a reusable signing key. Never re-sign either APK.
+          old=afdc828cceca361e6b243197bb76f9e8f91630551561b8931182a18c23b666e8
+          first=b059eab4a29fc26576b53137570b69979ea1819bf6a08312184c1c1bb2bc62ac
+          new="$(cat evidence/DEBUG-CERT-SHA256.txt)"
+          if [[ "$new" == "$old" ]]; then
+            disposition=SAME_CERTIFICATE_UPGRADE_NOT_YET_TESTED
+          else
+            disposition=BLOCKED_DIFFERENT_DEBUG_CERTIFICATE
+          fi
+          printf '%s\n' "previous=$old" "successor=$new" "$disposition" | tee evidence/UPDATE-COMPATIBILITY.txt
+          if [[ "$new" == "$first" ]]; then
+            first_disposition=SAME_CERTIFICATE_UPGRADE_NOT_YET_TESTED
+          else
+            first_disposition=BLOCKED_DIFFERENT_DEBUG_CERTIFICATE
+          fi
+          printf '%s\n' "earliest=$first" "successor=$new" "$first_disposition" | tee evidence/UPDATE-COMPATIBILITY-EARLIEST.txt
+          echo "$disposition (no uninstall, data clear, or re-signing)" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$PREVIEW_RUN" "$PREVIEW_SHA" > evidence/PREVIEW-RUN.txt
+          cp preview-apks/SHA256SUMS.txt evidence/
+          exit "$failed"
+      - name: Preserve complete static audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-storage-exact-native-audit
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
