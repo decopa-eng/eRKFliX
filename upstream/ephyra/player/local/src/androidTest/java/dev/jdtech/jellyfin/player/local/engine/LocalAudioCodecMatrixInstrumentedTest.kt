@@ -65,15 +65,21 @@ class LocalAudioCodecMatrixInstrumentedTest {
         @Synchronized fun snapshot() = Snapshot(rate, channels, encoding, frames, active.minOrNull() ?: 0)
     }
 
-    @Test fun actualStereoAndMultichannelAudioMatrix() {
-        val fixtures = listOf(
+    @Test fun actualStereoAndMultichannelAudioMatrix() = runMatrix(listOf(
             Fixture("ac3", "audio/ac3", "mka"),
             Fixture("eac3", "audio/eac3", "mka"),
             Fixture("flac", "audio/flac", "flac"),
             Fixture("pcm", "audio/raw", "wav"),
             Fixture("aac", "audio/mp4a-latm", "m4a"),
             Fixture("opus", "audio/opus", "ogg"),
-        )
+        ))
+
+    @Test fun actualTrueHdAndDtsCorePcmMatrix() = runMatrix(listOf(
+        Fixture("truehd", "audio/true-hd", "mka"),
+        Fixture("dts", "audio/vnd.dts", "mka"),
+    ))
+
+    private fun runMatrix(fixtures: List<Fixture>) {
         val failures = mutableListOf<String>()
         for (fixture in fixtures) for (channels in listOf(2, 6)) {
             val id = "${fixture.name}-$channels"
