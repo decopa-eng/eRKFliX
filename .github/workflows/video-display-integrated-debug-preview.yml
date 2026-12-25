@@ -1,5 +1,8 @@
 name: Integrated video display and decoder evidence debug preview
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/video-display-integrated-debug-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
