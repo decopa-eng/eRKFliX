@@ -38,9 +38,8 @@ import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
 import java.io.File
-import java.nio.file.Files
-import java.nio.file.attribute.PosixFilePermissions
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import java.util.function.BooleanSupplier
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.currentCoroutineContext
@@ -121,6 +120,7 @@ internal fun LocalDocumentPlayback(
     val saveLock = remember { Mutex() }
     // Scope the experimental ZIP request to this exact local playback composition.
     val archiveCurrent = remember(selection) { AtomicBoolean(true) }
+    val archiveLease = remember(selection) { AtomicReference<ZipPlaybackRootLease?>(null) }
     val archiveReleased = remember(player, selection) { CompletableDeferred<Boolean>() }
     var archiveAttached by remember(selection) { mutableStateOf(false) }
     var archiveChoice by remember(selection) { mutableStateOf<LocalZipChoiceRequest?>(null) }
@@ -327,9 +327,10 @@ internal fun LocalDocumentPlayback(
                         if (selection.archiveZip) {
                             val prepare = requireNotNull(prepareLocalZipSubtitle)
                             withContext(Dispatchers.IO) {
-                                Files.createDirectories(subtitleRoot.parentFile!!.toPath())
-                                Files.createDirectory(subtitleRoot.toPath(),
-                                    PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+                                // Store ownership before the dispatcher handoff:
+                                // cancellation after open still has a known lease.
+                                val lease = ZipPlaybackRootLease.open(context.cacheDir.toPath(), subtitleRoot.toPath())
+                                archiveLease.set(lease)
                             }
                             prepare(uri, subtitleRoot, BooleanSupplier { archiveCurrent.get() }, ::chooseArchive)
                         } else {
@@ -396,7 +397,10 @@ internal fun LocalDocumentPlayback(
                     withContext(NonCancellable + Dispatchers.IO) {
                         // Do not delete a potentially live sidecar if release throws.
                         // A failed-release root is retained for later safe recovery.
-                        if (!waitForRelease || archiveReleased.await()) subtitleRoot.deleteRecursively()
+                        if (selection.archiveZip) {
+                            val released = !waitForRelease || archiveReleased.await()
+                            archiveLease.get()?.finish(released)
+                        } else subtitleRoot.deleteRecursively()
                     }
                 }
             }
@@ -466,10 +470,20 @@ internal fun LocalDocumentPlayback(
                         onChange={subtitleDelayMs=timing.setDelayMs(it)})
                 }
                 if (firstFrame && !closing && !failed && sidecar != null && correctLocalSubtitleDrift != null) {
-                    LocalSubtitleDriftControl(player,selection.uri,sidecar,subtitleRoot,correctLocalSubtitleDrift,canAccess={service.canAccess(selection.profileId)})
+                    LocalSubtitleDriftControl(player,selection.uri,sidecar,subtitleRoot,
+                        correct = { uri, source, tracks, duration, root, progress ->
+                            if (selection.archiveZip) requireNotNull(archiveLease.get()).withWriter {
+                                correctLocalSubtitleDrift(uri, source, tracks, duration, root, progress)
+                            } else correctLocalSubtitleDrift(uri, source, tracks, duration, root, progress)
+                        }, canAccess={service.canAccess(selection.profileId)})
                 }
                 if (firstFrame && !closing && !failed && sidecar != null && translateLocalSubtitle != null) {
-                    LocalTranslationControl(player,sidecar,subtitleRoot,translateLocalSubtitle,
+                    LocalTranslationControl(player,sidecar,subtitleRoot,
+                        translate = { source, root, progress ->
+                            if (selection.archiveZip) requireNotNull(archiveLease.get()).withWriter {
+                                translateLocalSubtitle(source, root, progress)
+                            } else translateLocalSubtitle(source, root, progress)
+                        },
                         canAccess={service.canAccess(selection.profileId)})
                 }
                 LocalPresentationControls(
