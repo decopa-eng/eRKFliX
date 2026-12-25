@@ -11,18 +11,18 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: integrated-tv-emulator-smoke-c4cc325
+  group: integrated-tv-emulator-smoke-2c8d66c
   cancel-in-progress: false
 jobs:
   profiles:
-    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51704483168 && github.event.workflow_run.head_sha == 'c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b'))
+    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51714952825 && github.event.workflow_run.head_sha == '2c8d66c5d79035501aed015f0c848be55963d837'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       ANDROID_SERIAL: emulator-5554
-      # Explicit one-shot historical replay uses a previously accepted build, not a new build.
-      SOURCE_RUN: '51704483168'
-      SOURCE_SHA: c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b
+      # Exact successful combined candidate, not a new build.
+      SOURCE_RUN: '51714952825'
+      SOURCE_SHA: 2c8d66c5d79035501aed015f0c848be55963d837
     steps:
       - name: Fetch trusted TV harness and self-test
         shell: bash
