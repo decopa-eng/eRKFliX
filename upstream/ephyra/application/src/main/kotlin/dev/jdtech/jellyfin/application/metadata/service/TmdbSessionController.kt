@@ -3,6 +3,8 @@ package dev.jdtech.jellyfin.application.metadata.service
 import dev.jdtech.jellyfin.application.metadata.port.TmdbCredentialStore
 import dev.jdtech.jellyfin.application.metadata.port.TmdbSessionResources
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -54,6 +56,7 @@ class TmdbSessionController(
             check(!credentials.read().isNullOrBlank()) { "TMDB credential required" }
             resources.enableArtwork()
             selection.enable()
+            currentCoroutineContext().ensureActive()
             mutableState.value = State.ENABLED
         } catch (e: Exception) {
             // No partial activation; caller may explicitly revoke a retained token.
