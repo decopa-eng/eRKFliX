@@ -3,6 +3,7 @@
 Synthetic tagged video, not mastered HDR or physical output qualification.
 A short first-frame/progress probe, not sustained/high-bitrate acceptance.
 """
+import argparse
 import json
 import os
 from pathlib import Path
@@ -45,16 +46,19 @@ def fixture(case, codec, encoder, pixel, width, height, pq):
              "-f", "lavfi", "-i", f"testsrc2=size={width}x{height}:rate=24", "-t", "5",
              "-an", "-pix_fmt", pixel, "-c:v", encoder, "-threads", "2", *encoder_args,
              "-color_primaries", primaries, "-color_trc", transfer, "-colorspace", space, str(short)], 240)
+    # AVC control needs more time for real UI inspection and saved checkpoints.
+    # Main10 fixtures remain exactly the prior 30-second duration.
+    duration = 90 if case == "uhd-avc8-sdr" else 30
     command(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-             "-stream_loop", "5", "-i", str(short), "-c", "copy", "-movflags", "+faststart", str(video)], 60)
+             "-stream_loop", str(duration // 5 - 1), "-i", str(short), "-c", "copy", "-movflags", "+faststart", str(video)], 60)
     probe = json.loads(command(["ffprobe", "-v", "error", "-select_streams", "v:0",
         "-show_entries", "stream=codec_name,codec_tag_string,profile,level,width,height,pix_fmt,color_transfer,color_space,color_primaries,avg_frame_rate,nb_frames,bit_rate:format=duration,size,bit_rate",
         "-of", "json", str(video)], 30).stdout)
     stream = probe["streams"][0]
     assert (stream["codec_name"], stream["width"], stream["height"], stream["pix_fmt"]) == (codec, width, height, pixel)
     assert (stream["color_transfer"], stream["color_space"], stream["color_primaries"]) == (transfer, space, primaries)
-    assert stream["avg_frame_rate"] == "24/1" and int(stream["nb_frames"]) == 720
-    assert 29.9 <= float(probe["format"]["duration"]) <= 30.1
+    assert stream["avg_frame_rate"] == "24/1" and int(stream["nb_frames"]) == duration * 24
+    assert abs(float(probe["format"]["duration"]) - duration) <= 0.1
     (evidence / (case + "-fixture.json")).write_text(json.dumps(probe, indent=2))
     short.unlink()
     return video
@@ -113,6 +117,18 @@ def run_case(params, result):
         capture(case, outcome.lower())
         if outcome != "FIRST_FRAME":
             raise AssertionError(outcome)
+        result["stage"] = "PROGRESS"
+        samples = []
+        def position():
+            record = phone["local_record"](target)
+            value = record.get("positionMs", 0) if record else 0
+            assert isinstance(value, int) and value >= 0
+            if not samples or samples[-1] != value:
+                samples.append(value)
+            return value
+        phone["until"](lambda: position() >= 10_000, case + " natural saved progress >=10s", seconds=90)
+        assert samples == sorted(samples)
+        result["positions_ms"] = samples
         result["stage"] = "FORMAT_DIAGNOSTIC"
         phone["tap"]("Video tanılaması", scroll=False)
         labels = ["Seçili video türü: " + ("video/hevc" if codec=="hevc" else "video/avc"),
@@ -124,21 +140,12 @@ def run_case(params, result):
             phone["dialog_find"](lambda tree: label if any(n.get("package")==package and n.get("text")==label for n in tree.iter("node")) else None)
         capture(case, "format")
         phone["tap"]("Tamam", scroll=False)
-        result["stage"] = "PROGRESS"
-        samples = []
-        def position():
-            record = phone["local_record"](target)
-            value = record["positionMs"] if record else 0
-            if not samples or samples[-1] != value:
-                samples.append(value)
-            return value
-        phone["until"](lambda: position() >= 10_000, case + " natural saved progress >=10s", seconds=90)
-        assert samples == sorted(samples)
-        result["positions_ms"] = samples
         result["stage"] = "NORMAL_CLOSE"
         phone["tap"]("Kapat ve konumu kaydet", scroll=False)
         phone["until"](lambda: phone["visible"]("Aile profilleri"), case + " normal close")
         assert phone["snapshot"]()["profiles"] == baseline["profiles"]
+        final = phone["local_record"](target)
+        assert final and (final.get("positionMs", 0) >= samples[-1] or final.get("watched") is True)
         result["status"] = "PASS_SHORT_SOURCE_PLAYBACK"
     except Exception as error:
         result["status"] = "FAILED"
@@ -156,14 +163,18 @@ def main():
     assert adb("shell", "getprop", "sys.boot_completed").stdout.strip() == "1"
     assert adb("shell", "am", "get-current-user").stdout.strip() == "0"
     assert adb("shell", "getprop", "ro.build.version.sdk").stdout.strip() == "35"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--case", choices=[case[0] for case in CASES])
+    args = parser.parse_args()
+    selected = [case for case in CASES if args.case is None or args.case == case[0]]
     results = []
-    for params in CASES:
+    for params in selected:
         result = {"case": params[0], "codec": params[1], "pixel_format": params[3], "width": params[4], "height": params[5], "pq_tagged": params[6]}
         run_case(params, result)
         results.append(result)
         print(json.dumps(result, ensure_ascii=False), flush=True)
         (evidence / "diagnostic-results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False))
-    assert len(results) == len(CASES)
+    assert len(results) == len(selected) and results
     assert all(r["status"] == "PASS_SHORT_SOURCE_PLAYBACK" for r in results), "One or more diagnostic cases failed; inspect stage and retained codec logs"
 
 if __name__ == "__main__":
