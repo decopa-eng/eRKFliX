@@ -31,3 +31,23 @@ The helper checks SDK, ABI list, TV Leanback, installed package version, exact o
 - [51782335066](https://github.com/decopa-eng/eRKVision/actions/runs/51782335066): original archive digest and eight-manifest-entry qualification, completed/success at inspection; no actual device assertion.
 - [51781779206](https://github.com/decopa-eng/eRKVision/actions/runs/51781779206): API34 Android TV x86 and API36 Google TV x86_64 both returned the exact DocumentsStub; prior API36 Android TV x86_64 same. No product installed on the two alternative images; no compatible TV playback inferred. Do not retry unchanged stub environments. A genuinely compatible physical TV system picker or independently justified implementation decision is needed.
 - Approved TMDB logo and live API consent remain closed. Physical playback, actual AVR bitstream/HDR, two-device synchronization and final product acceptance remain open. Preserve scope A02 deferrals.
+
+## Revision 110 — explicit dual-preview identity, fail-closed eligibility
+
+The preceding section documents the historical prior-only helper. [98a4c803](https://github.com/decopa-eng/eRKVision/commit/98a4c8036056f86e4d520c118eb01df2a7f0c153) supersedes its command syntax and eligibility semantics. Both independently qualified previews are supported; no implicit selection, upgrade authorization or artifact substitution.
+
+| Selector | Source | Original artifact | SHA-256 | Bytes |
+| --- | --- | --- | --- | ---: |
+| prior | dcc5af3d2b069e1cd3938d39f0c17163d676b927 | [17845479710](https://github.com/decopa-eng/eRKVision/actions/runs/51778275738/artifacts/17845479710) | 1479cc08847819e0a5d4db8e1e1a887e24d22f15c386cc28977430f6b2b67186 | 574554239 |
+| successor | 49d3c38e30b25dd83a9a74590f0f065f6a48bdb9 | [17849719604](https://github.com/decopa-eng/eRKVision/actions/runs/51787810999/artifacts/17849719604) | d8810c74cbe189636bef0bbb813000de00f6085d3d2d4ed59dfc6e8aa4676a2f | 574565234 |
+
+Use the original ZIP matching the APK already installed; paths below are examples. Read-only, no installation or data change.
+
+```powershell
+python tools/physical-preflight.py --role phone --preview prior --preview-zip "D:\Downloads\erkvision-tmdb-closed-gate-debug-preview.zip" --output phone-prior.json
+python tools/physical-preflight.py --role tv --preview successor --preview-zip "D:\Downloads\erkvision-voice-suggestions-debug-preview.zip" --output tv-successor.json
+```
+
+Both --preview and --preview-zip must be supplied together. Without them the schema-3 report contains capability inventory, null source/artifact/signer and NOT_CHECKED identity; exact follow-up eligibility is false. The expected signer is the pinned public fingerprint, not an independent on-device certificate query. Installed APK identity is compared to the selected archive's SHA-256 manifest, role and ABI. Wrong archive, unsupported package layout, unavailable hash or mismatch cannot produce exact identity acceptance. Original archives are mutually incompatible debug signing identities; do not uninstall or clear existing data. See [debug-update-continuity.md](debug-update-continuity.md).
+
+Exact [51791761514](https://github.com/decopa-eng/eRKVision/actions/runs/51791761514), job 160114516667, eight synthetic tests passed; actual dual original archive verification and reciprocal wrong-selection rejection completed/success at inspection. No device contacted. No new APK assembly.
