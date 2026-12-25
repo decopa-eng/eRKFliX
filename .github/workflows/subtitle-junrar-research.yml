@@ -2,7 +2,7 @@ name: Exact Junrar 8.1.2 STORE research
 on:
   push:
     branches: [main]
-    paths: ['tools/SubtitleJunrarProbe.java', 'tools/subtitle-rar-fixtures.py', '.github/workflows/subtitle-junrar-research.yml']
+    paths: ['tools/SubtitleJunrarProbe.java', 'tools/subtitle-rar-fixtures.py', 'tools/subtitle-rar-reader-probe.py', '.github/workflows/subtitle-junrar-research.yml']
 permissions:
   contents: read
 jobs:
@@ -30,6 +30,7 @@ jobs:
             [[ "$sum" =~ ^[a-fA-F0-9]{40}$ ]]
             printf '%s  %s\n' "$sum" "deps/$file" | sha1sum -c -
           done
+          printf '%s  %s\n' '6f8204a7fa257af3fb127d0d71176bc5f55d9a572fc576d02d67bf79def19b15' deps/junrar-8.1.2.jar '7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832' deps/slf4j-api-2.0.17.jar | sha256sum -c -
           sha256sum deps/*.jar | tee evidence/dependency-sha256.txt
           wc -c deps/*.jar | tee evidence/jar-size.txt
       - name: Compile and compare exact Java reader

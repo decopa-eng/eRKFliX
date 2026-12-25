@@ -25,7 +25,7 @@ def archive(v,n=b'test.srt',data=text,checksum=None,attr=0o100644):
     c=crc(data) if checksum is None else checksum
     if v==4:
         f=struct.pack('<IIBIIBBHI',len(data),len(data),3,c,0,29,0x30,len(n),attr)+n
-        return b'Rar!\x1a\x07\x00'+h4(0x73,0,b'\0'*6)+h4(0x74,0x8000,f)+data+h4(0x7b,0,b'')
+        return b'Rar!\x1a\x07\x00'+h4(0x73,0,b'\0'*6)+h4(0x74,0x8000,f)+data+h4(0x7b,0x4000,b'')
     f=b''.join(map(vint,[2,2,len(data),4,len(data),attr]))+struct.pack('<I',c)+b''.join(map(vint,[0,1,len(n)]))+n
     return b'Rar!\x1a\x07\x01\x00'+h5(b'\x01\x00\x00')+h5(f)+data+h5(b'\x05\x00\x00')
 def inspect(blob,v):

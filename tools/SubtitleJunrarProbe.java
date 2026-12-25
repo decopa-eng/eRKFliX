@@ -1,5 +1,6 @@
 import com.github.junrar.Archive;
 import com.github.junrar.ArchiveOptions;
+import com.github.junrar.exception.RarException;
 import com.github.junrar.rarfile.FileHeader;
 import com.github.junrar.rarfile.HostSystem;
 import java.io.*;
@@ -31,7 +32,10 @@ public final class SubtitleJunrarProbe {
             require(a.getMaxDictionarySize()==DICTIONARY,"dictionary configuration");
             require(!a.isEncrypted()&&!a.isPasswordProtected()&&!a.isOldFormat(),"archive mode");
             require(a.getMainHeader()!=null&&!a.getMainHeader().isMultiVolume()&&!a.getMainHeader().isSolid(),"archive flags");
-            require(a.getHeaderFailures().isEmpty(),"header failures");
+            if(a.hasBrokenHeaders()){
+                System.out.println("Synthetic header diagnostics: "+a.getHeaderFailures());
+                throw new IOException("broken headers");
+            }
             List<FileHeader> entries=a.getFileHeaders();
             require(entries.size()==1,"single fixture entry");
             FileHeader e=entries.get(0);
@@ -61,7 +65,7 @@ public final class SubtitleJunrarProbe {
                     System.out.println(version+" "+label+" verified");
                 }else{
                     boolean rejected=false;
-                    try{verify(input);}catch(Exception failure){
+                    try{verify(input);}catch(IOException|RarException failure){
                         // Don't treat JVM crashes, errors, or missing dependencies as rejects.
                         rejected=true;
                         System.out.println(version+" "+label+" rejected "+failure.getClass().getSimpleName());
