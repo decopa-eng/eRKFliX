@@ -1,0 +1,13 @@
+# Deterministic personalized suggestions — revision 103
+
+Date: 2026-12-25. F-089 remains active. Scope is existing authorized Jellyfin catalog, not independent provider discovery or online streaming. Exact packaged preview dcc5af3d remains unchanged. Source successor 999fdb56ee961382d2e7f4922009fa25a5cd2976 is two changed paths beyond voice candidate e7dfe846; it is not packaged or runtime accepted.
+
+## Findings and correction
+
+Existing local ranker uses at most 200 evidence/candidate items, explicit server/user account scope, 32 genres per item, favorite weight 3 and watched weight 1, cold-start server order, mean genre affinity and stable ties. Six prior domain tests and four historical Jellyfin adapter tests exist; no new model or network calls. The previous duplicate handling chose the first record's genres while combining flags, so contradictory rows made the result depend on ordering. Normalization also operated on arbitrarily long raw strings before checking output length.
+
+[999fdb56](https://github.com/decopa-eng/eRKVision/commit/999fdb56ee961382d2e7f4922009fa25a5cd2976) uses intersection of all nonempty normalized duplicate genre sets (missing/invalid rows add no genre); conflicting disjoint sets contribute no preference. Retains one weight per item and no automatic additions to the supplied authorized candidates. Limits raw genre input to 320 UTF-16 units before processing, rejects control/format characters, NFC-normalizes Turkish and canonically equivalent metadata, retains previous 80-unit final bound and 32-genre bound. This conservative decision can reduce ranking signal when metadata genuinely differs; no claimed quality gain beyond deterministic handling and input bounds. No persistent model, external AI, new permission, provider access, or recommendation source expansion.
+
+## Qualification
+
+[51784981321](https://github.com/decopa-eng/eRKVision/actions/runs/51784981321), exact source 999fdb56, in_progress at inspection, active Execute full domain regression including exact ten ranking scenarios. Full domain and architecture regression plus exact ten named ranker scenarios (six existing and four new: contradictory duplicate order, missing metadata, canonical Unicode/invalid controls, bounds and candidate membership). Existing adapter code unchanged; historical adapter evidence does not establish current live account-switch publication or quality acceptance. No new test pass inferred. Actual personalized ranking relevance, cold-start quality, explicit household/profile boundaries, live account transitions, and product UI acceptance remain open. This is a deterministic genre-affinity ranker, not a trained AI model. No new product APK or live TMDB activation.
