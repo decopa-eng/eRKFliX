@@ -31,6 +31,7 @@ jobs:
           git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n harness/ci/boot-android-emulator.sh
           python3 harness/ci/integrated-zip-phone-smoke.py --self-test
       - name: Discover official x86_64 16 KiB system image
         run: |
