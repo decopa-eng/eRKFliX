@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.application.profiles.service
 
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindings
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdAvatar
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdBackup
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
@@ -22,6 +23,7 @@ class HouseholdProfileService(
     private val store: HouseholdProfileStore,
     private val pinDispatcher: CoroutineDispatcher = Dispatchers.Default,
     private val monotonicNanos: () -> Long = System::nanoTime,
+    private val metadataBindings: LocalMetadataBindings? = null,
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
     private val mutex = Mutex()
@@ -135,20 +137,41 @@ class HouseholdProfileService(
 
     suspend fun exportBackup(): ByteArray = mutex.withLock { HouseholdBackup.encode(store.read()) }
 
+    // Bindings are device-local and not portable. Purge before publishing
+    // deletion or reuse of identity; if cleanup fails, do not claim deletion.
+    // Separate stores cannot provide a cross-file transaction: a later
+    // household write failure may leave the association cleared, never rebound.
+    private suspend fun purgeMetadata(ids: Set<String>) {
+        val representable = ids.filterTo(mutableSetOf()) {
+            it.length in 1..128 && it.none { c -> c.isISOControl() }
+        }
+        if (representable.isNotEmpty()) metadataBindings?.removeProfiles(representable)
+    }
+
     /** Never overwrite an existing household or trust permissions in an imported backup. */
     suspend fun restoreEmptyHousehold(bytes: ByteArray): HouseholdProfiles {
         val imported = HouseholdBackup.decode(bytes)
-        return mutate { current ->
-            require(current.profiles.isEmpty() && current.viewing.isEmpty()) { "Household is not empty" }
-            imported
+        return mutex.withLock {
+            val before = store.read()
+            require(before.profiles.isEmpty() && before.viewing.isEmpty()) { "Household is not empty" }
+            session(null)
+            purgeMetadata(imported.profiles.map { it.id }.toSet())
+            store.update { current ->
+                require(current.profiles.isEmpty() && current.viewing.isEmpty()) { "Household is not empty" }
+                imported
+            }
         }
     }
 
-    suspend fun create(name: String, avatar: String = ""): HouseholdProfiles =
-        mutate { state ->
-            val profile = HouseholdProfile(newId(), name.trim(), avatar)
+    suspend fun create(name: String, avatar: String = ""): HouseholdProfiles = mutex.withLock {
+        val profile = HouseholdProfile(newId(), name.trim(), avatar)
+        require(store.read().profiles.none { it.id == profile.id })
+        purgeMetadata(setOf(profile.id))
+        store.update { state ->
+            require(state.profiles.none { it.id == profile.id })
             state.copy(profiles = state.profiles + profile, activeId = state.activeId ?: profile.id)
         }
+    }
 
     suspend fun select(profileId: String): HouseholdProfiles = mutex.withLock {
         val next = store.update { state ->
@@ -183,6 +206,9 @@ class HouseholdProfileService(
 
     /** Call only after explicit profile deletion confirmation in the eventual UI. */
     suspend fun delete(profileId: String): HouseholdProfiles = mutex.withLock {
+        requireAccessible(store.read(), profileId)
+        metadataSession = Any()
+        purgeMetadata(setOf(profileId))
         val next = store.update { state ->
             requireAccessible(state, profileId)
             val remaining = state.profiles.filterNot { it.id == profileId }

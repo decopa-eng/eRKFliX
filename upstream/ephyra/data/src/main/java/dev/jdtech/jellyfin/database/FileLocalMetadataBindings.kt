@@ -93,11 +93,14 @@ class FileLocalMetadataBindings(
             }
         }
 
-    override suspend fun removeProfile(profileId: String): Unit = withContext(io) {
-        require(profileId.length in 1..128 && profileId.none { it.isISOControl() })
+    override suspend fun removeProfile(profileId: String) = removeProfiles(setOf(profileId))
+
+    override suspend fun removeProfiles(profileIds: Set<String>): Unit = withContext(io) {
+        require(profileIds.all { it.length in 1..128 && it.none { c -> c.isISOControl() } })
+        if (profileIds.isEmpty()) return@withContext
         synchronized(lock) {
             val current = load()
-            val next = current.filterKeys { it.profileId != profileId }
+            val next = current.filterKeys { it.profileId !in profileIds }
             if (next.size != current.size) persist(next)
         }
     }

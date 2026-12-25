@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdKeyVault
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindings
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdProfileStore
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdMigratingStore
@@ -33,5 +34,5 @@ object HouseholdModule {
     @Singleton @Provides
     fun provideHouseholdPairingControls(store:HouseholdMigratingStore):HouseholdPairingControls=HouseholdPairingController(store)
     @Singleton @Provides
-    fun provideHouseholdProfileService(store:HouseholdProfileStore):HouseholdProfileService=HouseholdProfileService(store)
+    fun provideHouseholdProfileService(store:HouseholdProfileStore, bindings:LocalMetadataBindings):HouseholdProfileService=HouseholdProfileService(store, metadataBindings=bindings)
 }

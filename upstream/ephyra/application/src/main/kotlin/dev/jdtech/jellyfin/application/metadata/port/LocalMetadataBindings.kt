@@ -21,4 +21,5 @@ interface LocalMetadataBindings {
     /** Compare against the previously displayed binding. Reject stale choices. */
     suspend fun replace(scope: LocalMetadataScope, expected: MetadataId?, chosen: MetadataId?)
     suspend fun removeProfile(profileId: String)
+    suspend fun removeProfiles(profileIds: Set<String>) { profileIds.forEach { removeProfile(it) } }
 }

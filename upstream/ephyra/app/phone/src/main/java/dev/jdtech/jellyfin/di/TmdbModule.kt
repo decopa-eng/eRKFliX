@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.jdtech.jellyfin.application.metadata.port.TmdbCredentialStore
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindings
 import dev.jdtech.jellyfin.application.metadata.port.TmdbSessionResources
 import dev.jdtech.jellyfin.application.metadata.service.LocalMetadataService
 import dev.jdtech.jellyfin.application.metadata.service.TmdbSessionController
@@ -41,10 +42,13 @@ object TmdbModule {
         TmdbArtworkLoader(TmdbArtworkCache(File(context.cacheDir, "erkvision-tmdb-artwork-v1"), System::currentTimeMillis))
 
     @Provides @Singleton
-    fun selections(@ApplicationContext context: Context, profiles: HouseholdProfileService,
+    fun bindings(@ApplicationContext context: Context): LocalMetadataBindings =
+        FileLocalMetadataBindings(File(context.noBackupFilesDir, "tmdb-bindings-v1.json"))
+
+    @Provides @Singleton
+    fun selections(profiles: HouseholdProfileService, bindings: LocalMetadataBindings,
         catalog: TmdbCatalog): LocalMetadataService =
-        LocalMetadataService(profiles,
-            FileLocalMetadataBindings(File(context.noBackupFilesDir, "tmdb-bindings-v1.json")), catalog)
+        LocalMetadataService(profiles, bindings, catalog)
 
     @Provides @Singleton
     fun ui(session: TmdbSessionController, selections: LocalMetadataService, artwork: TmdbArtworkLoader): TmdbUiAccess =
