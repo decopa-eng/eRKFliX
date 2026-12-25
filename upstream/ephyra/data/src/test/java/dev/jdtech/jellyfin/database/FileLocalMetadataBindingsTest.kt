@@ -52,6 +52,27 @@ class FileLocalMetadataBindingsTest {
         assertEquals(tv, store.find(scope("two")))
     }
 
+    @Test fun batchRemovalPreservesUnrelatedProfilesAfterReopen(): Unit = runBlocking {
+        val store = FileLocalMetadataBindings(file())
+        store.replace(scope(), null, movie)
+        store.replace(scope("two"), null, tv)
+        store.replace(scope("three"), null, movie)
+        store.replace(scope("two", "alternate"), null, movie)
+        val before = file().readBytes()
+        assertTrue(runCatching { store.removeProfiles(setOf("one", "")) }.isFailure)
+        assertArrayEquals(before, file().readBytes())
+        store.removeProfiles(setOf("one", "two"))
+        val reopened = FileLocalMetadataBindings(file())
+        assertNull(reopened.find(scope()))
+        assertNull(reopened.find(scope("two")))
+        assertNull(reopened.find(scope("two", "alternate")))
+        assertEquals(movie, reopened.find(scope("three")))
+        val after = file().readBytes()
+        reopened.removeProfiles(emptySet())
+        reopened.removeProfiles(setOf("one", "two"))
+        assertArrayEquals(after, file().readBytes())
+    }
+
     @Test fun corruptVersionDuplicateAndOversizeFailClosed() = runBlocking {
         val store = FileLocalMetadataBindings(file())
         store.replace(scope(), null, movie)
