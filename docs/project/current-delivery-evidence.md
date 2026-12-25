@@ -413,3 +413,7 @@ Latest exact bounded debug runtime-qualified preview f125ec6b/[17873423724](http
 ## Revision 179 — basic actual PCM matrix passed
 
 F-012/016/021 [51852873230](https://github.com/decopa-eng/eRKVision/actions/runs/51852873230) SUCCESS 12/12 actual stereo and 5.1 local AC3, EAC3, FLAC, LPCM, AAC, Opus fixtures, actual PCM tee source channel preservation and audio clock advancement. Evidence artifact 17874642791 independently verified. Custom test sink, not exact production output or AVR bitstream. F-050/051 server-confirmed transcode response guard 2724dacb, regression pending; conservative fallback when metadata unknown, real Jellyfin transcode acceptance open. Current bounded APK f125ec6b/17873423724 unchanged. No class/priority changes.
+
+## Revision 182 — real HLS audio response and payload contract
+
+F-050/051 [51855022448](https://github.com/decopa-eng/eRKVision/actions/runs/51855022448) SUCCESS actual Jellyfin 12.4.0, two authenticated requested indices 2/3, matching declared metadata and actual 440/880 Hz HLS payload; evidence 17875581791 independently hash-verified. Narrow host fixture profile, not exact Android production SDK/UI. Corrected 20-case TranscodeAudio suite had 19 passes/one inconsistent old fake response; fixture corrected in 9fc1ce57, 1486 qualification pending. TrueHD/DTS four source assets verified, actual Android pending. Latest bounded APK unchanged; no class/priority changes.
