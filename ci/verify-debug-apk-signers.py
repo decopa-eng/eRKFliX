@@ -12,7 +12,7 @@ def signer(report):
     if not re.search(r"(?m)^Verified using v2 scheme \(APK Signature Scheme v2\): true\r?$", report):
         raise ValueError("Expected verified APK Signature Scheme v2")
     # Accept the old numbered signer and current scheme-specific output.
-    rows = re.findall(r"(?m)^(Signer #1|V2 Signer) certificate SHA-256 digest: ([0-9a-fA-F]{64})[ \t]*\r?$", report)
+    rows = re.findall(r"(?m)^(Signer #1|V2 Signer:) certificate SHA-256 digest: ([0-9a-fA-F]{64})[ \t]*\r?$", report)
     if len(rows) != 1:
         raise ValueError("Expected exactly one recognized certificate digest")
     all_rows = re.findall(r"(?m)^.* certificate SHA-256 digest:.*$", report)
@@ -29,7 +29,7 @@ def common(reports):
     return values.pop()
 
 class Checks(unittest.TestCase):
-    def report(self, prefix="V2 Signer", digest="a"*64):
+    def report(self, prefix="V2 Signer:", digest="a"*64):
         return ("Verifies\nVerified using v2 scheme (APK Signature Scheme v2): true\n"
                 "Number of signers: 1\n" + prefix + " certificate SHA-256 digest: " + digest + "\n")
     def test_both_formats(self):
