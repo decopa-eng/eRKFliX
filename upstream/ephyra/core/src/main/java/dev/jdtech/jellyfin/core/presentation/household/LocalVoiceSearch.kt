@@ -129,7 +129,13 @@ internal fun LocalVoiceSearch(
             !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         available = availableNow()
         if (!available || Build.VERSION.SDK_INT < 31) return
-        if (!permissions.isGranted(Manifest.permission.RECORD_AUDIO)) {
+        val granted = try {
+            permissions.isGranted(Manifest.permission.RECORD_AUDIO)
+        } catch (_: RuntimeException) {
+            message = R.string.erk_voice_permission_denied
+            return
+        }
+        if (!granted) {
             try {
                 permission.launch(Manifest.permission.RECORD_AUDIO)
             } catch (_: RuntimeException) {
