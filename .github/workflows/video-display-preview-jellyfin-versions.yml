@@ -1,0 +1,165 @@
+name: Video display preview actual Jellyfin version phone UI
+on:
+  workflow_run:
+    workflows: ['Exact video display preview native signature audit']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: video-display-preview-version-phone-51840389055
+  cancel-in-progress: false
+jobs:
+  phone:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      SOURCE_SHA: c8f885f4b70e4e98f7eea1495261b60c62408a52
+      SOURCE_RUN: '51840389055'
+      EPHYRA_TEST_SERVER_NAME: erkvision-contract-jellyfin
+      EPHYRA_TEST_SERVER_PORT: '8096'
+      EPHYRA_TEST_SERVER_IMAGE: jellyfin/jellyfin:12.4
+      ANDROID_SERIAL: emulator-5554
+      ERKVISION_REQUIRE_DECODER_EVIDENCE: '1'
+      AUDIT_RUN: ${{ github.event.workflow_run.id }}
+      AUDIT_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Fetch exact harness and accepted product
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in harness project; do
+            git init "$dir"
+          done
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          echo "EPHYRA_TEST_SERVER_DIR=$RUNNER_TEMP/erkvision-live-jellyfin" >> "$GITHUB_ENV"
+      - name: Require exact successful build and independent signature audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" | jq -e '.head_sha=="08f26688c3993ef3e554391ef0f0b90b74b0aae1" and .path==".github/workflows/video-display-integrated-debug-preview.yml" and .head_branch=="main" and .head_repository.full_name=="decopa-eng/eRKVision" and .conclusion=="success" and .status=="completed"' >/dev/null
+          [[ "$AUDIT_RUN" =~ ^[0-9]+$ && "$AUDIT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$AUDIT_RUN" | jq -e --arg sha "$AUDIT_SHA" '.head_sha==$sha and .path==".github/workflows/video-display-preview-native-audit.yml" and .head_branch=="main" and .head_repository.full_name=="decopa-eng/eRKVision" and .conclusion=="success" and .status=="completed"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/contents/.github/workflows/video-display-preview-native-audit.yml?ref=$AUDIT_SHA" | jq -e '.sha=="122c9b00bac9dfdaea44e681cb4752f208c1751e"' >/dev/null
+          gh run download "$AUDIT_RUN" --repo decopa-eng/eRKVision --name erkvision-video-display-exact-native-audit --dir audit-evidence
+          diff -u <(printf '%s\n%s\n' "$SOURCE_RUN" '08f26688c3993ef3e554391ef0f0b90b74b0aae1') audit-evidence/PREVIEW-RUN.txt
+          test "$(wc -l < audit-evidence/DEBUG-CERT-SHA256.txt)" -eq 1
+          grep -Ex '[0-9a-f]{64}' audit-evidence/DEBUG-CERT-SHA256.txt
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-video-display-debug-preview --dir preview-apks
+          diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" '51839284012') preview-apks/SOURCE-QUALIFICATION.txt
+          python3 - <<'PY'
+          import hashlib,re
+          from pathlib import Path
+          root=Path("preview-apks")
+          declared={}
+          for line in (root/"SHA256SUMS.txt").read_text().splitlines():
+              m=re.fullmatch(r"([0-9a-f]{64})  \./((?:phone|tv)/[A-Za-z0-9._-]+\.apk)",line)
+              assert m and m[2] not in declared
+              declared[m[2]]=m[1]
+          expected={f"{role}/{role}-libre-{abi}-debug.apk" for role in ("phone","tv") for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64")}
+          assert set(declared)==expected=={p.relative_to(root).as_posix() for p in root.rglob("*.apk")}
+          for name,digest in declared.items():
+              p=root/name
+              assert p.is_file() and not p.is_symlink()
+              with p.open("rb") as f:
+                  assert hashlib.file_digest(f,"sha256").hexdigest()==digest
+          PY
+          apk=preview-apks/phone/phone-libre-x86_64-debug.apk
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/package.txt"
+          grep -q "^package: name='com.decopa.erkvision.debug'" "$RUNNER_TEMP/package.txt"
+          grep -q "^native-code:.*'x86_64'" "$RUNNER_TEMP/package.txt"
+          "$(dirname "$aapt")/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/cert.txt"
+          diff -u audit-evidence/SHA256SUMS.txt preview-apks/SHA256SUMS.txt
+          actual_cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert.txt")"
+          test "$actual_cert" = "$(cat audit-evidence/DEBUG-CERT-SHA256.txt)"
+          printf '%s\n' "$apk" > "$RUNNER_TEMP/erkvision-apk"
+      - name: Prepare and start isolated synthetic Jellyfin
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp -a project/upstream/ephyra/tools/test-server fixture
+          python3 harness/ci/prepare-jellyfin-contract-fixture.py fixture
+          bash -n fixture/setup.sh
+          python3 -m py_compile fixture/configure.py
+          docker pull "$EPHYRA_TEST_SERVER_IMAGE"
+          digest="$(docker image inspect "$EPHYRA_TEST_SERVER_IMAGE" --format '{{index .RepoDigests 0}}')"
+          [[ "$digest" =~ ^jellyfin/jellyfin@sha256:[0-9a-f]{64}$ ]]
+          export EPHYRA_TEST_SERVER_IMAGE="$digest"
+          echo "Resolved server image: $digest" >> "$GITHUB_STEP_SUMMARY"
+          bash fixture/setup.sh up
+          test "$(docker inspect -f '{{range (index .HostConfig.PortBindings "8096/tcp")}}{{.HostIp}}:{{.HostPort}}{{end}}' "$EPHYRA_TEST_SERVER_NAME")" = '127.0.0.1:8096'
+          python3 fixture/user.py add contract --no-password
+          python3 - <<'PY'
+          import json, os, urllib.request
+          with urllib.request.urlopen("http://127.0.0.1:8096/System/Info/Public", timeout=10) as response:
+              info = json.load(response)
+          assert info["StartupWizardCompleted"] is True
+          assert info["ProductName"] == "Jellyfin Server"
+          version = info["Version"]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(f"Jellyfin version: {version}\n")
+          PY
+      - name: Boot disposable Android 35 x86_64 emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-smoke
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell input keyevent 82
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+      - name: Install actual debug APK
+        id: install
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
+      - name: Verify exact installed APK and real phone version UI
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          apk="$(cat "$RUNNER_TEMP/erkvision-apk")"
+          installed="$(adb shell pm path com.decopa.erkvision.debug | tr -d '\r' | sed -n 's/^package://p')"
+          test "$(printf '%s\n' "$installed" | wc -l)" -eq 1
+          test "$(adb shell sha256sum "$installed" | awk '{print $1}')" = "$(sha256sum "$apk" | awk '{print $1}')"
+          mkdir -p evidence
+          python3 -m py_compile harness/ci/jellyfin-version-phone-smoke.py harness/ci/jellyfin-decoder-evidence.py
+          python3 harness/ci/test-jellyfin-decoder-evidence.py
+          trap 'code=$?; timeout 15 adb exec-out screencap -p > evidence/jellyfin-screen.png 2>/dev/null || true; exit "$code"' EXIT
+          python3 harness/ci/jellyfin-version-phone-smoke.py | tee evidence/jellyfin-versions.txt
+          grep -Fxq 'PASS actual phone version UI and both exact Jellyfin source sessions' evidence/jellyfin-versions.txt
+          for size in 1280x720 640x360; do
+            grep -Eq "^PASS phone independent decoder input and reported size $size; first frame; decoder=[A-Za-z0-9._-]{1,128}$" evidence/jellyfin-versions.txt
+            test -s "evidence/phone-$size-decoder.txt"
+          done
+      - name: Stop emulator and remove disposable server
+        if: always()
+        shell: bash
+        run: |
+          adb emu kill || true
+          if docker container inspect "$EPHYRA_TEST_SERVER_NAME" >/dev/null 2>&1; then
+            docker rm -f "$EPHYRA_TEST_SERVER_NAME"
+          fi
+          test ! "$(docker ps -a --filter "name=^/$EPHYRA_TEST_SERVER_NAME$" --format '{{.Names}}')"
+      - name: Upload synthetic UI evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: video-display-jellyfin-versions-phone-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn

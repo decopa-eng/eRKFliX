@@ -1,0 +1,307 @@
+name: Video display preview actual phone 16 KiB runtime
+on:
+  workflow_run:
+    workflows: ['Integrated video display and decoder evidence debug preview']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  playback:
+    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51840389055 && github.event.workflow_run.head_sha == '08f26688c3993ef3e554391ef0f0b90b74b0aae1' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ANDROID_SERIAL: emulator-5554
+      ZIP_REQUIRE_RECOVERY: '1'
+      SOURCE_SHA: c8f885f4b70e4e98f7eea1495261b60c62408a52
+      BASELINE_SHA: 0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9
+      PREVIEW_WORKFLOW_SHA: 08f26688c3993ef3e554391ef0f0b90b74b0aae1
+      COMPONENT_SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      QUALIFICATION_RUN: '51839284012'
+      SOURCE_RUN: '51840389055'
+    steps:
+      - name: Fetch exact trusted acceptance harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n harness/ci/boot-android-emulator.sh
+          python3 harness/ci/integrated-zip-phone-smoke.py --self-test
+      - name: Discover official x86_64 16 KiB system image
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list > "$RUNNER_TEMP/sdk-list.txt"
+          python3 - <<'PY'
+          import os, pathlib, re
+          catalog = pathlib.Path(os.environ["RUNNER_TEMP"], "sdk-list.txt").read_text()
+          # Preserve the exact SDK package ID: API 37 uses minor-version
+          # identifiers such as android-37.0 and android-37.1.
+          def select_image(text):
+              packages = set(re.findall(r"(system-images;android-(?:36|37)(?:\.\d+)?;google_apis_ps16k;x86_64)(?=\s|\||$)", text))
+              if not packages:
+                  return None
+              def rank(package):
+                  version = tuple(map(int, package.split(";")[1].removeprefix("android-").split(".")))
+                  return (version[0] == 36, version, package)
+              # Prefer stable API36 for the Android 16 backcompat controls.
+              return max(packages, key=rank)
+          assert select_image("system-images;android-37.1;google_apis_ps16k;x86_64 | installed\nsystem-images;android-37.0;google_apis_ps16k;x86_64 | available") == "system-images;android-37.1;google_apis_ps16k;x86_64"
+          assert select_image("system-images;android-37.1;google_apis_ps16k;x86_64 | available\nsystem-images;android-36;google_apis_ps16k;x86_64 | available") == "system-images;android-36;google_apis_ps16k;x86_64"
+          assert select_image("system-images;android-37.2-beta1;google_apis_ps16k;x86_64 | available\nsystem-images;android-36;google_apis;x86_64 | available\nsystem-images;android-36;google_apis_ps16k;arm64-v8a | available") is None
+          image = select_image(catalog)
+          if image is None:
+              raise SystemExit("BLOCKED: no stable official API36/37 x86_64 16 KiB image in SDK catalog")
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              print(f"PAGE16_IMAGE={image}", file=out)
+          print("Selected:", image)
+          PY
+      - name: Require successful preview and verify exact source and APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_RUN" = 51840389055
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/preview-run.json"
+          jq -e --arg sha "$PREVIEW_WORKFLOW_SHA" '.name == "Integrated video display and decoder evidence debug preview" and .path == ".github/workflows/video-display-integrated-debug-preview.yml" and .head_sha == $sha and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' "$RUNNER_TEMP/preview-run.json" >/dev/null
+          git init preview-provenance
+          git -C preview-provenance fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$PREVIEW_WORKFLOW_SHA"
+          test "$(git -C preview-provenance rev-parse FETCH_HEAD)" = "$PREVIEW_WORKFLOW_SHA"
+          git -C preview-provenance show "$PREVIEW_WORKFLOW_SHA:.github/workflows/video-display-integrated-debug-preview.yml" > "$RUNNER_TEMP/preview-workflow.yml"
+          cmp "$RUNNER_TEMP/preview-workflow.yml" harness/.github/workflows/video-display-integrated-debug-preview.yml
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-video-display-debug-preview --dir preview-apks
+          diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN") preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' "$BASELINE_SHA") preview-apks/BASELINE-SOURCE.txt
+          diff -u <(printf '%s\n' "$COMPONENT_SOURCE_SHA") preview-apks/COMPONENT-SOURCE.txt
+          grep -Fx 'TMDB activation closed; debug preview only, not release or physical device acceptance.' preview-apks/ADMISSION.txt
+          test "$(wc -l < preview-apks/CHANGED-PATHS.txt)" -eq 118
+          test "$(wc -l < preview-apks/SUCCESSOR-CHANGED-PATHS.txt)" -eq 18
+          diff -u <(printf '%s\n' '53c9dfe61e7aa77536c3ddf0a36580db03c1a24c') preview-apks/PREVIOUS-PREVIEW-SOURCE.txt
+          diff -u <(printf '%s\n' '51816406711 geometry' '51818900553 source-diagnostics' '51820241342 local-selection' '51821169262 local-selection-Android' '51822314904 display-resolution' '51823453277 source-dimensions' '51824402773 explicit-version' '51825432667 live-Jellyfin' '51839284012 shared-display-regression' '51839146467 actual-decoder-callback' '51839304376 actual-TV-window' '51839732617 strict-parser') preview-apks/SUCCESSOR-QUALIFICATION.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          root=Path("preview-apks")
+          workflow=Path("harness/.github/workflows/video-display-integrated-debug-preview.yml").read_text()
+          expected_paths=re.findall(r"<<'PATHS'\n([\s\S]*?)\n          PATHS",workflow)
+          assert len(expected_paths)==2
+          for name, body, count in zip(("CHANGED-PATHS.txt","SUCCESSOR-CHANGED-PATHS.txt"),expected_paths,(118,18)):
+              expected=[line.strip() for line in body.splitlines()]
+              assert len(expected)==len(set(expected))==count
+              assert (root/name).read_text().splitlines()==expected
+          s=(root/"COMBINED-STORAGE-EVIDENCE.txt").read_text()
+          expected={"explicitMigrationPreservesLegacyAndRevocationKeepsCurrentLocalState",
+                    "invalidMarkerCannotSelectLegacyOrForeignArchive",
+                    "actualLegacySnapshotRejectsMalformedBytesAndOversizedFile",
+                    "actualKeystoreWrappingReopenWrongScopeAndRevocation",
+                    "foreignKeyFilesRejectCreationReadAndRevocationWithoutLosingDiskKey"}
+          names=re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)
+          assert set(names)==expected and all(names.count(n)==2 for n in expected)
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*5
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          print("PASS exact 118/18 path lists and five combined Android storage cases")
+          video=(root/"COMBINED-VIDEO-INSTRUMENTATION.txt").read_text()
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",video)==["actualRendererAndReleaseEmitBoundedTelemetry"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",video)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",video)
+          t=(root/"COMBINED-VIDEO-TELEMETRY.txt").read_text()
+          rows=re.findall(r"renderer_end decoder=([A-Za-z0-9._-]+) decoder_initializations=(\d+) rendered_buffers=(\d+) dropped_buffers=(\d+) skipped_output_buffers=(\d+) max_consecutive_dropped=(\d+)",t)
+          assert len(rows)==1
+          decoder,init,rendered,dropped,skipped,maximum=rows[0]
+          assert decoder!="unknown" and 1<=len(decoder)<=128 and int(init)>=1 and int(rendered)>0 and int(maximum)<=int(dropped)
+          assert len(re.findall(r"session_end first_observed_buffer_to_frame_ms=(?:unknown|\d+) post_frame_buffer_events=\d+ post_frame_buffer_ms=\d+",t))==1
+          assert len(re.findall(r"PASS actual AVC end and telemetry images=[1-9]\d*",t))==1
+          assert t.count("PASS independent decoder input and reported size 640x360 plus first frame")==1
+          print("PASS actual combined renderer and session summaries and decoder geometry")
+          s=(root/"COMBINED-SELECTION-INSTRUMENTATION.txt").read_text()
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualLocalVideoRepresentationsSwitchAndReturn"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          s=(root/"COMBINED-SELECTION-OUTPUT.txt").read_text()
+          rows=re.findall(r"PASS decoded (\d+x\d+) images=(\d+) progress_ms=(\d+)",s)
+          assert [r[0] for r in rows]==["1280x720","1920x1080","1280x720"]
+          assert all(int(r[1])>=5 and int(r[2])>=1000 for r in rows)
+          assert s.count("PASS auto cleared video override")==1
+          print("PASS exact combined decoder switching evidence")
+          PY
+          test "$(find preview-apks/phone preview-apks/tv -type f -name '*.apk' | wc -l)" -eq 8
+          (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
+          abi=x86_64
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'$abi'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find preview-apks/phone -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/erkvision-apk"
+          echo "Source run: $SOURCE_RUN; source SHA: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Prepare synthetic local video
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 180 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/smoke-video.mp4"
+          echo "SMOKE_VIDEO=$RUNNER_TEMP/smoke-video.mp4" >> "$GITHUB_ENV"
+      - name: Boot and verify actual 16 KiB kernel with compatibility disabled
+        run: |
+          set -euo pipefail
+          ERKVISION_CMDLINE_TOOLS_VERSION=22.0 ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "$PAGE16_IMAGE" erkvision-zip-phone-16k
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = 16384
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          # These properties affect only this disposable emulator. Require
+          # verified values before APK install; never accept a 4 KiB fallback.
+          # ADB transport may briefly close after boot or daemon restart.
+          # Only a verified UID counts; do not bypass compatibility checks.
+          ensure_adb_uid() {
+            local wanted="$1" action="$2" actual
+            for attempt in 1 2 3; do
+              timeout 30 adb wait-for-device || continue
+              actual="$(timeout 10 adb shell id -u 2>/dev/null | tr -d '\r' || true)"
+              if [[ "$actual" == "$wanted" ]]; then return 0; fi
+              timeout 20 adb "$action" || true
+              sleep 3
+              timeout 30 adb wait-for-device || continue
+              actual="$(timeout 10 adb shell id -u 2>/dev/null | tr -d '\r' || true)"
+              if [[ "$actual" == "$wanted" ]]; then return 0; fi
+            done
+            echo "BLOCKED: unable to establish verified ADB UID $wanted" >&2
+            return 1
+          }
+          ensure_adb_uid 0 root
+          adb shell setprop bionic.linker.16kb.app_compat.enabled false
+          adb shell setprop pm.16kb.app_compat.disabled true
+          test "$(adb shell getprop bionic.linker.16kb.app_compat.enabled | tr -d '\r')" = false
+          test "$(adb shell getprop pm.16kb.app_compat.disabled | tr -d '\r')" = true
+          ensure_adb_uid 2000 unroot
+          test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = 16384
+          test "$(adb shell getprop bionic.linker.16kb.app_compat.enabled | tr -d '\r')" = false
+          test "$(adb shell getprop pm.16kb.app_compat.disabled | tr -d '\r')" = true
+          mkdir -p evidence
+          printf '%s\n' "$PAGE16_IMAGE" "PAGE_SIZE=16384" "bionic.linker.16kb.app_compat.enabled=false" "pm.16kb.app_compat.disabled=true" | tee evidence/page-size.txt
+          # Direct Boot may persist after sys.boot_completed.
+          # Observe normal unlock on the disposable, uncredentialed AVD only.
+          test "$CI" = true
+          test "$ANDROID_SERIAL" = emulator-5554
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          deadline=$((SECONDS + 240))
+          state=""
+          while (( SECONDS < deadline )); do
+            state="$(timeout 10 adb shell am get-started-user-state 0 2>/dev/null | tr -d '\r' || true)"
+            printf 'User 0 state: %s\n' "$state" | tee -a evidence/user-readiness.txt
+            if [[ "$state" == RUNNING_UNLOCKED ]]; then break; fi
+            sleep 3
+          done
+          test "$state" = RUNNING_UNLOCKED
+          test "$(adb shell am get-current-user | tr -d '\r')" = 0
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = 16384
+          test "$(adb shell getprop bionic.linker.16kb.app_compat.enabled | tr -d '\r')" = false
+          test "$(adb shell getprop pm.16kb.app_compat.disabled | tr -d '\r')" = true
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          # A boot-completed property is not proof of graphics/service stability.
+          sf="$(timeout 10 adb shell pidof surfaceflinger | tr -d '\r')"
+          ss="$(timeout 10 adb shell pidof system_server | tr -d '\r')"
+          [[ "$sf" =~ ^[0-9]+$ && "$ss" =~ ^[0-9]+$ ]]
+          printf '%s %s\n' "$sf" "$ss" > evidence/system-pids.txt
+          for sample in $(seq 1 12); do
+            sleep 5
+            test "$(timeout 10 adb shell pidof surfaceflinger | tr -d '\r')" = "$sf"
+            test "$(timeout 10 adb shell pidof system_server | tr -d '\r')" = "$ss"
+            test "$(timeout 10 adb shell am get-started-user-state 0 | tr -d '\r')" = RUNNING_UNLOCKED
+            timeout 10 adb shell pm path android | grep '^package:'
+            printf 'sample=%s surfaceflinger=%s system_server=%s\n' "$sample" "$sf" "$ss" | tee -a evidence/system-stability.txt
+          done
+          timeout 20 adb logcat -d -b crash > evidence/preinstall-crash.txt
+          if grep -E 'hasReadColorBufferDma|Cmdline: /system/bin/surfaceflinger|Cmdline: system_server' evidence/preinstall-crash.txt; then
+            echo "BLOCKED: system graphics/service crash before APK installation" >&2
+            exit 1
+          fi
+          timeout 15 adb exec-out screencap -p > evidence/preinstall-screen.png
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          data = Path("evidence/preinstall-screen.png").read_bytes()
+          assert len(data)>10000 and data[:8]==b"\x89PNG\r\n\x1a\n" and data[12:16]==b"IHDR"
+          assert struct.unpack(">II", data[16:24])==(1080,1920)
+          PY
+      - name: Execute mandatory actual ZIP playback scenarios
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          adb shell df -k /data | tee evidence/data-space.txt
+          available="$(adb shell df -k /data | tr -d '\r' | awk 'NR==2 {print $4}')"
+          [[ "$available" =~ ^[0-9]+$ ]]
+          test "$available" -ge 1048576
+          apk="$(cat "$RUNNER_TEMP/erkvision-apk")"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$apk" > evidence/apk-badging.txt
+          grep -E "^launchable-activity: name='dev.jdtech.jellyfin.MainActivity'" evidence/apk-badging.txt
+          test "$(adb shell am get-started-user-state 0 | tr -d '\r')" = RUNNING_UNLOCKED
+          adb install "$apk" 2>&1 | tee evidence/apk-install.txt
+          read -r sf ss < evidence/system-pids.txt
+          test "$(adb shell pidof surfaceflinger | tr -d '\r')" = "$sf"
+          test "$(adb shell pidof system_server | tr -d '\r')" = "$ss"
+          test "$(adb shell am get-started-user-state 0 | tr -d '\r')" = RUNNING_UNLOCKED
+          package=com.decopa.erkvision.debug
+          component="$package/dev.jdtech.jellyfin.MainActivity"
+          adb shell pm path --user 0 "$package" | tee evidence/package-path.txt
+          adb shell dumpsys package "$package" > evidence/package-state.txt
+          resolved=false
+          for attempt in 1 2 3; do
+            adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$package" | tr -d '\r' | tee -a evidence/launcher-resolution.txt
+            if grep -Fxq "$component" evidence/launcher-resolution.txt || grep -Fxq "$package/.MainActivity" evidence/launcher-resolution.txt; then
+              resolved=true
+              break
+            fi
+            sleep 2
+          done
+          test "$resolved" = true
+          # Diagnostic launch before the harness resets only this synthetic APK.
+          # Preserve stdout and stderr: the previous am start failure had empty stderr.
+          timeout 60 adb shell am start -W --user 0 -n "$component" 2>&1 | tee evidence/launcher-start.txt
+          grep -Fx 'Status: ok' evidence/launcher-start.txt
+          adb shell am force-stop --user 0 "$package"
+          timeout 1200 python3 harness/ci/integrated-zip-phone-smoke.py | tee evidence/zip-runtime.txt
+          grep -Fx 'PASS explicit second ZIP entry reaches selected native text track and cleans on close' evidence/zip-runtime.txt
+          grep -Fx 'PASS explicit ZIP skip renders video without a prepared sidecar' evidence/zip-runtime.txt
+          grep -Fx 'PASS unsafe ZIP rejected, video renders and private storage cleaned' evidence/zip-runtime.txt
+          grep -Fx 'PASS background cancels unresolved ZIP selection without publication or archive change' evidence/zip-runtime.txt
+          grep -Fx 'PASS abrupt main process death recovers only marked ZIP root and fresh playback' evidence/zip-runtime.txt
+      - name: Verify actual installed product TMDB closed gate and healthy inspection
+        run: |
+          set -euo pipefail
+          python3 harness/ci/tmdb-product-closed-gate-smoke.py --self-test
+          timeout 240 python3 harness/ci/tmdb-product-closed-gate-smoke.py phone | tee evidence/tmdb-product-runtime.txt
+          grep -Fx 'PASS actual product TMDB closed settings and healthy-file inspection preserve profile and private records' evidence/tmdb-product-runtime.txt
+      - name: Collect disposable emulator diagnostics
+        if: always()
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p evidence
+          timeout 20 adb logcat -d -t 2000 > evidence/logcat.txt 2>&1 || true
+          timeout 15 adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/ 2>/dev/null || true
+          timeout 15 adb emu kill || true
+      - name: Preserve synthetic exact acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: video-display-phone-16k-runtime-evidence
+          path: evidence/
+          retention-days: 3
