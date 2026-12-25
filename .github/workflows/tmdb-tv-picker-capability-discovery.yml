@@ -1,0 +1,174 @@
+name: Alternative official TV document picker and exact preview playback
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmdb-tv-picker-capability-discovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  playback:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [tv]
+        image_family: [google-tv, legacy-android-tv]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ANDROID_SERIAL: emulator-5554
+      ZIP_REQUIRE_RECOVERY: '1'
+      ZIP_PICKER_ADJACENT: '1'
+      SOURCE_SHA: dcc5af3d2b069e1cd3938d39f0c17163d676b927
+      BASELINE_SHA: 0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9
+      PREVIEW_WORKFLOW_SHA: 8168b09f14f24dc4020987e7af9ef41c8031106c
+      COMPONENT_SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      QUALIFICATION_RUN: '51777471601'
+      SOURCE_RUN: '51778275738'
+    steps:
+      - name: Fetch exact trusted acceptance harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 harness/ci/integrated-zip-${{ matrix.target }}-smoke.py --self-test
+      - name: Select distinct official TV image, not the already-tested stub image
+        env:
+          IMAGE_FAMILY: ${{ matrix.image_family }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --list > "$RUNNER_TEMP/sdk-list.txt"
+          python3 - <<'PY'
+          import os, pathlib, re
+          catalog = pathlib.Path(os.environ["RUNNER_TEMP"], "sdk-list.txt").read_text()
+          family = os.environ["IMAGE_FAMILY"]
+          candidates = set()
+          for api, tag, abi in re.findall(r'system-images;android-(\d+);(android-tv|google-tv);(x86_64|x86)(?=\s|\|)', catalog):
+              api = int(api)
+              if not 28 <= api <= 37:
+                  continue
+              if family == "google-tv" and tag == "google-tv":
+                  candidates.add((abi == "x86_64", api, tag, abi))
+              if family == "legacy-android-tv" and tag == "android-tv" and api < 36:
+                  candidates.add((abi == "x86_64", api, tag, abi))
+          if not candidates:
+              with open(os.environ["GITHUB_ENV"], "a") as out:
+                  print("TV_IMAGE_AVAILABLE=0", file=out)
+              pathlib.Path("evidence").mkdir(exist_ok=True)
+              pathlib.Path("evidence/capability.txt").write_text("BLOCKED_NO_OFFICIAL_IMAGE: "+family+"\n")
+              raise SystemExit(0)
+          _, api, tag, abi = max(candidates)
+          image = f"system-images;android-{api};{tag};{abi}"
+          print("Selected:", image)
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              print("TV_IMAGE_AVAILABLE=1", file=out)
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              print(f"TV_IMAGE={image}\nTV_ABI={abi}", file=out)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print(f"TV emulator image: {image}", file=out)
+          PY
+      - name: Boot selected official TV image and inspect actual system resolver
+        if: env.TV_IMAGE_AVAILABLE == '1'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          printf '%s\n' "$TV_IMAGE" > evidence/image.txt
+          ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "$TV_IMAGE" erkvision-alt-tv
+          bash harness/ci/prepare-tv-emulator.sh
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb shell pm list features > evidence/features.txt
+          grep -Fx 'feature:android.software.leanback' evidence/features.txt
+          adb shell "cmd package resolve-activity --brief -a android.intent.action.OPEN_DOCUMENT -t '*/*'" | tee evidence/resolver.txt
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          lines = Path("evidence/resolver.txt").read_text().splitlines()
+          components = [line.strip() for line in lines if re.fullmatch(r'[\w.]+/[\w.$]+',line.strip())]
+          if len(components) == 1 and components[0].split("/")[0] in {"com.android.documentsui","com.google.android.documentsui"}:
+              status = "CANDIDATE_SYSTEM_PICKER: "+components[0]
+              eligible = "1"
+          else:
+              status = "BLOCKED_NO_RECOGNIZED_SYSTEM_PICKER: "+repr(components)
+              eligible = "0"
+          print(status)
+          Path("evidence/capability.txt").write_text(status+"\n")
+          with open(os.environ["GITHUB_ENV"], "a") as out:
+              print("PICKER_ELIGIBLE="+eligible, file=out)
+          PY
+      - name: Require successful preview and verify exact source and APK
+        if: env.PICKER_ELIGIBLE == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$SOURCE_RUN" = 51778275738
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" > "$RUNNER_TEMP/preview-run.json"
+          jq -e --arg sha "$PREVIEW_WORKFLOW_SHA" '.name == "Integrated TMDB closed-gate debug preview" and .path == ".github/workflows/tmdb-integrated-debug-preview.yml" and .head_sha == $sha and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' "$RUNNER_TEMP/preview-run.json" >/dev/null
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$PREVIEW_WORKFLOW_SHA"
+          git -C harness show "$PREVIEW_WORKFLOW_SHA:.github/workflows/tmdb-integrated-debug-preview.yml" > "$RUNNER_TEMP/preview-workflow.yml"
+          cmp "$RUNNER_TEMP/preview-workflow.yml" harness/.github/workflows/tmdb-integrated-debug-preview.yml
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-tmdb-closed-gate-debug-preview --dir preview-apks
+          diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN") preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' "$BASELINE_SHA") preview-apks/BASELINE-SOURCE.txt
+          diff -u <(printf '%s\n' "$COMPONENT_SOURCE_SHA") preview-apks/COMPONENT-SOURCE.txt
+          grep -Fx 'TMDB activation closed; debug preview only, not release or physical device acceptance.' preview-apks/ADMISSION.txt
+          test "$(wc -l < preview-apks/CHANGED-PATHS.txt)" -eq 50
+          test "$(find preview-apks/phone preview-apks/tv -type f -name '*.apk' | wc -l)" -eq 8
+          (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
+          abi=x86_64
+          if [ "${{ matrix.target }}" = tv ]; then abi="$TV_ABI"; fi
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'$abi'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find preview-apks/${{ matrix.target }} -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          printf '%s\n' "${matches[0]}" > "$RUNNER_TEMP/erkvision-apk"
+          echo "Source run: $SOURCE_RUN; source SHA: $SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - name: Prepare synthetic local video
+        if: env.PICKER_ELIGIBLE == '1'
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 180 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a aac -movflags +faststart "$RUNNER_TEMP/smoke-video.mp4"
+          echo "SMOKE_VIDEO=$RUNNER_TEMP/smoke-video.mp4" >> "$GITHUB_ENV"
+      - name: Execute mandatory actual ZIP playback scenarios
+        if: env.PICKER_ELIGIBLE == '1'
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
+          timeout 1200 python3 harness/ci/integrated-zip-${{ matrix.target }}-smoke.py | tee evidence/zip-runtime.txt
+          grep -Fx 'PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup' evidence/zip-runtime.txt
+          if grep -F 'TV_PLAYBACK_BLOCKED:' evidence/zip-runtime.txt; then exit 1; fi
+          printf '%s\n' 'PASS_REAL_TV_ZIP_PLAYBACK' >> evidence/capability.txt
+      - name: Collect disposable emulator diagnostics
+        if: always()
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          mkdir -p evidence
+          timeout 20 adb logcat -d -t 2000 > evidence/logcat.txt 2>&1 || true
+          timeout 15 adb exec-out screencap -p > evidence/final-screen.png 2>/dev/null || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/ 2>/dev/null || true
+          timeout 15 adb emu kill || true
+      - name: Preserve synthetic exact acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tmdb-tv-picker-discovery-${{ matrix.image_family }}
+          path: evidence/
+          retention-days: 3
