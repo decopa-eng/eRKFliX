@@ -1,0 +1,123 @@
+name: Exact branded ZIP APK native and signature audit
+on:
+  workflow_run:
+    workflows: ['Manual ZIP SRT branded debug preview']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-branded-native-audit-51757415795
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.id == 51757415795 && github.event.workflow_run.head_sha == 'c215269a9cd4a2d81921227354e24ae77f551497' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PREVIEW_RUN: '51757415795'
+      PREVIEW_SHA: c215269a9cd4a2d81921227354e24ae77f551497
+    steps:
+      - name: Require exact successful preview and fetch audited harness
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$PREVIEW_RUN" | jq -e --arg sha "$PREVIEW_SHA" '.name == "Manual ZIP SRT branded debug preview" and .path == ".github/workflows/zip-integrated-preview.yml" and .head_sha == $sha and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' >/dev/null
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$PREVIEW_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$PREVIEW_SHA"
+          python3 harness/ci/test-audit-native-apk.py
+      - name: Download exact artifact and verify complete manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download "$PREVIEW_RUN" --repo decopa-eng/eRKVision --name erkvision-manual-zip-debug-preview --dir preview-apks
+          diff -u <(printf '%s\n%s\n' '5808ae287869a90e190359cc594d9dfede80aecc' '51754967870') preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5') preview-apks/ADDITIONAL-QUALIFICATION.txt
+          python3 - <<'PY'
+          import hashlib
+          import pathlib
+          import re
+          root = pathlib.Path("preview-apks")
+          declared = {}
+          for line in (root / "SHA256SUMS.txt").read_text().splitlines():
+              match = re.fullmatch(r"([0-9a-f]{64})  \./((?:phone|tv)/[A-Za-z0-9._-]+\.apk)", line)
+              if not match or match[2] in declared:
+                  raise SystemExit("Malformed or duplicate APK hash manifest entry")
+              declared[match[2]] = match[1]
+          actual = {p.relative_to(root).as_posix() for p in root.rglob("*.apk")}
+          if actual != set(declared) or len(actual) != 8:
+              raise SystemExit("Incomplete or unexpected APK manifest")
+          for target in ("phone", "tv"):
+              if sum(p.startswith(target + "/") for p in actual) != 4:
+                  raise SystemExit(f"Unexpected split count: {target}")
+          for name, expected in sorted(declared.items()):
+              path = root / name
+              if path.is_symlink() or not path.is_file():
+                  raise SystemExit(f"Not a regular APK: {name}")
+              with path.open("rb") as stream:
+                  actual_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+              if actual_hash != expected:
+                  raise SystemExit(f"APK SHA256 mismatch: {name}")
+              print("PASS SHA256", name)
+          PY
+      - name: Audit all eight exact APK splits
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          apksigner="$(dirname "$aapt")/apksigner"
+          zipalign="$(dirname "$aapt")/zipalign"
+          test -x "$apksigner"
+          test -x "$zipalign"
+          failed=0
+          for target in phone tv; do
+            declare -A seen=()
+            for apk in preview-apks/"$target"/*.apk; do
+              report="$(basename "$apk")"
+              stem="evidence/$target-$report"
+              if ! "$aapt" dump badging "$apk" > "$stem.badging.txt"; then
+                failed=1; continue
+              fi
+              native="$(grep '^native-code:' "$stem.badging.txt" || true)"
+              if [[ "$native" =~ ^native-code:[[:space:]]\'(armeabi-v7a|arm64-v8a|x86|x86_64)\'[[:space:]]*$ ]]; then
+                abi="${BASH_REMATCH[1]}"
+              else
+                echo "FAIL unexpected native ABI: $apk" >&2
+                failed=1; continue
+              fi
+              if [[ -n "${seen[$abi]:-}" ]]; then
+                echo "FAIL duplicate $target ABI $abi" >&2
+                failed=1
+              fi
+              seen[$abi]=1
+              if ! grep -q "^package: name='com.decopa.erkvision.debug'" "$stem.badging.txt"; then failed=1; fi
+              if ! timeout 180 "$apksigner" verify --verbose --print-certs "$apk" > "$stem.signature.txt" 2>&1; then failed=1; fi
+              page=4
+              case "$abi" in arm64-v8a|x86_64) page=16 ;; esac
+              if ! "$zipalign" -c -P "$page" 4 "$apk" > "$stem.zipalign.txt" 2>&1; then failed=1; fi
+              if ! timeout 180 python3 harness/ci/audit-native-apk.py "$apk" --abi "$abi" > "$stem.native.json"; then
+                echo "FAIL native audit: $target $abi" >&2
+                failed=1
+              fi
+              echo "Audited $target $abi"
+            done
+            if [[ "${#seen[@]}" -ne 4 ]]; then failed=1; fi
+          done
+          printf '%s\n' "$PREVIEW_RUN" "$PREVIEW_SHA" > evidence/PREVIEW-RUN.txt
+          cp preview-apks/SHA256SUMS.txt evidence/
+          exit "$failed"
+      - name: Preserve complete static audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-exact-branded-native-audit
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
