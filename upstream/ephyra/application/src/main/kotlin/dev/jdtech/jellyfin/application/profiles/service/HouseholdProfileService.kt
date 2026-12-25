@@ -133,6 +133,17 @@ class HouseholdProfileService(
         action(metadataSession)
     }
 
+    /** Device maintenance is permitted only with the expected accessible
+     * active profile, or an actually empty household. No PIN bypass. */
+    internal suspend fun <T> withMetadataMaintenance(expectedProfileId: String?, action: suspend () -> T): T =
+        mutex.withLock {
+            val current = store.read()
+            require(current.activeId == expectedProfileId) { "Metadata maintenance profile changed" }
+            if (expectedProfileId == null) require(current.profiles.isEmpty())
+            else requireAccessible(current, expectedProfileId)
+            action()
+        }
+
     suspend fun snapshot(): HouseholdProfiles = store.read()
 
     suspend fun exportBackup(): ByteArray = mutex.withLock { HouseholdBackup.encode(store.read()) }

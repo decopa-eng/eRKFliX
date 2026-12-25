@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.application.metadata.service
 
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindings
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindingRecovery
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataDetails
@@ -73,6 +74,15 @@ class LocalMetadataService(
         }
 
     suspend fun verify(selection: Selection) = guarded(selection) { Unit }
+
+    internal suspend fun recoveryStatus(profileId: String?, recovery: LocalMetadataBindingRecovery) =
+        gate.withLock { profiles.withMetadataMaintenance(profileId) { recovery.status() } }
+
+    internal suspend fun resetCorruptBindings(profileId: String?, recovery: LocalMetadataBindingRecovery): Boolean =
+        gate.withLock {
+            check(optIn == null) { "Disable metadata before recovery" }
+            profiles.withMetadataMaintenance(profileId) { recovery.resetCorrupt() }
+        }
 
     suspend fun search(selection: Selection, title: String, kind: MetadataKind, year: Int?): Results {
         val query = title.trim()

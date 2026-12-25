@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.jdtech.jellyfin.application.metadata.port.TmdbCredentialStore
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindings
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindingRecovery
 import dev.jdtech.jellyfin.application.metadata.port.TmdbSessionResources
 import dev.jdtech.jellyfin.application.metadata.service.LocalMetadataService
 import dev.jdtech.jellyfin.application.metadata.service.TmdbSessionController
@@ -42,8 +43,14 @@ object TmdbModule {
         TmdbArtworkLoader(TmdbArtworkCache(File(context.cacheDir, "erkvision-tmdb-artwork-v1"), System::currentTimeMillis))
 
     @Provides @Singleton
-    fun bindings(@ApplicationContext context: Context): LocalMetadataBindings =
+    fun bindingFile(@ApplicationContext context: Context): FileLocalMetadataBindings =
         FileLocalMetadataBindings(File(context.noBackupFilesDir, "tmdb-bindings-v1.json"))
+
+    @Provides
+    fun bindings(file: FileLocalMetadataBindings): LocalMetadataBindings = file
+
+    @Provides
+    fun recovery(file: FileLocalMetadataBindings): LocalMetadataBindingRecovery = file
 
     @Provides @Singleton
     fun selections(profiles: HouseholdProfileService, bindings: LocalMetadataBindings,
@@ -59,7 +66,7 @@ object TmdbModule {
 
     @Provides @Singleton
     fun session(selections: LocalMetadataService, vault: TmdbAndroidTokenVault,
-        catalog: TmdbCatalog, artwork: TmdbArtworkLoader): TmdbSessionController =
+        catalog: TmdbCatalog, artwork: TmdbArtworkLoader, recovery: LocalMetadataBindingRecovery): TmdbSessionController =
         TmdbSessionController(selections, object : TmdbCredentialStore {
             override suspend fun read() = withContext(Dispatchers.IO) { vault.read() }
             override suspend fun provision(token: String) = withContext(Dispatchers.IO) { vault.provision(token) }
@@ -68,5 +75,5 @@ object TmdbModule {
             override fun invalidateMetadata() { catalog.clearCache() }
             override fun enableArtwork() { artwork.enable() }
             override suspend fun disableArtwork() { artwork.disable() }
-        }, attributionReady = { false })
+        }, attributionReady = { false }, recovery = recovery)
 }

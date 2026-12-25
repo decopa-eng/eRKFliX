@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.application.metadata.service
 
 import dev.jdtech.jellyfin.application.metadata.port.TmdbCredentialStore
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindingRecovery
 import dev.jdtech.jellyfin.application.metadata.port.TmdbSessionResources
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -21,6 +22,7 @@ class TmdbSessionController(
     private val credentials: TmdbCredentialStore,
     private val resources: TmdbSessionResources,
     private val attributionReady: () -> Boolean,
+    private val recovery: LocalMetadataBindingRecovery? = null,
 ) {
     enum class State { DISABLED, ENABLED, CLEANUP_REQUIRED }
     private val gate = Mutex()
@@ -64,6 +66,21 @@ class TmdbSessionController(
             shutdown(revoke = false)
             throw e
         }
+    }
+
+    suspend fun recoveryStatus(profileId: String?): LocalMetadataBindingRecovery.Status = gate.withLock {
+        selection.recoveryStatus(profileId, checkNotNull(recovery))
+    }
+
+    /** Explicit confirmed maintenance only; does not remove credentials.
+     * Revalidate both corruption and profile authority before touching the file. */
+    suspend fun recoverCorruptBindings(profileId: String?): Boolean = gate.withLock {
+        val adapter = checkNotNull(recovery)
+        if (selection.recoveryStatus(profileId, adapter) != LocalMetadataBindingRecovery.Status.CORRUPT) {
+            return@withLock false
+        }
+        shutdown(revoke = false)
+        selection.resetCorruptBindings(profileId, adapter)
     }
 
     /** Explicit local revocation removes token and owned artwork, not viewing data. */
