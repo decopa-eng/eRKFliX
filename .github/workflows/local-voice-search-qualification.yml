@@ -1,0 +1,95 @@
+name: Local Turkish voice search qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/local-voice-search-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  voice:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: e7dfe8460313826e1aa214f1104e2e4e62a716ca
+    steps:
+      - name: Fetch exact voice search candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Verify exact three-path voice change and no new microphone permission
+        working-directory: project
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git dcc5af3d2b069e1cd3938d39f0c17163d676b927
+          git diff --name-only FETCH_HEAD HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVoiceSearch.kt
+          upstream/ephyra/core/src/main/res/values/strings_erkvision_household.xml
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalVoiceSearchTest.kt
+          PATHS
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          p = Path("upstream/ephyra")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          for target, expected in (("phone", True), ("tv", False)):
+              root = ET.parse(p/"app"/target/"src/main/AndroidManifest.xml").getroot()
+              assert any(n.get(ns+"name")=="android.permission.RECORD_AUDIO" for n in root.findall("uses-permission")) == expected
+          s=(p/"core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVoiceSearch.kt").read_text()
+          assert "SpeechRecognizer.createOnDeviceSpeechRecognizer(context)" in s
+          assert "SpeechRecognizer.createSpeechRecognizer(" not in s
+          assert 'putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")' in s
+          assert "Lifecycle.Event.ON_PAUSE" in s and "Lifecycle.State.RESUMED" in s
+          print("PASS exact voice scope, phone-only permission declaration, local recognizer")
+          PY
+      - name: Execute exact voice session and normalization regression
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          ./gradlew --no-daemon --console=plain :core:testDebugUnitTest --tests '*LocalVoiceSearchTest' --tests '*HouseholdViewingListTest'
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases = [c for p in Path("core/build/test-results/testDebugUnitTest").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+          expected = {"onlyUsableBoundedQueriesAreReturned", "limitsAndNormalizesUntrustedRecognitionAlternatives",
+                      "canceledAndSupersededSessionsCannotDeliver", "concurrentCaptureIsRejectedAndProfileGatesAreIndependent",
+                      "publicationRequiresEnabledForegroundAndCurrentPermission", "positionsAreFormattedWithoutLocaleDependentDigits"}
+          assert len(cases) == 6 and {c.get("name").removesuffix("()") for c in cases} == expected
+          assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+          print("PASS five exact voice cases and one existing viewing list regression")
+          PY
+      - name: Compile both app roots without producing another product APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p ../../../evidence
+          ./gradlew --no-daemon --console=plain :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin | tee ../../../evidence/compile.txt
+          git diff --check
+      - name: Preserve exact voice regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: local-voice-search-qualification-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/core/build/test-results/testDebugUnitTest/
+          retention-days: 3
+          if-no-files-found: warn
