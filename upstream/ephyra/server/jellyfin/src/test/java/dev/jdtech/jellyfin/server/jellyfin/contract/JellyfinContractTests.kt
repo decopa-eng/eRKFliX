@@ -242,3 +242,78 @@ class JellyfinLiveSourceVersionTest {
         }
     }
 }
+
+/** Live SDK/mapper and application audio selection service, not Android audio rendering. */
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(
+    named = "EPHYRA_TEST_SERVER",
+    matches = "http://127[.]0[.]0[.]1:8096",
+)
+@ExtendWith(RobolectricExtension::class)
+@Config(sdk = [34], application = Application::class)
+class JellyfinLiveAudioSelectionTest {
+    @JvmField @RegisterExtension val contract = ContractServer()
+
+    @org.junit.jupiter.api.Test
+    fun actualSdkAndApplicationSelectBothTranscodedAudioTracks() = kotlinx.coroutines.test.runTest {
+        check(LiveServer.instance != null)
+        val playback = jellyfinAt(contract.baseUrl).playback
+        val item = ContractLibrary.movieWithExternalSubtitle
+        val settings = dev.jdtech.jellyfin.testing.FakePlayerSettings()
+        val requests = mutableListOf<Pair<dev.jdtech.jellyfin.domain.common.model.MediaSourceId?, Int?>>()
+        // Only the port is bridged: all requests below go through the real adapter and SDK
+        // to the disposable server, via the existing ID/token translating contract proxy.
+        val media = dev.jdtech.jellyfin.testing.fakeRole<dev.jdtech.jellyfin.application.playback.port.PlaybackMedia> { _, method, args ->
+            check(method.name.startsWith("getPlaybackSources"))
+            val sourceId = args[2] as dev.jdtech.jellyfin.domain.common.model.MediaSourceId?
+            val audioIndex = args[3] as Int?
+            requests += sourceId to audioIndex
+            playback.sources(dev.jdtech.jellyfin.domain.playback.port.PlaybackRequest(
+                itemId = args[0] as dev.jdtech.jellyfin.domain.common.model.ItemId,
+                target = args[1] as dev.jdtech.jellyfin.domain.playback.model.PlaybackTarget,
+                mediaSourceId = sourceId,
+                audioStreamIndex = audioIndex,
+                maxBitrate = args[4] as Int?,
+                includePath = true,
+            ))
+        }
+        val resolve = dev.jdtech.jellyfin.application.playback.service.ResolvePlayback(
+            media, settings, dev.jdtech.jellyfin.testing.FakeNetworkConnectivity(), qualityPerNetwork = true,
+        )
+        val choose = dev.jdtech.jellyfin.application.playback.service.TranscodeAudio(
+            resolve, dev.jdtech.jellyfin.testing.FakeSeriesTrackPreferences(),
+            dev.jdtech.jellyfin.application.log.port.AppLog.NONE,
+        )
+        val cap = 100_000
+        val original = kotlin.test.assertNotNull(resolve.resolve(item.id, maxBitrate = cap))
+        kotlin.test.assertTrue(original.source.transcoded)
+        kotlin.test.assertTrue(original.source.path.isNotBlank())
+        kotlin.test.assertFalse(original.source.playSessionId.isNullOrBlank())
+        val tracks = original.source.mediaStreams.filter {
+            it.type == dev.jdtech.jellyfin.domain.catalog.model.MediaStreamType.AUDIO &&
+                !it.isExternal && it.index != null
+        }
+        kotlin.test.assertEquals(2, tracks.size)
+        val english = tracks.single { it.language == "eng" && it.codec == "aac" }
+        val dutch = tracks.single { it.language in setOf("dut", "nld") && it.codec == "ac3" }
+        val defaultIndex = kotlin.test.assertNotNull(original.source.defaultAudioStreamIndex)
+        val other = listOf(english, dutch).single { it.index != defaultIndex }
+        val chosen = choose.choose(item, original, null, other.index, cap)
+        kotlin.test.assertEquals(other.index, chosen.audioStreamIndex)
+        kotlin.test.assertEquals(original.source.id, chosen.stream.source.id)
+        kotlin.test.assertEquals(other.index, chosen.stream.source.defaultAudioStreamIndex)
+        kotlin.test.assertTrue(chosen.stream.source.transcoded && chosen.stream.source.path.isNotBlank())
+        kotlin.test.assertFalse(chosen.stream.source.playSessionId.isNullOrBlank())
+        kotlin.test.assertEquals(cap, chosen.stream.cap)
+        val returned = choose.choose(item, chosen.stream, null, defaultIndex, cap)
+        kotlin.test.assertEquals(defaultIndex, returned.audioStreamIndex)
+        kotlin.test.assertEquals(original.source.id, returned.stream.source.id)
+        kotlin.test.assertEquals(defaultIndex, returned.stream.source.defaultAudioStreamIndex)
+        kotlin.test.assertTrue(returned.stream.source.transcoded && returned.stream.source.path.isNotBlank())
+        kotlin.test.assertFalse(returned.stream.source.playSessionId.isNullOrBlank())
+        kotlin.test.assertEquals(cap, returned.stream.cap)
+        kotlin.test.assertEquals(listOf(
+            null to null, original.source.id to other.index, original.source.id to defaultIndex,
+        ), requests.toList())
+        println("PASS actual SDK and application audio selection: two distinct indices, same source and cap, confirmed transcode sessions")
+    }
+}
