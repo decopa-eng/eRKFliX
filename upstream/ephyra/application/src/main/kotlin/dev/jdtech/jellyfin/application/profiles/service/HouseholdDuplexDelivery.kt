@@ -10,14 +10,9 @@ import java.security.SecureRandom
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.async
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -169,28 +164,19 @@ class HouseholdDuplexDelivery(private val store:HouseholdPairedStore,
      * socket read/write; committed durable updates retain their retry/ACK semantics. */
     private suspend fun <T> ownedSocket(socket: Socket, operation: suspend (Socket) -> T): T =
         socket.use { connected ->
-            coroutineScope {
-                val closer = launch(start = CoroutineStart.UNDISPATCHED) {
-                    suspendCancellableCoroutine<Unit> { continuation ->
-                        continuation.invokeOnCancellation { runCatching { connected.close() } }
+            lock.withLock {
+                supervisorScope {
+                    // A separately awaited worker cannot turn an expected socket-close
+                    // IOException into an unsolicited parent failure. Active failures
+                    // still propagate through await. Cancellation closes before the
+                    // supervisor joins the blocking worker; the mutex stays held until then.
+                    val worker = async(io) { operation(connected) }
+                    try {
+                        worker.await()
+                    } finally {
+                        runCatching { connected.close() }
+                        worker.cancel()
                     }
-                }
-                try {
-                    lock.withLock {
-                        withContext(io) {
-                            try {
-                                operation(connected)
-                            } catch (failure: java.io.IOException) {
-                                // Closing a socket to interrupt blocking I/O can surface a
-                                // SocketException. Preserve cancellation, not a child failure.
-                                // Active operations still propagate real transport errors.
-                                currentCoroutineContext().ensureActive()
-                                throw failure
-                            }
-                        }
-                    }
-                } finally {
-                    closer.cancel()
                 }
             }
         }

@@ -130,7 +130,7 @@ class HouseholdDuplexDeliveryTest {
         }
     }
 
-    @Test fun migratedApplicationStoreOwnsAndRevokesDuplexTransport()=runBlocking {
+    @Test fun migratedApplicationStoreOwnsAndRevokesDuplexTransport():Unit=runBlocking {
         val dir=Files.createTempDirectory("household-migrated-duplex").toFile()
         try {
             val stateA=HouseholdProfiles(profiles=listOf(HouseholdProfile(a,"A")),activeId=a,
@@ -234,6 +234,7 @@ class HouseholdDuplexDeliveryTest {
             assertEquals(beforeRepair,reopened.read())
             assertEquals(HouseholdMigratingStore.PairingState.ACTIVE,reopened.syncStatus().state)
             assertFails { reopened.activateConfirmed(newLedger,listOf(HouseholdLocalBinding(key,a,ma)),secret,true) }
+            Unit
         } finally {dir.deleteRecursively()}
     }
 
@@ -318,7 +319,15 @@ class HouseholdDuplexDeliveryTest {
                         delay(100)
                         withTimeout(2000L){sending.cancelAndJoin()}
                         assertFailsWith<CancellationException> { sending.await() }
-                        assertEquals(-1,withContext(Dispatchers.IO){stalled.getInputStream().read()})
+                        // No application data was sent; orderly EOF or an explicit peer reset
+                        // both prove the connection ended, but a read timeout does not.
+                        val ended=withContext(Dispatchers.IO){
+                            try { stalled.getInputStream().read()==-1 }
+                            catch(e:java.net.SocketException) {
+                                e.message?.contains("reset",ignoreCase=true)==true
+                            }
+                        }
+                        assertTrue(ended,"Cancelled connection must close, not remain readable")
                     }
                 }
             }
