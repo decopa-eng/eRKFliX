@@ -27,6 +27,10 @@ jobs:
       - name: Prepare short synthetic AVC AAC video
         run: |
           set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           command -v ffmpeg
           assets=project/upstream/ephyra/player/local/src/androidTest/assets
           mkdir -p "$assets"
