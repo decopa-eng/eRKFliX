@@ -1,11 +1,11 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 70, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 71, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
 - Selected debug candidate: [5808ae28](https://github.com/decopa-eng/eRKVision/commit/5808ae287869a90e190359cc594d9dfede80aecc), exact source used by branded build. Test-only [5bb236d8](https://github.com/decopa-eng/eRKVision/commit/5bb236d8f30b31b2c587c0496059182048acc1d5) admits API29 in two test guards and has byte-identical production code; not a different application candidate.
-- Current branded preview [51757415795](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795), workflow c215269a, job 160004365995: assembly and general regression steps SUCCESS; reusable engine instrumentation assembly SUCCESS; emulator boot active at checkpoint. No completed preview or accepted artifact yet.
+- Current branded preview [51757415795](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795), workflow c215269a, job 160004365995: completed SUCCESS. Eight debug APKs in [artifact 17838031329](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795/artifacts/17838031329), 573373461 bytes, digest sha256:b4fed6d891939353df90163bfb8874774a959ad3a648efbd58761fef13cfa389, expires 2026-12-28T08:55:41Z. Debug preview only, not final product acceptance.
 - Prior published experimental ZIP debug: [e80df03e](https://github.com/decopa-eng/eRKVision/commit/e80df03e76079a82d63bd161cb128fe3336bd99b), [51741701656](https://github.com/decopa-eng/eRKVision/actions/runs/51741701656), artifact [17830479886](https://github.com/decopa-eng/eRKVision/actions/runs/51741701656/artifacts/17830479886), recorded expiry 2026-12-28T06:58:17Z. Prior phone 4/4 actual scenarios and visual sample; not evidence of current isolated candidate. Original non-ZIP reference 2c8d66c5 / 51714952825 remains separate.
 - No release enablement, production signing, independent provider catalog or phone-as-remote scope change.
 
@@ -16,20 +16,20 @@ Revision 70, 2026-12-25. This is a scope-specific current status, not release or
 | Android API28 and API35 | PASS 22/22 | [51754967870](https://github.com/decopa-eng/eRKVision/actions/runs/51754967870), 5808ae28; actual worker, provider, cancellation, modes, limits, handoff and retry |
 | Android API29 | PASS 11/11 | [51756709988](https://github.com/decopa-eng/eRKVision/actions/runs/51756709988), production-identical test-only child; actual adapter JNI in all four ABIs statically checked |
 | Native adapter package | PASS 4/4 | Same API29 instrumentation APK: ARM64 4216 B, ARMv7 2868 B, x86 3188 B, x86_64 4184 B; not physical ARM runtime |
-| Branded phone/TV assembly and general regressions | PASS steps | [51757415795](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795), current exact build; no general test count claimed until log review |
-| Reusable engine and rendered screen | IN PROGRESS | Same preview; require actual text/SRT parity, rendered UI, eight ABI splits and complete artifact |
-| Full native ELF, ZIP alignment, signatures and SHA256 | PENDING | Exact-artifact workflow zip-branded-native-audit.yml; no duplicate product build; verify actual results independently of playback |
+| Branded phone/TV assembly and general regressions | PASS | [51757415795](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795), exact completed preview; no aggregate unit test count inferred from Gradle build success |
+| Reusable engine and rendered screen | PASS | Same preview: actual reusable translation instrumentation 1/1; phone screen smoke 1080x1920, 130818 bytes, 214 sampled colors, RGB variance 2077.5. Not visual design or playback acceptance. Eight ABI splits checked and uploaded. |
+| Full native ELF, ZIP alignment, signatures and SHA256 | IN PROGRESS | [51758886502](https://github.com/decopa-eng/eRKVision/actions/runs/51758886502), job 160009146134: exact artifact and complete eight-file hash manifest verified; all-native audit active. |
 | R8 consumer-rule JNI runtime | PASS 5/5 | [51758240572](https://github.com/decopa-eng/eRKVision/actions/runs/51758240572), actual API29 release-minified fixture, exact success marker and instrumentation code -1. Fixture-only, not full product release |
 | External SAF and bounded blocked acquisition | PRIOR PASS | [51750098807](https://github.com/decopa-eng/eRKVision/actions/runs/51750098807), test-only 9d6e120e child of older 9f675682; independent grant/revoke/regrant and late-open/busy recovery; exact-current integrated runtime separate |
 | Host death while worker live | PRIOR ORDERED RECOVERY PASS | [51753216407](https://github.com/decopa-eng/eRKVision/actions/runs/51753216407), 2ebd3862 on older combined source. Actual Binder death before ordered sweep; automatic restart before remote death not proven |
-| Current integrated phone playback/restart | OPEN | Exact preview artifact required; native selected track, skip, unsafe rejection, background cancel and real main process death/fresh playback |
-| Current integrated TV playback/visual | OPEN | Legitimate system picker and D-pad only; known DocumentsStub guard is not playback |
+| Current integrated phone playback/restart | IN PROGRESS | [51758886425](https://github.com/decopa-eng/eRKVision/actions/runs/51758886425), job 160009145770; exact artifact, native selected track, skip, unsafe rejection, background cancel and real main process death/fresh playback required |
+| Current integrated TV playback/visual | IN PROGRESS | Same runtime run, job 160009145465; legitimate system picker and D-pad only; known DocumentsStub guard is not playback |
 | Representative performance, physical TV/AVR/HDR, release/minified product | OPEN | Component and fixture evidence cannot close these gates |
 
 ## Next actions (in order)
 
-1. Inspect existing preview; R8 fixture passed, do not duplicate either. Repair only an observed failing step with narrow source/test changes.
-2. Require exact completed preview and inspect its automatically triggered full-native/signature audit and actual phone/TV playback runs. Do not publish a final APK on compile success alone.
+1. Preview and R8 fixture passed; do not duplicate either. Inspect exact full-native/signature audit and actual phone/TV playback runs.
+2. Repair only an observed failing step with narrow source/test changes. Do not promote the published debug preview to final release based on compile or component success.
 3. Inspect exact runtime screenshots/track evidence and report genuine picker/physical limits. If current artifact has a concrete defect, retain evidence and qualify the affected successor.
 4. Close actual remaining recovery/representative performance and physical gates before production enablement. No unverified provider or RAR admission. Owner-deferred F-087 and independent online catalog remain deferred, not blockers.
 
@@ -191,3 +191,9 @@ Added [ffd43327](https://github.com/decopa-eng/eRKVision/commit/ffd43327c551f770
 ## Revision 70 — exact R8 fixture runtime qualification passed — 2026-12-25
 
 [51758240572](https://github.com/decopa-eng/eRKVision/actions/runs/51758240572), job 160007036469, completed SUCCESS on exact ffd43327 fixture. Actual release-minified test APK x86_64 adapter 4152 bytes/two load segments passed static check. Actual API29 self-instrumentation logged PASS_MINIFIED_JNI_API29_MODES_5 and INSTRUMENTATION_CODE: -1. All five access modes verified via real unchanged production JNI adapter under R8. This closes the isolated consumer-rule/linkage fixture gate, not product release minification or physical ARM runtime. Current branded preview 51757415795 passed general regression and reusable engine instrumentation assembly; actual emulator boot active at inspection. No new builds, production changes or artifact claims.
+
+## Revision 71 — exact branded debug preview published; downstream acceptance active — 2026-12-25
+
+[51757415795](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795), job 160004365995, completed SUCCESS. Actual reusable translation instrumentation OK (1 test), exact separate track host parity. Phone launch screen 1080x1920, 130818 bytes, 214 sampled colors, RGB variance 2077.5: automated rendered-screen smoke, not human visual acceptance. General module regressions, all eight phone/TV debug APK identities, four ABI sets per target, exact ZIP adapter ELF checks and full ZIP alignment passed; upload [17838031329](https://github.com/decopa-eng/eRKVision/actions/runs/51757415795/artifacts/17838031329) succeeded (573373461 bytes, sha256:b4fed6d891939353df90163bfb8874774a959ad3a648efbd58761fef13cfa389, expires 2026-12-28T08:55:41Z). Adapter sizes in every product split: ARM64 4216, ARMv7 2868, x86 3188, x86_64 4184 bytes. Debug preview only, release and physical acceptance unchanged.
+
+Automated downstream [51758886502](https://github.com/decopa-eng/eRKVision/actions/runs/51758886502), job 160009146134, passed trusted harness and complete eight-APK SHA256 manifest verification; all-native/signature audit active. [51758886425](https://github.com/decopa-eng/eRKVision/actions/runs/51758886425) phone job 160009145770 and TV job 160009145465 active, harness self-tests passed; exact artifact verification underway at inspection. No final all-native, signature, TV picker, phone playback or physical evidence inferred. No duplicate build and no modification to preview/runtime/audit workflows. Next inspect these exact jobs, correct actual failures, retain scope boundaries. 
