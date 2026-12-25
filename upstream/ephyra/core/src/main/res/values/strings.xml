@@ -281,4 +281,6 @@
     <string name="ce_download_option_converted_single">Converted by the server</string>
     <string name="ce_download_option_dolby_vision" translatable="false">Dolby Vision</string>
     <string name="ce_download_option_first_episode">Sizes are for the first episode. The other episodes take the same version.</string>
+    <string name="erk_version_source_dimensions">Reported source: %1$d × %2$d</string>
+    <string name="erk_version_source_dimensions_unknown">Source dimensions unknown</string>
 </resources>

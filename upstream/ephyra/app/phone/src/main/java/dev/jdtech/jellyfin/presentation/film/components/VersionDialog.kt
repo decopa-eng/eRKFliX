@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.presentation.film.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.domain.catalog.model.ItemSource
+import dev.jdtech.jellyfin.domain.catalog.rule.reportedSourceVideoDimensions
 import dev.jdtech.jellyfin.domain.catalog.model.ItemSourceType
 import dev.jdtech.jellyfin.domain.common.model.MediaSourceId
 import dev.jdtech.jellyfin.domain.common.model.toMediaSourceId
@@ -52,7 +54,17 @@ fun VersionDialog(
                             ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(text = version.name, color = MaterialTheme.colorScheme.onSurface)
+                    Column {
+                        Text(text = version.name, color = MaterialTheme.colorScheme.onSurface)
+                        val dimensions = reportedSourceVideoDimensions(version)
+                        Text(
+                            text = if (dimensions != null)
+                                stringResource(CoreR.string.erk_version_source_dimensions, dimensions.width, dimensions.height)
+                            else stringResource(CoreR.string.erk_version_source_dimensions_unknown),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

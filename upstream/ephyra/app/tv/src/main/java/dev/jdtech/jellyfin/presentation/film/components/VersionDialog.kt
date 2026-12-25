@@ -23,6 +23,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.jdtech.jellyfin.core.R as CoreR
 import dev.jdtech.jellyfin.domain.catalog.model.ItemSource
+import dev.jdtech.jellyfin.domain.catalog.rule.reportedSourceVideoDimensions
 import dev.jdtech.jellyfin.domain.common.model.MediaSourceId
 import dev.jdtech.jellyfin.presentation.theme.spacings
 
@@ -53,6 +54,12 @@ fun VersionDialog(
                             selected = false,
                             onClick = { onSelect(version.id) },
                             headlineContent = { Text(text = version.name) },
+                            supportingContent = {
+                                val dimensions = reportedSourceVideoDimensions(version)
+                                Text(if (dimensions != null)
+                                    stringResource(CoreR.string.erk_version_source_dimensions, dimensions.width, dimensions.height)
+                                else stringResource(CoreR.string.erk_version_source_dimensions_unknown))
+                            },
                             modifier =
                                 if (index == 0) {
                                     Modifier.focusRequester(firstItemFocusRequester)
