@@ -1,0 +1,77 @@
+name: Release continuity offline qualification
+on:
+  push:
+    branches: [main]
+    paths: ['tools/release-continuity.py', '.github/workflows/release-continuity-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact verifier and run synthetic report tests
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 harness/tools/release-continuity.py --self-test
+      - name: Verify actual SDK signing and version gates on tiny disposable APK fixtures
+        run: |
+          set -euo pipefail
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          tools="$(dirname "$aapt")"
+          android="$(find "$ANDROID_HOME/platforms" -type f -name android.jar | sort -V | tail -1)"
+          test -x "$tools/apksigner"
+          work="$(mktemp -d "$RUNNER_TEMP/continuity.XXXXXXXX")"
+          trap 'rm -rf "$work"' EXIT
+          chmod 700 "$work"
+          # Ephemeral synthetic keys ONLY; not project signing identities.
+          # Never upload either keystore or fixture APK.
+          for key in one two; do
+            keytool -genkeypair -keystore "$work/$key.p12" -storetype PKCS12 -storepass fixture-only -keypass fixture-only -alias fixture -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable CI Fixture $key" >/dev/null 2>&1
+          done
+          mkdir -p "$work/lib/x86_64"
+          printf 'int fixture(void){return 0;}\n' | cc -x c -shared -fPIC -o "$work/lib/x86_64/libfixture.so" -
+          for code in 100 200; do
+            cat > "$work/AndroidManifest.xml" <<EOF
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.decopa.erkvision" android:versionCode="$code" android:versionName="0.0.$code">
+            <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+            <application android:label="Disposable fixture" android:hasCode="false"/>
+          </manifest>
+          EOF
+            "$aapt" package -f -M "$work/AndroidManifest.xml" -I "$android" -F "$work/$code.raw.apk"
+            (cd "$work" && "$aapt" add "$code.raw.apk" lib/x86_64/libfixture.so)
+            "$tools/zipalign" -f 4 "$work/$code.raw.apk" "$work/$code.aligned.apk"
+            "$tools/apksigner" sign --ks "$work/one.p12" --ks-key-alias fixture --ks-pass pass:fixture-only --key-pass pass:fixture-only --out "$work/$code.apk" "$work/$code.aligned.apk"
+          done
+          "$tools/apksigner" sign --ks "$work/two.p12" --ks-key-alias fixture --ks-pass pass:fixture-only --key-pass pass:fixture-only --out "$work/wrong.apk" "$work/200.aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$work/100.apk" > "$work/signer.txt"
+          signer="$(REPORT="$work/signer.txt" python3 - <<'PY'
+          import os, runpy
+          from pathlib import Path
+          helper=runpy.run_path("harness/tools/release-continuity.py")
+          print(helper["certificate"](Path(os.environ["REPORT"]).read_text()))
+          PY
+          )"
+          run=(python3 harness/tools/release-continuity.py --build-tools "$tools" --expected-signer "$signer" --role phone --abi x86_64)
+          mkdir -p evidence
+          "${run[@]}" --previous "$work/100.apk" --successor "$work/200.apk" | tee evidence/fixture-success.json
+          grep -F '"status": "STATIC_CONTINUITY_PASS"' evidence/fixture-success.json
+          if "${run[@]}" --previous "$work/100.apk" --successor "$work/wrong.apk" > evidence/wrong-signer.txt 2>&1; then exit 1; fi
+          grep -F 'BLOCKED: APK signer differs from approved release identity' evidence/wrong-signer.txt
+          if "${run[@]}" --previous "$work/200.apk" --successor "$work/100.apk" > evidence/downgrade.txt 2>&1; then exit 1; fi
+          grep -F 'BLOCKED: Successor versionCode must strictly increase' evidence/downgrade.txt
+          echo 'PASS actual SDK fixture continuity, foreign signer rejection, downgrade rejection'
+      - name: Preserve public test verdicts only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: release-continuity-fixture-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
