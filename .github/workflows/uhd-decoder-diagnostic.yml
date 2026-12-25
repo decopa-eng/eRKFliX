@@ -1,0 +1,108 @@
+name: Exact qualified baseline UHD decoder diagnostic
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/uhd-decoder-diagnostic.yml', 'ci/uhd-decoder-diagnostic.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-uhd-decoder-diagnostic
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact diagnostic harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/uhd-decoder-diagnostic.py
+      - name: Verify exact previously qualified artifact and extract one phone APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/decopa-eng/eRKVision/actions/runs/51798870933 | jq -e '.head_sha=="3b3128e52be374a6fa5bfe1b8209dc1abcaa88c3" and .path==".github/workflows/storage-integrated-debug-preview.yml" and .head_repository.full_name=="decopa-eng/eRKVision" and .conclusion=="success" and .status=="completed"' >/dev/null
+          gh api repos/decopa-eng/eRKVision/actions/runs/51801326070 | jq -e '.head_sha=="2f5cd502a0c249a2f9b87fa7fba1a767e093318a" and .path==".github/workflows/storage-preview-native-audit.yml" and .head_repository.full_name=="decopa-eng/eRKVision" and .conclusion=="success" and .status=="completed"' >/dev/null
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17854456998/zip > "$RUNNER_TEMP/storage.zip"
+          python3 - <<'PY'
+          import hashlib, os, runpy, shutil, zipfile
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          archive=root/"storage.zip"
+          helper=runpy.run_path("harness/tools/physical-preflight.py")
+          manifest=helper["verified_manifest"](archive,"storage")
+          assert len(manifest)==8 and helper["PREVIEWS"]["storage"]["source"]=="4a0098b54f1ab171533813489abbf57f4eb6e66b"
+          with zipfile.ZipFile(archive) as z, z.open("phone/phone-libre-x86_64-debug.apk") as src, (root/"phone.apk").open("wb") as dst:
+              shutil.copyfileobj(src,dst)
+          with (root/"phone.apk").open("rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()==manifest[("phone","x86_64")]
+          archive.unlink()
+          print("PASS exact qualified baseline APK 4a0098b5; not lifecycle successor")
+          PY
+          mkdir -p evidence
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$RUNNER_TEMP/phone.apk" > evidence/package.txt
+          grep -q "^package: name='com.decopa.erkvision.debug'" evidence/package.txt
+          grep -q "^native-code: 'x86_64'" evidence/package.txt
+      - name: Prepare bounded synthetic encoding tools
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          encoders="$(ffmpeg -hide_banner -encoders)"
+          grep -w libx264 <<< "$encoders"
+          grep -w libx265 <<< "$encoders"
+      - name: Boot exclusive API35 x86_64 emulator and install exact APK
+        run: |
+          set -euo pipefail
+          ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-uhd-diagnostic
+          test "$CI" = true
+          test "$ANDROID_SERIAL" = emulator-5554
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          deadline=$((SECONDS + 180))
+          state=""
+          while (( SECONDS < deadline )); do
+            state="$(timeout 10 adb shell am get-started-user-state 0 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$state" == RUNNING_UNLOCKED ]]; then break; fi
+            sleep 3
+          done
+          test "$state" = RUNNING_UNLOCKED
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb install "$RUNNER_TEMP/phone.apk"
+      - name: Measure six controlled decoder cases and retain actual failure evidence
+        run: |
+          set -euo pipefail
+          python3 harness/ci/uhd-decoder-diagnostic.py | tee evidence/diagnostic.txt
+      - name: Preserve diagnostics even on failure
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 20 adb logcat -d -b crash > evidence/crash.txt 2>&1 || true
+          timeout 15 adb emu kill || true
+      - name: Upload synthetic diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: uhd-decoder-diagnostic-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
