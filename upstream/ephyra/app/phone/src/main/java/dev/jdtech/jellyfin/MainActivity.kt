@@ -119,6 +119,7 @@ class MainActivity : AppCompatActivity() {
                         qrScanner = { enabled, onCode -> dev.jdtech.jellyfin.household.HouseholdQrScanEntry(enabled,onCode) },
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
+                        prepareLocalZipSubtitle = localDocumentPlayerFactory::prepareManualZipSubtitle,
                         analyzeLocalSubtitle = if (localDocumentPlayerFactory.hasSubtitleAnalysisModel()) localDocumentPlayerFactory::proposeSubtitleDelay else null,
                         translateLocalSubtitle = if (localDocumentPlayerFactory.hasTranslationModel()) localDocumentPlayerFactory::translateLocalSubtitle else null,
                         correctLocalSubtitleDrift = if (localDocumentPlayerFactory.hasSubtitleDriftModel()) localDocumentPlayerFactory::correctLocalSubtitleDrift else null,

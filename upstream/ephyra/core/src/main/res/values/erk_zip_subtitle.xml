@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_zip_open">Open video with ZIP subtitle (experimental)</string>
+    <string name="erk_zip_choose">Choose a subtitle from the ZIP</string>
+    <string name="erk_zip_skip">Continue without subtitle</string>
+</resources>

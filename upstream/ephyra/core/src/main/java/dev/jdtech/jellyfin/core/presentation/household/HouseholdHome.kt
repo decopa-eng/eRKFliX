@@ -66,6 +66,7 @@ internal fun HouseholdHome(
     pickerError: Boolean,
     onOpenLocalFile: (String) -> Unit,
     onOpenLocalWithSubtitle: (String, Boolean) -> Unit,
+    onOpenLocalWithZip: ((String) -> Unit)? = null,
     documentAccess: LocalDocumentAccess,
     voiceSearchPermissions: RuntimePermissions? = null,
     onReopenLocalFile: (HouseholdViewingState) -> Unit,
@@ -253,6 +254,11 @@ internal fun HouseholdHome(
                     }
                     TextButton(enabled = !busy, onClick = { onOpenLocalWithSubtitle(active.id, true) }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.erk_sidecar_legacy_tr))
+                    }
+                    if (onOpenLocalWithZip != null) {
+                        Button(enabled = !busy, onClick = { onOpenLocalWithZip(active.id) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.erk_zip_open))
+                        }
                     }
                     HouseholdAvatarControls(active, busy) { avatar ->
                         execute { service.setAvatar(active.id, avatar) }

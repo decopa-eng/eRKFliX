@@ -38,6 +38,13 @@ import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.function.BooleanSupplier
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.uuid.Uuid
 import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
@@ -56,6 +63,7 @@ internal data class LocalDocumentSelection(
     val uri: Uri,
     val subtitleUri: Uri? = null,
     val preferTurkishLegacy: Boolean = false,
+    val archiveZip: Boolean = false,
 )
 
 internal fun localDocumentKey(uriText: String): HouseholdMediaKey {
@@ -75,6 +83,7 @@ internal fun LocalDocumentPlayback(
     analyzeLocalSubtitle: AnalyzeLocalSubtitle?,
     translateLocalSubtitle: TranslateLocalSubtitle?,
     correctLocalSubtitleDrift: CorrectLocalSubtitleDrift?,
+    prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
     onClose: () -> Unit,
 ) {
     val pip = rememberLocalPip(pipEnabled)
@@ -110,6 +119,26 @@ internal fun LocalDocumentPlayback(
     var saveFailed by remember { mutableStateOf(false) }
     var closing by remember { mutableStateOf(false) }
     val saveLock = remember { Mutex() }
+    // Scope the experimental ZIP request to this exact local playback composition.
+    val archiveCurrent = remember(selection) { AtomicBoolean(true) }
+    val archiveReleased = remember(player, selection) { CompletableDeferred<Unit>() }
+    var archiveAttached by remember(selection) { mutableStateOf(false) }
+    var archiveChoice by remember(selection) { mutableStateOf<LocalZipChoiceRequest?>(null) }
+
+    suspend fun chooseArchive(names: List<String>): Int? = withContext(Dispatchers.Main.immediate) {
+        currentCoroutineContext().ensureActive()
+        require(archiveCurrent.get() && service.canAccess(selection.profileId))
+        val request = LocalZipChoiceRequest(names.toList(), CompletableDeferred())
+        archiveChoice = request
+        try {
+            request.answer.await().also {
+                currentCoroutineContext().ensureActive()
+                require(archiveCurrent.get() && service.canAccess(selection.profileId))
+            }
+        } finally {
+            if (archiveChoice === request) archiveChoice = null
+        }
+    }
 
     LaunchedEffect(selection.uri, resolver) {
         // Query only the user-selected document's display name, not a filesystem path.
@@ -149,6 +178,8 @@ internal fun LocalDocumentPlayback(
     fun close() {
         if (closing || favoriteBusy || grantBusy || presentationSaving) return
         closing = true
+        archiveCurrent.set(false)
+        archiveChoice?.answer?.complete(null)
         player?.pause()
         scope.launch {
             checkpoint()
@@ -231,6 +262,11 @@ internal fun LocalDocumentPlayback(
         DisposableEffect(player, lifecycle) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_STOP) {
+                    if (selection.archiveZip && !archiveAttached) {
+                        archiveCurrent.set(false)
+                        archiveChoice?.answer?.complete(null)
+                        onClose()
+                    }
                     player.pause()
                     scope.launch { checkpoint() }
                 }
@@ -258,9 +294,11 @@ internal fun LocalDocumentPlayback(
             player.addListener(listener)
             lifecycle.addObserver(observer)
             onDispose {
+                archiveCurrent.set(false)
+                archiveChoice?.answer?.complete(null)
                 player.removeListener(listener)
                 lifecycle.removeObserver(observer)
-                player.release()
+                try { player.release() } finally { archiveReleased.complete(Unit) }
             }
         }
         LaunchedEffect(player, selection) {
@@ -278,13 +316,29 @@ internal fun LocalDocumentPlayback(
                 val item = MediaItem.Builder().setUri(selection.uri)
                 val external = selection.subtitleUri?.let { uri ->
                     try {
-                        importLocalSubtitle(uri, subtitleRoot, selection.preferTurkishLegacy).also { subtitleImportFailed = it == null }
+                        if (selection.archiveZip) {
+                            val prepare = requireNotNull(prepareLocalZipSubtitle)
+                            withContext(Dispatchers.IO) {
+                                Files.createDirectories(subtitleRoot.parentFile!!.toPath())
+                                Files.createDirectory(subtitleRoot.toPath(),
+                                    PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+                            }
+                            prepare(uri, subtitleRoot, BooleanSupplier { archiveCurrent.get() }, ::chooseArchive)
+                        } else {
+                            importLocalSubtitle(uri, subtitleRoot, selection.preferTurkishLegacy).also { subtitleImportFailed = it == null }
+                        }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
                         subtitleImportFailed = true
                         null
                     }
+                }
+                if (selection.archiveZip) {
+                    currentCoroutineContext().ensureActive()
+                    require(service.canAccess(selection.profileId)) { "Profile is locked" }
+                    currentCoroutineContext().ensureActive()
+                    require(archiveCurrent.get() && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
                 }
                 importedSubtitle = external
                 if (external != null) {
@@ -303,6 +357,7 @@ internal fun LocalDocumentPlayback(
                         hasExplicitSidecar = external != null,
                     )
                 }
+                if (selection.archiveZip) archiveAttached = true
                 player.setMediaItem(item.build(), previous?.positionMs ?: 0L)
                 player.prepare()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) player.play()
@@ -328,10 +383,18 @@ internal fun LocalDocumentPlayback(
                 failed = true
             } finally {
                 if (selection.subtitleUri != null) {
-                    withContext(NonCancellable + Dispatchers.IO) { subtitleRoot.deleteRecursively() }
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        // An attached ZIP sidecar belongs to the player until release.
+                        if (selection.archiveZip && archiveAttached) archiveReleased.await()
+                        subtitleRoot.deleteRecursively()
+                    }
                 }
             }
         }
+    }
+
+    archiveChoice?.let { request ->
+        LocalZipSubtitleChoice(request)
     }
 
     // The activity is edge-to-edge; keep the Close control out of system bars and cutouts.

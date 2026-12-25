@@ -46,6 +46,13 @@ jobs:
           assert int(s.attrib['tests'])==8 and all(int(s.attrib.get(k,0))==0 for k in ('failures','errors','skipped'))
           print('PASS actual player module ZIP/SRT component tests=8')
           PY
+      - name: Compile phone and TV debug UI wiring
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :app:phone:compileLibreDebugKotlin :app:tv:compileDebugKotlin
       - name: Assemble actual player library instrumentation
         working-directory: project/upstream/ephyra
         run: |

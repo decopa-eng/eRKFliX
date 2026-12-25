@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_zip_open">ZIP altyazıyla video aç (deneysel)</string>
+    <string name="erk_zip_choose">ZIP arşivinden altyazı seç</string>
+    <string name="erk_zip_skip">Altyazısız devam et</string>
+</resources>

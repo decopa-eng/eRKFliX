@@ -60,6 +60,19 @@ class LocalDocumentPlayerFactory @Inject constructor(
         select: suspend (List<ManualZipSubtitleSession.Choice>) -> ManualZipSubtitleSession.Choice?,
     ): ExternalSubtitle? = AndroidZipSubtitleImport(application).prepare(uri, root, encoding, runtimeMs, current, select)
 
+    /** Debug UI adapter keeps player-local implementation types out of the core UI module. */
+    suspend fun prepareManualZipSubtitle(
+        uri: Uri,
+        root: File,
+        current: BooleanSupplier,
+        select: suspend (List<String>) -> Int?,
+    ): ExternalSubtitle? = prepareZipSubtitle(uri, root, ManualZipSubtitleSession.Encoding.AUTO, 0L, current) { choices ->
+        select(choices.map { it.name })?.let { index ->
+            require(index in choices.indices) { "Invalid archive selection" }
+            choices[index]
+        }
+    }
+
     fun hasTranslationModel(): Boolean = LocalSrtTranslation.available(application)
 
     suspend fun translateLocalSubtitle(source: ExternalSubtitle,root: File,progress:(Int,Int)->Unit): ExternalSubtitle? =

@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
 import android.content.ActivityNotFoundException
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -59,28 +60,35 @@ fun HouseholdStartGate(
     openExistingServer: Boolean = false,
     localPipEnabled: Boolean = false,
     voiceSearchPermissions: RuntimePermissions? = null,
+    prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
     var selection by remember { mutableStateOf<LocalDocumentSelection?>(null) }
     var requestedProfile by rememberSaveable { mutableStateOf<String?>(null) }
-    val resolver = LocalContext.current.contentResolver
+    val context = LocalContext.current
+    val zipRoute = prepareLocalZipSubtitle?.takeIf { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
+    val resolver = context.contentResolver
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     var pickerError by remember { mutableStateOf(false) }
     var wantsSubtitle by rememberSaveable { mutableStateOf(false) }
     var preferTurkishLegacy by rememberSaveable { mutableStateOf(false) }
+    var wantsZip by rememberSaveable { mutableStateOf(false) }
     var subtitleProfile by rememberSaveable { mutableStateOf<String?>(null) }
     var subtitleVideo by rememberSaveable { mutableStateOf<String?>(null) }
     val subtitlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val profileId = subtitleProfile
         val video = subtitleVideo?.let(Uri::parse)
         val legacy = preferTurkishLegacy
+        val zip = wantsZip
+        wantsZip = false
         preferTurkishLegacy = false
         subtitleProfile = null
         subtitleVideo = null
         if (profileId != null && video?.scheme == "content") {
-            if (uri == null || uri.scheme == "content") {
-                selection = LocalDocumentSelection(profileId, video, uri, preferTurkishLegacy = uri != null && legacy)
+            if (zip && zipRoute == null) pickerError = true
+            else if (uri == null || uri.scheme == "content") {
+                selection = LocalDocumentSelection(profileId, video, uri, preferTurkishLegacy = uri != null && legacy && !zip, archiveZip = uri != null && zip)
             } else pickerError = true
         }
     }
@@ -89,7 +97,10 @@ fun HouseholdStartGate(
         val withSubtitle = wantsSubtitle
         requestedProfile = null
         wantsSubtitle = false
-        if (uri == null || profileId == null || uri.scheme != "content" || !withSubtitle) preferTurkishLegacy = false
+        if (uri == null || profileId == null || uri.scheme != "content" || !withSubtitle) {
+            preferTurkishLegacy = false
+            wantsZip = false
+        }
         if (uri != null && profileId != null) {
             if (uri.scheme != "content") pickerError = true
             else if (!withSubtitle) selection = LocalDocumentSelection(profileId, uri)
@@ -97,22 +108,26 @@ fun HouseholdStartGate(
                 subtitleProfile = profileId
                 subtitleVideo = uri.toString()
                 try {
-                    subtitlePicker.launch(arrayOf("*/*"))
+                    subtitlePicker.launch(if (wantsZip) arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream") else arrayOf("*/*"))
                 } catch (_: ActivityNotFoundException) {
                     subtitleProfile = null
                     subtitleVideo = null
+                    wantsZip = false
                     preferTurkishLegacy = false
                     pickerError = true
                 } catch (_: SecurityException) {
                     subtitleProfile = null
                     subtitleVideo = null
+                    wantsZip = false
                     preferTurkishLegacy = false
                     pickerError = true
                 }
             }
         }
     }
-    fun pickVideo(profileId: String, withSubtitle: Boolean, legacy: Boolean = false) {
+    fun pickVideo(profileId: String, withSubtitle: Boolean, legacy: Boolean = false, zip: Boolean = false) {
+        if (zip && zipRoute == null) return
+        wantsZip = withSubtitle && zip
         requestedProfile = profileId
         wantsSubtitle = withSubtitle
         preferTurkishLegacy = withSubtitle && legacy
@@ -122,11 +137,13 @@ fun HouseholdStartGate(
         } catch (_: ActivityNotFoundException) {
             requestedProfile = null
             wantsSubtitle = false
+            wantsZip = false
             preferTurkishLegacy = false
             pickerError = true
         } catch (_: SecurityException) {
             requestedProfile = null
             wantsSubtitle = false
+            wantsZip = false
             preferTurkishLegacy = false
             pickerError = true
         }
@@ -152,7 +169,7 @@ fun HouseholdStartGate(
     if (local != null) {
         ErkHouseholdTheme {
             Surface(Modifier.fillMaxSize()) {
-                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift) { selection = null }
+                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift, prepareLocalZipSubtitle = zipRoute) { selection = null }
             }
         }
     } else if (!serverMode) {
@@ -180,6 +197,7 @@ fun HouseholdStartGate(
                 },
                 onOpenLocalFile = { pickVideo(it, false) },
                 onOpenLocalWithSubtitle = { profileId, legacy -> pickVideo(profileId, true, legacy) },
+                onOpenLocalWithZip = zipRoute?.let { { profileId: String -> pickVideo(profileId, true, zip = true) } },
             )
         }
     } else if (serverReady) {
