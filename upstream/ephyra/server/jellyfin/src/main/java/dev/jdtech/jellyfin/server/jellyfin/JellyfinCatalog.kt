@@ -281,19 +281,25 @@ class JellyfinCatalog(private val api: JellyfinApi, private val pin: ActiveServe
         val scope = SuggestionAccount(identity.serverId, identity.userId)
         val ranked = try {
             withTimeoutOrNull(2_000L) {
-                val knownGenres = if (candidates.all { !it.genres.isNullOrEmpty() }) {
-                    candidates.associate { it.id to it.genres.orEmpty() }
-                } else {
-                    val ids = candidates.map { it.id }
-                    api.libraryApi.getItems(
+                val knownGenres = candidates.associate { it.id to it.genres.orEmpty() }.toMutableMap()
+                val missing = candidates.filter { it.genres.isNullOrEmpty() }.map { it.id }
+                if (missing.isNotEmpty()) {
+                    val response = api.libraryApi.getItems(
                         userId = user,
-                        ids = ids,
+                        ids = missing,
                         fields = listOf(ItemFields.GENRES),
-                        limit = ids.size,
+                        limit = missing.size,
                         enableImages = false,
                         enableTotalRecordCount = false,
-                    ).content.items.filter { it.id in ids }
-                        .associate { it.id to it.genres.orEmpty() }
+                    ).content.items
+                    // Enrichment is optional. Never overwrite known base metadata or
+                    // choose an arbitrary row for an ambiguous ID. Oversized responses
+                    // cannot replace any base evidence; unrequested IDs are ignored.
+                    if (response.size <= missing.size) {
+                        for ((id, rows) in response.filter { it.id in missing }.groupBy { it.id }) {
+                            if (rows.size == 1) knownGenres[id] = rows.single().genres.orEmpty()
+                        }
+                    }
                 }
                 if (knownGenres.values.all { it.isEmpty() }) return@withTimeoutOrNull null
                 suspend fun evidence(filter: SdkItemFilter) =
