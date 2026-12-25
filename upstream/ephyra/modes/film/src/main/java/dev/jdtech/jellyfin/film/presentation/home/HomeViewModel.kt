@@ -359,6 +359,7 @@ internal constructor(
         val token = reloadPolicy.begin()
         if (!silent) updateState { it.copy(isLoading = true, error = null) }
         var server: Server? = null
+        var loadedUserId: UserId? = null
         var loaded = false
         var fromStore = false
         var storeAnswered = false
@@ -371,6 +372,7 @@ internal constructor(
                 // load that a new current user started can be early: what it fetched would be the
                 // previous user's rows under the new user's name.
                 val userId = user.getOrNull()?.id
+                loadedUserId = userId
                 if (userId != null && !clientActsFor(userId)) {
                     Timber.w("The client is not signed in as the current user: no Home load")
                     updateState { it.copy(isLoading = false) }
@@ -465,7 +467,7 @@ internal constructor(
             }
         if (load?.value == generation.get()) retryAfterStore(storeAnswered)
         // CE (#1054): the downloads are not what the next start with the server shows first.
-        if (current && !fromStore) saveRows(server)
+        if (current && !fromStore) saveRows(server, loadedUserId, load)
     }
 
     /**
@@ -544,12 +546,17 @@ internal constructor(
     }
 
     /** The rows of a full load, for the next cold start (#251). */
-    private suspend fun saveRows(server: Server?) {
+    private suspend fun saveRows(server: Server?, userId: UserId?, load: LoadGeneration?) {
         val cache = homeCache ?: return
-        val user = _state.value.user ?: return
-        if (server == null || _state.value.downloadsOnly) return
-        if (!homeSettings.cacheRows) return
-        cache.write(server.id, user.id, _state.value)
+        val serverId = server?.id ?: return
+        if (userId == null || !homeSettings.cacheRows) return
+        // Capture one immutable state and its original account together. A switch
+        // after this point can leave an old account's cache, but cannot relabel it.
+        val snapshot = synchronized(switchLock) {
+            if (load?.value != generation.get()) null
+            else _state.value.cacheSnapshotFor(serverId, userId)
+        } ?: return
+        cache.write(serverId, userId, snapshot)
     }
 
     /** Runs [block], turning a failure into a logged result. A row keeps what it showed. */

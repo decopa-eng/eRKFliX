@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.film.presentation.home
 
 import dev.jdtech.jellyfin.domain.common.model.UserId
+import dev.jdtech.jellyfin.domain.common.model.ServerId
 import dev.jdtech.jellyfin.domain.server.model.Server
 import dev.jdtech.jellyfin.domain.server.model.User
 import dev.jdtech.jellyfin.models.HomeItem
@@ -63,3 +64,8 @@ data class HomeState(
             HomeState(server = server, useEpisodeImages = useEpisodeImages)
         }
 }
+
+/** Only rows from this load's exact account may be saved under its cache key. */
+internal fun HomeState.cacheSnapshotFor(serverId: ServerId, userId: UserId): HomeState? =
+    takeIf { !it.downloadsOnly && it.server?.id == serverId &&
+        it.user?.id == userId && it.user?.serverId == serverId }

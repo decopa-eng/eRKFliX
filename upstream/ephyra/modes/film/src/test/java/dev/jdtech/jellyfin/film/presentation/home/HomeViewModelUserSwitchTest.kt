@@ -92,6 +92,7 @@ class HomeViewModelUserSwitchTest {
 
     /** Set to hold the next requests for [alice] until it opens. */
     private var aliceGate: Gate? = null
+    private var includeSuggestions = false
 
     /** Requests that wait for the test, suspended until it opens the gate. */
     private class Gate {
@@ -209,6 +210,46 @@ class HomeViewModelUserSwitchTest {
             assertEquals(bob, state.user)
             assertEquals(listOf(bobItem), state.resumeSection?.homeSection?.items)
             assertEquals(listOf(bobItem), state.nextUpSection?.homeSection?.items)
+        }
+
+    @Test
+    fun `late suggestion rows cannot appear under the replacement account`() =
+        runTest(dispatcher) {
+            includeSuggestions = true
+            homeShowsAlice()
+            assertEquals(listOf(aliceItem), viewModel.state.value.suggestionsSection?.items)
+            val gate = Gate()
+            aliceGate = gate
+            val oldLoad = viewModel.loadData(silent = true)
+            advanceUntilIdle()
+            assertEquals(3, gate.held)
+            users[bob.id] = bob
+            pickOnUsersScreen(bob)
+            advanceUntilIdle()
+            assertEquals(bob.id, viewModel.state.value.user?.id)
+            assertEquals(listOf(bobItem), viewModel.state.value.suggestionsSection?.items)
+            aliceGate = null
+            gate.open()
+            advanceUntilIdle()
+            assertTrue(oldLoad.isCompleted)
+            assertEquals(bob.id, viewModel.state.value.user?.id)
+            assertEquals(listOf(bobItem), viewModel.state.value.suggestionsSection?.items)
+        }
+
+    @Test
+    fun `cache snapshot cannot be relabeled for another account or server`() =
+        runTest(dispatcher) {
+            includeSuggestions = true
+            val state = homeShowsAlice()
+            val id = server.id
+            assertEquals(state, state.cacheSnapshotFor(id, alice.id))
+            assertNull(state.cacheSnapshotFor(id, bob.id))
+            val other = "other-server".toServerId()
+            assertNull(state.cacheSnapshotFor(other, alice.id))
+            assertNull(state.copy(user = alice.copy(serverId = other)).cacheSnapshotFor(id, alice.id))
+            assertNull(state.copy(downloadsOnly = true).cacheSnapshotFor(id, alice.id))
+            assertNull(state.copy(user = null).cacheSnapshotFor(id, alice.id))
+            assertNull(state.copy(server = null).cacheSnapshotFor(id, alice.id))
         }
 
     @Test
@@ -396,7 +437,11 @@ class HomeViewModelUserSwitchTest {
                 "getNextUpItems" ->
                     @Suppress("UNCHECKED_CAST")
                     rowsOf(sessionUser, args!!.last() as Continuation<Any?>)
-                "getSuggestions",
+                "getSuggestions" ->
+                    if (includeSuggestions) {
+                        @Suppress("UNCHECKED_CAST")
+                        rowsOf(sessionUser, args!!.last() as Continuation<Any?>)
+                    } else ItemsResult(emptyList<Any>())
                 "getHomeLibraries" -> ItemsResult(emptyList<Any>())
                 "refreshCurrentUserImage" -> Unit
                 "getUserId" -> sessionUser?.id ?: throw IllegalStateException("signed out")
