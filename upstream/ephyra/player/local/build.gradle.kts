@@ -58,6 +58,8 @@ dependencies {
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    // Match the phone/TV apps' existing extension in this isolated PCM test APK.
+    androidTestImplementation(libs.media3.ffmpeg.decoder)
     // Isolated experimental preview only; exact CI model asset required.
     implementation(libs.onnxruntime.android)
     implementation(libs.litert.translation.runtime)

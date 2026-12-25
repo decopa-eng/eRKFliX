@@ -132,21 +132,25 @@ class LocalAudioCodecMatrixInstrumentedTest {
                     Thread.sleep(100)
                 }
                 main {
-                    check(engine.playerError == null && engine.isPlaying && advanced && progress >= 2000)
+                    check(engine.playerError == null && engine.isPlaying && advanced && progress >= 2000) {
+                        "clock state=${engine.playbackState} playing=${engine.isPlaying} advanced=$advanced progress=$progress decoder=$decoder tracks=${engine.currentTracks.groups.map { it.type to it.isSelected }}"
+                    }
                 }
                 val format = requireNotNull(selected)
-                check(format.sampleMimeType == fixture.mime && format.channelCount == channels && format.sampleRate == 48000)
+                check(format.sampleMimeType == fixture.mime && format.channelCount == channels && format.sampleRate == 48000) {
+                    "source mime=${format.sampleMimeType} channels=${format.channelCount} rate=${format.sampleRate}"
+                }
                 val pcm = probe.snapshot()
                 check(pcm.rate == 48000 && pcm.encoding == C.ENCODING_PCM_16BIT &&
-                    pcm.frames >= 48000 && pcm.minimumActive >= 1000)
-                check(pcm.channels == channels || (channels == 6 && pcm.channels == 2))
+                    pcm.frames >= 48000 && pcm.minimumActive >= 1000) { "PCM probe $pcm" }
+                check(pcm.channels == channels || (channels == 6 && pcm.channels == 2)) { "PCM channels $pcm" }
                 val name = decoder ?: "raw-no-decoder-callback"
                 check(name.matches(Regex("[A-Za-z0-9._-]{1,128}")))
                 check(fixture.name == "pcm" || decoder != null)
                 Log.i(TAG, "PASS fixture=$id mime=${format.sampleMimeType} source_channels=$channels pcm_channels=${pcm.channels} rate=${pcm.rate} frames=${pcm.frames} min_active=${pcm.minimumActive} progress_ms=$progress decoder=$name")
             } catch (e: Exception) {
                 failures.add(id)
-                Log.e(TAG, "FAIL fixture=$id type=${e.javaClass.simpleName} message=${e.message?.take(160)}")
+                Log.e(TAG, "FAIL fixture=$id type=${e.javaClass.simpleName} message=${e.message?.take(400)}", e)
             } finally {
                 main { player?.release() }
                 file.delete()
