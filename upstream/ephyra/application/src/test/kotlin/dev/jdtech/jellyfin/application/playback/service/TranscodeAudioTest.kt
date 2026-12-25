@@ -66,10 +66,11 @@ class TranscodeAudioTest {
         playing: StoredChoice? = null,
         picked: Int? = null,
         preferredLanguage: String? = settings.preferredAudioLanguage,
+        sourceOverride: ItemSource? = null,
     ) =
         transcodeAudio.choose(
             item,
-            ResolvedStream(source(transcodes, audio = null), cap = 0),
+            ResolvedStream(sourceOverride ?: source(transcodes, audio = null), cap = 0),
             playing,
             picked,
             maxBitrate = 0,
@@ -231,6 +232,53 @@ class TranscodeAudioTest {
         assertNull(audioStreamIndex(StoredChoice("nld", null, 0), streams))
         assertNull(audioStreamIndex(StoredChoice("deu", null, 0), streams))
         assertEquals(1, audioStreamIndex(StoredChoice("eng", null, 0), streams))
+    }
+
+
+    @Test
+    fun `remembered numeric index is not reused across different versions`() = runTest {
+        assertEquals(DUTCH, choose(picked = DUTCH).audioStreamIndex)
+        val alternate = source(true, null).copy(
+            id = "alternate".toMediaSourceId(),
+            mediaStreams = listOf(stream(ENGLISH, "eng", "English"), stream(DUTCH, "jpn", "Japanese")),
+        )
+        assertEquals(ENGLISH, choose(sourceOverride = alternate).audioStreamIndex)
+        assertEquals(listOf<Int?>(DUTCH), requests)
+        // Returning to the original version can still use its unchanged choice.
+        assertEquals(DUTCH, choose().audioStreamIndex)
+        assertEquals(listOf<Int?>(DUTCH, DUTCH), requests)
+    }
+
+    @Test
+    fun `remembered index is not reused after track metadata changes in the same source`() = runTest {
+        choose(picked = DUTCH)
+        val changed = source(true, null).copy(
+            mediaStreams = listOf(stream(ENGLISH, "eng", "English"), stream(DUTCH, "tur", "Turkish")),
+        )
+        assertEquals(ENGLISH, choose(sourceOverride = changed).audioStreamIndex)
+        assertEquals(listOf<Int?>(DUTCH), requests)
+    }
+
+    @Test
+    fun `removed remembered track falls through to preferred language`() = runTest {
+        choose(picked = DUTCH)
+        val changed = source(true, null).copy(
+            mediaStreams = listOf(stream(ENGLISH, "eng", "English"), stream(3, "dut", "Nederlands")),
+        )
+        assertEquals(3, choose(sourceOverride = changed, preferredLanguage = "nld").audioStreamIndex)
+        assertEquals(listOf<Int?>(DUTCH, 3), requests)
+    }
+
+    @Test
+    fun `ambiguous remembered and explicit indices are not requested`() = runTest {
+        choose(picked = DUTCH)
+        val ambiguous = source(true, null).copy(
+            mediaStreams = listOf(stream(ENGLISH, "eng", "English"),
+                stream(DUTCH, "dut", "Nederlands"), stream(DUTCH, "tur", "Turkish")),
+        )
+        assertEquals(ENGLISH, choose(sourceOverride = ambiguous, picked = DUTCH).audioStreamIndex)
+        assertEquals(ENGLISH, choose(sourceOverride = ambiguous, preferredLanguage = "tur").audioStreamIndex)
+        assertEquals(listOf<Int?>(DUTCH), requests)
     }
 
     private fun saved(language: String, title: String) =

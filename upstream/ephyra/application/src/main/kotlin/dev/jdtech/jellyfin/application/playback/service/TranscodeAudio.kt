@@ -9,6 +9,7 @@ import dev.jdtech.jellyfin.domain.catalog.model.ItemSourceType
 import dev.jdtech.jellyfin.domain.catalog.model.MediaStream
 import dev.jdtech.jellyfin.domain.catalog.model.MediaStreamType
 import dev.jdtech.jellyfin.domain.common.model.ItemId
+import dev.jdtech.jellyfin.domain.common.model.MediaSourceId
 import dev.jdtech.jellyfin.domain.playback.rule.StoredChoice
 import dev.jdtech.jellyfin.domain.playback.rule.TrackCandidate
 import dev.jdtech.jellyfin.domain.playback.rule.matchSeriesTrack
@@ -75,9 +76,11 @@ class TranscodeAudio(
     /**
      * CE (#580): the audio stream each item was last requested with, by the server's index. The
      * stream of a transcode does not say which track it carries, so a quality switch from one
-     * transcode to another has only this to keep the track.
+     * transcode to another has only this to keep the track. A numeric index belongs
+     * to its source and current track metadata, not to every version of the item.
      */
-    private val requested = HashMap<ItemId, Int>()
+    private data class RequestedTrack(val sourceId: MediaSourceId, val track: MediaStream)
+    private val requested = HashMap<ItemId, RequestedTrack>()
 
     /**
      * [resolved], the stream found for [item], with the audio track it should carry. In order: the
@@ -100,16 +103,22 @@ class TranscodeAudio(
         val source = resolved.source
         if (!source.transcoded) return ChosenAudio(resolved, null)
         val default = ChosenAudio(resolved, source.defaultAudioStreamIndex)
+        val audio = transcodeAudioStreams(source.mediaStreams)
+        val remembered = requested[item.id]?.takeIf { previous ->
+            previous.sourceId == source.id &&
+                audio.singleOrNull { it.index == previous.track.index } == previous.track
+        }?.track?.index
         val index =
             picked?.takeIf { index ->
-                transcodeAudioStreams(source.mediaStreams).any { it.index == index }
+                audio.count { it.index == index } == 1
             }
                 ?: playing?.let { audioStreamIndex(it, source.mediaStreams) }
                 ?: savedAudioChoice(item)?.let { audioStreamIndex(it, source.mediaStreams) }
-                ?: requested[item.id]
+                ?: remembered
                 ?: preferredAudioStreamIndex(source, preferredLanguage)
                 ?: return default
-        requested[item.id] = index
+        val track = audio.singleOrNull { it.index == index } ?: return default
+        requested[item.id] = RequestedTrack(source.id, track)
         if (index == source.defaultAudioStreamIndex) return default
         return try {
             resolvePlayback
