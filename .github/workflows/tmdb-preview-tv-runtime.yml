@@ -141,6 +141,12 @@ jobs:
             grep -Fx 'PASS background cancels unresolved ZIP selection without publication or archive change' evidence/zip-runtime.txt
             grep -Fx 'PASS abrupt main process death recovers only marked ZIP root and fresh playback' evidence/zip-runtime.txt
           fi
+      - name: Verify actual installed product TMDB closed gate and healthy inspection
+        run: |
+          set -euo pipefail
+          python3 harness/ci/tmdb-product-closed-gate-smoke.py --self-test
+          timeout 240 python3 harness/ci/tmdb-product-closed-gate-smoke.py tv | tee evidence/tmdb-product-runtime.txt
+          grep -Fx 'PASS actual product TMDB closed settings and healthy-file inspection preserve profile and private records' evidence/tmdb-product-runtime.txt
       - name: Collect disposable emulator diagnostics
         if: always()
         run: |
