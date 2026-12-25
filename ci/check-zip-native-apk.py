@@ -10,6 +10,11 @@ ABI = {"armeabi-v7a": (1, 40), "arm64-v8a": (2, 183),
 PAGE = 16384
 
 
+def page_for_abi(abi):
+    # Android 16 KiB devices use 64-bit ABIs. Legacy 32-bit builds need 4 KiB.
+    return PAGE if ABI[abi][0] == 2 else 4096
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -17,6 +22,7 @@ def require(condition, message):
 
 def check_elf(data, abi):
     cls, machine = ABI[abi]
+    page = page_for_abi(abi)
     require(len(data) >= 64 and data[:4] == b"\x7fELF", "not an ELF library")
     require(data[4:7] == bytes((cls, 1, 1)), "ELF class/endianness/version mismatch")
     require(struct.unpack_from("<HH", data, 16) == (3, machine), "ELF type/machine mismatch")
@@ -41,8 +47,9 @@ def check_elf(data, abi):
         else:
             _, _, offset, vaddr, _, filesz, memsz, align = values
         require(filesz <= memsz and offset + filesz <= len(data), "invalid load segment extent")
-        require(align >= PAGE and align & (align - 1) == 0
-                and offset % align == vaddr % align, "ELF load segment not 16 KiB compatible")
+        require(align >= page and align & (align - 1) == 0
+                and offset % align == vaddr % align,
+                f"{abi} ELF load segment not {page // 1024} KiB compatible (p_align={align})")
     require(loads > 0, "ELF contains no load segments")
     return loads
 
@@ -64,7 +71,8 @@ def check_apk(path, library, expected_abis):
                 require(len(header) == 30 and header[:4] == b"PK\x03\x04", "invalid ZIP local header")
                 name_len, extra_len = struct.unpack_from("<HH", header, 26)
                 data_offset = info.header_offset + 30 + name_len + extra_len
-                require(data_offset % PAGE == 0, "stored JNI library not 16 KiB ZIP aligned")
+                require(data_offset % page_for_abi(abi) == 0,
+                        f"{abi} stored JNI library not {page_for_abi(abi) // 1024} KiB ZIP aligned")
             elif info.compress_type != zipfile.ZIP_DEFLATED:
                 raise ValueError("unsupported native library compression method")
             print(f"PASS {path.name} {abi} {library} bytes={info.file_size} loads={loads}")

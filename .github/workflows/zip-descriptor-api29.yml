@@ -82,8 +82,8 @@ jobs:
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "${{ matrix.api }}"
           mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
           test "${#apks[@]}" -eq 1
-          # All four ABIs must be present; page-size requirements are checked
-          # on the actual adapter without making a claim for other libraries.
+          # All four ABIs must be present; enforce 16 KiB on 64-bit and
+          # 4 KiB on legacy 32-bit adapter binaries.
           python3 ../../../preflight/ci/check-zip-native-apk.py "${apks[0]}" --library liberkvision_archive_fd.so --abi armeabi-v7a --abi arm64-v8a --abi x86 --abi x86_64
           adb install -t "${apks[0]}"
           mkdir -p ../../../evidence
