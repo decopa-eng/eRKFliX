@@ -158,7 +158,8 @@ jobs:
               if ! grep -q "^package: name='com.decopa.erkvision.debug'" "$stem.badging.txt"; then failed=1; fi
               if ! grep -q "^application-label:'eRKVISION Debug'" "$stem.badging.txt"; then failed=1; fi
               "$aapt" dump xmltree "$apk" AndroidManifest.xml > "$stem.manifest.txt"
-              if grep -E '^[[:space:]]*E: (instrumentation|activity.*DisplayFixtureActivity|activity.*DisplayCoverActivity)([[:space:]]|$)' "$stem.manifest.txt"; then failed=1; fi
+              if grep -E '^[[:space:]]*E: instrumentation([[:space:]]|$)' "$stem.manifest.txt"; then failed=1; fi
+              if grep -E 'DisplayFixtureActivity|DisplayCoverActivity' "$stem.manifest.txt"; then failed=1; fi
               if ! timeout 180 "$apksigner" verify --verbose --print-certs "$apk" > "$stem.signature.txt" 2>&1; then failed=1; fi
               if ! unzip -p "$apk" assets/erkvision/translation/model.tflite | sha256sum | grep -F '6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723' > "$stem.model.txt"; then failed=1; fi
               if ! unzip -p "$apk" assets/erkvision/silero_vad_16k_op15.onnx | sha256sum | grep -F '59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b' > "$stem.vad.txt"; then failed=1; fi
