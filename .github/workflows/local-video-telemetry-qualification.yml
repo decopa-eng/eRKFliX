@@ -1,0 +1,84 @@
+name: Local video telemetry qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/local-video-telemetry-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  telemetry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: f4cd6c32537655924bc6b3d57193793cd9375ab8
+    steps:
+      - name: Fetch exact playback candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=3 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Verify exact two-commit three-path telemetry delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "dfa39ab95fece814588298bd602d9ab36f4978d3"
+          test "$(git rev-parse HEAD^^)" = "f4b8ffa4bf72da7f5e6190dd045b6c645f372265"
+          git diff --name-only HEAD^^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDocumentPlayerFactory.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetry.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetryTest.kt
+          PATHS
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
+      - name: Execute full player and architecture regressions
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          mkdir -p ../../../evidence
+          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest :architecture:test | tee ../../../evidence/telemetry.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases=[c for p in Path("player/local/build/test-results/testDebugUnitTest").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+          assert len(cases)>=554 and all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+          expected={"renderer names are bounded and never admit paths or newlines",
+              "renderer counts preserve actual zero and reject invalid values",
+              "startup is separate from requested post frame buffering",
+              "no frame or invalid clock is unknown not zero",
+              "first frame without observed buffering has unknown startup",
+              "paused buffering closes interval and terminal snapshot cannot change",
+              "startup buffering still present at first frame is not a post frame stall",
+              "unobserved transition out of startup is not a measured zero"}
+          selected=[c for c in cases if c.get("classname","").endswith(".LocalVideoTelemetryTest")]
+          assert len(selected)==8 and {c.get("name","").removesuffix("()") for c in selected}==expected
+          print("PASS eight exact local telemetry tests")
+          arch=[c for p in Path("architecture/build/test-results/test").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+          assert len(arch)>=75 and all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in arch)
+          print("PASS player total",len(cases),"architecture",len(arch))
+          PY
+          git diff --exit-code -- docs/architecture
+      - name: Preserve exact player and architecture evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: local-video-telemetry-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/
+            project/upstream/ephyra/architecture/build/test-results/test/
+          retention-days: 3
+          if-no-files-found: warn
