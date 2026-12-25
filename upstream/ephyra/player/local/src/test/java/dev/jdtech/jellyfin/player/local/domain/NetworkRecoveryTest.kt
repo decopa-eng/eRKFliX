@@ -129,4 +129,55 @@ class NetworkRecoveryTest {
         now = 9 * 60_000L + NetworkRecovery.GIVE_UP_MS - 1
         assertEquals(Check.RETRY, recovery.check("b"))
     }
+
+    @Test
+    fun `timer and network callbacks share one retry interval`() {
+        recovery.onError(connectionFailed, "a", true)
+        assertEquals(Check.RETRY, recovery.check("a"))
+        repeat(100) {
+            assertEquals(OnError.KEEP_WAITING, recovery.onError(connectionFailed, "a", true))
+            assertEquals(Check.WAIT, recovery.check("a"))
+        }
+        now = NetworkRecovery.RETRY_INTERVAL_MS - 1
+        assertEquals(Check.WAIT, recovery.check("a"))
+        now++
+        assertEquals(Check.RETRY, recovery.check("a"))
+        assertEquals(Check.WAIT, recovery.check("a"))
+    }
+
+    @Test
+    fun `offline or busy checks do not consume the first eligible retry`() {
+        recovery.onError(connectionFailed, "a", true)
+        assertEquals(Check.WAIT, recovery.check("a", readyToRetry = false))
+        now = 1
+        assertEquals(Check.RETRY, recovery.check("a"))
+        now += NetworkRecovery.RETRY_INTERVAL_MS
+        assertEquals(Check.WAIT, recovery.check("a", readyToRetry = false))
+        assertEquals(Check.RETRY, recovery.check("a"))
+    }
+
+    @Test
+    fun `deadline holds even when not eligible and callbacks are frequent`() {
+        recovery.onError(connectionFailed, "a", true)
+        var attempts = 0
+        for (time in 0L until NetworkRecovery.GIVE_UP_MS step 100L) {
+            now = time
+            if (recovery.check("a") == Check.RETRY) attempts++
+        }
+        assertEquals(40, attempts)
+        now = NetworkRecovery.GIVE_UP_MS
+        assertEquals(Check.GIVE_UP, recovery.check("a", readyToRetry = false))
+        assertEquals(Check.STOPPED, recovery.check("a"))
+    }
+
+    @Test
+    fun `new item or ended wait receives a fresh interval without stale reservation`() {
+        recovery.onError(connectionFailed, "a", true)
+        assertEquals(Check.RETRY, recovery.check("a"))
+        assertEquals(OnError.WAIT, recovery.onError(connectionFailed, "b", true))
+        assertEquals(Check.RETRY, recovery.check("b"))
+        recovery.stop()
+        assertEquals(OnError.WAIT, recovery.onError(connectionFailed, "b", true))
+        assertEquals(Check.RETRY, recovery.check("b"))
+    }
 }

@@ -1609,10 +1609,11 @@ constructor(
     }
 
     private fun retryAfterNetworkLoss(onlyWhenOnline: Boolean) {
-        when (networkRecovery.check(player.currentMediaItem?.mediaId)) {
+        val ready = player.playbackState == Player.STATE_IDLE &&
+            player.isCommandAvailable(Player.COMMAND_PREPARE) && (!onlyWhenOnline || connectivity.isOnline())
+        when (networkRecovery.check(player.currentMediaItem?.mediaId, readyToRetry = ready)) {
+            NetworkRecovery.Check.WAIT -> Unit
             NetworkRecovery.Check.RETRY -> {
-                if (onlyWhenOnline && !connectivity.isOnline()) return
-                if (player.playbackState != Player.STATE_IDLE) return
                 // Keeps the position, and playWhenReady: paused while waiting stays paused.
                 Timber.d("Loading again after the connection was lost")
                 player.prepare()
