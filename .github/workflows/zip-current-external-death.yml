@@ -22,19 +22,25 @@ jobs:
           git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           git -C project checkout --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
-          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$EXTERNAL_SHA"
-          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$DEATH_SHA"
+          git init external-fixture
+          git -C external-fixture fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$EXTERNAL_SHA"
+          git -C external-fixture checkout --detach FETCH_HEAD
+          test "$(git -C external-fixture rev-parse HEAD)" = "$EXTERNAL_SHA"
+          git init death-fixture
+          git -C death-fixture fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$DEATH_SHA"
+          git -C death-fixture checkout --detach FETCH_HEAD
+          test "$(git -C death-fixture rev-parse HEAD)" = "$DEATH_SHA"
           prefix=upstream/ephyra/player/local/src/androidTest
           tests=$prefix/java/dev/jdtech/jellyfin/player/local/archive
-          git -C project archive "$EXTERNAL_SHA" ci/fixtures/zip-documents-provider "$tests/IsolatedExternalDocumentInstrumentedTest.kt" | tar -x -C project
-          git -C project archive "$DEATH_SHA" "$tests/ZipClientDeathInstrumentedTest.kt" "$tests/ZipDeathFixtureClientService.kt" | tar -x -C project
+          git -C external-fixture archive "$EXTERNAL_SHA" ci/fixtures/zip-documents-provider "$tests/IsolatedExternalDocumentInstrumentedTest.kt" | tar -x -C project
+          git -C death-fixture archive "$DEATH_SHA" "$tests/ZipClientDeathInstrumentedTest.kt" "$tests/ZipDeathFixtureClientService.kt" | tar -x -C project
           python3 - <<'PY'
           import os, pathlib, subprocess, xml.etree.ElementTree as ET
           root = pathlib.Path("project")
           path = "upstream/ephyra/player/local/src/androidTest/AndroidManifest.xml"
           ns = "{http://schemas.android.com/apk/res/android}"
           current = ET.parse(root / path)
-          prior = ET.fromstring(subprocess.check_output(["git","-C","project","show",os.environ["DEATH_SHA"]+":"+path]))
+          prior = ET.fromstring(subprocess.check_output(["git","-C","death-fixture","show",os.environ["DEATH_SHA"]+":"+path]))
           service = prior.find("./application/service")
           assert service is not None and service.get(ns+"exported") == "false"
           assert service.get(ns+"process") == ":zip_ci_client"
@@ -48,11 +54,12 @@ jobs:
           for f in "$tests/IsolatedExternalDocumentInstrumentedTest.kt" "$tests/ZipClientDeathInstrumentedTest.kt" "$tests/ZipDeathFixtureClientService.kt"; do
             if git -C project cat-file -e "$SOURCE_SHA:$f" 2>/dev/null; then exit 1; fi
             prior="$DEATH_SHA"
-            if [[ "$f" == *IsolatedExternalDocumentInstrumentedTest.kt ]]; then prior="$EXTERNAL_SHA"; fi
-            git -C project show "$prior:$f" | cmp - "project/$f"
+            fixture=death-fixture
+            if [[ "$f" == *IsolatedExternalDocumentInstrumentedTest.kt ]]; then prior="$EXTERNAL_SHA"; fixture=external-fixture; fi
+            git -C "$fixture" show "$prior:$f" | cmp - "project/$f"
           done
           for f in AndroidManifest.xml FixtureDocumentsProvider.java GrantControlReceiver.java; do
-            git -C project show "$EXTERNAL_SHA:ci/fixtures/zip-documents-provider/$f" | cmp - "project/ci/fixtures/zip-documents-provider/$f"
+            git -C external-fixture show "$EXTERNAL_SHA:ci/fixtures/zip-documents-provider/$f" | cmp - "project/ci/fixtures/zip-documents-provider/$f"
           done
           test "$(git -C project ls-files --others --exclude-standard | wc -l)" -eq 6
           echo "PASS exact source and test-only fixture overlay"
@@ -152,7 +159,8 @@ jobs:
           PY
       - name: Stop disposable emulator
         if: always()
-        run: timeout 10 adb emu kill || true
+        run: |
+          if command -v adb >/dev/null 2>&1; then timeout 10 adb emu kill || true; fi
       - name: Preserve exact test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
