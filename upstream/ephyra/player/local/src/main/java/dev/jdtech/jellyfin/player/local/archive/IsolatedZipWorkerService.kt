@@ -3,6 +3,8 @@ package dev.jdtech.jellyfin.player.local.archive
 import android.app.Service
 import android.content.Intent
 import android.os.Bundle
+import android.os.Debug
+import android.os.SystemClock
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -157,10 +159,20 @@ class IsolatedZipWorkerService : Service() {
         }
     }
 
+    private fun pssKiB(): Int = Debug.MemoryInfo().let {
+        Debug.getMemoryInfo(it)
+        it.totalPss
+    }
+
     private fun execute(task: Task, operation: Int, index: Int, name: String,
                         encoding: StrictSrt.Encoding, runtime: Long) {
         var code = ZipWorkerProtocol.REJECTED
         var detail = 0
+        val startMs = SystemClock.elapsedRealtime()
+        val startCpu = Process.getElapsedCpuTime()
+        var pssBefore = -1
+        var pssAfter = -1
+        var outputBytes = -1L
         try {
             ParcelFileDescriptor.AutoCloseInputStream(task.input).use { input ->
                 ParcelFileDescriptor.AutoCloseOutputStream(task.output).use { output ->
@@ -178,6 +190,7 @@ class IsolatedZipWorkerService : Service() {
                         OsConstants.S_ISREG(sourceStat.st_mode))
                     val stop = BooleanSupplier { task.terminal.get() }
                     tell(task.reply, ZipWorkerProtocol.STARTED, task.id, Process.myUid())
+                    pssBefore = pssKiB()
                     when (operation) {
                         ZipWorkerProtocol.COPY -> {
                             val buffer = ByteArray(PrivateArchiveStage.CHUNK)
@@ -230,6 +243,8 @@ class IsolatedZipWorkerService : Service() {
                     }
                     BoundedZip32.checkCancel(stop)
                     output.fd.sync()
+                    outputBytes = Os.fstat(output.fd).st_size
+                    pssAfter = pssKiB()
                 }
             }
             code = ZipWorkerProtocol.COMPLETE
@@ -241,7 +256,17 @@ class IsolatedZipWorkerService : Service() {
                 task.timer?.cancel(false)
                 runCatching { task.reply.binder.unlinkToDeath(task.clientDeath, 0) }
                 active.compareAndSet(task, null)
-                runCatching { tell(task.reply, code, task.id, detail) }
+                runCatching {
+                    task.reply.send(Message.obtain(null, code, task.id, detail).apply {
+                        if (code == ZipWorkerProtocol.COMPLETE) data = Bundle().apply {
+                            putLong("elapsedMs", SystemClock.elapsedRealtime() - startMs)
+                            putLong("cpuMs", Process.getElapsedCpuTime() - startCpu)
+                            putInt("pssBeforeKiB", pssBefore)
+                            putInt("pssAfterKiB", pssAfter)
+                            putLong("outputBytes", outputBytes)
+                        }
+                    })
+                }
             }
         }
     }
