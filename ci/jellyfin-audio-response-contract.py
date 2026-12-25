@@ -31,8 +31,10 @@ uid = login["User"]["Id"]
 server = call("GET", "/System/Info/Public")
 assert server["ProductName"] == "Jellyfin Server" and server["StartupWizardCompleted"]
 for attempt in range(60):
-    items = call("GET", "/Items?" + urlencode({"userId":uid,"Recursive":"true","IncludeItemTypes":"Movie","SearchTerm":"Tracks Movie","Fields":"MediaSources"}))["Items"]
-    matches = [i for i in items if i["Name"] == "Tracks Movie"]
+    items = call("GET", "/Items?" + urlencode({"userId":uid,"Recursive":"true","IncludeItemTypes":"Movie","Fields":"MediaSources"}))["Items"]
+    # Metadata providers are disabled; Jellyfin keeps the generated folder's year suffix.
+    (evidence/"fixture-discovery.json").write_text(json.dumps([{"name":i["Name"],"sources":len(i.get("MediaSources") or [])} for i in items],indent=2)+"\n")
+    matches = [i for i in items if i["Name"] in ("Tracks Movie", "Tracks Movie (2022)")]
     if len(matches)==1 and len(matches[0].get("MediaSources") or [])==1:
         break
     time.sleep(2)
