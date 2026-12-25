@@ -273,6 +273,11 @@ class TmdbSharedUiInstrumentedTest {
         compose.onNodeWithText("TMDB’de ara").performScrollTo().performClick()
         waitText("Sentetik Dizi · 2020")
         waitForImeHidden()
+        if (instrumentation.targetContext.packageManager.hasSystemFeature("android.software.leanback")) {
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasText("Sentetik Dizi · 2020") and isFocused()).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
         compose.onNodeWithText("Sentetik Dizi · 2020").performScrollTo().performClick()
         waitText("Arka plan görselini göster")
         compose.onNodeWithText("Arka plan görselini göster").performScrollTo().performClick()

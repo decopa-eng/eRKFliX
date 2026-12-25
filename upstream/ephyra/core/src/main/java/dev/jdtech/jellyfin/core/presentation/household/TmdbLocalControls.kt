@@ -274,13 +274,14 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
     var focusAfterSearch by remember(record) { mutableStateOf(false) }
     LaunchedEffect(busy, focusAfterSearch, found) {
         if (!busy && focusAfterSearch) {
-            focusAfterSearch = false
             if (isTv) {
                 // Restore the real actionable D-pad target after the editor closes.
                 androidx.compose.runtime.withFrameNanos { }
                 if (found?.matches?.isNotEmpty() == true) resultFocus.requestFocus()
                 else searchFocus.requestFocus()
             }
+            // Do not invalidate the effect's key before the frame/focus work ends.
+            focusAfterSearch = false
         }
     }
     AlertDialog(
