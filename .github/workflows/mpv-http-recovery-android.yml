@@ -13,7 +13,7 @@ jobs:
   telemetry:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     env:
-      SOURCE_SHA: 7d81d62d6474bd0eaa903255ed163ad6a1f48994
+      SOURCE_SHA: df504e84a24622656607683b715b718f7ec3c67d
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -40,7 +40,7 @@ jobs:
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "4cea5c8d103d4224e70cf953bc80628e43a5db30"
+          test "$(git rev-parse HEAD^)" = "7d81d62d6474bd0eaa903255ed163ad6a1f48994"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
           cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
           upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/MpvHttpRecoveryInstrumentedTest.kt
@@ -149,7 +149,13 @@ jobs:
           adb reverse --list | grep -F 'tcp:18765 tcp:18765'
           adb logcat -c
           runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          set +e
           timeout 330 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.MpvHttpRecoveryInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/runtime.txt
+          instrument_rc=$?
+          set -e
+          adb logcat -d -s eRKVISION.MpvHttpDiagnostic:I '*:S' | tee ../../../evidence/native-diagnostic.txt
+          cat ../../../evidence/http-server.txt
+          test "$instrument_rc" -eq 0
           adb logcat -d -s eRKVISION.MpvHttpFixture:I '*:S' > ../../../evidence/telemetry.txt
           python3 - <<'PY'
           import re
