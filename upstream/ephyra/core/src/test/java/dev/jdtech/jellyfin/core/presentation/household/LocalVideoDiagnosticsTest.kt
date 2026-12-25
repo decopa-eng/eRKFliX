@@ -3,6 +3,9 @@ package dev.jdtech.jellyfin.core.presentation.household
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.ColorInfo
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import dev.jdtech.jellyfin.core.R
 import org.junit.Assert.assertEquals
@@ -55,5 +58,42 @@ class LocalVideoDiagnosticsTest {
         assertEquals(emptyList<String>(), displayHdrLabels(intArrayOf()))
         assertEquals(listOf("Dolby Vision", "HDR10", "HLG", "HDR10+", "#99"),
             displayHdrLabels(intArrayOf(4, 2, 3, 1, 2, 99)))
+    }
+
+    @Test
+    fun reportedBitDepthIsIndependentOfTransferAndUnknownIsNotEightBit() {
+        val color = ColorInfo.Builder().setLumaBitdepth(10).setChromaBitdepth(12)
+            .setColorTransfer(C.COLOR_TRANSFER_SDR).build()
+        val info = localVideoTrackInfo(Format.Builder().setColorInfo(color).build())
+        assertEquals(10, info.lumaBitDepth)
+        assertEquals(12, info.chromaBitDepth)
+        assertEquals(C.COLOR_TRANSFER_SDR, info.transfer)
+        val unset = localVideoTrackInfo(Format.Builder().setColorInfo(ColorInfo.Builder().build()).build())
+        assertNull(unset.lumaBitDepth)
+        assertNull(unset.chromaBitDepth)
+        assertNull(unset.transfer)
+    }
+
+    private fun videoGroup(id: String, selected: BooleanArray): Tracks.Group {
+        val formats = Array(selected.size) { i ->
+            Format.Builder().setId("$id-$i").setSampleMimeType("video/hevc")
+                .setWidth(1920 + i * 1920).setHeight(1080 + i * 1080).build()
+        }
+        return Tracks.Group(TrackGroup(id, *formats), selected.size > 1,
+            IntArray(selected.size) { C.FORMAT_HANDLED }, selected)
+    }
+
+    @Test
+    fun onlyOneSelectedVideoRepresentationIsReported() {
+        assertEquals(3840, selectedVideo(Tracks(listOf(videoGroup("video", booleanArrayOf(false,true)))))?.width)
+        assertNull(selectedVideo(Tracks(listOf(videoGroup("video", booleanArrayOf(false,false))))))
+        assertNull(selectedVideo(Tracks.EMPTY))
+    }
+
+    @Test
+    fun adaptiveOrMultipleGroupSelectionDoesNotInventCurrentRepresentation() {
+        assertNull(selectedVideo(Tracks(listOf(videoGroup("adaptive", booleanArrayOf(true,true))))))
+        assertNull(selectedVideo(Tracks(listOf(videoGroup("a", booleanArrayOf(true)),
+            videoGroup("b", booleanArrayOf(true))))))
     }
 }

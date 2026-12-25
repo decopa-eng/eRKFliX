@@ -127,6 +127,8 @@
     <string name="erk_video_fps" translatable="false">Parçada bildirilen kare hızı: %1$s</string>
     <string name="erk_video_bitrate" translatable="false">Bildirilen ortalama bit hızı: %1$s</string>
     <string name="erk_video_transfer" translatable="false">Kaynak renk aktarımı: %1$s</string>
+    <string name="erk_video_luma_depth" translatable="false">Kaynak parlaklık bit derinliği: %1$s</string>
+    <string name="erk_video_chroma_depth" translatable="false">Kaynak renk bit derinliği: %1$s</string>
     <string name="erk_video_transfer_pq" translatable="false">PQ (ST 2084)</string>
     <string name="erk_video_transfer_hlg" translatable="false">HLG</string>
     <string name="erk_video_transfer_sdr" translatable="false">SDR</string>

@@ -40,6 +40,8 @@ internal data class LocalVideoTrackInfo(
     val frameRate: Float?,
     val averageBitrate: Int?,
     val transfer: Int?,
+    val lumaBitDepth: Int? = null,
+    val chromaBitDepth: Int? = null,
 )
 
 @OptIn(UnstableApi::class)
@@ -50,7 +52,9 @@ internal fun localVideoTrackInfo(format: Format): LocalVideoTrackInfo = LocalVid
     height = format.height,
     frameRate = format.frameRate.takeIf { it.isFinite() && it > 0f },
     averageBitrate = format.averageBitrate.takeIf { it > 0 },
-    transfer = format.colorInfo?.colorTransfer,
+    transfer = format.colorInfo?.colorTransfer?.takeIf { it != Format.NO_VALUE },
+    lumaBitDepth = format.colorInfo?.lumaBitdepth?.takeIf { it > 0 },
+    chromaBitDepth = format.colorInfo?.chromaBitdepth?.takeIf { it > 0 },
 )
 
 @OptIn(UnstableApi::class)
@@ -62,10 +66,19 @@ internal fun localVideoTransferLabel(transfer: Int?): Int = when (transfer) {
 }
 
 @OptIn(UnstableApi::class)
-private fun selectedVideo(tracks: Tracks): LocalVideoTrackInfo? {
-    val group = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO && it.isSelected } ?: return null
-    val index = (0 until group.length).firstOrNull { group.isTrackSelected(it) } ?: return null
-    return localVideoTrackInfo(group.getTrackFormat(index))
+internal fun selectedVideo(tracks: Tracks): LocalVideoTrackInfo? {
+    // An adaptive selection may mark multiple representations selected.
+    // Tracks alone cannot identify which one the decoder currently consumes.
+    var selected: Format? = null
+    for (group in tracks.groups) {
+        if (group.type != C.TRACK_TYPE_VIDEO) continue
+        for (i in 0 until group.length) {
+            if (!group.isTrackSelected(i)) continue
+            if (selected != null) return null
+            selected = group.getTrackFormat(i)
+        }
+    }
+    return selected?.let(::localVideoTrackInfo)
 }
 
 
@@ -162,6 +175,8 @@ internal fun LocalVideoDiagnostics(player: Player) {
                 Text(stringResource(R.string.erk_video_fps, track?.frameRate?.let { "$it fps" } ?: unknown))
                 Text(stringResource(R.string.erk_video_bitrate, track?.averageBitrate?.let { "$it bit/s" } ?: unknown))
                 Text(stringResource(R.string.erk_video_transfer, stringResource(localVideoTransferLabel(track?.transfer))))
+                Text(stringResource(R.string.erk_video_luma_depth, track?.lumaBitDepth?.let { "$it bit" } ?: unknown))
+                Text(stringResource(R.string.erk_video_chroma_depth, track?.chromaBitDepth?.let { "$it bit" } ?: unknown))
                 Text(stringResource(R.string.erk_display_mode, displayInfo.mode ?: unknown))
                 val hdr = displayInfo.hdr
                 Text(stringResource(R.string.erk_display_hdr, when {
