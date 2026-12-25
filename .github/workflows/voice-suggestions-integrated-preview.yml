@@ -55,11 +55,13 @@ jobs:
           set -euo pipefail
           git init project
           cd project
-          git fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          # Both ancestors are within the verified 40-commit source interval.
+          # Fetch once: repeated shallow fetches can rewrite .git/shallow.
+          git fetch --depth=64 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$BASELINE_SHA"
-          test "$(git rev-parse FETCH_HEAD)" = "$BASELINE_SHA"
+          test "$(git rev-parse "$BASELINE_SHA^{commit}")" = "$BASELINE_SHA"
+          git merge-base --is-ancestor "$BASELINE_SHA" "$SOURCE_SHA"
           git diff --name-only "$BASELINE_SHA" "$SOURCE_SHA" | LC_ALL=C sort > "$RUNNER_TEMP/tmdb-changed.txt"
           cat > "$RUNNER_TEMP/tmdb-expected.txt" <<'PATHS'
           upstream/ephyra/app/phone/build.gradle.kts
@@ -125,8 +127,10 @@ jobs:
           PATHS
           diff -u "$RUNNER_TEMP/tmdb-expected.txt" "$RUNNER_TEMP/tmdb-changed.txt"
           test "$(wc -l < "$RUNNER_TEMP/tmdb-changed.txt")" -eq 60
-          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$PREVIOUS_PREVIEW_SHA"
-          test "$(git rev-parse FETCH_HEAD)" = "$PREVIOUS_PREVIEW_SHA"
+          test "$(git rev-parse "$PREVIOUS_PREVIEW_SHA^{commit}")" = "$PREVIOUS_PREVIEW_SHA"
+          git merge-base --is-ancestor "$PREVIOUS_PREVIEW_SHA" "$SOURCE_SHA"
+          test "$(git rev-list --count "$BASELINE_SHA..$SOURCE_SHA")" -eq 40
+          test "$(git rev-list --count "$PREVIOUS_PREVIEW_SHA..$SOURCE_SHA")" -eq 5
           git diff --name-only "$PREVIOUS_PREVIEW_SHA" "$SOURCE_SHA" | LC_ALL=C sort > "$RUNNER_TEMP/successor-changed.txt"
           cat > "$RUNNER_TEMP/successor-expected.txt" <<'PATHS'
           upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVoiceSearch.kt
