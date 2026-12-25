@@ -1,0 +1,92 @@
+name: Same signer actual Android continuity fixture
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/same-signer-runtime-fixture.yml', 'ci/same-signer-runtime-fixture.py', 'ci/fixtures/ContinuityActivity.java']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-same-signer-runtime-fixture
+  cancel-in-progress: false
+jobs:
+  fixture:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact fixture and check harness syntax
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/same-signer-runtime-fixture.py
+      - name: Assemble two tiny fixture APKs with one disposable signer
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          work="$(mktemp -d "$RUNNER_TEMP/continuity.XXXXXXXX")"
+          chmod 700 "$work"
+          echo "FIXTURE_DIR=$work" >> "$GITHUB_ENV"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          tools="$(dirname "$aapt")"
+          android="$(find "$ANDROID_HOME/platforms" -type f -name android.jar | sort -V | tail -1)"
+          mkdir "$work/classes" "$work/dex"
+          javac -source 8 -target 8 -classpath "$android" -d "$work/classes" harness/ci/fixtures/ContinuityActivity.java
+          "$tools/d8" --min-api 28 --lib "$android" --output "$work/dex" "$work/classes/dev/erkvision/fixture/continuity/ContinuityActivity.class"
+          keytool -genkeypair -keystore "$work/fixture.p12" -storetype PKCS12 -storepass fixture-only -keypass fixture-only -alias fixture -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Disposable Runtime Fixture" >/dev/null 2>&1
+          for code in 100 200; do
+            cat > "$work/AndroidManifest.xml" <<EOF
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.erkvision.fixture.continuity" android:versionCode="$code" android:versionName="0.0.$code">
+            <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+            <application android:label="Disposable continuity fixture" android:allowBackup="false">
+              <activity android:name=".ContinuityActivity" android:exported="true"/>
+            </application>
+          </manifest>
+          EOF
+            "$aapt" package -f -M "$work/AndroidManifest.xml" -I "$android" -F "$work/$code.raw.apk"
+            (cd "$work/dex" && "$aapt" add "$work/$code.raw.apk" classes.dex)
+            "$tools/zipalign" -f 4 "$work/$code.raw.apk" "$work/$code.aligned.apk"
+            "$tools/apksigner" sign --ks "$work/fixture.p12" --ks-key-alias fixture --ks-pass pass:fixture-only --key-pass pass:fixture-only --out "$work/$code.apk" "$work/$code.aligned.apk"
+            "$tools/apksigner" verify --verbose --print-certs "$work/$code.apk" > "evidence/$code.signer.txt"
+            "$aapt" dump badging "$work/$code.apk" > "evidence/$code.badging.txt"
+            grep -F "package: name='dev.erkvision.fixture.continuity' versionCode='$code'" "evidence/$code.badging.txt"
+            if grep -Fx application-debuggable "evidence/$code.badging.txt"; then exit 1; fi
+          done
+          rm "$work/fixture.p12"
+          python3 - <<'PY'
+          import runpy
+          from pathlib import Path
+          signer=runpy.run_path("harness/tools/release-continuity.py")["certificate"]
+          a,b=(signer(Path(f"evidence/{n}.signer.txt").read_text()) for n in (100,200))
+          assert a==b
+          print("PASS actual fixture common signer",a)
+          PY
+      - name: Boot exclusive disposable API35 emulator
+        run: |
+          set -euo pipefail
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-same-signer
+      - name: Require actual successful update and unchanged private state
+        run: |
+          set -euo pipefail
+          timeout 480 python3 harness/ci/same-signer-runtime-fixture.py "$FIXTURE_DIR/100.apk" "$FIXTURE_DIR/200.apk" | tee evidence/runtime.txt
+          grep -Fx 'PASS same-signer actual Android update preserves UID, preferences, private file and Keystore ciphertext across restart' evidence/runtime.txt
+      - name: Collect disposable diagnostics and remove fixture files
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 15 adb logcat -d -s ContinuityFixture:I '*:S' > evidence/fixture-log.txt 2>&1 || true
+          timeout 15 adb emu kill || true
+          if [ -n "${FIXTURE_DIR:-}" ] && [[ "$FIXTURE_DIR" == "$RUNNER_TEMP"/continuity.* ]]; then rm -rf "$FIXTURE_DIR"; fi
+      - name: Preserve public synthetic test evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: same-signer-runtime-fixture-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
