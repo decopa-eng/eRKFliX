@@ -50,7 +50,8 @@ jobs:
             "$tools/apksigner" sign --ks "$work/one.p12" --ks-key-alias fixture --ks-pass pass:fixture-only --key-pass pass:fixture-only --out "$work/$code.apk" "$work/$code.aligned.apk"
           done
           "$tools/apksigner" sign --ks "$work/two.p12" --ks-key-alias fixture --ks-pass pass:fixture-only --key-pass pass:fixture-only --out "$work/wrong.apk" "$work/200.aligned.apk"
-          "$tools/apksigner" verify --verbose --print-certs "$work/100.apk" > "$work/signer.txt"
+          mkdir -p evidence
+          "$tools/apksigner" verify --verbose --print-certs "$work/100.apk" | tee "$work/signer.txt" evidence/fixture-signature.txt
           signer="$(REPORT="$work/signer.txt" python3 - <<'PY'
           import os, runpy
           from pathlib import Path

@@ -6,7 +6,9 @@ certificate fingerprint. Deliberately does not admit signing key rotation.
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import shutil
 import re
 import subprocess
 import unittest
@@ -32,8 +34,8 @@ def certificate(report):
         raise ValueError("APK signature verification failed")
     if re.findall(r"(?m)^Number of signers: (\d+)\s*$", report) != ["1"]:
         raise ValueError("Expected exactly one signer")
-    if not re.search(r"(?m)^Verified using v2 scheme \(APK Signature Scheme v2\): true\r?$", report):
-        raise ValueError("Verified v2 signature required")
+    if not re.search(r"(?m)^Verified using v(?:2|3|3\.1) scheme \(APK Signature Scheme v(?:2|3|3\.1)\): true\r?$", report):
+        raise ValueError("Verified modern APK signature required")
     lines = re.findall(r"(?m)^.* certificate SHA-256 digest:.*$", report)
     digests = []
     for line in lines:
@@ -42,7 +44,7 @@ def certificate(report):
             raise ValueError("Unrecognized signer report")
         digests.append(match[1].lower())
     if not digests or len(set(digests)) != 1:
-        raise ValueError("Ambiguous signer or signing lineage")
+        raise ValueError("Ambiguous reported signer identities")
     return fingerprint(digests[0])
 
 def identity(badging, manifest):
@@ -93,10 +95,18 @@ def inspect(path,tools):
         raise ValueError("Expected regular local APK")
     def run(tool,*args):
         # Absolute local executable chosen by operator, never a shell command.
-        executable = tools / tool
-        if not executable.is_file():
-            raise ValueError("Required SDK build tool unavailable")
-        return subprocess.run([str(executable),*args],check=True,capture_output=True,
+        if os.name == "nt" and tool == "apksigner":
+            java = shutil.which("java")
+            jar = tools / "lib" / "apksigner.jar"
+            if not java or not jar.is_file():
+                raise ValueError("Java and SDK apksigner JAR required on Windows")
+            command = [java, "-jar", str(jar)]
+        else:
+            executable = tools / (tool + ".exe" if os.name == "nt" else tool)
+            if not executable.is_file():
+                raise ValueError("Required SDK build tool unavailable")
+            command = [str(executable)]
+        return subprocess.run([*command,*args],check=True,capture_output=True,
                               text=True,timeout=180).stdout
     initial = hash_file(path)
     report = run("apksigner","verify","--verbose","--print-certs",str(path))
@@ -128,6 +138,7 @@ class Tests(unittest.TestCase):
         report = self.report()
         self.assertEqual(certificate(report),"a"*64)
         self.assertEqual(certificate(report.replace("V2 Signer:","Signer #1")),"a"*64)
+        self.assertEqual(certificate(report.replace("v2","v3").replace("V2 Signer:","V3 Signer:")),"a"*64)
         self.assertEqual(certificate(report+"V3 Signer: certificate SHA-256 digest: "+"a"*64+"\n"),"a"*64)
     def test_signer_rejections(self):
         report=self.report()
@@ -169,8 +180,8 @@ def main():
     try:
         expected=fingerprint(args.expected_signer)
         tools=args.build_tools.resolve(strict=True)
-        report=check_pair(inspect(args.previous.resolve(strict=True),tools),
-                          inspect(args.successor.resolve(strict=True),tools),
+        report=check_pair(inspect(args.previous.absolute(),tools),
+                          inspect(args.successor.absolute(),tools),
                           expected,args.role,args.abi)
     except (OSError,ValueError,subprocess.SubprocessError) as exc:
         # Do not echo subprocess command lines, file paths or arbitrary tool output.
