@@ -167,27 +167,38 @@ class HouseholdPairingController(
         }
         HouseholdPairingControls.ExchangeResult(sent,received)
     }
-    override suspend fun sync(socket:Socket):HouseholdPairingControls.ExchangeResult=operations.withLock {
-        try {
-            require(status().state==HouseholdPairingControls.State.ACTIVE)
-            val round=store.exchangeDuplex(socket)
-            HouseholdPairingControls.ExchangeResult(if(round.sent)1 else 0,if(round.received)1 else 0)
-        } finally {
-            withContext(io){runCatching{socket.close()}}
+    override suspend fun sync(socket:Socket):HouseholdPairingControls.ExchangeResult =
+        socket.use { connected ->
+            operations.withLock {
+                require(status().state==HouseholdPairingControls.State.ACTIVE)
+                val round=store.exchangeDuplex(connected)
+                HouseholdPairingControls.ExchangeResult(if(round.sent)1 else 0,if(round.received)1 else 0)
+            }
         }
-    }
-    override suspend fun acceptSync(bindIpv4:String,port:Int,onListening:suspend()->Unit):HouseholdPairingControls.ExchangeResult=operations.withLock{
+    override suspend fun acceptSync(bindIpv4:String,port:Int,onListening:suspend()->Unit):HouseholdPairingControls.ExchangeResult =
+        acceptBatch(bindIpv4,port,false) { onListening() }
+
+    override suspend fun acceptDiscoveredSync(bindIpv4:String,onListening:suspend(Int)->Unit):HouseholdPairingControls.ExchangeResult =
+        acceptBatch(bindIpv4,0,true,onListening)
+
+    private suspend fun acceptBatch(bindIpv4:String,port:Int,ephemeral:Boolean,
+        onListening:suspend(Int)->Unit):HouseholdPairingControls.ExchangeResult=operations.withLock{
         require(status().state==HouseholdPairingControls.State.ACTIVE)
-        val server=withContext(io){listener(bindIpv4,port)}
-        server.use{
-            onListening()
+        // Own the server before switching dispatcher so cancellation cannot discard a live listener.
+        ServerSocket().use { server ->
+            withContext(io) {
+                server.bind(InetSocketAddress(address(bindIpv4,if(ephemeral)1024 else port),port),1)
+                server.soTimeout=500
+            }
+            require(HouseholdNsdContract.isValidPort(server.localPort))
             val deadline=clocks.nanoTime()+30_000_000_000L
+            onListening(server.localPort)
             var sent=0;var received=0;var rounds=0
             while(rounds<32 && clocks.nanoTime()<deadline){
                 currentCoroutineContext().ensureActive()
-                val socket=try{accept(it,if(rounds==0)deadline else minOf(deadline,clocks.nanoTime()+3_000_000_000L))}
+                val socket=try{accept(server,if(rounds==0)deadline else minOf(deadline,clocks.nanoTime()+3_000_000_000L))}
                     catch(_:SocketTimeoutException){break}
-                val round=store.respondDuplex(socket)
+                val round=socket.use { store.respondDuplex(it) }
                 rounds++
                 if(round.sent)sent++
                 if(round.received)received++

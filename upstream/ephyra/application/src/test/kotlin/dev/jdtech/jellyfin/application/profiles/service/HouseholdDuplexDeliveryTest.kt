@@ -175,6 +175,16 @@ class HouseholdDuplexDeliveryTest {
             assertTrue(sa.read().viewing.single().favorite)
             assertEquals(0,sa.syncStatus().pendingCount)
             assertEquals(0,sb.syncStatus().pendingCount)
+            // Real OS-assigned listener port is announced only after bind; authenticated empty round closes it.
+            coroutineScope {
+                val announced=CompletableDeferred<Int>()
+                val receiver=async { HouseholdPairingController(sa).acceptDiscoveredSync("127.0.0.1") { announced.complete(it) } }
+                val boundPort=withTimeout(5000) { announced.await() }
+                assertTrue(HouseholdNsdContract.isValidPort(boundPort))
+                val empty=sb.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",boundPort))
+                assertEquals(HouseholdDuplexDelivery.Result(false,false),empty)
+                assertEquals(dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls.ExchangeResult(0,0),receiver.await())
+            }
             sa.revokeNetwork(true)
             assertFails { sa.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",4444)) }
             assertEquals(43210L,sa.read().viewing.single().positionMs)

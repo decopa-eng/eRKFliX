@@ -24,6 +24,8 @@ interface HouseholdPairingControls {
     /** One authenticated duplex round over an NSD-selected Network socket. Owns and closes socket. */
     suspend fun sync(socket:java.net.Socket):ExchangeResult
     suspend fun acceptSync(bindIpv4:String,port:Int,onListening:suspend()->Unit = {}):ExchangeResult
+    /** Bind one OS-assigned port and publish that exact port only after listening. */
+    suspend fun acceptDiscoveredSync(bindIpv4:String,onListening:suspend(Int)->Unit):ExchangeResult
     suspend fun sendPending(host:String,port:Int):Int
     suspend fun receivePending(bindIpv4:String,port:Int):Int
     suspend fun revoke()

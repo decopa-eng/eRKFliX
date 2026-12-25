@@ -76,6 +76,7 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
         busy=true;failed=false;delivered=null
         job=scope.launch {
             try{action();status=controls.status();onRefresh()}
+            catch(e:TimeoutCancellationException){failed=true;status=runCatching{controls.status()}.getOrNull()}
             catch(e:CancellationException){throw e}
             catch(_:Exception){failed=true;status=runCatching{controls.status()}.getOrNull()}
             finally{offer?.close();offer=null;displayCode="";invitation="";busy=false}
@@ -83,13 +84,14 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     }
     fun announceAndWait(){
         val discovery=peerDiscovery ?: return
-        val selectedPort=port.toIntOrNull()?.takeIf { it in 1024..65535 }
-        if(selectedPort==null){failed=true;return}
         val local=runCatching { discovery.localIpv4() }.getOrElse { failed=true;return }
         host=local
         run {
             try {
-                controls.acceptSync(local,selectedPort) { discovery.advertise(selectedPort,local) }
+                controls.acceptDiscoveredSync(local) { boundPort ->
+                    port=boundPort.toString()
+                    discovery.advertise(boundPort,local)
+                }
             } finally {
                 discovery.stopAdvertising()
             }
@@ -156,12 +158,14 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                                         run {
                                             var sent=0;var received=0;var rounds=0
                                             try {
-                                                while(rounds<32){
-                                                    currentCoroutineContext().ensureActive()
-                                                    val result=controls.sync(peerDiscovery.openSocket(peer))
-                                                    rounds++
-                                                    sent+=result.sent;received+=result.received
-                                                    if(result.sent==0&&result.received==0)break
+                                                withTimeout(30_000L) {
+                                                    while(rounds<32){
+                                                        currentCoroutineContext().ensureActive()
+                                                        val result=controls.sync(peerDiscovery.openSocket(peer))
+                                                        rounds++
+                                                        sent+=result.sent;received+=result.received
+                                                        if(result.sent==0&&result.received==0)break
+                                                    }
                                                 }
                                                 delivered=sent+received
                                             } finally {
@@ -188,8 +192,6 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                     Text(stringResource(R.string.erk_pair_instructions))
                     OutlinedTextField(host,{if(it.length<=15)host=it},label={Text(stringResource(R.string.erk_pair_endpoint))},enabled=!busy,singleLine=true)
                     OutlinedTextField(port,{if(it.length<=5&&it.all(Char::isDigit))port=it},label={Text(stringResource(R.string.erk_pair_port))},enabled=!busy,singleLine=true)
-                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.acceptSync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_receive))}
-                    Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.sync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_now))}
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.acceptSync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_receive))}
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.sync(host,port.toInt());Unit}}){Text(stringResource(R.string.erk_pair_sync_now))}
                     Button(enabled=!busy&&host.isNotBlank()&&port.toIntOrNull()!=null,onClick={run{controls.receive(host,port.toInt())}}){Text(stringResource(R.string.erk_pair_receive))}

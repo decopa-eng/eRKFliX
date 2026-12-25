@@ -149,6 +149,18 @@ class HouseholdPairingControllerInstrumentedTest {
                                 assertTrue(remote.read().viewing.single().favorite)
                                 assertEquals(0,controls.status().pending)
                                 assertTrue(remote.pending().isEmpty())
+                                // The NSD adapter receives the real ephemeral port rather than a guessed/free port.
+                                HouseholdDuplexDelivery(remote,wire,pairing,joiner,issuer).use { duplex ->
+                                    coroutineScope {
+                                        val announced=CompletableDeferred<Int>()
+                                        val accepting=async { controls.acceptDiscoveredSync("127.0.0.1") { announced.complete(it) } }
+                                        val boundPort=withTimeout(5000) { announced.await() }
+                                        assertTrue(HouseholdNsdContract.isValidPort(boundPort))
+                                        val empty=duplex.initiate(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",boundPort))
+                                        assertEquals(HouseholdDuplexDelivery.Result(false,false),empty)
+                                        assertEquals(HouseholdPairingControls.ExchangeResult(0,0),accepting.await())
+                                    }
+                                }
                             }
                         }
                         controls.revoke()
