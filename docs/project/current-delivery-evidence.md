@@ -433,3 +433,7 @@ F-014 isolated Matroska TrueHD stereo 51856343705 failed: decoder initialized an
 ## Revision 186 — actual AV clock baseline passed
 
 F-019 [51856917997](https://github.com/decopa-eng/eRKVision/actions/runs/51856917997) SUCCESS 184 paired observations in two phases; initial median -6.915ms/P95 absolute 6.924ms/max absolute 154.394ms, post-seek -2.602/5.732/5.736ms. Evidence 17876652307 independently hash-verified. Scheduled release versus reported audio clock only, no physical lip-sync or correction acceptance. New pause/seek/1.5x raw-pair test 51858195467 active. F-014 TrueHD stereo MP4 equivalent encoded/PCM source gate passed, Android pending. No feature class/priority change, latest bounded APK unchanged.
+
+## Revision 187 — equivalent-container TrueHD failure and bounded PCM enhancement primitive
+
+F-014 [51857688422](https://github.com/decopa-eng/eRKVision/actions/runs/51857688422) failed equivalent MP4 TrueHD stereo PCM despite source byte equivalence; artifact 17877250872 independently hash-verified, timeline 12006ms, zero observed PCM/audio advance. Root cause not established. F-020 static night/centre emphasis PCM16 stereo primitive 6e026216 added, no playback/UI integration; qualification 51858615000 active. Static compression quality and actual output need further evidence; no night/dialogue feature admission. F-019 pause/seek/speed diagnostic active. No class/priority change; existing bounded APK unchanged.
