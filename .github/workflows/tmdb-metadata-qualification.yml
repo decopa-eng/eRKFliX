@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
-      SOURCE_SHA: a2c986f3a51d1dc764e76d0bb6d8b92562b1c7c3
+      SOURCE_SHA: da2856f3128f6e919df42413cfc0cc476eab8c57
     steps:
       - name: Fetch exact metadata candidate
         run: |
@@ -42,14 +42,15 @@ jobs:
                       "noTokenNoNetwork", "malformedTokenNoNetwork", "unsafeImageAndAdultResultsRejected",
                       "detailsAndRecommendations", "seasonEpisodeImages", "failureIsNotCachedOrLeaked",
                       "cacheExpiresAndClearsWhenTokenChanges", "oversizedAndWrongIdentityRejected",
-                      "conservativeUniqueMatch"}
+                      "conservativeUniqueMatch", "clearedInFlightRequestCannotReturnOrCache",
+                      "tokenChangeDuringMultiRequestCannotMixCredentials", "cancellationCancelsActualTransportCall"}
           cases = []
           for path in Path("metadata/tmdb/build/test-results/test").glob("TEST-*.xml"):
               cases.extend(ET.parse(path).getroot().findall("testcase"))
           assert len(cases) == len(expected)
           assert {c.get("name").removesuffix("()") for c in cases} == expected
           assert all(not list(c.findall("failure")) and not list(c.findall("error")) and not list(c.findall("skipped")) for c in cases)
-          print("PASS exact TMDB synthetic contract checks=11; no live API token used")
+          print("PASS exact TMDB synthetic contract checks=14; no live API token used")
           PY
       - name: Preserve exact test evidence
         if: always()

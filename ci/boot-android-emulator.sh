@@ -21,13 +21,23 @@ if [ ! -s "$ANDROID_AVD_HOME/$avd.ini" ] || [ ! -s "$ANDROID_AVD_HOME/$avd.avd/c
   find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
   exit 1
 fi
+# Opt-in only for a fresh, disposable test AVD with a large APK.
+partition_args=()
+if [[ -n "${ERKVISION_AVD_DATA_MB:-}" ]]; then
+  [[ "$ERKVISION_AVD_DATA_MB" =~ ^[0-9]+$ ]]
+  (( ERKVISION_AVD_DATA_MB >= 2048 && ERKVISION_AVD_DATA_MB <= 4096 ))
+  config="$ANDROID_AVD_HOME/$avd.avd/config.ini"
+  sed -i '/^disk\.dataPartition\.size=/d' "$config"
+  printf 'disk.dataPartition.size=%sM\n' "$ERKVISION_AVD_DATA_MB" >> "$config"
+  partition_args=(-partition-size "$ERKVISION_AVD_DATA_MB")
+fi
 avd_list="$(emulator -list-avds)"
 printf '%s\n' "$avd_list"
 grep -Fxq "$avd" <<< "$avd_list"
 adb start-server
 # Use the installed platform-tools and keep the emulator alive across workflow steps.
 # swiftshader is the modern software-renderer mode; no snapshot from another runner.
-nohup emulator -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -accel on -memory 4096 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
+nohup emulator -avd "$avd" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -accel on -memory 4096 -cores 2 "${partition_args[@]}" > "$RUNNER_TEMP/emulator.log" 2>&1 </dev/null &
 pid=$!
 echo "$pid" > "$RUNNER_TEMP/emulator.pid"
 trap 'code=$?; if [ "$code" -ne 0 ]; then echo "Emulator startup failed (exit $code)"; adb devices -l || true; tail -n 120 "$RUNNER_TEMP/emulator.log" || true; fi' EXIT

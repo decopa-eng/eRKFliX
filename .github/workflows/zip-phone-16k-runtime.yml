@@ -5,12 +5,15 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/zip-phone-16k-runtime.yml']
 permissions:
   contents: read
   actions: read
 jobs:
   playback:
-    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51759766055 && github.event.workflow_run.head_sha == 'be1ba0179d29a67130864da5bbfd18f600c1b318' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51759766055 && github.event.workflow_run.head_sha == 'be1ba0179d29a67130864da5bbfd18f600c1b318' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision') || ((github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -105,7 +108,7 @@ jobs:
       - name: Boot and verify actual 16 KiB kernel with compatibility disabled
         run: |
           set -euo pipefail
-          bash harness/ci/boot-android-emulator.sh "$PAGE16_IMAGE" erkvision-zip-phone-16k
+          ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "$PAGE16_IMAGE" erkvision-zip-phone-16k
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
           test "$(adb shell getconf PAGE_SIZE | tr -d '\r')" = 16384
@@ -133,6 +136,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence
+          adb shell df -k /data | tee evidence/data-space.txt
+          available="$(adb shell df -k /data | tr -d '\r' | awk 'NR==2 {print $4}')"
+          [[ "$available" =~ ^[0-9]+$ ]]
+          test "$available" -ge 1048576
           adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
           timeout 1200 python3 harness/ci/integrated-zip-phone-smoke.py | tee evidence/zip-runtime.txt
           grep -Fx 'PASS explicit second ZIP entry reaches selected native text track and cleans on close' evidence/zip-runtime.txt
