@@ -165,6 +165,13 @@ class HouseholdDuplexDelivery(private val store:HouseholdPairedStore,
             exchange(socket,true)
         }}
     }
+    /** Use an already-connected socket created by the exact NSD-authorized Network. */
+    suspend fun initiate(socket:Socket):Result=lock.withLock {
+        withContext(io){
+            check(socket.isConnected && !socket.isClosed) { "NSD socket is not connected" }
+            socket.use { exchange(it,true) }
+        }
+    }
     suspend fun respond(socket:Socket):Result=socket.use {
         lock.withLock{withContext(io){
             require(socket.inetAddress.isLoopbackAddress||socket.inetAddress.isSiteLocalAddress)

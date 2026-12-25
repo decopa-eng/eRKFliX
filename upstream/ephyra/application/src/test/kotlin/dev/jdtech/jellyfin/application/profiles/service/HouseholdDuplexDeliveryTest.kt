@@ -226,4 +226,28 @@ class HouseholdDuplexDeliveryTest {
             HouseholdAutoSyncRole.forPeers(low, "00000000-0000-0000-0000-0000000000002")
         }
     }
+
+    @Test fun nsdContractAcceptsOnlyVersionedEkrvisionPrivateLanServices() {
+        fun attrs(name: String = "eRKVISION", version: String = "1") = mapOf(
+            HouseholdNsdContract.TXT_FRIENDLY_NAME to name.encodeToByteArray(),
+            HouseholdNsdContract.TXT_PROTOCOL_VERSION to version.encodeToByteArray(),
+        )
+        assertTrue(HouseholdNsdContract.isCompatible("eRKVISION", "_erkvhouse._tcp.", attrs()))
+        assertTrue(HouseholdNsdContract.isCompatible("eRKVISION (2)", "_erkvhouse._tcp", attrs()))
+        assertFalse(HouseholdNsdContract.isCompatible("Other", "_erkvhouse._tcp.", attrs()))
+        assertFalse(HouseholdNsdContract.isCompatible("eRKVISION", "_http._tcp.", attrs()))
+        assertFalse(HouseholdNsdContract.isCompatible("eRKVISION", "_erkvhouse._tcp.", attrs(version = "2")))
+        assertFalse(HouseholdNsdContract.isCompatible("eRKVISION", "_erkvhouse._tcp.", emptyMap()))
+        assertTrue(HouseholdNsdContract.isPrivateIpv4("10.0.0.9"))
+        assertTrue(HouseholdNsdContract.isPrivateIpv4("172.31.0.8"))
+        assertTrue(HouseholdNsdContract.isPrivateIpv4("192.168.254.1"))
+        assertFalse(HouseholdNsdContract.isPrivateIpv4("8.8.8.8"))
+        assertFalse(HouseholdNsdContract.isPrivateIpv4("172.32.0.1"))
+        assertFalse(HouseholdNsdContract.isPrivateIpv4("192.168.1.999"))
+        assertFalse(HouseholdNsdContract.isPrivateIpv4("127.0.0.1"))
+        assertFalse(HouseholdNsdContract.isPrivateIpv4("192.168.1.01"))
+        assertTrue(HouseholdNsdContract.isValidPort(48721))
+        assertFalse(HouseholdNsdContract.isValidPort(80))
+        assertFalse(HouseholdNsdContract.isValidPort(65536))
+    }
 }

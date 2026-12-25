@@ -169,6 +169,9 @@ class HouseholdMigratingStore(
     suspend fun exchangeDuplex(endpoint:HouseholdTcpDelivery.Endpoint):HouseholdDuplexDelivery.Result=networkDuplex{
         it.initiate(endpoint)
     }
+    suspend fun exchangeDuplex(socket:Socket):HouseholdDuplexDelivery.Result=networkDuplex{
+        it.initiate(socket)
+    }
     suspend fun respondDuplex(socket:Socket):HouseholdDuplexDelivery.Result=networkDuplex{
         it.respond(socket)
     }

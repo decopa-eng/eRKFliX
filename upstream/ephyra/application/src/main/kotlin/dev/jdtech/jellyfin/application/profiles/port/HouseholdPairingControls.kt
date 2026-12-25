@@ -21,7 +21,9 @@ interface HouseholdPairingControls {
     suspend fun receive(bindIpv4:String,port:Int)
     data class ExchangeResult(val sent:Int,val received:Int)
     suspend fun sync(host:String,port:Int):ExchangeResult
-    suspend fun acceptSync(bindIpv4:String,port:Int):ExchangeResult
+    /** One authenticated duplex round over an NSD-selected Network socket. Owns and closes socket. */
+    suspend fun sync(socket:java.net.Socket):ExchangeResult
+    suspend fun acceptSync(bindIpv4:String,port:Int,onListening:suspend()->Unit = {}):ExchangeResult
     suspend fun sendPending(host:String,port:Int):Int
     suspend fun receivePending(bindIpv4:String,port:Int):Int
     suspend fun revoke()

@@ -5,6 +5,7 @@ import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 import java.net.SocketTimeoutException
 import java.nio.ByteBuffer
 import java.util.Base64
@@ -166,10 +167,20 @@ class HouseholdPairingController(
         }
         HouseholdPairingControls.ExchangeResult(sent,received)
     }
-    override suspend fun acceptSync(bindIpv4:String,port:Int):HouseholdPairingControls.ExchangeResult=operations.withLock{
+    override suspend fun sync(socket:Socket):HouseholdPairingControls.ExchangeResult=operations.withLock {
+        try {
+            require(status().state==HouseholdPairingControls.State.ACTIVE)
+            val round=store.exchangeDuplex(socket)
+            HouseholdPairingControls.ExchangeResult(if(round.sent)1 else 0,if(round.received)1 else 0)
+        } finally {
+            withContext(io){runCatching{socket.close()}}
+        }
+    }
+    override suspend fun acceptSync(bindIpv4:String,port:Int,onListening:suspend()->Unit):HouseholdPairingControls.ExchangeResult=operations.withLock{
         require(status().state==HouseholdPairingControls.State.ACTIVE)
         val server=withContext(io){listener(bindIpv4,port)}
         server.use{
+            onListening()
             val deadline=clocks.nanoTime()+30_000_000_000L
             var sent=0;var received=0;var rounds=0
             while(rounds<32 && clocks.nanoTime()<deadline){
