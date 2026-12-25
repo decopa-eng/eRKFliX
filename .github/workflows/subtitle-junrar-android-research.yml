@@ -1,0 +1,117 @@
+name: Exact Junrar 8.1.2 Android research
+on:
+  push:
+    branches: [main]
+    paths: ['tools/SubtitleJunrarProbe.java', 'tools/SubtitleJunrarCompressedProbe.java', 'tools/subtitle-rar-fixtures.py', 'tools/subtitle-rar-reader-probe.py', '.github/workflows/subtitle-junrar-android-research.yml', 'ci/boot-android-emulator.sh']
+permissions:
+  contents: read
+jobs:
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 35]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact research fixture
+        run: |
+          set -euo pipefail
+          git init research
+          git -C research fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C research checkout --detach FETCH_HEAD
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Retrieve exact research dependencies and record digests
+        run: |
+          set -euo pipefail
+          mkdir -p deps evidence classes
+          base=https://repo.maven.apache.org/maven2
+          for path in com/github/junrar/junrar/8.1.2/junrar-8.1.2.jar org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar; do
+            file="${path##*/}"
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$path" -o "deps/$file"
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$path.sha1" -o "deps/$file.sha1"
+            sum="$(cat "deps/$file.sha1")"
+            [[ "$sum" =~ ^[a-fA-F0-9]{40}$ ]]
+            printf '%s  %s\n' "$sum" "deps/$file" | sha1sum -c -
+          done
+          printf '%s  %s\n' '6f8204a7fa257af3fb127d0d71176bc5f55d9a572fc576d02d67bf79def19b15' deps/junrar-8.1.2.jar '7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832' deps/slf4j-api-2.0.17.jar | sha256sum -c -
+          sha256sum deps/*.jar | tee evidence/dependency-sha256.txt
+          wc -c deps/*.jar | tee evidence/jar-size.txt
+      - name: Compile and compare exact Java reader
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          python3 research/tools/subtitle-rar-fixtures.py fixtures
+          javac --release 8 -encoding UTF-8 -cp 'deps/*' -d classes research/tools/SubtitleJunrarProbe.java research/tools/SubtitleJunrarCompressedProbe.java
+          timeout 30 java -Xmx64m -cp 'classes:deps/*' SubtitleJunrarProbe fixtures | tee evidence/junrar.txt
+          grep -Fx 'PASS Junrar STORE policy checks=14' evidence/junrar.txt
+      - name: Fetch only pinned upstream synthetic compression fixtures
+        run: |
+          set -euo pipefail
+          mkdir -p compressed
+          commit=b9b61cedd7c0b7fcbd2ab6b4cc6413e2bb9e481d
+          base="https://raw.githubusercontent.com/junrar/junrar/$commit/src/test/resources/com/github/junrar/rar5unpack"
+          while read -r sha bytes name; do
+            curl --fail --silent --show-error --proto '=https' --max-time 30 --max-filesize 1048576 "$base/$name" -o "compressed/$name"
+            test "$(wc -c < "compressed/$name")" = "$bytes"
+            test "$(git hash-object "compressed/$name")" = "$sha"
+          done <<'FIXTURES'
+          5456e82fd1412d2b31dbda086c41d9e50d2433d0 78521 m3-plain-128k.rar
+          cd5f00cc4fa82e4d98c1d5400ab6cab1e8560de4 78521 m5-plain-128k.rar
+          d5e8477070df9123219b448a426ffc4fe31ecef8 135 m3-1gb-claim.rar
+          FIXTURES
+          printf '%s  %s\n' '4ee20affff9cac75e651141457cfb4ea66a0feb73bb90891f8b7a29caa389269' compressed/m3-plain-128k.rar 'c2f24d6870a57ca454d5cf50335508dede56bf948e54d0d358c85dfec8a638e6' compressed/m5-plain-128k.rar 'f1d6dcea597ba55c646eb7f3b2a61883cd5d74f6de0493bbec04cf282dd07b36' compressed/m3-1gb-claim.rar | sha256sum -c -
+          sha256sum compressed/*.rar | tee evidence/compressed-fixture-sha256.txt
+      - name: Verify managed compressed payloads against recorded oracle
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          timeout 30 java -Xmx64m -cp 'classes:deps/*' SubtitleJunrarCompressedProbe compressed | tee evidence/junrar-compressed.txt
+          grep -Fx 'PASS Junrar compressed RAR5 checks=5' evidence/junrar-compressed.txt
+      - name: Convert exact managed dependencies and probes to Android DEX
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          jar cf "$RUNNER_TEMP/junrar-probe.jar" -C classes .
+          d8="$(find "$ANDROID_HOME/build-tools" -type f -name d8 | sort -V | tail -1)"
+          platform="$(find "$ANDROID_HOME/platforms" -type f -name android.jar | sort -V | tail -1)"
+          test -x "$d8"
+          test -s "$platform"
+          "$d8" --min-api 28 --lib "$platform" --output "$RUNNER_TEMP/junrar-probe.zip" "$RUNNER_TEMP/junrar-probe.jar" deps/junrar-8.1.2.jar deps/slf4j-api-2.0.17.jar
+          test -s "$RUNNER_TEMP/junrar-probe.zip"
+          unzip -l "$RUNNER_TEMP/junrar-probe.zip" | tee evidence/dex-contents.txt
+          unzip -Z1 "$RUNNER_TEMP/junrar-probe.zip" | grep -Fx 'classes.dex'
+          wc -c "$RUNNER_TEMP/junrar-probe.zip" | tee evidence/dex-zip-size.txt
+      - name: Boot exact Android API image
+        run: bash research/ci/boot-android-emulator.sh "system-images;android-${{ matrix.api }};google_apis;x86_64" erkvision-junrar-probe
+      - name: Verify exact RAR fixtures on Android runtime
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "${{ matrix.api }}"
+          remote=/data/local/tmp/erkvision-junrar-research
+          adb shell mkdir "$remote"
+          adb push "$RUNNER_TEMP/junrar-probe.zip" "$remote/probe.zip"
+          adb push fixtures "$remote/"
+          adb push compressed "$remote/"
+          timeout 60 adb shell "CLASSPATH=$remote/probe.zip app_process /system/bin SubtitleJunrarProbe $remote/fixtures" | tr -d '\r' | tee evidence/android-store.txt
+          grep -Fx 'PASS Junrar STORE policy checks=14' evidence/android-store.txt
+          timeout 60 adb shell "CLASSPATH=$remote/probe.zip app_process /system/bin SubtitleJunrarCompressedProbe $remote/compressed" | tr -d '\r' | tee evidence/android-compressed.txt
+          grep -Fx 'PASS Junrar compressed RAR5 checks=5' evidence/android-compressed.txt
+      - name: Remove synthetic research files and stop emulator
+        if: always()
+        run: |
+          timeout 10 adb shell rm -rf /data/local/tmp/erkvision-junrar-research || true
+          timeout 10 adb emu kill || true
+      - name: Preserve research evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: junrar-android-api-${{ matrix.api }}
+          path: evidence/
+          retention-days: 3

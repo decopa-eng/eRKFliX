@@ -515,3 +515,8 @@ Research baseline 40a5acfd [51711706462](https://github.com/decopa-eng/eRKVision
 ## Exact phone display replay closure — 2026-12-25
 
 [51711982084](https://github.com/decopa-eng/eRKVision/actions/runs/51711982084) SUCCESS job 159858053317: actual selected AVC/dimensions and Android-reported display mode 320x640 60.000004 Hz, no HDR capability reported. This satisfies the previously failed diagnostic gate on identical c4cc3255 APK; retain original 51707851437 failure and independent replay evidence, not a claim that original run turned green. No physical HDR/AVR evidence. [51712328633](https://github.com/decopa-eng/eRKVision/actions/runs/51712328633) SUCCESS RAR STORE native probe, not app feature. Managed exact Junrar 8.1.2 comparator pending; app unchanged. Pairing cancellation and Jellyfin TV favorite re-add remain open.
+
+
+## Compressed RAR5 baseline — 2026-12-25
+
+[51713565095](https://github.com/decopa-eng/eRKVision/actions/runs/51713565095) SUCCESS job 159863175525, 14 Junrar STORE + 5 compressed and 2 libarchive compressed checks. Recorded oracle SHA256 matched both engines on two 307200-byte synthetic payloads. New exact Android API28/35 qualification workflow added; runtime outcome not yet known, no APK or product dependency change. Current c4cc3255 application evidence and two unresolved UI acceptance gates unchanged.
