@@ -26,6 +26,16 @@ public final class SubtitleStageOwnerProbe {
     static void space(long available)throws IOException{
         need(available>=RESERVE+SubtitlePrivateStageProbe.LIMIT,"space reserve");
     }
+    static void trace(String phase){
+        System.out.println("STAGE_OWNER "+phase);System.out.flush();
+    }
+    static void checkSpace(Path root)throws IOException{
+        // java.io.File reports usable space for the path directly. Avoid
+        // java.nio FileStore enumeration on Android. Zero/unknown fails closed.
+        trace("space begin");
+        space(root.toFile().getUsableSpace());
+        trace("space ok");
+    }
     /** Called only with the exclusive root lock held. Validate entire bounded inventory
      * before deleting any known orphan. No recursive deletion or following links.
      */
@@ -64,8 +74,10 @@ public final class SubtitleStageOwnerProbe {
             this.root=root;this.channel=channel;this.lock=lock;this.recovered=recovered;
         }
         static Owner open(Path root)throws Exception{
+            trace("open private root");
             SubtitlePrivateStageProbe.privateDirectory(root);
             root=root.toRealPath();
+            trace("open canonical root");
             claim(root);
             FileChannel c=null;
             boolean transferred=false;
@@ -74,12 +86,16 @@ public final class SubtitleStageOwnerProbe {
                 try{Files.createFile(path,PosixFilePermissions.asFileAttribute(SubtitlePrivateStageProbe.FILE));}
                 catch(FileAlreadyExistsException expected){}
                 need(regularPrivate(path)&&Files.size(path)==0,"invalid lock file");
+                trace("open channel begin");
                 c=FileChannel.open(path,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+                trace("open channel ok");
                 FileLock lock;
                 try{lock=c.tryLock();}catch(OverlappingFileLockException busy){throw new IOException("owner busy",busy);}
                 need(lock!=null,"owner busy");
+                trace("lock acquired");
                 int n=sweep(root);
-                space(Files.getFileStore(root).getUsableSpace());
+                trace("inventory swept");
+                checkSpace(root);
                 Owner owner=new Owner(root,c,lock,n);transferred=true;return owner;
             }finally{
                 if(!transferred){
@@ -91,13 +107,17 @@ public final class SubtitleStageOwnerProbe {
         synchronized void stage(InputStream input,java.util.function.BooleanSupplier stop)throws Exception{
             try{
                 need(!closed&&lock.isValid()&&active==null,"owner state");
-                space(Files.getFileStore(root).getUsableSpace());
+                checkSpace(root);
             }catch(Exception e){try{input.close();}catch(IOException close){e.addSuppressed(close);}throw e;}
+            trace("stage begin");
             active=SubtitlePrivateStageProbe.stage(root,input,stop);
+            trace("stage ok");
         }
         synchronized SubtitleImportProbe.Result read(String name)throws Exception{
             need(!closed&&lock.isValid()&&active!=null,"owner state");
-            return active.readZip(0,name,SubtitleTextProbe.Encoding.AUTO,2000,SubtitlePrivateStageProbe.NEVER);
+            trace("read begin");
+            SubtitleImportProbe.Result result=active.readZip(0,name,SubtitleTextProbe.Encoding.AUTO,2000,SubtitlePrivateStageProbe.NEVER);
+            trace("read ok");return result;
         }
         synchronized void clear()throws IOException{
             need(!closed&&lock.isValid(),"owner state");
@@ -129,8 +149,11 @@ public final class SubtitleStageOwnerProbe {
     static void remove(Path dir)throws IOException{SubtitlePrivateStageProbe.delete(dir.resolve("archive.bin"),dir);}
     static void test(Path root)throws Exception{
         int checks=0;
+        trace("fixture creation begin");
         byte[] zip=SubtitleImportProbe.archive("test.srt",SubtitleImportProbe.TEXT.getBytes(java.nio.charset.StandardCharsets.UTF_8),false);
+        trace("fixture creation ok");
         Path old=orphan(root,"stage-1",true),empty=orphan(root,"stage-2",false);
+        trace("initial orphans created");
         try(Owner o=Owner.open(root)){
             need(o.recovered==2&&!Files.exists(old)&&!Files.exists(empty),"orphan recovery");checks++;
             reject(()->Owner.open(root.resolve(".")),"owner busy");checks++;
@@ -194,7 +217,11 @@ public final class SubtitleStageOwnerProbe {
             }else throw new IOException("unknown mode");
             return;
         }
+        need(args.length==1,"test directory");
+        trace("test start");
         Path root=Files.createTempDirectory(Paths.get(args[0]),"erk-owner-",PosixFilePermissions.asFileAttribute(SubtitlePrivateStageProbe.DIR));
+        trace("test root created");
         try{test(root);}finally{Files.deleteIfExists(root.resolve(LOCK));Files.deleteIfExists(root);}
+        trace("test cleanup ok");
     }
 }

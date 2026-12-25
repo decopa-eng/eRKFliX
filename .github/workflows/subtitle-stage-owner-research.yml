@@ -70,8 +70,19 @@ jobs:
           set -euo pipefail
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "${{ matrix.api }}"
           adb push "$RUNNER_TEMP/stage-probe.zip" /data/local/tmp/erkvision-stage-probe.zip
-          timeout 90 adb shell 'CLASSPATH=/data/local/tmp/erkvision-stage-probe.zip app_process /system/bin SubtitleStageOwnerProbe /data/local/tmp' | tr -d '\r' | tee evidence/android.txt
+          # Only synthetic disposable emulator logs; preserve failure diagnostics.
+          adb shell cat /proc/meminfo > evidence/android-mem-before.txt
+          set +e
+          timeout 90 adb shell 'CLASSPATH=/data/local/tmp/erkvision-stage-probe.zip app_process /system/bin SubtitleStageOwnerProbe /data/local/tmp' 2>&1 | tr -d '\r' | tee evidence/android.txt
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf 'android_probe_exit=%s\n' "$rc" | tee evidence/android-exit.txt
+          adb shell cat /proc/meminfo > evidence/android-mem-after.txt || true
+          timeout 15 adb logcat -d -t 1000 > evidence/android-logcat.txt 2>&1 || true
+          timeout 10 adb shell dmesg > evidence/android-kernel.txt 2>&1 || true
+          test "$rc" -eq 0
           grep -Fx 'PASS stage owner checks=15' evidence/android.txt
+          grep -Fx 'STAGE_OWNER test cleanup ok' evidence/android.txt
       - name: Remove research executable and stop emulator
         if: always()
         run: |
