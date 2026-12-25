@@ -50,6 +50,7 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     var failed by remember {mutableStateOf(false)}
     var delivered by remember {mutableStateOf<Int?>(null)}
     var confirmRevoke by remember {mutableStateOf(false)}
+    var confirmRepair by remember {mutableStateOf(false)}
     var host by remember {mutableStateOf("")}
     var port by remember {mutableStateOf("48721")}
     var invitation by remember {mutableStateOf("")}
@@ -69,7 +70,7 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     fun cancel(){scanning=false;offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation="";
         if(discoveredPeer!=null){peerDiscovery?.stopDiscovery();discoveredPeer=null}
     }
-    fun closePanel(){cancel();open=false;onManualPairingOpen(false)}
+    fun closePanel(){cancel();confirmRepair=false;open=false;onManualPairingOpen(false)}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     DisposableEffect(controls,lifecycle){
         val observer=LifecycleEventObserver{_,event->
@@ -128,8 +129,17 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
             if(busy)CircularProgressIndicator()
             if(scanning) qrScanner?.invoke(!busy&&selected!=null){invitation=it;scanning=false}
             else when(status?.state){
-                HouseholdPairingControls.State.LOCAL_ONLY -> {
-                    Text(stringResource(R.string.erk_pair_none))
+                HouseholdPairingControls.State.LOCAL_ONLY, HouseholdPairingControls.State.REVOKED -> {
+                    val revoked=status?.state==HouseholdPairingControls.State.REVOKED
+                    if(revoked && !confirmRepair) {
+                        Text(stringResource(R.string.erk_pair_revoked))
+                        Text(stringResource(R.string.erk_pair_repair_notice))
+                        Button(enabled=!busy,onClick={
+                            peerDiscovery?.setAutomaticEnabled(false)
+                            confirmRepair=true
+                        }){Text(stringResource(R.string.erk_pair_repair))}
+                    } else {
+                    Text(stringResource(if(revoked) R.string.erk_pair_repair_notice else R.string.erk_pair_none))
                     if(profile==null)Text(stringResource(R.string.erk_pair_pin))
                     for(record in records.take(100)){
                         TextButton(enabled=!busy,onClick={selected=record}){
@@ -157,6 +167,7 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                         val code=invitation
                         run{controls.join(record.profileId,record.media,code)}
                     }){Text(stringResource(R.string.erk_pair_join))}
+                    }
                 }
                 HouseholdPairingControls.State.ACTIVE -> {
                     Text(stringResource(R.string.erk_pair_active,status?.pending ?: 0))
@@ -231,7 +242,6 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                         Button(enabled=!busy,onClick={confirmRevoke=false;run{peerDiscovery?.setAutomaticEnabled(false);controls.revoke()}}){Text(stringResource(R.string.erk_pair_revoke_confirm))}
                     }else TextButton(enabled=!busy,onClick={confirmRevoke=true}){Text(stringResource(R.string.erk_pair_revoke))}
                 }
-                HouseholdPairingControls.State.REVOKED -> Text(stringResource(R.string.erk_pair_revoked))
                 null -> if(!busy)Text(stringResource(R.string.erk_pair_unknown))
             }
         }},

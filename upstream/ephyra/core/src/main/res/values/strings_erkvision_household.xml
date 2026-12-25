@@ -170,4 +170,6 @@
     <string name="erk_nsd_announce_wait" translatable="false">eRKVISION olarak görün ve 30 saniye bağlantı bekle</string>
     <string name="erk_auto_sync_enable" translatable="false">Otomatik eşitleme</string>
     <string name="erk_auto_sync_notice" translatable="false">Yalnızca uygulama ön plandayken ve bu pencere kapalıyken çalışır. İki cihazda da etkinleştirin. Android 17 başlatıcısında önce eşleştirilmiş cihazı sistem seçicisinden seçin. İstediğiniz zaman kapatabilirsiniz.</string>
+    <string name="erk_pair_repair">Yeni cihazla yeniden eşleştir</string>
+    <string name="erk_pair_repair_notice">Güncel yerel profiller korunur. Önceki bağlantı anahtarı yeniden kullanılamaz. Yeni davet oluşturun veya güvenilir cihazın yeni davetini girin.</string>
 </resources>

@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Single composition-root adapter, not a background listener. Legacy profile writes
- * and one-time explicit migration use the same mutex. No automatic re-pairing.
+ * and explicit migration/re-pairing use the same mutex. No automatic re-pairing.
  * Until a durable marker commits, legacy remains authoritative. After the marker,
  * never fall back to a stale legacy snapshot. Existing legacy bytes are preserved
  * for explicit recovery; removing those bytes requires a separate reviewed policy.
@@ -97,13 +97,22 @@ class HouseholdMigratingStore(
         wire:ByteArray,approved:Boolean):Unit=lock.withLock {
         require(approved && wire.size==32 && !peer.revoked && peer.sequence==0L)
         val id=Identity(peer.pairingId,peer.localDevice,peer.peerDevice)
-        check(current()===legacy && opened==null)
-        val before=legacy.read()
-        // Validate the entire snapshot before touching the vault or filesystem.
+        val previous=withContext(io){identity()}
+        val source=current()
+        if(previous==null) check(source===legacy && opened==null)
+        else {
+            check(source is HouseholdPairedStore && source.syncStatus().revoked){"Revoke current pairing before re-pairing"}
+            require(previous.pair!=id.pair){"Fresh pairing identity required"}
+        }
+        val before=source.read()
+        // Validate the entire current snapshot before touching the vault or filesystem.
         HouseholdPairedSnapshot.seed(before,peer,bindings)
         withContext(io){
             require(root.isDirectory||root.mkdirs())
             require(Files.notExists(file(id).toPath()))
+            // Also finish key destruction if the prior scope was revoked by a PIN change
+            // or the device stopped between committing revocation and deleting the wire key.
+            if(previous!=null) vault.destroyRevoked(previous.pair)
             vault.create(id.pair,id.local,id.peer,wire)
         }
         val candidate=withContext(io){
@@ -115,18 +124,25 @@ class HouseholdMigratingStore(
             check(candidate.read()==before)
             // Atomic final commit; a failed/ambiguous directory fsync does not
             // cause fallback, because next operation rereads the marker.
-            withContext(io){commitMarker(id)}
+            // Drop the cached old identity before the atomic marker replacement.
+            // If the move or directory fsync has an ambiguous result, reopen only
+            // the identity recorded by the marker; never fall back to legacy.
+            opened?.close()
+            opened=null
+            openedIdentity=null
+            withContext(io){commitMarker(id,previous)}
             opened=candidate
             openedIdentity=id
         }catch(e:Throwable){candidate.close();throw e}
     }
 
-    private fun commitMarker(id:Identity) {
-        check(Files.notExists(marker.toPath()))
+    private fun commitMarker(id:Identity,previous:Identity?) {
+        check(identity()==previous){"Active pairing marker changed"}
         val pending=Files.createTempFile(root.toPath(),".activation-",".pending")
         try {
             FileOutputStream(pending.toFile()).use{it.write(id.bytes());it.fd.sync()}
-            Files.move(pending,marker.toPath(),StandardCopyOption.ATOMIC_MOVE)
+            if(previous==null) Files.move(pending,marker.toPath(),StandardCopyOption.ATOMIC_MOVE)
+            else Files.move(pending,marker.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
             // Same directory force operation already exercised by paired snapshot commits.
             require(Files.isDirectory(root.toPath()))
             FileChannel.open(root.toPath(),StandardOpenOption.READ).use{it.force(true)}
@@ -136,6 +152,7 @@ class HouseholdMigratingStore(
     /** Device-ID-based foreground auto-sync role; null for local-only stores. */
     suspend fun automaticRole():HouseholdAutoSyncRole.Role? = lock.withLock {
         val active=withContext(io){identity()} ?: return@withLock null
+        if(withContext(io){paired(active)}.syncStatus().revoked) return@withLock null
         HouseholdAutoSyncRole.forPeers(active.local,active.peer)
     }
 

@@ -124,7 +124,7 @@ class HouseholdPairingController(
     }
     override suspend fun offer(profileId:String,media:HouseholdMediaKey,bindIpv4:String,port:Int):HouseholdPairingControls.Offer=
         operations.withLock {
-            require(status().state==HouseholdPairingControls.State.LOCAL_ONLY)
+            require(status().state!=HouseholdPairingControls.State.ACTIVE)
             outstanding?.close();outstanding=null
             val key=HouseholdSyncKey(id(),id())
             val bound=binding(profileId,media,key)
@@ -133,7 +133,7 @@ class HouseholdPairingController(
             LocalOffer(invite,bound,server).also{outstanding=it}
         }
     override suspend fun join(profileId:String,media:HouseholdMediaKey,code:String):Unit=operations.withLock {
-        require(status().state==HouseholdPairingControls.State.LOCAL_ONLY)
+        require(status().state!=HouseholdPairingControls.State.ACTIVE)
         outstanding?.close();outstanding=null
         Invite.decode(code,clocks.wallMs()).use{invite->
             val bound=binding(profileId,media,invite.key)

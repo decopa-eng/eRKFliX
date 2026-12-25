@@ -217,6 +217,23 @@ class HouseholdDuplexDeliveryTest {
             assertEquals(54321L,sa.read().viewing.single().positionMs)
             // Revocation disables network only; already-synchronized local state remains.
             assertTrue(sa.read().viewing.single().favorite)
+            assertNull(sa.automaticRole())
+            val oldArchive=File(dir,"a/paired-"+pair+".enc")
+            val oldBytes=oldArchive.readBytes()
+            val replacement="00000000-0000-0000-0000-000000000006"
+            val newLedger=HouseholdPeerState(replacement,a,b,setOf(key),setOf(key.profileId))
+            val beforeRepair=sa.read()
+            assertFails { sa.activateConfirmed(newLedger,listOf(HouseholdLocalBinding(key,a,ma)),secret,false) }
+            assertEquals(beforeRepair,sa.read())
+            sa.activateConfirmed(newLedger,listOf(HouseholdLocalBinding(key,a,ma)),secret,true)
+            assertEquals(beforeRepair,sa.read())
+            assertContentEquals(oldBytes,oldArchive.readBytes())
+            assertFails { va.openWire(pair,a,b) }
+            assertEquals(2,sa.syncStatus().pendingCount)
+            val reopened=HouseholdMigratingStore(DuplexLegacyStore(stateA),{va},File(dir,"a"))
+            assertEquals(beforeRepair,reopened.read())
+            assertEquals(HouseholdMigratingStore.PairingState.ACTIVE,reopened.syncStatus().state)
+            assertFails { reopened.activateConfirmed(newLedger,listOf(HouseholdLocalBinding(key,a,ma)),secret,true) }
         } finally {dir.deleteRecursively()}
     }
 
