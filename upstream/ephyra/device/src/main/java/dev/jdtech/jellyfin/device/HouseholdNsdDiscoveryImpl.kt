@@ -170,69 +170,73 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
                 override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
                     latest.set(serviceInfo)
                     selected[handle]?.info?.set(serviceInfo)
+                    if (completed.get()) return
                     if (!isCompatible(serviceInfo)) {
-                        val token = continuation.tryResumeWithException(
+                        completePicker(continuation, completed, Result.failure(
                             SecurityException("Seçilen hizmet eRKVISION protokolüyle uyumlu değil.")
-                        )
-                        if (token != null) continuation.completeResume(token)
+                        ))
                         return
                     }
                     val address = serviceInfo.privateIpv4Address()
                     if (address == null || !HouseholdNsdContract.isValidPort(serviceInfo.port)) {
-                        val token = continuation.tryResumeWithException(
+                        completePicker(continuation, completed, Result.failure(
                             IllegalStateException("Seçilen eRKVISION cihazının özel IPv4 adresi yok.")
-                        )
-                        if (token != null) continuation.completeResume(token)
+                        ))
                         return
                     }
-                    val token = continuation.tryResume(
-                        HouseholdPeerDiscovery.Peer(handle, serviceInfo.serviceName, address, serviceInfo.port)
+                    completePicker(
+                        continuation,
+                        completed,
+                        Result.success(HouseholdPeerDiscovery.Peer(
+                            handle, serviceInfo.serviceName, address, serviceInfo.port
+                        ))
                     )
-                    if (token != null) {
-                        selected[handle] = Selected(latest, this)
-                        continuation.completeResume(token)
-                    }
                 }
                 override fun onServiceLost() {
                     selected[handle]?.lost?.set(true)
                 }
-                override fun onServiceInfoCallbackRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                    val token = continuation.tryResumeWithException(
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) {
+                    completePicker(continuation, completed, Result.failure(
                         SecurityException("Seçilen cihaz erişim izni vermedi veya çözümlenemedi: $errorCode")
-                    )
-                    if (token != null) continuation.completeResume(token)
+                    ))
                 }
                 override fun onServiceInfoCallbackUnregistered() {
                     selected[handle]?.lost?.set(true)
                 }
             }
+            // Put the handle in the map before registering: callbacks may arrive immediately.
+            selected[handle] = Selected(latest, callback)
             try {
                 nsd.checkPermissionForService(raw.serviceName, raw.serviceType, app.mainExecutor) { result ->
+                    if (!continuation.isActive || completed.get()) return@checkPermissionForService
                     if (result != NsdManager.SERVICE_PERMISSION_GRANTED) {
-                        val token = continuation.tryResumeWithException(
+                        completePicker(continuation, completed, Result.failure(
                             SecurityException("Android bu eRKVISION cihazı için NSD seçici iznini vermedi.")
-                        )
-                        if (token != null) continuation.completeResume(token)
+                        ))
                     } else {
-                        selected[handle] = Selected(latest, callback)
                         try {
                             nsd.registerServiceInfoCallback(raw, app.mainExecutor, callback)
                         } catch (e: Exception) {
-                            val token = continuation.tryResumeWithException(e)
-                            if (token != null) continuation.completeResume(token)
+                            completePicker(continuation, completed, Result.failure(e))
                         }
                     }
                 }
             } catch (e: Exception) {
-                val token = continuation.tryResumeWithException(e)
-                if (token != null) continuation.completeResume(token)
+                completePicker(continuation, completed, Result.failure(e))
             }
             continuation.invokeOnCancellation {
-                if (!completed.get() && selected.remove(handle) != null) {
-                    runCatching { nsd.unregisterServiceInfoCallback(callback) }
-                }
+                selected.remove(handle)
+                runCatching { nsd.unregisterServiceInfoCallback(callback) }
             }
         }
+
+    private fun completePicker(
+        continuation: kotlin.coroutines.Continuation<HouseholdPeerDiscovery.Peer>,
+        completed: AtomicBoolean,
+        result: Result<HouseholdPeerDiscovery.Peer>,
+    ) {
+        if (completed.compareAndSet(false, true)) continuation.resumeWith(result)
+    }
 
     private suspend fun discoverLegacy(): HouseholdPeerDiscovery.Peer? {
         val found = kotlinx.coroutines.CompletableDeferred<HouseholdPeerDiscovery.Peer?>()
