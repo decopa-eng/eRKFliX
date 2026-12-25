@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.nsd.DiscoveryRequest
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -23,6 +24,10 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -51,6 +56,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         val info: AtomicReference<NsdServiceInfo>,
         val callback: NsdManager.ServiceInfoCallback?,
         val lost: AtomicBoolean = AtomicBoolean(false),
+        val legacyNetwork: Network? = null,
     )
 
     private val selected = ConcurrentHashMap<String, Selected>()
@@ -65,6 +71,59 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
     override fun hasLocalNetworkPermission(): Boolean =
         Build.VERSION.SDK_INT < 37 ||
             app.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+
+    private fun lanFingerprint(): Pair<Boolean, Set<Pair<Network, String>>> {
+        val links = connectivity.allNetworks.flatMap { network ->
+            val caps = connectivity.getNetworkCapabilities(network) ?: return@flatMap emptyList()
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ||
+                (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                 !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) return@flatMap emptyList()
+            connectivity.getLinkProperties(network)?.linkAddresses.orEmpty()
+                .filter { it.address is Inet4Address }
+                .map { network to it.toString() }
+        }.toSet()
+        return hasLocalNetworkPermission() to links
+    }
+
+    override suspend fun awaitNetworkInvalidation() {
+        val initial = lanFingerprint()
+        val changes = Channel<Unit>(Channel.CONFLATED)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { changes.trySend(Unit) }
+            override fun onLost(network: Network) { changes.trySend(Unit) }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { changes.trySend(Unit) }
+            override fun onLinkPropertiesChanged(network: Network, links: LinkProperties) { changes.trySend(Unit) }
+        }
+        val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+            .build()
+        try {
+            connectivity.registerNetworkCallback(request, callback)
+            while (currentCoroutineContext().isActive) {
+                // Permission metadata only, no traffic. Also wakes on OS network callbacks.
+                withTimeoutOrNull(2_000L) { changes.receive() }
+                if (lanFingerprint() != initial) return
+                for (service in selected.values.toList()) {
+                    if (service.lost.get()) return
+                    if (Build.VERSION.SDK_INT >= 37) {
+                        val permitted = withTimeoutOrNull(1_000L) {
+                            try {
+                                verifySelectedServicePermission(service.info.get())
+                                true
+                            } catch (e: SecurityException) {
+                                false
+                            }
+                        }
+                        if (permitted != true) return
+                    }
+                }
+            }
+        } finally {
+            runCatching { connectivity.unregisterNetworkCallback(callback) }
+            changes.close()
+        }
+    }
 
     override fun localIpv4(): String {
         val endpoint = findLocalNetwork()
@@ -305,7 +364,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
                             return
                         }
                         val handle = Uuid.random().toString()
-                        selected[handle] = Selected(AtomicReference(info), null)
+                        selected[handle] = Selected(AtomicReference(info), null, legacyNetwork = network)
                         found.complete(HouseholdPeerDiscovery.Peer(handle, info.serviceName, address, info.port))
                     }
                 }
@@ -360,7 +419,11 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         }
     }
 
-    override suspend fun openSocket(peer: HouseholdPeerDiscovery.Peer): Socket = withContext(Dispatchers.IO) {
+    override suspend fun openSocket(peer: HouseholdPeerDiscovery.Peer): Socket {
+        // Keep ownership across the cancellable dispatcher handoff.
+        val owned = AtomicReference<Socket?>(null)
+        try {
+            return withContext(Dispatchers.IO) {
         val selectedService = selected[peer.handle] ?: error("NSD seçimi sona erdi; cihazı yeniden keşfedin.")
         check(!selectedService.lost.get()) { "eRKVISION hizmeti ağdan ayrıldı." }
         val info = selectedService.info.get()
@@ -373,19 +436,27 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
             "Android 17 seçilen hizmetin Network bilgisini vermedi; varsayılan ağa geri düşülmedi."
         }
         require(HouseholdNsdContract.isValidPort(info.port)) { "Geçersiz NSD bağlantı noktası." }
-        val lan = network ?: findLocalNetwork().first
+        val lan = network ?: selectedService.legacyNetwork
+            ?: error("Keşfedilen hizmetin yerel ağı bulunamadı.")
         val caps = connectivity.getNetworkCapabilities(lan) ?: error("Seçilen ağ artık bağlı değil.")
         require(!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
             (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) {
             "Yalnızca yerel Wi-Fi/Ethernet bağlantısı kullanılabilir."
         }
+        val links = connectivity.getLinkProperties(lan)?.linkAddresses.orEmpty()
+        require(links.any {
+            val local = it.address.hostAddress
+            it.address is Inet4Address && local != null &&
+                HouseholdNsdContract.isOnLinkIpv4(address, local, it.prefixLength)
+        }) { "Seçilen cihaz aynı yerel IPv4 bağlantısında değil." }
         val socket = lan.socketFactory.createSocket()
-        try {
-            socket.connect(InetSocketAddress(Inet4Address.getByName(address), info.port), 3000)
-            socket.soTimeout = 5000
-            socket
-        } catch (e: Exception) {
-            runCatching { socket.close() }
+        owned.set(socket)
+        socket.connect(InetSocketAddress(Inet4Address.getByName(address), info.port), 3000)
+        socket.soTimeout = 5000
+        socket
+            }
+        } catch (e: Throwable) {
+            owned.get()?.let { runCatching { it.close() } }
             throw e
         }
     }

@@ -97,3 +97,8 @@ Candidate: installation-local default-off setting, explicit per-device switch, r
 
 
 Follow-up: the existing mandatory migration/duplex test now additionally uses a fake approved-only discovery port and actual paired TCP peers to exercise a positive coordinator window, including no picker, correct progress transfer, authenticated empty termination and cleanup. The prior dynamic-port candidate's contract run 51702391867 passed; preview 51702391833 failed before app assembly at verified VAD asset download (HTTP 503). Both pinned VAD download and license download now have bounded transient HTTP retries; the original model digest and all build/architecture acceptance gates are unchanged. No positive result for the new coordinator is claimed before CI completes.
+
+
+## Active-window network invalidation and socket cancellation — 25 December 2026
+
+Candidate adds a foreground-window network callback and bounded local permission metadata recheck, cancels the active window when eligible LAN links/prefixes change or selected-service permission/loss is detected, unregisters callbacks on exit, and retains authenticated durable retry behavior. Outbound discovery is bound to its original Network (legacy included), requires a directly connected private IPv4 prefix, and rejects self, subnet broadcast/network addresses and routed private addresses. TCP duplex socket ownership now spans mutex/dispatcher handoff, and cancellation closes the socket to interrupt blocked I/O. Mandatory JVM cancellation regression and on-link address cases added; no Android 37/physical timing proof inferred. Local permission checks every two seconds during active windows are metadata only, not background polling. Existing manual fallback retained. No scope or test relaxation.

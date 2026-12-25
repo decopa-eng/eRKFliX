@@ -10,6 +10,10 @@ import java.security.SecureRandom
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -159,24 +163,36 @@ class HouseholdDuplexDelivery(private val store:HouseholdPairedStore,
             return Result(sent,received)
         }
     }
-    suspend fun initiate(endpoint:HouseholdTcpDelivery.Endpoint):Result=lock.withLock {
-        withContext(io){Socket().use{socket->
-            socket.connect(InetSocketAddress(endpoint.address,endpoint.port),3000)
-            exchange(socket,true)
-        }}
+    /** Own before locking/dispatcher handoff. Closing on cancellation wakes a blocked
+     * socket read/write; committed durable updates retain their retry/ACK semantics. */
+    private suspend fun <T> ownedSocket(socket: Socket, operation: suspend (Socket) -> T): T =
+        socket.use { connected ->
+            coroutineScope {
+                val closer = launch(start = CoroutineStart.UNDISPATCHED) {
+                    suspendCancellableCoroutine<Unit> { continuation ->
+                        continuation.invokeOnCancellation { runCatching { connected.close() } }
+                    }
+                }
+                try {
+                    lock.withLock { withContext(io) { operation(connected) } }
+                } finally {
+                    closer.cancel()
+                }
+            }
+        }
+
+    suspend fun initiate(endpoint:HouseholdTcpDelivery.Endpoint):Result=ownedSocket(Socket()) { socket ->
+        socket.connect(InetSocketAddress(endpoint.address,endpoint.port),3000)
+        exchange(socket,true)
     }
     /** Use an already-connected socket created by the exact NSD-authorized Network. */
-    suspend fun initiate(socket:Socket):Result=lock.withLock {
-        withContext(io){
-            check(socket.isConnected && !socket.isClosed) { "NSD socket is not connected" }
-            socket.use { exchange(it,true) }
-        }
+    suspend fun initiate(socket:Socket):Result=ownedSocket(socket) {
+        check(it.isConnected && !it.isClosed) { "NSD socket is not connected" }
+        exchange(it,true)
     }
-    suspend fun respond(socket:Socket):Result=socket.use {
-        lock.withLock{withContext(io){
-            require(socket.inetAddress.isLoopbackAddress||socket.inetAddress.isSiteLocalAddress)
-            exchange(socket,false)
-        }}
+    suspend fun respond(socket:Socket):Result=ownedSocket(socket) {
+        require(it.inetAddress.isLoopbackAddress||it.inetAddress.isSiteLocalAddress)
+        exchange(it,false)
     }
     /** Call after operation completes. The owning composition root serializes
      * all delivery and revocation. No independent concurrent writer. */

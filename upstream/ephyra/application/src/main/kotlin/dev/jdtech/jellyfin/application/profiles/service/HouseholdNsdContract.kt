@@ -21,6 +21,17 @@ object HouseholdNsdContract {
             (octets[0] == 192 && octets[1] == 168)
     }
 
+    /** DNS-SD endpoint must be private and directly on the selected LAN prefix. */
+    fun isOnLinkIpv4(remote: String, local: String, prefix: Int): Boolean {
+        if (prefix !in 1..31 || !isPrivateIpv4(remote) || !isPrivateIpv4(local) || remote == local) return false
+        fun number(ip: String): Long = ip.split('.').fold(0L) { acc, octet -> (acc shl 8) or octet.toLong() }
+        val hostMask = (1L shl (32 - prefix)) - 1L
+        val peer = number(remote)
+        if ((peer and hostMask.inv()) != (number(local) and hostMask.inv())) return false
+        val host = peer and hostMask
+        return prefix == 31 || (host != 0L && host != hostMask)
+    }
+
     fun isValidPort(port: Int): Boolean = port in 1024..65535
 
     fun isCompatible(

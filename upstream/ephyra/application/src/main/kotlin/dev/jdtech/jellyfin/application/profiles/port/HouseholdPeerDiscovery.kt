@@ -29,6 +29,8 @@ interface HouseholdPeerDiscovery {
     suspend fun discoverApproved(): Peer?
     /** Opens a socket on the exact Network attached to the picker-approved service. */
     suspend fun openSocket(peer: Peer): Socket
+    /** Suspend until the current LAN or service permission becomes invalid. */
+    suspend fun awaitNetworkInvalidation() { kotlinx.coroutines.awaitCancellation() }
     fun stopAdvertising()
     fun stopDiscovery()
 }

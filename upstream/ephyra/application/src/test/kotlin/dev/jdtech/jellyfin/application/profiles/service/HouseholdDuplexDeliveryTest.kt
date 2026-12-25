@@ -289,6 +289,26 @@ class HouseholdDuplexDeliveryTest {
         }finally{dir.deleteRecursively()}
     }
 
+    @Test fun cancelledDuplexReadClosesSocketWithoutConsumingPendingUpdates()=fixture{sa,sb->
+        HouseholdDuplexDelivery(sa,secret,pair,a,b).use { da ->
+            coroutineScope {
+                ServerSocket(0,1,loop).use { server ->
+                    server.soTimeout=5000
+                    val sending=async { da.initiate(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",server.localPort)) }
+                    withContext(Dispatchers.IO){server.accept()}.use { stalled ->
+                        stalled.soTimeout=2000
+                        // Server intentionally sends no initial nonce: client waits in blocking read.
+                        delay(100)
+                        withTimeout(2000L){sending.cancelAndJoin()}
+                        assertEquals(-1,withContext(Dispatchers.IO){stalled.getInputStream().read()})
+                    }
+                }
+            }
+        }
+        assertEquals(2,sa.pending().size)
+        assertEquals(2,sb.pending().size)
+    }
+
     @Test fun nsdContractAcceptsOnlyVersionedEkrvisionPrivateLanServices() {
         fun attrs(name: String = "eRKVISION", version: String = "1") = mapOf(
             HouseholdNsdContract.TXT_FRIENDLY_NAME to name.encodeToByteArray(),
@@ -308,6 +328,13 @@ class HouseholdDuplexDeliveryTest {
         assertFalse(HouseholdNsdContract.isPrivateIpv4("192.168.1.999"))
         assertFalse(HouseholdNsdContract.isPrivateIpv4("127.0.0.1"))
         assertFalse(HouseholdNsdContract.isPrivateIpv4("192.168.1.01"))
+        assertTrue(HouseholdNsdContract.isOnLinkIpv4("192.168.1.20","192.168.1.10",24))
+        assertFalse(HouseholdNsdContract.isOnLinkIpv4("192.168.2.20","192.168.1.10",24))
+        assertFalse(HouseholdNsdContract.isOnLinkIpv4("192.168.1.255","192.168.1.10",24))
+        assertFalse(HouseholdNsdContract.isOnLinkIpv4("192.168.1.0","192.168.1.10",24))
+        assertFalse(HouseholdNsdContract.isOnLinkIpv4("192.168.1.10","192.168.1.10",24))
+        assertTrue(HouseholdNsdContract.isOnLinkIpv4("10.0.0.1","10.0.0.0",31))
+        assertFalse(HouseholdNsdContract.isOnLinkIpv4("10.0.0.1","10.0.0.0",32))
         assertTrue(HouseholdNsdContract.isValidPort(48721))
         assertFalse(HouseholdNsdContract.isValidPort(80))
         assertFalse(HouseholdNsdContract.isValidPort(65536))

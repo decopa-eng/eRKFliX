@@ -3,6 +3,10 @@ package dev.jdtech.jellyfin.application.profiles.service
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -22,7 +26,29 @@ class HouseholdForegroundSync(
         if (!discovery.automaticEnabled.value ||
             controls.status().state != HouseholdPairingControls.State.ACTIVE) return null
         return try {
-            when (controls.automaticRole()) {
+            coroutineScope {
+                val invalidated = async(start = CoroutineStart.UNDISPATCHED) {
+                    discovery.awaitNetworkInvalidation()
+                }
+                val window = async { exchangeWindow() }
+                try {
+                    select<HouseholdPairingControls.ExchangeResult?> {
+                        invalidated.onAwait { null }
+                        window.onAwait { it }
+                    }
+                } finally {
+                    window.cancel()
+                    invalidated.cancel()
+                }
+            }
+        } finally {
+            discovery.stopDiscovery()
+            discovery.stopAdvertising()
+        }
+    }
+
+    private suspend fun exchangeWindow(): HouseholdPairingControls.ExchangeResult? {
+        return when (controls.automaticRole()) {
                 HouseholdPairingControls.AutomaticRole.INITIATOR -> {
                     val peer = discovery.discoverApproved() ?: return null
                     var sent = 0
@@ -46,10 +72,6 @@ class HouseholdForegroundSync(
                 }
                 null -> null
             }
-        } finally {
-            discovery.stopDiscovery()
-            discovery.stopAdvertising()
-        }
     }
 
     suspend fun runForeground(onExchange: (HouseholdPairingControls.ExchangeResult) -> Unit = {}) {
