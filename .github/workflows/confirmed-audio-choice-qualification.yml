@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      SOURCE_SHA: 0cf4b2ff730f7e03ce5541e2a83d2c3a94a447ef
+      SOURCE_SHA: 9fc1ce57fca5a32da6291e8331ac69089402d54e
     steps:
       - name: Fetch exact playback candidate
         run: |
@@ -28,11 +28,11 @@ jobs:
           key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
-      - name: Verify exact one-path nullable test assertion correction
+      - name: Verify exact one-path changed track inventory fixture correction
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "2724dacb378ff8540d4c297d6e196047eb785345"
+          test "$(git rev-parse HEAD^)" = "4daa9c8163d73ce53d849b0b835941f460228fa0"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
           cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
           upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/playback/service/TranscodeAudioTest.kt
