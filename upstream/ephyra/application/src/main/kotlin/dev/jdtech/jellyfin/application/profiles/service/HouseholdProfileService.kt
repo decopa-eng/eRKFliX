@@ -25,6 +25,7 @@ class HouseholdProfileService(
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
     private val mutex = Mutex()
+    private var metadataSession = Any()
     @Volatile private var unlocked: Pair<String, HouseholdPin>? = null
     private val _unlockedProfileId = MutableStateFlow<String?>(null)
     val unlockedProfileId = _unlockedProfileId.asStateFlow()
@@ -33,6 +34,7 @@ class HouseholdProfileService(
     private val attempts = mutableMapOf<String, Attempts>()
 
     private fun session(profile: HouseholdProfile?) {
+        metadataSession = Any()
         unlocked = profile?.pin?.let { profile.id to it }
         _unlockedProfileId.value = unlocked?.first
     }
@@ -108,6 +110,27 @@ class HouseholdProfileService(
         next
     }
 
+    /** Local metadata operations share the existing profile authority. The
+     * callback must be a short local association operation, never network I/O.
+     * A profile switch, lock or PIN change invalidates previously issued sessions.
+     */
+    internal suspend fun <T> withActiveLocalMetadataRecord(
+        profileId: String,
+        media: HouseholdMediaKey,
+        expectedSession: Any? = null,
+        action: suspend (Any) -> T,
+    ): T = mutex.withLock {
+        val current = store.read()
+        require(current.activeId == profileId) { "Metadata profile is not active" }
+        requireAccessible(current, profileId)
+        require(media.provider == "local-document" &&
+            current.viewing.any { it.profileId == profileId && it.media == media }) {
+            "Unknown local media record"
+        }
+        check(expectedSession == null || expectedSession === metadataSession) { "Stale metadata profile session" }
+        action(metadataSession)
+    }
+
     suspend fun snapshot(): HouseholdProfiles = store.read()
 
     suspend fun exportBackup(): ByteArray = mutex.withLock { HouseholdBackup.encode(store.read()) }
@@ -170,6 +193,7 @@ class HouseholdProfileService(
             )
         }
         attempts.remove(profileId)
+        metadataSession = Any()
         if (unlocked?.first == profileId) session(null)
         next
     }
