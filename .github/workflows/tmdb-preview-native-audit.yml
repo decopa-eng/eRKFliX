@@ -31,6 +31,11 @@ jobs:
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$PREVIEW_SHA"
           python3 harness/ci/test-audit-native-apk.py
+          git init verifier
+          git -C verifier fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C verifier checkout --detach FETCH_HEAD
+          test "$(git -C verifier rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 verifier/ci/verify-debug-apk-signers.py --self-test
       - name: Download exact artifact and verify complete manifest
         env:
           GH_TOKEN: ${{ github.token }}
@@ -119,21 +124,7 @@ jobs:
             done
             if [[ "${#seen[@]}" -ne 4 ]]; then failed=1; fi
           done
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          reports = sorted(Path("evidence").glob("*.signature.txt"))
-          assert len(reports) == 8
-          certs = []
-          for p in reports:
-              text = p.read_text()
-              matches = re.findall(r"(?m)^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$", text)
-              assert len(matches) == 1, p.name
-              certs.append(matches[0].lower())
-          assert len(set(certs)) == 1, "Debug APK splits have different signer certificates"
-          Path("evidence/DEBUG-CERT-SHA256.txt").write_text(certs[0]+"\n")
-          print("PASS all eight exact split signatures have one common debug signer")
-          PY
+          python3 verifier/ci/verify-debug-apk-signers.py evidence
           printf '%s\n' "$PREVIEW_RUN" "$PREVIEW_SHA" > evidence/PREVIEW-RUN.txt
           cp preview-apks/SHA256SUMS.txt evidence/
           exit "$failed"
