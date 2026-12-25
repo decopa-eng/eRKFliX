@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51755927005 && github.event.workflow_run.head_sha == 'd8264c016ad1dfd8284111db74ac94846005e036' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51756467254 && github.event.workflow_run.head_sha == '58e4bf3870d7decd61113342172ea50e00f0a0b7' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -28,8 +28,8 @@ jobs:
           gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$SOURCE_SHA" '.name == "ZIP API28 and API35 descriptor compatibility qualification" and .head_sha == $sha and .head_branch == "qualification/manual-zip-api28-diagnostics" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
           gh api "repos/decopa-eng/eRKVision/actions/runs/51750098807" | jq -e '.name == "Isolated ZIP external document acquisition qualification" and .head_sha == "9d6e120ee50711a14e8844e1ba5980fd14652e63" and .head_branch == "qualification/manual-zip-isolated-document-acquisition" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
           gh api "repos/decopa-eng/eRKVision/actions/runs/51749872491" | jq -e '.name == "Manual ZIP SRT combined isolation and recovery qualification" and .head_sha == "9f67568259ef0bc6f1ebb1c79d64815a822da740" and .head_branch == "development/manual-zip-combined" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
-          gh api "repos/decopa-eng/eRKVision/actions/runs/51755927005" | jq -e '.name == "ZIP exact descriptor API29 and APK ABI qualification" and .path == ".github/workflows/zip-descriptor-api29.yml" and .head_sha == "d8264c016ad1dfd8284111db74ac94846005e036" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
-          gh api "repos/decopa-eng/eRKVision/actions/runs/51755927005/jobs" | jq -e '[.jobs[] | select(.name == "component (29)")] | length == 1 and all(.conclusion == "success")' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51756467254" | jq -e '.name == "ZIP exact descriptor API29 and APK ABI qualification" and .path == ".github/workflows/zip-descriptor-api29.yml" and .head_sha == "58e4bf3870d7decd61113342172ea50e00f0a0b7" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51756467254/jobs" | jq -e '[.jobs[] | select(.name == "component (29)")] | length == 1 and all(.conclusion == "success")' >/dev/null
       - name: Fetch exact qualified source revision
         shell: bash
         run: |
@@ -312,7 +312,7 @@ jobs:
             echo "$target: $count branded debug APK(s); package, default label, native ABI and alignment verified" >> "$GITHUB_STEP_SUMMARY"
           done
           printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
-          printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51755927005 d8264c016ad1dfd8284111db74ac94846005e036' > preview-apks/ADDITIONAL-QUALIFICATION.txt
+          printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756467254 58e4bf3870d7decd61113342172ea50e00f0a0b7 5bb236d8f30b31b2c587c0496059182048acc1d5' > preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
       - name: Upload short-lived debug preview artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
