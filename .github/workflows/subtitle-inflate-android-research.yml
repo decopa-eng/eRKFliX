@@ -2,7 +2,7 @@ name: Subtitle ZIP32 and incremental DEFLATE Android research
 on:
   push:
     branches: [main]
-    paths: ['tools/SubtitleInflateProbe.java', 'tools/SubtitleZip32Probe.java', '.github/workflows/subtitle-inflate-android-research.yml']
+    paths: ['tools/SubtitleInflateProbe.java', 'tools/SubtitleZip32Probe.java', 'tools/SubtitleTextProbe.java', '.github/workflows/subtitle-inflate-android-research.yml']
 permissions:
   contents: read
 jobs:
@@ -30,13 +30,15 @@ jobs:
           export PATH="$JAVA_HOME/bin:$PATH"
           mkdir -p "$RUNNER_TEMP/probe-classes" evidence
           java -version
-          javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/probe-classes" research/tools/SubtitleInflateProbe.java research/tools/SubtitleZip32Probe.java
+          javac --release 8 -encoding UTF-8 -d "$RUNNER_TEMP/probe-classes" research/tools/SubtitleInflateProbe.java research/tools/SubtitleZip32Probe.java research/tools/SubtitleTextProbe.java
           java -Xmx64m -cp "$RUNNER_TEMP/probe-classes" SubtitleInflateProbe | tee evidence/desktop.txt
           grep -Fx 'PASS 15 selected DEFLATE extent checks (research only)' evidence/desktop.txt
           java -Xmx64m -cp "$RUNNER_TEMP/probe-classes" SubtitleZip32Probe | tee evidence/desktop-zip32.txt
           grep -Fx 'PASS ZIP32 selected-entry research checks=356 truncations=334' evidence/desktop-zip32.txt
           grep -Fx 'PASS staged ZIP32 checks=11' evidence/desktop-zip32.txt
           grep -Fx 'PASS ZIP32 compatibility checks=16' evidence/desktop-zip32.txt
+          java -Xmx64m -cp "$RUNNER_TEMP/probe-classes" SubtitleTextProbe | tee evidence/desktop-srt.txt
+          grep -Fx 'PASS strict SRT text checks=27' evidence/desktop-srt.txt
           jar cf "$RUNNER_TEMP/probe.jar" -C "$RUNNER_TEMP/probe-classes" .
           d8="$(find "$ANDROID_HOME/build-tools" -type f -name d8 | sort -V | tail -1)"
           test -x "$d8"
@@ -55,6 +57,8 @@ jobs:
           grep -Fx 'PASS ZIP32 selected-entry research checks=356 truncations=334' evidence/android-zip32.txt
           grep -Fx 'PASS staged ZIP32 checks=11' evidence/android-zip32.txt
           grep -Fx 'PASS ZIP32 compatibility checks=16' evidence/android-zip32.txt
+          timeout 60 adb shell 'CLASSPATH=/data/local/tmp/erkvision-inflate-probe.zip app_process /system/bin SubtitleTextProbe' | tr -d '\r' | tee evidence/android-srt.txt
+          grep -Fx 'PASS strict SRT text checks=27' evidence/android-srt.txt
       - name: Remove synthetic probe and stop disposable emulator
         if: always()
         run: |
