@@ -1,5 +1,8 @@
 name: Integrated jellyfin-tv-smoke regression
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/integrated-jellyfin-tv-smoke.yml', 'ci/jellyfin-tv-smoke.py']
   workflow_dispatch:
   workflow_run:
     workflows: ['Experimental duplex-enabled integrated preview']
@@ -13,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   tv:
-    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51714952825 && github.event.workflow_run.head_sha == '2c8d66c5d79035501aed015f0c848be55963d837' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision'))
+    if: github.repository == 'decopa-eng/eRKVision' && (((github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51714952825 && github.event.workflow_run.head_sha == '2c8d66c5d79035501aed015f0c848be55963d837' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision'))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:

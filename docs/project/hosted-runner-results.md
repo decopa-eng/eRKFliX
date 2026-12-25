@@ -570,3 +570,8 @@ Revision 27 closure: [51717159157](https://github.com/decopa-eng/eRKVision/actio
 
 
 Revision 28: bounded RAR framing [51717482120](https://github.com/decopa-eng/eRKVision/actions/runs/51717482120) SUCCESS 241/241 including 221 prefix truncations. Added eight exact limit boundary checks, separate PASS marker, new CI pending. Preview 51714952825 reached artifact upload; pairing/TV workflows still exact-success-gated. No app source change or production acceptance.
+
+
+## Exact combined APK build passed — 2026-12-25
+
+[51714952825](https://github.com/decopa-eng/eRKVision/actions/runs/51714952825) SUCCESS job 159871615107, head 2c8d66c5d79035501aed015f0c848be55963d837. Brand/model/source pins, build, regression, reusable engine parity and package collection all passed. Artifact [17822076030](https://github.com/decopa-eng/eRKVision/actions/runs/51714952825/artifacts/17822076030), erkvision-duplex-integrated-preview, 583548928 bytes, expires 2026-12-28 03:32:44 UTC. Debug preview, not final release. Exact JVM 61/61 and controller five instrumented stages already passed. No corresponding workflow_run acceptance appeared in observed Actions list after build completion. Restore main-path push for two exact source/run-pinned workflows to trigger direct replay now that successful candidate verified; retain manual and exact workflow_run guards and independent successful source/run/checksum verification. Pairing and Jellyfin TV remain open pending actual replay; other five prior acceptance records are historical on c4cc3255 and not new candidate evidence. No source change, no repeated build. RAR framing budget run 51717846598 pending at inspection.
