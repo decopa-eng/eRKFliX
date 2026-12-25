@@ -35,4 +35,11 @@
     <string name="erk_tmdb_episode_title" translatable="false">Bölüm %1$d · %2$s</string>
     <string name="erk_tmdb_recommendations" translatable="false">Benzer film ve diziler</string>
     <string name="erk_tmdb_recommendations_notice" translatable="false">Bilgi amaçlı öneriler; çevrimiçi izleme bağlantısı değildir.</string>
+    <string name="erk_tmdb_recovery_check" translatable="false">TMDB eşleştirme dosyasını denetle</string>
+    <string name="erk_tmdb_recovery_title" translatable="false">Bozuk TMDB eşleştirme dosyası</string>
+    <string name="erk_tmdb_recovery_warning" translatable="false">Yalnızca bu cihazdaki bozuk TMDB eşleştirme dosyası boş bir kayıtla değiştirilecek. Tüm profillerin bu dosyadaki eşleştirmeleri kaybolabilir. Film dosyaları, aile profilleri, izleme geçmişi ve API anahtarı korunur. TMDB oturumu kapatılır ve görsel önbelleği temizlenir. İşlem geri alınamaz.</string>
+    <string name="erk_tmdb_recovery_reset" translatable="false">Bozuk dosyayı sıfırla</string>
+    <string name="erk_tmdb_recovery_healthy" translatable="false">Dosya sağlam veya henüz mevcut değil. Hiçbir eşleştirme silinmedi.</string>
+    <string name="erk_tmdb_recovery_done" translatable="false">Bozuk eşleştirme dosyası sıfırlandı. TMDB erişimi kapalıdır.</string>
+    <string name="erk_tmdb_recovery_unavailable" translatable="false">Dosya güvenli biçimde denetlenemedi veya sıfırlanamadı. Desteklenmeyen biçim ve erişim hataları otomatik silinmez.</string>
 </resources>

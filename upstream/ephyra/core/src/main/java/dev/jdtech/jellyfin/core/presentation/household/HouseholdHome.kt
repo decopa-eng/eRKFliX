@@ -154,6 +154,11 @@ internal fun HouseholdHome(
             }
             state?.let { snapshot ->
                 HouseholdBackupControls(service, snapshot, busy, ::execute)
+                if (snapshot.profiles.isEmpty() && metadataUi != null) {
+                    androidx.compose.runtime.key("empty-metadata-recovery") {
+                        TmdbRecoveryPanel(metadataUi, null, enabled = !busy)
+                    }
+                }
                 if(pairingControls!=null) HouseholdPairingPanel(pairingControls,snapshot,busy,qrScanner,peerDiscovery,discoveryMutex,onManualPairingOpen){execute{service.snapshot()}}
                 for (profile in snapshot.profiles) {
                     val active = snapshot.activeId == profile.id
@@ -289,7 +294,9 @@ internal fun HouseholdHome(
                         },
                     )
                     if (metadataUi != null) {
-                        TmdbSettingsPanel(metadataUi, enabled = !busy)
+                        androidx.compose.runtime.key(active.id) {
+                            TmdbSettingsPanel(metadataUi, enabled = !busy, profileId = active.id)
+                        }
                         if (metadataEnabled) {
                             metadataRecord?.takeIf { record -> viewing.any { it.media == record.media } }?.let { record ->
                                 androidx.compose.runtime.key(record.profileId, record.media) {

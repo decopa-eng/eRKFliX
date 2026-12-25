@@ -32,6 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindingRecovery
 import dev.jdtech.jellyfin.application.metadata.service.LocalMetadataService
 import dev.jdtech.jellyfin.application.metadata.service.TmdbSessionController
 import dev.jdtech.jellyfin.core.R
@@ -65,7 +66,7 @@ class TmdbUiAccess(
 
 /** No saved token state, auto-provisioning or background search. */
 @Composable
-internal fun TmdbSettingsPanel(access: TmdbUiAccess, enabled: Boolean) {
+internal fun TmdbSettingsPanel(access: TmdbUiAccess, enabled: Boolean, profileId: String) {
     val state by access.session.state.collectAsState()
     var expanded by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -128,7 +129,63 @@ internal fun TmdbSettingsPanel(access: TmdbUiAccess, enabled: Boolean) {
                 perform { access.session.revoke() }
             }) { Text(stringResource(R.string.erk_tmdb_revoke)) }
             if (failed) Text(stringResource(R.string.erk_tmdb_error), color = MaterialTheme.colorScheme.error)
+            TmdbRecoveryPanel(access, profileId, enabled && !busy)
         }
+    }
+}
+
+/** Explicit inspection before destructive, device-wide metadata-only recovery. */
+@Composable
+internal fun TmdbRecoveryPanel(access: TmdbUiAccess, profileId: String?, enabled: Boolean) {
+    var busy by remember(profileId) { mutableStateOf(false) }
+    var confirm by remember(profileId) { mutableStateOf(false) }
+    var message by remember(profileId) { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) confirm = false
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    fun perform(action: suspend () -> Unit) {
+        if (!enabled || busy) return
+        busy = true
+        message = null
+        scope.launch {
+            try { action() }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { message = R.string.erk_tmdb_recovery_unavailable }
+            finally { busy = false }
+        }
+    }
+    TextButton(enabled = enabled && !busy, onClick = {
+        perform {
+            if (access.session.recoveryStatus(profileId) == LocalMetadataBindingRecovery.Status.CORRUPT) {
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) confirm = true
+            } else message = R.string.erk_tmdb_recovery_healthy
+        }
+    }) { Text(stringResource(R.string.erk_tmdb_recovery_check)) }
+    message?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
+    if (confirm && enabled) {
+        AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { Text(stringResource(R.string.erk_tmdb_recovery_title)) },
+            text = { Text(stringResource(R.string.erk_tmdb_recovery_warning)) },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    confirm = false
+                    perform {
+                        message = if (access.session.recoverCorruptBindings(profileId)) R.string.erk_tmdb_recovery_done
+                            else R.string.erk_tmdb_recovery_healthy
+                    }
+                }) { Text(stringResource(R.string.erk_tmdb_recovery_reset)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.erk_household_cancel)) }
+            },
+        )
     }
 }
 
