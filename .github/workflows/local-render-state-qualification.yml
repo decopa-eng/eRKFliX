@@ -12,13 +12,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      SOURCE_SHA: e20ad5a6099a40b0bb04a29dcdca29acbb768f1a
+      SOURCE_SHA: f4b8ffa4bf72da7f5e6190dd045b6c645f372265
     steps:
       - name: Fetch exact playback candidate
         run: |
           set -euo pipefail
           git init project
-          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project fetch --depth=3 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           git -C project checkout --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
       - name: Restore existing Gradle dependency cache
@@ -28,12 +28,14 @@ jobs:
           key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
-      - name: Verify exact three-path render state delta
+      - name: Verify exact two-commit three-path render state delta
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "bce40720bbbeb70fd3b81a343b521886f3f6567b"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          test "$(git rev-parse HEAD^)" = "e20ad5a6099a40b0bb04a29dcdca29acbb768f1a"
+          test "$(git rev-parse HEAD^^)" = "bce40720bbbeb70fd3b81a343b521886f3f6567b"
+          test "$(git diff --name-only HEAD^ HEAD)" = "upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalRenderState.kt"
+          git diff --name-only HEAD^^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
           cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
           upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt
           upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalRenderState.kt
@@ -48,12 +50,14 @@ jobs:
           export PATH="$JAVA_HOME/bin:$PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
           mkdir -p ../../../evidence
-          ./gradlew --no-daemon --console=plain :core:testDebugUnitTest :architecture:test | tee ../../../evidence/render.txt
+          ./gradlew --no-daemon --console=plain :core:testLibreDebugUnitTest :architecture:test | tee ../../../evidence/render.txt
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
-          cases=[c for p in Path("core/build/test-results/testDebugUnitTest").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
-          assert cases and all(not c.findall("failure") and not c.findall("error") for c in cases)
+          cases=[c for p in Path("core/build/test-results/testLibreDebugUnitTest").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+          assert cases, "No LibreDebug core XML reports found"
+          assert all(not c.findall("failure") and not c.findall("error") for c in cases)
+          assert len(cases)==len({(c.get("classname"),c.get("name")) for c in cases}), "Duplicate core test identity"
           expected={"LocalRenderStateTest":{"firstFrameEnablesRecordOnlyAfterRender","timeoutCannotBeReversedByLateFrame",
               "playerErrorBeforeOrAfterFirstFrameDisablesRecording","firstFailureReasonIsPreservedAcrossRepeatedEvents",
               "newSelectionStartsWithIndependentAwaitingState"},
@@ -61,7 +65,7 @@ jobs:
               "decoderExecutionFailureDoesNotClaimUnsupportedFormat","unrelatedOrUnknownErrorsRetainExistingGenericExplanation"}}
           for name,required in expected.items():
               selected=[c for c in cases if c.get("classname","").endswith("."+name)]
-              assert len(selected)==len(required) and {c.get("name","").removesuffix("()") for c in selected}==required
+              assert len(selected)==len(required) and {c.get("name","").removesuffix("()") for c in selected}==required,(name,[c.get("name") for c in selected])
               assert all(not c.findall("skipped") for c in selected)
               print("PASS",name,len(selected))
           arch=[c for p in Path("architecture/build/test-results/test").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
@@ -76,7 +80,7 @@ jobs:
           name: local-render-state-evidence
           path: |
             evidence/
-            project/upstream/ephyra/core/build/test-results/testDebugUnitTest/
+            project/upstream/ephyra/core/build/test-results/testLibreDebugUnitTest/
             project/upstream/ephyra/architecture/build/test-results/test/
           retention-days: 3
           if-no-files-found: warn
