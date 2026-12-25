@@ -1,0 +1,159 @@
+package dev.jdtech.jellyfin.player.local.engine
+
+import android.content.Context
+import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Test-only PCM observation before output, not physical audio or encoded passthrough proof. */
+@OptIn(UnstableApi::class)
+@RunWith(AndroidJUnit4::class)
+class LocalAudioCodecMatrixInstrumentedTest {
+    private data class Fixture(val name: String, val mime: String, val extension: String)
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private fun main(action: () -> Unit) = inst.runOnMainSync { action() }
+
+    private class PcmProbe : TeeAudioProcessor.AudioBufferSink {
+        private var rate = 0
+        private var channels = 0
+        private var encoding = 0
+        private var frames = 0L
+        private var active = LongArray(0)
+
+        @Synchronized override fun flush(sampleRateHz: Int, channelCount: Int, encoding: Int) {
+            if (rate != sampleRateHz || channels != channelCount || this.encoding != encoding) {
+                rate = sampleRateHz
+                channels = channelCount
+                this.encoding = encoding
+                frames = 0
+                active = LongArray(channelCount.coerceIn(0, 8))
+            }
+        }
+
+        @Synchronized override fun handleBuffer(buffer: ByteBuffer) {
+            if (encoding != C.ENCODING_PCM_16BIT || channels !in 1..8) return
+            val samples = buffer.duplicate().order(ByteOrder.nativeOrder()).asShortBuffer()
+            while (samples.remaining() >= channels) {
+                for (i in 0 until channels) {
+                    if (kotlin.math.abs(samples.get().toInt()) > 100) active[i]++
+                }
+                frames++
+            }
+        }
+
+        data class Snapshot(val rate: Int, val channels: Int, val encoding: Int, val frames: Long, val minimumActive: Long)
+        @Synchronized fun snapshot() = Snapshot(rate, channels, encoding, frames, active.minOrNull() ?: 0)
+    }
+
+    @Test fun actualStereoAndMultichannelAudioMatrix() {
+        val fixtures = listOf(
+            Fixture("ac3", "audio/ac3", "mka"),
+            Fixture("eac3", "audio/eac3", "mka"),
+            Fixture("flac", "audio/flac", "flac"),
+            Fixture("pcm", "audio/raw", "wav"),
+            Fixture("aac", "audio/mp4a-latm", "m4a"),
+            Fixture("opus", "audio/opus", "ogg"),
+        )
+        val failures = mutableListOf<String>()
+        for (fixture in fixtures) for (channels in listOf(2, 6)) {
+            val id = "${fixture.name}-$channels"
+            val file = File.createTempFile("audio-matrix-", ".${fixture.extension}", inst.targetContext.cacheDir)
+            var player: ExoPlayer? = null
+            try {
+                inst.context.assets.open("audio-matrix/$id.${fixture.extension}").use { input ->
+                    file.outputStream().use { input.copyTo(it) }
+                }
+                val probe = PcmProbe()
+                var decoder: String? = null
+                var advanced = false
+                val factory = object : DefaultRenderersFactory(inst.targetContext) {
+                    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
+                        enableAudioOutputPlaybackParams: Boolean): AudioSink =
+                        DefaultAudioSink.Builder(context)
+                            .setAudioProcessors(arrayOf(TeeAudioProcessor(probe)))
+                            .setEnableFloatOutput(false).build()
+                }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                main {
+                    player = ExoPlayer.Builder(inst.targetContext, factory).build().apply {
+                        setAudioAttributes(AudioAttributes.DEFAULT, false)
+                        addAnalyticsListener(object : AnalyticsListener {
+                            override fun onAudioDecoderInitialized(eventTime: AnalyticsListener.EventTime,
+                                decoderName: String, initializedTimestampMs: Long, initializationDurationMs: Long) {
+                                decoder = decoderName
+                            }
+                            override fun onAudioPositionAdvancing(eventTime: AnalyticsListener.EventTime, playoutStartSystemTimeMs: Long) {
+                                advanced = true
+                            }
+                        })
+                        setMediaItem(MediaItem.Builder().setMediaId(id).setUri(Uri.fromFile(file)).build())
+                        playWhenReady = true
+                        prepare()
+                    }
+                }
+                val engine = requireNotNull(player)
+                val deadline = SystemClock.elapsedRealtime() + 30_000
+                var progress = 0L
+                var selected: Format? = null
+                while (SystemClock.elapsedRealtime() < deadline) {
+                    var passed = false
+                    main {
+                        check(engine.playerError == null) { "playback error " + engine.playerError?.errorCode }
+                        val formats = engine.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                            .flatMap { group -> (0 until group.length).filter {
+                                group.isTrackSelected(it) && group.isTrackSupported(it)
+                            }.map { group.getTrackFormat(it) } }
+                        selected = formats.singleOrNull()
+                        progress = engine.currentPosition
+                        passed = engine.playbackState == Player.STATE_READY && engine.isPlaying &&
+                            engine.currentMediaItem?.mediaId == id && advanced && progress >= 2000 &&
+                            (fixture.name == "pcm" || decoder != null) && probe.snapshot().frames >= 48000
+                    }
+                    if (passed) break
+                    Thread.sleep(100)
+                }
+                main {
+                    check(engine.playerError == null && engine.isPlaying && advanced && progress >= 2000)
+                }
+                val format = requireNotNull(selected)
+                check(format.sampleMimeType == fixture.mime && format.channelCount == channels && format.sampleRate == 48000)
+                val pcm = probe.snapshot()
+                check(pcm.rate == 48000 && pcm.encoding == C.ENCODING_PCM_16BIT &&
+                    pcm.frames >= 48000 && pcm.minimumActive >= 1000)
+                check(pcm.channels == channels || (channels == 6 && pcm.channels == 2))
+                val name = decoder ?: "raw-no-decoder-callback"
+                check(name.matches(Regex("[A-Za-z0-9._-]{1,128}")))
+                check(fixture.name == "pcm" || decoder != null)
+                Log.i(TAG, "PASS fixture=$id mime=${format.sampleMimeType} source_channels=$channels pcm_channels=${pcm.channels} rate=${pcm.rate} frames=${pcm.frames} min_active=${pcm.minimumActive} progress_ms=$progress decoder=$name")
+            } catch (e: Exception) {
+                failures.add(id)
+                Log.e(TAG, "FAIL fixture=$id type=${e.javaClass.simpleName} message=${e.message?.take(160)}")
+            } finally {
+                main { player?.release() }
+                file.delete()
+            }
+        }
+        check(failures.isEmpty()) { "Audio matrix failures: $failures" }
+    }
+
+    private companion object { const val TAG = "eRKVISION.AudioMatrix" }
+}
