@@ -30,7 +30,7 @@ class ZipPlaybackRootLeaseTest {
         return Files.createDirectory(root(cache,id), dirMode)
     }
 
-    @Test fun recoversOnlyMarkedRootsAndLeavesPlainSession() = runBlocking {
+    @Test fun recoversOnlyMarkedRootsAndLeavesPlainSession(): Unit = runBlocking {
         val cache = Files.createTempDirectory("zip-recover-")
         try {
             val old = orphan(cache,first)
@@ -63,7 +63,7 @@ class ZipPlaybackRootLeaseTest {
         } finally { cache.toFile().deleteRecursively() }
     }
 
-    @Test fun successfulReleaseWaitsForAdmittedDerivedWriter() = runBlocking {
+    @Test fun successfulReleaseWaitsForAdmittedDerivedWriter(): Unit = runBlocking {
         val cache=Files.createTempDirectory("zip-recover-")
         try {
             val lease=ZipPlaybackRootLease.open(cache,root(cache,first))
@@ -86,7 +86,7 @@ class ZipPlaybackRootLeaseTest {
         } finally { cache.toFile().deleteRecursively() }
     }
 
-    @Test fun unsuccessfulPlayerReleaseRetainsLeaseAndRefusesNewOwner() = runBlocking {
+    @Test fun unsuccessfulPlayerReleaseRetainsLeaseAndRefusesNewOwner(): Unit = runBlocking {
         val cache=Files.createTempDirectory("zip-retained-")
         // Intentionally retain the owner, exactly as production must after a
         // failed release. The disposable JVM exits after this test suite.
@@ -96,5 +96,6 @@ class ZipPlaybackRootLeaseTest {
         assertTrue(Files.exists(original))
         assertFailsWith<IOException>{ ZipPlaybackRootLease.open(cache,root(cache,second)) }
         assertFailsWith<IOException>{ lease.withWriter { Unit } }
+        Unit
     }
 }

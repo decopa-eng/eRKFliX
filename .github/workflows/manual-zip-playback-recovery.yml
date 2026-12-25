@@ -30,10 +30,10 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon --console=plain :core:testDebugUnitTest :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin
+          ./gradlew --no-daemon --console=plain :core:testLibreDebugUnitTest --tests '*ZipPlaybackRootLeaseTest' :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin
           python3 - <<'PY'
           import pathlib, xml.etree.ElementTree as ET
-          files=list(pathlib.Path("core/build/test-results").glob("**/TEST-*ZipPlaybackRootLeaseTest.xml"))
+          files=list(pathlib.Path("core/build/test-results/testLibreDebugUnitTest").glob("TEST-*ZipPlaybackRootLeaseTest.xml"))
           assert len(files)==1, files
           suite=ET.parse(files[0]).getroot()
           assert int(suite.attrib["tests"])==4 and all(int(suite.attrib.get(k,0))==0 for k in ("failures","errors","skipped"))
@@ -44,6 +44,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: zip-playback-recovery-results
-          path: project/upstream/ephyra/core/build/test-results/**/TEST-*ZipPlaybackRootLeaseTest.xml
+          path: project/upstream/ephyra/core/build/test-results/testLibreDebugUnitTest/TEST-*ZipPlaybackRootLeaseTest.xml
           retention-days: 3
           if-no-files-found: warn
