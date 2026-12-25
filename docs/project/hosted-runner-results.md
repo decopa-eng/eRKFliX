@@ -552,3 +552,6 @@ Exact Android legacy [51715387728](https://github.com/decopa-eng/eRKVision/actio
 
 
 Revision 23: new private staging research probe + exact Android 28/35 workflow, 18 new gates, no previous full matrix rerun. Runtime not yet verified. New 2c8d66c5 preview 51714952825 remains pending behind 1df4d908 at initial inspection; exact prior build was running reusable engine parity. JVM and controller both passed; no app source change. Pairing/TV exact success-trigger guards retained.
+
+
+Revision 24: private staging API35 verified 18/18; API28 pending at inspection. Added separate bounded staging-owner/recovery probe, 15 same-runtime checks and two actual host process-death checks, CI pending. New combined preview 51714952825 assembling branded APKs; success-triggered pairing/TV guards unchanged. No app source change or production archive integration.
