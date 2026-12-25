@@ -1,8 +1,8 @@
-name: Exact Junrar 8.1.2 STORE research
+name: Exact Junrar 8.1.2 STORE and compressed research
 on:
   push:
     branches: [main]
-    paths: ['tools/SubtitleJunrarProbe.java', 'tools/subtitle-rar-fixtures.py', 'tools/subtitle-rar-reader-probe.py', '.github/workflows/subtitle-junrar-research.yml']
+    paths: ['tools/SubtitleJunrarProbe.java', 'tools/SubtitleJunrarCompressedProbe.java', 'tools/subtitle-rar-compressed-native-probe.py', 'tools/subtitle-rar-fixtures.py', 'tools/subtitle-rar-reader-probe.py', '.github/workflows/subtitle-junrar-research.yml']
 permissions:
   contents: read
 jobs:
@@ -40,9 +40,38 @@ jobs:
           export PATH="$JAVA_HOME/bin:$PATH"
           java -version
           python3 research/tools/subtitle-rar-fixtures.py fixtures
-          javac --release 8 -encoding UTF-8 -cp 'deps/*' -d classes research/tools/SubtitleJunrarProbe.java
+          javac --release 8 -encoding UTF-8 -cp 'deps/*' -d classes research/tools/SubtitleJunrarProbe.java research/tools/SubtitleJunrarCompressedProbe.java
           timeout 30 java -Xmx64m -cp 'classes:deps/*' SubtitleJunrarProbe fixtures | tee evidence/junrar.txt
           grep -Fx 'PASS Junrar STORE policy checks=14' evidence/junrar.txt
+      - name: Fetch only pinned upstream synthetic compression fixtures
+        run: |
+          set -euo pipefail
+          mkdir -p compressed
+          commit=b9b61cedd7c0b7fcbd2ab6b4cc6413e2bb9e481d
+          base="https://raw.githubusercontent.com/junrar/junrar/$commit/src/test/resources/com/github/junrar/rar5unpack"
+          while read -r sha bytes name; do
+            curl --fail --silent --show-error --proto '=https' --max-time 30 --max-filesize 1048576 "$base/$name" -o "compressed/$name"
+            test "$(wc -c < "compressed/$name")" = "$bytes"
+            test "$(git hash-object "compressed/$name")" = "$sha"
+          done <<'FIXTURES'
+          5456e82fd1412d2b31dbda086c41d9e50d2433d0 78521 m3-plain-128k.rar
+          cd5f00cc4fa82e4d98c1d5400ab6cab1e8560de4 78521 m5-plain-128k.rar
+          d5e8477070df9123219b448a426ffc4fe31ecef8 135 m3-1gb-claim.rar
+          FIXTURES
+          sha256sum compressed/*.rar | tee evidence/compressed-fixture-sha256.txt
+      - name: Verify managed compressed payloads against recorded oracle
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          timeout 30 java -Xmx64m -cp 'classes:deps/*' SubtitleJunrarCompressedProbe compressed | tee evidence/junrar-compressed.txt
+          grep -Fx 'PASS Junrar compressed RAR5 checks=5' evidence/junrar-compressed.txt
+      - name: Independently compare native compressed payloads
+        if: ${{ !cancelled() && hashFiles('compressed/m3-plain-128k.rar', 'compressed/m5-plain-128k.rar') != '' }}
+        run: |
+          set -euo pipefail
+          (ulimit -v 262144; timeout 30 python3 research/tools/subtitle-rar-compressed-native-probe.py compressed) | tee evidence/native-compressed.txt
+          grep -Fx 'PASS native compressed RAR5 checks=2' evidence/native-compressed.txt
       - name: Preserve research evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

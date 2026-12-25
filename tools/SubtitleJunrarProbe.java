@@ -28,7 +28,8 @@ public final class SubtitleJunrarProbe {
             count+=n;crc.update(b,off,n);bytes.write(b,off,n);
         }
     }
-    static byte[] verify(File file)throws Exception{
+    static byte[] verify(File file)throws Exception{return verify(file,"test.srt",false);}
+    static byte[] verify(File file,String expectedName,boolean compressed)throws Exception{
         require(file.length()>0&&file.length()<=16*1024*1024,"archive size");
         ArchiveOptions options=ArchiveOptions.builder().maxDictionarySize(DICTIONARY).build();
         try(Archive a=new Archive(file,options)){
@@ -63,10 +64,12 @@ public final class SubtitleJunrarProbe {
             require(e.isFileHeader()&&!e.isDirectory()&&!e.isSolid()&&!e.isEncrypted()&&
                 !e.isSplitBefore()&&!e.isSplitAfter()&&!e.isUnpSizeUnknown()&&e.getRedirection()==null,"entry flags");
             require(e.getHostOS()==HostSystem.unix&&(e.getFileAttr()&0xf000)==0x8000,"regular Unix file");
-            require("test.srt".equals(e.getFileName()),"fixture name");
+            if(e.isRar5Container())require(e.getRar5WinSize()<=DICTIONARY,"dictionary claim");
+            require(expectedName.equals(e.getFileName()),"fixture name");
             require(e.hasFileCrc()&&!e.isUseHashKey(),"CRC required");
             long n=e.getFullUnpackSize(),packed=e.getFullPackSize();
             require(n>0&&n<=LIMIT&&packed>0&&packed<=16*1024*1024&&n<=packed*200,"limits");
+            if(compressed)require(e.isRar5Container()&&packed<n&&e.getRar5WinSize()==131072L,"actual compressed RAR5 fixture");
             Sink sink=new Sink(n);
             a.extractFile(e,sink);
             require(sink.count==n&&sink.crc.getValue()==Integer.toUnsignedLong(e.getFileCRC()),"independent integrity");
