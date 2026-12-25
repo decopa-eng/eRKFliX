@@ -30,6 +30,9 @@ interface PlayerSettings {
     /** Whether the TV switches the display's refresh rate to the video's frame rate. */
     val matchRefreshRate: Boolean
 
+    /** Explicit TV-only opt-in to an exact supported source-resolution display mode. */
+    val matchDisplayResolution: Boolean get() = false
+
     /** Whether ExoPlayer direct-plays the Dolby Vision profiles the device says it supports. */
     val directPlayDolbyVision: Boolean
 

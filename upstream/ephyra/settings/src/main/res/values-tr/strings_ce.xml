@@ -94,6 +94,8 @@
     <string name="player_tv_seek_step_30">30 saniye</string>
     <string name="player_tv_seek_step_60">1 dakika</string>
     <string name="pref_player_tv_match_refresh_rate">Ekran yenileme hızını eşle</string>
+    <string name="pref_player_tv_match_display_resolution">TV ekran çözünürlüğünü eşle (deneysel)</string>
+    <string name="pref_player_tv_match_display_resolution_summary">Oynatmada desteklenen tam 720p, 1080p, 1440p veya 2160p modunu iste. Ekran kısa süre kararabilir. Video kalitesini değiştirmez veya HDR çıkışını garanti etmez.</string>
     <string name="pref_player_tv_match_refresh_rate_summary">Oynatma sırasında ekran modunu videonun kare hızına uyacak şekilde değiştir</string>
     <string name="pref_tv_watch_next">Ana ekranda izlemeye devam et</string>
     <string name="pref_tv_watch_next_summary">Android TV ana ekranında İzlemeye devam et ve Sıradaki öğelerini göster</string>

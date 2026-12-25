@@ -117,6 +117,12 @@ constructor(
                             backendPreference = appPreferences.playerTvMatchRefreshRate,
                         ),
                         PreferenceSwitch(
+                            nameStringResource = R.string.pref_player_tv_match_display_resolution,
+                            descriptionStringRes = R.string.pref_player_tv_match_display_resolution_summary,
+                            supportedDeviceTypes = listOf(DeviceType.TV),
+                            backendPreference = appPreferences.playerTvMatchDisplayResolution,
+                        ),
+                        PreferenceSwitch(
                             nameStringResource = R.string.ce_pref_player_keep_landscape,
                             descriptionStringRes = R.string.ce_pref_player_keep_landscape_summary,
                             supportedDeviceTypes = keepLandscapeDeviceTypes,

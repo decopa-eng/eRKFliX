@@ -62,4 +62,17 @@ class AppPreferencesPlayerSettingsTest {
         assertEquals(4_000_000, stored.getInt("pref_player_max_bitrate", -1))
         assertEquals(720_000, stored.getInt("pref_player_max_bitrate_mobile", -1))
     }
+
+    @Test
+    fun `resolution matching defaults off and is independent of cadence`() {
+        assertEquals(false,settings.matchDisplayResolution)
+        assertEquals(false,settings.matchRefreshRate)
+        stored.edit().putBoolean("pref_player_tv_match_display_resolution",true).commit()
+        assertEquals(true,settings.matchDisplayResolution)
+        assertEquals(false,settings.matchRefreshRate)
+        stored.edit().putBoolean("pref_player_tv_match_display_resolution",false)
+            .putBoolean("pref_player_tv_match_refresh_rate",true).commit()
+        assertEquals(false,settings.matchDisplayResolution)
+        assertEquals(true,settings.matchRefreshRate)
+    }
 }

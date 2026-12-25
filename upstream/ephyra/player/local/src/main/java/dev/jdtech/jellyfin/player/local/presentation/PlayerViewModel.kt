@@ -80,6 +80,7 @@ import dev.jdtech.jellyfin.player.local.PlayerTexts
 import dev.jdtech.jellyfin.player.local.R
 import dev.jdtech.jellyfin.player.local.domain.AutoSyncSubtitleCueParser
 import dev.jdtech.jellyfin.player.local.domain.DisplayRefreshRateManager
+import dev.jdtech.jellyfin.player.local.domain.exactDisplayResolution
 import dev.jdtech.jellyfin.player.local.domain.unambiguousSelectedFrameRate
 import dev.jdtech.jellyfin.player.local.domain.NeighbourLoader
 import dev.jdtech.jellyfin.player.local.domain.NetworkRecovery
@@ -1686,23 +1687,29 @@ constructor(
     }
 
     private fun handleDisplayRefreshRate(tracks: Tracks) {
-        val frameRate = if (
+        val selected = if (
             player.currentMediaItem != null &&
             player.playbackState != ExoPlayer.STATE_IDLE &&
             player.playbackState != ExoPlayer.STATE_ENDED &&
             C.TRACK_TYPE_VIDEO !in player.trackSelectionParameters.disabledTrackTypes
         ) {
-            unambiguousSelectedFrameRate(buildList {
+            buildList {
                 for (group in tracks.groups) {
                     if (group.type == C.TRACK_TYPE_VIDEO) {
                         for (i in 0 until group.length) {
-                            if (group.isTrackSelected(i)) add(group.getTrackFormat(i).frameRate)
+                            if (group.isTrackSelected(i)) add(group.getTrackFormat(i))
                         }
                     }
                 }
-            })
-        } else null
-        displayRefreshRateManager.onVideoFrameRateDetected(frameRate)
+            }
+        } else emptyList()
+        val frameRate = unambiguousSelectedFrameRate(selected.map { it.frameRate })
+        val video = player.videoSize
+        val source = exactDisplayResolution(video.width, video.height, video.pixelWidthHeightRatio)
+            ?.takeIf { selected.isNotEmpty() && selected.all { format ->
+                format.width == it.width && format.height == it.height && format.pixelWidthHeightRatio == 1f
+            } }
+        displayRefreshRateManager.reconcileVideo(frameRate, source)
         if (frameRate == null) clearDisplayRateLog() else logDisplayRefreshRate(frameRate)
     }
 

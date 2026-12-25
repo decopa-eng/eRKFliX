@@ -1,5 +1,6 @@
 package dev.jdtech.jellyfin.player.local.domain
 
+import android.content.res.Configuration
 import android.view.Display
 import android.view.Window
 import dev.jdtech.jellyfin.application.settings.port.PlayerSettings
@@ -17,9 +18,47 @@ data class DisplayModeCandidate(
     ) : this(mode.modeId, mode.physicalWidth, mode.physicalHeight, mode.refreshRate)
 }
 
+internal data class DisplayResolution(val width: Int, val height: Int)
+
+internal fun exactDisplayResolution(width: Int, height: Int, pixelRatio: Float): DisplayResolution? =
+    DisplayResolution(width, height).takeIf {
+        pixelRatio == 1f && it in setOf(DisplayResolution(1280, 720), DisplayResolution(1920, 1080),
+            DisplayResolution(2560, 1440), DisplayResolution(3840, 2160))
+    }
+
+/** Source mode request is independent of the refresh-rate-only policy. No nearest-size fallback. */
+internal fun findExactResolutionMode(
+    modes: List<DisplayModeCandidate>,
+    current: DisplayModeCandidate,
+    source: DisplayResolution?,
+    matchCadence: Boolean,
+    frameRate: Float?,
+): DisplayModeCandidate? {
+    if (source == null || exactDisplayResolution(source.width, source.height, 1f) == null) return null
+    if (current.modeId <= 0 || !current.refreshRate.isFinite() || current.refreshRate <= 0f ||
+        current.physicalWidth <= 0 || current.physicalHeight <= 0) return null
+    val candidates = modes.filter {
+        it.modeId > 0 && it.refreshRate.isFinite() && it.refreshRate > 0f &&
+            it.physicalWidth == source.width && it.physicalHeight == source.height
+    }
+    // Reject malformed/ambiguous provider identity, not just the chosen row.
+    if (modes.groupBy { it.modeId }.values.any { it.distinct().size > 1 }) return null
+    if (matchCadence) {
+        if (frameRate == null || !frameRate.isFinite() || frameRate <= 0f) return null
+        return DisplayRefreshRateManager.findBestDisplayMode(
+            candidates, current.copy(physicalWidth = source.width, physicalHeight = source.height), frameRate)
+    }
+    // Resolution-only means keeping refresh rate, not making a hidden cadence decision.
+    return candidates.filter { kotlin.math.abs(it.refreshRate - current.refreshRate) < 0.01f }
+        .sortedWith(compareBy<DisplayModeCandidate> { kotlin.math.abs(it.refreshRate - current.refreshRate) }
+            .thenBy { it.modeId != current.modeId }.thenBy { it.modeId })
+        .firstOrNull()
+}
+
 class DisplayRefreshRateManager(private val settings: PlayerSettings) {
     private var attachedWindow: WeakReference<Window>? = null
     private var lease = DisplayModePreferenceLease()
+    private var resolutionEnabled = false
 
     // All calls originate from the player/UI main thread. A replacement
     // window gets a fresh lease; a late disposal of the old window is ignored.
@@ -28,6 +67,7 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
         detachWindow()
         attachedWindow = WeakReference(window)
         lease = DisplayModePreferenceLease()
+        resolutionEnabled = false
     }
 
     fun detachWindow(expected: Window? = null): Boolean {
@@ -39,9 +79,20 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
 
     fun onMediaItemTransition() = reset()
 
-    fun onVideoFrameRateDetected(frameRate: Float?) {
+    fun onVideoFrameRateDetected(frameRate: Float?) = reconcileVideo(frameRate, null)
+
+    internal fun reconcileVideo(frameRate: Float?, source: DisplayResolution?) {
         val window = attachedWindow?.get() ?: return
-        if (!settings.matchRefreshRate || frameRate == null || !frameRate.isFinite() || frameRate <= 0f) {
+        val tv = window.context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK ==
+            Configuration.UI_MODE_TYPE_TELEVISION
+        val resolution = tv && settings.matchDisplayResolution
+        if (resolutionEnabled && !resolution) {
+            resolutionEnabled = false
+            reset()
+            return
+        }
+        resolutionEnabled = resolution
+        if (!resolution && (!settings.matchRefreshRate || frameRate == null || !frameRate.isFinite() || frameRate <= 0f)) {
             reset()
             return
         }
@@ -54,7 +105,11 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
         }
         val supportedModes = display.supportedModes?.map { DisplayModeCandidate(it) }.orEmpty()
         val currentMode = DisplayModeCandidate(display.mode)
-        val target = findBestDisplayMode(supportedModes, currentMode, frameRate)
+        val target = if (resolution) {
+            findExactResolutionMode(supportedModes, currentMode, source, settings.matchRefreshRate, frameRate)
+        } else {
+            frameRate?.let { findBestDisplayMode(supportedModes, currentMode, it) }
+        }
         lease.reconcile(window.attributes.preferredDisplayModeId, target?.modeId, currentMode.modeId) {
             writePreference(window, it)
         }

@@ -166,6 +166,7 @@ class AppPreferences @Inject constructor(val sharedPreferences: SharedPreference
     val playerTvSeekForwardInc = Preference("pref_player_tv_seek_forward_inc", "30000")
     val playerTvOkPauses = Preference("pref_player_tv_ok_pauses", false)
     val playerTvMatchRefreshRate = Preference("pref_player_tv_match_refresh_rate", false)
+    val playerTvMatchDisplayResolution = Preference("pref_player_tv_match_display_resolution", false)
     // CE (#1216): remote buttons for player actions, as Android key codes; 0 is not set. One
     // button does one action: saving a button clears it from the others (SettingsTree.save).
     val playerTvButtonNextAudio = Preference("pref_player_tv_button_next_audio", 0)

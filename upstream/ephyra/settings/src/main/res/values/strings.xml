@@ -206,6 +206,8 @@
     <string name="pref_player_media_segments_on_seek_bar">Segments on the seek bar</string>
     <string name="pref_player_media_segments_on_seek_bar_summary">Show the intro, recap, outro, preview and commercials as coloured parts of the seek bar</string>
     <string name="pref_player_tv_match_refresh_rate">Match display refresh rate</string>
+    <string name="pref_player_tv_match_display_resolution">Match TV display resolution (experimental)</string>
+    <string name="pref_player_tv_match_display_resolution_summary">Request an exact supported 720p, 1080p, 1440p or 2160p mode during playback. Screen may briefly blank. Does not change video quality or guarantee HDR output.</string>
     <string name="pref_player_tv_match_refresh_rate_summary">Switch the display mode to match the video frame rate during playback</string>
     <string name="pref_tv_watch_next">Continue watching on the home screen</string>
     <string name="pref_tv_watch_next_summary">Show Continue watching and Next up on the Android TV home screen</string>
