@@ -14,7 +14,11 @@ assert len(sys.argv) == 3 and sys.argv[1] in ("28", "35")
 evidence = Path("evidence")
 evidence.mkdir(exist_ok=True)
 def adb(*args, timeout=15, check=True):
-    return subprocess.run(["adb", *args], capture_output=True, timeout=timeout, check=check)
+    result = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+    if check and result.returncode != 0:
+        print("Synthetic adb failure:", result.returncode, result.stderr[-4096:].decode("utf-8",errors="replace"), flush=True)
+        result.check_returncode()
+    return result
 def shell(command, **kw):
     return adb("shell", command, **kw)
 assert adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == b"1"
@@ -81,8 +85,25 @@ try:
         (evidence / "android-recovery.txt").write_bytes(recovered.stdout + recovered.stderr)
         assert b"PASS killed owner orphan recovered" in recovered.stdout
         assert shell("ls -A " + root).stdout.strip() == b"owner.lock"
-        shell("rm " + root + "/owner.lock; rmdir " + root)
-        shell("rm " + jar + " " + remote + "/holder.pid; rmdir " + remote)
+        # Product-research owner root must be empty after removing only the
+        # persistent test lock. Do not use recursive cleanup on this root.
+        shell("rm " + root + "/owner.lock && rmdir " + root)
+        shell("test ! -e " + root + " && test ! -L " + root)
+        print("PASS Android owner root clean after recovery", flush=True)
+        # The outer namespace belongs exclusively to this disposable test,
+        # not the archive owner. Android may create runtime/cache files next
+        # to the probe. Record residual top-level names before harness cleanup;
+        # the exact API28 residual was not recorded by the previous run.
+        shell("rm " + jar + " " + remote + "/holder.pid")
+        residual = shell("ls -A " + remote).stdout
+        assert len(residual) <= 8192, "unexpected test namespace listing"
+        (evidence / "android-test-namespace-residual.txt").write_bytes(residual)
+        print("Synthetic harness namespace residual:", repr(residual.decode("utf-8",errors="replace")), flush=True)
+        assert re.fullmatch(r"/data/local/tmp/erk-owner-process-[A-Za-z0-9]+", remote)
+        assert adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == b"1"
+        # Only the exact fresh mktemp namespace on the disposable emulator.
+        # No product-root recursion, no external path, no glob.
+        shell("test -d " + remote + " && test ! -L " + remote + " && rm -rf -- " + remote + " && test ! -e " + remote + " && test ! -L " + remote)
         print("PASS Android killed owner orphan recovered and namespace cleaned", flush=True)
 finally:
     # On any failure, stop only our local adb child. Workflow shuts down the
