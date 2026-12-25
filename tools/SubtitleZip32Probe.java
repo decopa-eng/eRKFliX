@@ -37,13 +37,32 @@ public final class SubtitleZip32Probe {
             i+=Character.charCount(cp);
         }
         s=Normalizer.normalize(s,Normalizer.Form.NFC);
-        require(!s.contains("\\")&&!s.contains(":")&&!s.startsWith("/")&&!s.endsWith("/"),"path");
-        String[] parts=s.split("/",-1);
+        require(!s.contains("\\")&&!s.contains(":")&&!s.startsWith("/"),"path");
+        boolean directory=s.endsWith("/");
+        String[] parts=(directory?s.substring(0,s.length()-1):s).split("/",-1);
         require(parts.length<=8,"depth");
         for(String part:parts) require(!part.isEmpty()&&!part.equals(".")&&!part.equals("..")&&
                 !part.endsWith(".")&&!part.endsWith(" "),"path segment");
-        require(s.toLowerCase(Locale.ROOT).matches(".*\\.(srt|ass|ssa|vtt|ttml|dfxp|sub|idx|nfo|txt)"),"entry type");
+        require(directory||s.toLowerCase(Locale.ROOT).matches(".*\\.(srt|ass|ssa|vtt|ttml|dfxp|sub|idx|nfo|txt)"),"entry type");
         return s;
+    }
+    /** Narrow, explicitly supported ZIP extra field: extended timestamp 0x5455.
+     * Central header carries mtime only; flags can describe local extra timestamps.
+     * Unknown/duplicate fields and malformed lengths are unsupported, not parsed as paths.
+     */
+    static void timestampExtra(ByteBuffer b,long start,int length,boolean central) throws IOException {
+        require(length>=0&&length<=1024&&start>=0&&start<=b.limit()-(long)length,"extra bounds");
+        if(length==0)return;
+        require(length>=5&&u16(b,start)==0x5455,"unsupported extra");
+        int n=u16(b,start+2),flags=b.get((int)start+4)&255;
+        require(n+4==length&&(flags&~7)==0,"extra length/flags");
+        int expected=1+4*Integer.bitCount(central?flags&1:flags);
+        require(n==expected,"timestamp extent");
+        // Timestamp is deliberately ignored. No file timestamps or permissions restored.
+    }
+    static String identity(String name){
+        return Normalizer.normalize((name.endsWith("/")?name.substring(0,name.length()-1):name)
+                .toLowerCase(Locale.ROOT),Normalizer.Form.NFC);
     }
     interface Source {
         long length() throws IOException;
@@ -101,36 +120,49 @@ public final class SubtitleZip32Probe {
         // Read only the bounded central metadata, never the whole archive.
         ByteBuffer b=block(src,co,(int)cs);
         byte[] central=b.array();
-        List<Entry> entries=new ArrayList<>();Set<String> keys=new HashSet<>();long p=0,total=0;
+        List<Entry> entries=new ArrayList<>();Map<String,Boolean> keys=new HashMap<>();long p=0,total=0;
         for(int i=0;i<count;i++) {
             checkCancel(cancelled);
             require(p+46<=cs&&u32(b,p)==0x02014b50L,"central header");
             int host=u16(b,p+4)>>>8,need=u16(b,p+6),flags=u16(b,p+8),method=u16(b,p+10);
             long crc=u32(b,p+16),packed=u32(b,p+20),size=u32(b,p+24),attr=u32(b,p+38),off=u32(b,p+42);
             int nl=u16(b,p+28),xl=u16(b,p+30),cl=u16(b,p+32);
-            require((host==0||host==3)&&need<=20&&u16(b,p+34)==0&&xl==0&&cl==0&&nl>0&&nl<=512&&p+46+nl<=cs,"unsupported metadata");
+            require((host==0||host==3)&&need<=20&&u16(b,p+34)==0&&xl<=1024&&cl==0&&nl>0&&nl<=512&&p+46+nl+xl<=cs,"unsupported metadata");
             require((method==0||method==8)&&(flags&~(method==8?0x80e:0x808))==0,"method/flags");
             require(method!=0||packed==size,"stored extent");
             require(method!=8||packed>0,"empty compressed extent");
             total+=size;
             require(packed<=MAX_ARCHIVE&&size<=MAX_ENTRY&&size<=Math.max(1,packed)*200&&total<=MAX_TOTAL,"budget");
             int type=(int)((attr>>>16)&0xf000);
-            require((type==0||type==0x8000)&&(attr&0x18)==0,"file type");
             String name=name(central,(int)p+46,nl,flags);
-            require(keys.add(Normalizer.normalize(name.toLowerCase(Locale.ROOT),Normalizer.Form.NFC)),"duplicate");
-            require(off+30+nl<=co,"local bounds");
-            ByteBuffer local=block(src,off,30+nl);
+            boolean directory=name.endsWith("/");
+            require((attr&8)==0,"volume label");
+            if(directory){
+                require((type==0||type==0x4000)&&method==0&&packed==0&&size==0&&crc==0&&(flags&8)==0,"directory extent/type");
+            }else require((type==0||type==0x8000)&&(attr&0x10)==0,"file type");
+            require(keys.putIfAbsent(identity(name),directory)==null,"duplicate or file/directory alias");
+            timestampExtra(b,p+46+nl,xl,true);
+            require(off+30<=co,"local bounds");
+            ByteBuffer header=block(src,off,30);
+            int localExtra=u16(header,28);
+            require(localExtra<=1024&&off+30+nl+localExtra<=co,"local extra bounds");
+            ByteBuffer local=block(src,off,30+nl+localExtra);
             require(u32(local,0)==0x04034b50L,"local header");
             require(u16(local,4)==need&&u16(local,6)==flags&&u16(local,8)==method&&
-                    u16(local,26)==nl&&u16(local,28)==0,"local mismatch");
+                    u16(local,26)==nl&&u16(local,28)==localExtra,"local mismatch");
             for(int k=0;k<nl;k++)require(local.get(30+k)==central[(int)p+46+k],"local name");
-            long data=off+30+nl,after=data+packed;
+            timestampExtra(local,30+nl,localExtra,false);
+            long data=off+30+nl+localExtra,after=data+packed;
             require(after<=co,"data bounds");
             long[] actual={u32(local,14),u32(local,18),u32(local,22)},expected={crc,packed,size};
             for(int k=0;k<3;k++)require(actual[k]==expected[k]||((flags&8)!=0&&actual[k]==0),"local sizes/CRC");
-            entries.add(new Entry(name,off,data,after,packed,size,crc,method,flags));p+=46+nl;
+            entries.add(new Entry(name,off,data,after,packed,size,crc,method,flags));p+=46+nl+xl;
         }
         require(p==cs,"central exact extent");
+        for(String key:keys.keySet()){
+            for(int i=key.indexOf('/');i>=0;i=key.indexOf('/',i+1))
+                require(!Boolean.FALSE.equals(keys.get(key.substring(0,i))),"file used as directory");
+        }
         List<Entry> ordered=new ArrayList<>(entries);ordered.sort(Comparator.comparingLong(e->e.off));
         require(ordered.get(0).off==0,"prefix");
         for(int i=0;i<ordered.size();i++){
@@ -181,6 +213,7 @@ public final class SubtitleZip32Probe {
         List<Entry> list=inspect(source,cancelled);
         require(selected>=0&&selected<list.size(),"selection");
         Entry e=list.get(selected);
+        require(!e.name.endsWith("/"),"directory not selectable");
         InputStream stream=extent(source,e,cancelled);
         if(e.method==8)return SubtitleInflateProbe.verify(stream,e.packed,e.size,e.crc,cancelled);
         CRC32 crc=new CRC32();byte[] buffer=new byte[32768];long count=0;int n;
@@ -196,7 +229,7 @@ public final class SubtitleZip32Probe {
         ByteArrayOutputStream bytes=new ByteArrayOutputStream();
         try(ZipOutputStream z=new ZipOutputStream(bytes,StandardCharsets.UTF_8)){
             for(int i=0;i<names.length;i++){
-                byte[] data=("1\n00:00:01,000 --> 00:00:02,000\nİstanbul çığ "+i+"\n").getBytes(StandardCharsets.UTF_8);
+                byte[] data=names[i].endsWith("/")?new byte[0]:("1\n00:00:01,000 --> 00:00:02,000\nİstanbul çığ "+i+"\n").getBytes(StandardCharsets.UTF_8);
                 ZipEntry e=new ZipEntry(names[i]);
                 // DOS-compatible fixed time avoids extended time metadata.
                 e.setTime(1609459200000L);
@@ -212,6 +245,49 @@ public final class SubtitleZip32Probe {
         throw new AssertionError("unexpected acceptance");
     }
     static byte[] change(byte[] src,int offset,int v){byte[] b=src.clone();b[offset]=(byte)v;return b;}
+    /** Independent minimal ZIP32 fixture with raw extra fields, not library-generated metadata. */
+    static byte[] timestampFixture(byte[] localExtra,byte[] centralExtra){
+        byte[] name="test.srt".getBytes(StandardCharsets.US_ASCII),data="text".getBytes(StandardCharsets.US_ASCII);
+        int crc=(int)SubtitleInflateProbe.crc(data);
+        int localLength=30+name.length+localExtra.length+data.length;
+        int centralLength=46+name.length+centralExtra.length;
+        ByteBuffer b=ByteBuffer.allocate(localLength+centralLength+22).order(ByteOrder.LITTLE_ENDIAN);
+        b.putInt(0x04034b50).putShort((short)20).putShort((short)0).putShort((short)0)
+                .putInt(0).putInt(crc).putInt(data.length).putInt(data.length)
+                .putShort((short)name.length).putShort((short)localExtra.length).put(name).put(localExtra).put(data);
+        b.putInt(0x02014b50).putShort((short)0x0314).putShort((short)20).putShort((short)0).putShort((short)0)
+                .putInt(0).putInt(crc).putInt(data.length).putInt(data.length)
+                .putShort((short)name.length).putShort((short)centralExtra.length).putShort((short)0)
+                .putShort((short)0).putShort((short)0).putInt(0x81a40000).putInt(0).put(name).put(centralExtra);
+        b.putInt(0x06054b50).putShort((short)0).putShort((short)0).putShort((short)1).putShort((short)1)
+                .putInt(centralLength).putInt(localLength).putShort((short)0);
+        return b.array();
+    }
+    static void compatibility() throws Exception {
+        int count=0;
+        byte[] timestamp={0x55,0x54,5,0,1,0,0,0,0};
+        byte[] both={0x55,0x54,9,0,3,0,0,0,0,0,0,0,0};
+        byte[] central={0x55,0x54,5,0,3,0,0,0,0};
+        verifySelected(timestampFixture(timestamp,timestamp),0,()->false);count++;
+        verifySelected(timestampFixture(both,central),0,()->false);count++;
+        verifySelected(timestampFixture(timestamp,new byte[0]),0,()->false);count++;
+        reject(()->inspect(timestampFixture(new byte[]{0x55,0x54,5,0,1},timestamp)));count++;
+        reject(()->inspect(timestampFixture(timestamp,new byte[]{0x55,0x54,1,0,8})));count++;
+        reject(()->inspect(timestampFixture(new byte[]{1,0,1,0,0},timestamp)));count++;
+        reject(()->inspect(timestampFixture(timestamp,both)));count++;
+        byte[] duplicate=new byte[timestamp.length*2];System.arraycopy(timestamp,0,duplicate,0,timestamp.length);System.arraycopy(timestamp,0,duplicate,timestamp.length,timestamp.length);
+        reject(()->inspect(timestampFixture(duplicate,timestamp)));count++;
+        byte[] directory=zip(new String[]{"Türkçe/","Türkçe/S01E04.srt"},true);
+        if(inspect(directory).size()!=2)throw new AssertionError("directory inventory");count++;
+        verifySelected(directory,1,()->false);count++;
+        reject(()->verifySelected(directory,0,()->false));count++;
+        reject(()->inspect(zip(new String[]{"a.srt","a.srt/"},true)));count++;
+        reject(()->inspect(zip(new String[]{"A.srt","a.srt/b.srt"},true)));count++;
+        reject(()->inspect(zip(new String[]{"a.srt/b.srt","A.srt"},true)));count++;
+        reject(()->inspect(zip(new String[]{"../","x.srt"},true)));count++;
+        reject(()->inspect(zip(new String[]{"dir/","x.srt"},false)));count++;
+        System.out.println("PASS ZIP32 compatibility checks="+count);
+    }
     public static void main(String[] args) throws Exception {
         int checks=0;
         byte[] stored=zip(new String[]{"Türkçe/S01E04.srt","S01E05.srt"},true);
@@ -274,5 +350,6 @@ public final class SubtitleZip32Probe {
             if(!temp.delete())throw new IOException("fixture cleanup");
         }
         System.out.println("PASS staged ZIP32 checks="+staged);
+        compatibility();
     }
 }

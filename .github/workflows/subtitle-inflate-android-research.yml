@@ -36,6 +36,7 @@ jobs:
           java -Xmx64m -cp "$RUNNER_TEMP/probe-classes" SubtitleZip32Probe | tee evidence/desktop-zip32.txt
           grep -Fx 'PASS ZIP32 selected-entry research checks=356 truncations=334' evidence/desktop-zip32.txt
           grep -Fx 'PASS staged ZIP32 checks=11' evidence/desktop-zip32.txt
+          grep -Fx 'PASS ZIP32 compatibility checks=16' evidence/desktop-zip32.txt
           jar cf "$RUNNER_TEMP/probe.jar" -C "$RUNNER_TEMP/probe-classes" .
           d8="$(find "$ANDROID_HOME/build-tools" -type f -name d8 | sort -V | tail -1)"
           test -x "$d8"
@@ -53,6 +54,7 @@ jobs:
           timeout 60 adb shell 'CLASSPATH=/data/local/tmp/erkvision-inflate-probe.zip app_process /system/bin SubtitleZip32Probe /data/local/tmp' | tr -d '\r' | tee evidence/android-zip32.txt
           grep -Fx 'PASS ZIP32 selected-entry research checks=356 truncations=334' evidence/android-zip32.txt
           grep -Fx 'PASS staged ZIP32 checks=11' evidence/android-zip32.txt
+          grep -Fx 'PASS ZIP32 compatibility checks=16' evidence/android-zip32.txt
       - name: Remove synthetic probe and stop disposable emulator
         if: always()
         run: |
