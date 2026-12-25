@@ -1,0 +1,74 @@
+package dev.jdtech.jellyfin.metadata.tmdb
+
+import java.nio.file.Files
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.test.*
+
+class TmdbArtworkCacheTest {
+    @TempDir lateinit var dir: Path
+    private var now = 10000L
+    private fun cache(maxBytes: Long = 64, maxEntries: Int = 3, ttl: Long = 5000) =
+        TmdbArtworkCache(dir.resolve("art").toFile(), { now }, maxBytes, 32, maxEntries, ttl)
+    private fun url(name: String) = "https://image.tmdb.org/t/p/w500/$name.jpg"
+    private fun image(marker: Int) = byteArrayOf(-1, -40, -1, marker.toByte(), 0, 0, -1, -39)
+
+    @Test fun artworkReopensWithoutNetworkAndExpires() {
+        cache().put(url("poster"), image(1))
+        assertContentEquals(image(1), cache().read(url("poster")))
+        now += 5001
+        assertNull(cache().read(url("poster")))
+    }
+
+    @Test fun countAndByteQuotaEvictOldestOnly() {
+        val c = cache(maxBytes = 32, maxEntries = 3)
+        repeat(4) { n -> c.put(url("poster$n"), image(n)); now++ }
+        assertNull(c.read(url("poster0")))
+        assertContentEquals(image(3), c.read(url("poster3")))
+        val big = image(7).copyOf(32)
+        c.put(url("big"), big)
+        assertNull(c.read(url("poster3")))
+        assertContentEquals(big, c.read(url("big")))
+    }
+
+    @Test fun rejectUnsafeUrlAndInvalidBytesWithoutMutation() {
+        val c = cache()
+        c.put(url("valid"), image(1))
+        for (invalid in listOf("http://image.tmdb.org/t/p/w500/a.jpg",
+            "https://evil.invalid/t/p/w500/a.jpg", "https://image.tmdb.org/t/p/w500/../a.jpg",
+            url("a") + "?token=secret", "https://image.tmdb.org:8443/t/p/w500/a.jpg")) {
+            assertFails { c.put(invalid, image(2)) }
+        }
+        assertFails { c.put(url("valid"), ByteArray(33)) }
+        assertFails { c.put(url("valid"), byteArrayOf(1, 2, 3)) }
+        assertContentEquals(image(1), c.read(url("valid")))
+    }
+
+    @Test fun replacementAndClearAreScoped() {
+        val c = cache()
+        val unrelated = dir.resolve("unrelated").toFile().apply { writeText("keep") }
+        c.put(url("same"), image(1))
+        c.put(url("same"), image(2))
+        assertContentEquals(image(2), cache().read(url("same")))
+        c.clear()
+        assertNull(cache().read(url("same")))
+        assertEquals("keep", unrelated.readText())
+    }
+
+    @Test fun unexpectedFileOrSymlinkFailsClosed() {
+        val c = cache()
+        c.put(url("valid"), image(1))
+        val root = dir.resolve("art")
+        val foreign = root.resolve("not-owned")
+        Files.writeString(foreign, "keep")
+        assertFails { c.clear() }
+        assertEquals("keep", Files.readString(foreign))
+        Files.delete(foreign)
+        val outside = dir.resolve("outside")
+        Files.writeString(outside, "untouched")
+        Files.createSymbolicLink(root.resolve("f".repeat(64) + ".art"), outside)
+        assertFails { c.clear() }
+        assertEquals("untouched", Files.readString(outside))
+    }
+}
