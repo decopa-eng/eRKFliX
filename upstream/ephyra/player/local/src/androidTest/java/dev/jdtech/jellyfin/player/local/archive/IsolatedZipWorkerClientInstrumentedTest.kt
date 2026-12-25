@@ -111,7 +111,7 @@ class IsolatedZipWorkerClientInstrumentedTest {
                 val m = output.metrics
                 assertTrue(m.elapsedMs >= 0 && m.cpuMs >= 0 && m.pssBeforeKiB > 0 && m.pssAfterKiB > 0)
                 assertEquals(output.path.toFile().length(), m.outputBytes)
-                println("ZIP_METRIC phase=$phase elapsedMs=${m.elapsedMs} cpuMs=${m.cpuMs} pssBeforeKiB=${m.pssBeforeKiB} pssAfterKiB=${m.pssAfterKiB} outputBytes=${m.outputBytes}")
+                android.util.Log.i("ErkZipMetrics", "ZIP_METRIC phase=$phase elapsedMs=${m.elapsedMs} cpuMs=${m.cpuMs} pssBeforeKiB=${m.pssBeforeKiB} pssAfterKiB=${m.pssAfterKiB} outputBytes=${m.outputBytes}")
             }
         }
     }
