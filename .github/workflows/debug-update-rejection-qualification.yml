@@ -1,0 +1,107 @@
+name: Exact debug update rejection and data preservation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/debug-update-rejection-qualification.yml', 'ci/debug-update-rejection-smoke.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-debug-update-rejection-exact
+  cancel-in-progress: false
+jobs:
+  reject:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch trusted harness and verify exact build and audit provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/debug-update-rejection-smoke.py
+          bash -n harness/ci/boot-android-emulator.sh
+          for run in 51778275738 51780625875 51787810999 51789756027; do
+            gh api "repos/decopa-eng/eRKVision/actions/runs/$run" | jq -e '.head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' >/dev/null
+          done
+      - name: Verify both original ZIP digests and extract only the exact phone APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17845479710/zip > "$RUNNER_TEMP/old.zip"
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17849719604/zip > "$RUNNER_TEMP/new.zip"
+          printf '%s  %s\n' '1479cc08847819e0a5d4db8e1e1a887e24d22f15c386cc28977430f6b2b67186' "$RUNNER_TEMP/old.zip" 'd8810c74cbe189636bef0bbb813000de00f6085d3d2d4ed59dfc6e8aa4676a2f' "$RUNNER_TEMP/new.zip" | sha256sum --strict -c -
+          python3 - <<'PY'
+          import hashlib, os, re, shutil, zipfile
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          entry = "phone/phone-libre-x86_64-debug.apk"
+          for label, source, run in (
+              ("old", "dcc5af3d2b069e1cd3938d39f0c17163d676b927", "51777471601"),
+              ("new", "49d3c38e30b25dd83a9a74590f0f065f6a48bdb9", "51786824087")):
+              with zipfile.ZipFile(root/f"{label}.zip") as z:
+                  for name in (entry,"SOURCE-QUALIFICATION.txt","SHA256SUMS.txt"):
+                      assert z.namelist().count(name)==1
+                  assert z.read("SOURCE-QUALIFICATION.txt").decode()==source+"\n"+run+"\n"
+                  rows = [m[1] for line in z.read("SHA256SUMS.txt").decode().splitlines()
+                          if (m:=re.fullmatch(r"([a-f0-9]{64})  \./"+re.escape(entry),line))]
+                  assert len(rows)==1
+                  with z.open(entry) as src, (root/f"{label}.apk").open("wb") as dst:
+                      shutil.copyfileobj(src,dst)
+                  with (root/f"{label}.apk").open("rb") as f:
+                      assert hashlib.file_digest(f,"sha256").hexdigest()==rows[0]
+                  print("PASS exact",label,source,rows[0])
+              (root/f"{label}.zip").unlink()
+          PY
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          for label in old new; do
+            "$aapt" dump badging "$RUNNER_TEMP/$label.apk" > "evidence/$label.badging.txt"
+            grep -q "^package: name='com.decopa.erkvision.debug'" "evidence/$label.badging.txt"
+            grep -q "^native-code: 'x86_64'" "evidence/$label.badging.txt"
+            "$(dirname "$aapt")/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/$label.apk" > "evidence/$label.signature.txt"
+          done
+          python3 - <<'PY'
+          import runpy
+          from pathlib import Path
+          signer=runpy.run_path("harness/ci/verify-debug-apk-signers.py")["signer"]
+          assert signer(Path("evidence/old.signature.txt").read_text())=="b059eab4a29fc26576b53137570b69979ea1819bf6a08312184c1c1bb2bc62ac"
+          assert signer(Path("evidence/new.signature.txt").read_text())=="afdc828cceca361e6b243197bb76f9e8f91630551561b8931182a18c23b666e8"
+          print("PASS both exact verified and distinct debug certificates")
+          PY
+      - name: Boot clean disposable Android phone
+        run: |
+          set -euo pipefail
+          ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-update-reject
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+      - name: Require normal Android rejection and unchanged original data
+        run: |
+          set -euo pipefail
+          timeout 360 python3 harness/ci/debug-update-rejection-smoke.py "$RUNNER_TEMP/old.apk" "$RUNNER_TEMP/new.apk" | tee evidence/update-runtime.txt
+          grep -Fx 'PASS actual incompatible debug update rejected; original APK and two synthetic profiles preserved' evidence/update-runtime.txt
+      - name: Collect disposable diagnostics
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 15 adb logcat -d -b crash > evidence/crash.txt 2>&1 || true
+          timeout 15 adb emu kill || true
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log; fi
+      - name: Preserve exact update rejection evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: debug-update-rejection-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
