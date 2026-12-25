@@ -5,6 +5,9 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/zip-integrated-preview.yml']
 permissions:
   contents: read
   actions: read
@@ -13,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51756709988 && github.event.workflow_run.head_sha == '4f7784548f348e84f627a4e4184ef1865e69e8f3' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51756709988 && github.event.workflow_run.head_sha == '4f7784548f348e84f627a4e4184ef1865e69e8f3' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -85,8 +88,24 @@ jobs:
             cmake -S project/research/native-sentencepiece -B "$RUNNER_TEMP/spm-build-$abi" -G Ninja \
               -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
               -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+              -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+              '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384' \
               -DCMAKE_BUILD_TYPE=Release -DSENTENCEPIECE_SOURCE="$spm"
             cmake --build "$RUNNER_TEMP/spm-build-$abi" --target erkvision_sentencepiece_test --parallel 2
+            # Fail before packaging if the actual generated library is not 16 KiB aligned.
+            so="$RUNNER_TEMP/spm-build-$abi/liberkvision_sentencepiece_test.so"
+            "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -lW "$so" > "evidence/sentencepiece-$abi-loads.txt"
+            python3 - "evidence/sentencepiece-$abi-loads.txt" <<'PY'
+          import pathlib, sys
+          rows = [line.split() for line in pathlib.Path(sys.argv[1]).read_text().splitlines()
+                  if line.split()[:1] == ["LOAD"]]
+          assert rows, "no PT_LOAD segments"
+          for row in rows:
+              alignment = int(row[-1], 16)
+              assert alignment >= 16384 and alignment & (alignment - 1) == 0, row
+              assert int(row[1], 16) % alignment == int(row[2], 16) % alignment, row
+          print("PASS SentencePiece PT_LOAD alignment", sys.argv[1], len(rows))
+          PY
             target=project/upstream/ephyra/player/local/src/main/jniLibs/$abi
             mkdir -p "$target"
             cp "$RUNNER_TEMP/spm-build-$abi/liberkvision_sentencepiece_test.so" "$target/"
@@ -308,6 +327,11 @@ jobs:
                 arm64-v8a|x86_64) "$zipalign" -c -P 16 4 "$apk" ;;
                 armeabi-v7a|x86) "$zipalign" -c -P 4 4 "$apk" ;;
               esac
+              audit="evidence/native-$target-$abi.json"
+              if ! python3 preflight/ci/audit-native-apk.py "$apk" --abi "$abi" > "$audit"; then
+                cat "$audit"
+                exit 1
+              fi
               cp "$apk" "preview-apks/$target/"
               count=$((count + 1))
             done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
@@ -317,6 +341,16 @@ jobs:
           printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
           printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5' > preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - name: Preserve native packaging evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-preview-native-packaging-evidence
+          path: |
+            evidence/sentencepiece-*-loads.txt
+            evidence/native-*.json
+          retention-days: 3
+          if-no-files-found: warn
       - name: Upload short-lived debug preview artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
