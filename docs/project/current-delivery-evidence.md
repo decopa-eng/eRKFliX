@@ -421,3 +421,7 @@ F-050/051 [51855022448](https://github.com/decopa-eng/eRKVision/actions/runs/518
 ## Revision 183 — server-confirmed software regression and bounded advanced audio results
 
 F-050/051 exact 1486/1486 software regressions including 20 TranscodeAudio cases and both app compile passed [51855424474](https://github.com/decopa-eng/eRKVision/actions/runs/51855424474); narrow HLS payload 2/2 already passed. Actual SDK/application integration 51855969516 active. F-014/015 advanced PCM 3/4 passed (TrueHD 5.1 and DTS core stereo/5.1); stereo TrueHD clock failure remains, targeted diagnostic 51856343705 launched. No Atmos/JOC/DTS-HD/X or AVR encoded output acceptance. No class/priority change. Current bounded debug preview f125ec6b/17873423724 unchanged.
+
+## Revision 184 — actual SDK/application audio choice passed; AV clock diagnostic pending
+
+F-050/051 [51855969516](https://github.com/decopa-eng/eRKVision/actions/runs/51855969516) SUCCESS real live SDK/mapper and application selection service, alternate/return index/source/cap/session, one non-skipped test. Complementary 1486 regression and HLS 2/2 retained. Actual installed UI/Android transcode switch not proven. F-019 actual audio sink and scheduled video clock test launched 51856917997, coarse nonphysical diagnostic; no correction or measurement result yet. TrueHD stereo 51856343705 active. No evidence-class/priority change, latest bounded APK unchanged.
