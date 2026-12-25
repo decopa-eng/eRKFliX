@@ -83,6 +83,16 @@ def known_stub(output):
         "com.android.tv.frameworkpackagestubs/com.android.tv.frameworkpackagestubs.Stubs$DocumentsStub"
     ) for line in output.splitlines())
 
+PICKER_ERROR = "Cihazda uygun dosya seçici yok veya dosyaya erişilemiyor."
+
+def blocked_picker_visible(root):
+    # The error is at the top of HouseholdHome's scrollable column.
+    # Require both actual app-owned visible texts, never a resolver alone.
+    return (zip_ui["own"](root, "Aile profilleri") and
+            zip_ui["own"](root, PICKER_ERROR) and
+            not zip_ui["own"](root, zip_ui["CHOOSER"]) and
+            not zip_ui["own"](root, zip_ui["FIRST_FRAME"]))
+
 def run():
     assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
     assert adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == "1"
@@ -103,11 +113,17 @@ def run():
         resolved = adb("shell", "cmd package resolve-activity --brief -a android.intent.action.OPEN_DOCUMENT -t '*/*'").stdout
         print("Actual document intent resolver:", resolved.strip(), flush=True)
         if known_stub(resolved):
+            # Check the top of the actual household before activation, so an
+            # already-visible stale error cannot satisfy the subsequent gate.
+            explore(lambda root: zip_ui["own"](root, "Aile profilleri"),
+                    "household header before unavailable-picker request")
+            assert not zip_ui["own"](tree(), PICKER_ERROR)
             click(zip_ui["ACTION"])
-            until(lambda: zip_ui["own"](tree(), "Cihazda uygun dosya seçici yok veya dosyaya erişilemiyor."),
-                  "actual app reports unavailable document picker", seconds=30)
+            # Do not press OK again. D-pad navigation reveals the actual error
+            # above the focused ZIP button, which may be outside the viewport.
+            explore(blocked_picker_visible, "actual app reports unavailable document picker")
             root = until(tree, "visible household after blocked picker")
-            assert zip_ui["own"](root, "Aile profilleri") and not zip_ui["own"](root, zip_ui["CHOOSER"])
+            assert blocked_picker_visible(root)
             assert not zip_ui["sidecars"]()
             zip_ui["capture_screen"]("tv-zip-picker-blocked")
             print("PASS actual TV D-pad rejects known DocumentsStub and shows access error", flush=True)
@@ -146,6 +162,24 @@ def run():
     print("PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup", flush=True)
 
 class FocusTests(unittest.TestCase):
+    def test_blocked_picker_requires_visible_owned_error(self):
+        root = ET.Element("hierarchy")
+        def node(text, package=PACKAGE, bounds="[0,0][100,40]"):
+            return ET.SubElement(root, "node", package=package, text=text, bounds=bounds)
+        node("Aile profilleri")
+        err = node(PICKER_ERROR, bounds="[0,0][0,0]")
+        self.assertFalse(blocked_picker_visible(root))
+        err.set("bounds", "[0,40][100,80]")
+        err.set("package", "other.app")
+        self.assertFalse(blocked_picker_visible(root))
+        err.set("package", PACKAGE)
+        self.assertTrue(blocked_picker_visible(root))
+        chooser = node(zip_ui["CHOOSER"])
+        self.assertFalse(blocked_picker_visible(root))
+        root.remove(chooser)
+        node(zip_ui["FIRST_FRAME"])
+        self.assertFalse(blocked_picker_visible(root))
+
     def test_exact_stub_component(self):
         self.assertTrue(known_stub("priority=0\ncom.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub\n"))
         self.assertTrue(known_stub("com.android.tv.frameworkpackagestubs/com.android.tv.frameworkpackagestubs.Stubs$DocumentsStub"))
