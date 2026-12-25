@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 82, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 83, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -267,3 +267,9 @@ Exact 16 KiB [51765365878](https://github.com/decopa-eng/eRKVision/actions/runs/
 TMDB artwork byte cache 51766360506 SUCCESS 6/6. Added separate opt-in HTTPS artwork loader candidate 9bde3885; seven-case qualification 51766927711 active. Existing 26 completed cases are not product admission.
 
 Exact 16 KiB run [51766360549](https://github.com/decopa-eng/eRKVision/actions/runs/51766360549) verified page size, compatibility settings, storage, APK badging and installation; failed before actual launch because all three launcher queries returned "No activity found". Downloaded [17841561208](https://github.com/decopa-eng/eRKVision/actions/runs/51766360549/artifacts/17841561208): dumpsys confirms registered MainActivity MAIN/LAUNCHER, installed=true, hidden=false, suspended=false, pageSizeCompat=0, user 0 ceDataInode=0. Logcat explicitly says "User 0 is not ready. Restore at install didn't take place", "user not unlocked" and "Cannot access credential-protected data from direct boot". This identifies a user-readiness blocker in the disposable AVD, not evidence of a missing launcher declaration or APK page-size failure. Added bounded 240-second wait for actual RUNNING_UNLOCKED via Android ActivityManagerShellCommand get-started-user-state (https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/services/core/java/com/android/server/am/ActivityManagerShellCommand.java), with normal wake/keyguard dismissal on the uncredentialed CI emulator only, current user 0, kernel/compatibility recheck, and pre/post-install user state assertions. No credential bypass, no new APK, no relaxed playback gate. Exact replay is triggered by workflow path change. Real playing remains unverified. Prior phone/TV picker and physical acceptance blockers remain open.
+
+## Revision 83 — 33 TMDB cases passed, Android decoder and architecture checks active — 2026-12-25
+
+TMDB transport 51766927711 SUCCESS 7/7. Total distinct prior/current component cases 33, not product admission. Separate Android decoder 46e38f19 / 51767522918 active, architecture layout/adapter registration candidate d77a9dd4 / 51767688266 active. No product APK build or merge.
+
+16 KiB exact replay [51767216620](https://github.com/decopa-eng/eRKVision/actions/runs/51767216620), job 160035902865, actual user 0 changed BOOTING to RUNNING_UNLOCKED; page-size/compatibility/storage and APK launcher declaration passed. New failure before launch: streamed install "cmd: Failure calling service package: Broken pipe (32)" at 10:04:57 UTC. User-readiness gate now demonstrated, but package service transport failed; cannot infer a product cause or successful playback. Preserve diagnostic logs; avoid another blind replay until system-service failure evidence inspected. Phone/TV exact picker and physical acceptance remain open.
