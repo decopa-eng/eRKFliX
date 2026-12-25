@@ -11,6 +11,13 @@ public final class SubtitleStageOwnerProbe {
     static final long RESERVE=32L*1024*1024, QUOTA=96L*1024*1024;
     static final int MAX_ORPHANS=6;
     static final String LOCK="owner.lock";
+    // On POSIX, closing a second FD for the same inode can release process locks
+    // even if Java rejected the overlapping lock. Never open that second FD.
+    private static final Set<Path> JVM_OWNERS=new HashSet<>();
+    private static synchronized void claim(Path root)throws IOException{
+        need(JVM_OWNERS.add(root),"owner busy");
+    }
+    private static synchronized void unclaim(Path root){JVM_OWNERS.remove(root);}
     static void need(boolean ok,String why)throws IOException{if(!ok)throw new IOException(why);}
     static boolean regularPrivate(Path p)throws IOException{
         return Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)&&
@@ -58,41 +65,53 @@ public final class SubtitleStageOwnerProbe {
         }
         static Owner open(Path root)throws Exception{
             SubtitlePrivateStageProbe.privateDirectory(root);
-            Path path=root.resolve(LOCK);
-            try{Files.createFile(path,PosixFilePermissions.asFileAttribute(SubtitlePrivateStageProbe.FILE));}
-            catch(FileAlreadyExistsException expected){}
-            need(regularPrivate(path)&&Files.size(path)==0,"invalid lock file");
-            FileChannel c=FileChannel.open(path,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+            root=root.toRealPath();
+            claim(root);
+            FileChannel c=null;
             boolean transferred=false;
             try{
+                Path path=root.resolve(LOCK);
+                try{Files.createFile(path,PosixFilePermissions.asFileAttribute(SubtitlePrivateStageProbe.FILE));}
+                catch(FileAlreadyExistsException expected){}
+                need(regularPrivate(path)&&Files.size(path)==0,"invalid lock file");
+                c=FileChannel.open(path,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
                 FileLock lock;
                 try{lock=c.tryLock();}catch(OverlappingFileLockException busy){throw new IOException("owner busy",busy);}
                 need(lock!=null,"owner busy");
                 int n=sweep(root);
                 space(Files.getFileStore(root).getUsableSpace());
                 Owner owner=new Owner(root,c,lock,n);transferred=true;return owner;
-            }finally{if(!transferred)c.close();}
+            }finally{
+                if(!transferred){
+                    try{if(c!=null)c.close();}
+                    finally{if(c==null||!c.isOpen())unclaim(root);}
+                }
+            }
         }
-        void stage(InputStream input,java.util.function.BooleanSupplier stop)throws Exception{
+        synchronized void stage(InputStream input,java.util.function.BooleanSupplier stop)throws Exception{
             try{
                 need(!closed&&lock.isValid()&&active==null,"owner state");
                 space(Files.getFileStore(root).getUsableSpace());
             }catch(Exception e){try{input.close();}catch(IOException close){e.addSuppressed(close);}throw e;}
             active=SubtitlePrivateStageProbe.stage(root,input,stop);
         }
-        SubtitleImportProbe.Result read(String name)throws Exception{
+        synchronized SubtitleImportProbe.Result read(String name)throws Exception{
             need(!closed&&lock.isValid()&&active!=null,"owner state");
             return active.readZip(0,name,SubtitleTextProbe.Encoding.AUTO,2000,SubtitlePrivateStageProbe.NEVER);
         }
-        void clear()throws IOException{
+        synchronized void clear()throws IOException{
             need(!closed&&lock.isValid(),"owner state");
             if(active!=null){active.close();active=null;}
         }
-        @Override public void close()throws IOException{
+        @Override public synchronized void close()throws IOException{
             if(closed)return;
             try{clear();}finally{
                 closed=true;
-                try{lock.release();}finally{channel.close();}
+                try{lock.release();}
+                finally{
+                    try{channel.close();}
+                    finally{if(!channel.isOpen())unclaim(root);}
+                }
             }
             // Lock inode persists; never unlink it during owner lifetime.
         }
@@ -114,7 +133,7 @@ public final class SubtitleStageOwnerProbe {
         Path old=orphan(root,"stage-1",true),empty=orphan(root,"stage-2",false);
         try(Owner o=Owner.open(root)){
             need(o.recovered==2&&!Files.exists(old)&&!Files.exists(empty),"orphan recovery");checks++;
-            reject(()->Owner.open(root),"owner busy");checks++;
+            reject(()->Owner.open(root.resolve(".")),"owner busy");checks++;
             o.stage(new ByteArrayInputStream(zip),SubtitlePrivateStageProbe.NEVER);
             need(SubtitleImportProbe.TEXT.equals(o.read("test.srt").text),"staged content");checks++;
             SubtitlePrivateStageProbe.Generated blocked=new SubtitlePrivateStageProbe.Generated(1);
@@ -160,6 +179,9 @@ public final class SubtitleStageOwnerProbe {
             if("hold".equals(args[0])){
                 try(Owner o=Owner.open(root)){
                     o.stage(new ByteArrayInputStream(new byte[]{1,2,3}),SubtitlePrivateStageProbe.NEVER);
+                    reject(()->Owner.open(root),"owner busy");
+                    reject(()->Owner.open(root.resolve(".")),"owner busy");
+                    System.out.println("PASS same JVM duplicate owner blocked before cross-process check");
                     System.out.println("READY owner holds staged archive");System.out.flush();
                     Thread.sleep(120000);
                 }

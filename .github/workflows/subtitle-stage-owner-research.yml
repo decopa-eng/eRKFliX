@@ -53,6 +53,7 @@ jobs:
             sleep 0.1
           done
           grep -Fx 'READY owner holds staged archive' evidence/owner-held.txt
+          grep -Fx 'PASS same JVM duplicate owner blocked before cross-process check' evidence/owner-held.txt
           timeout 10 java -Xmx64m -cp classes SubtitleStageOwnerProbe busy "$root" | tee evidence/owner-busy.txt
           grep -Fx 'PASS independent owner blocked' evidence/owner-busy.txt
           kill -KILL "$pid"

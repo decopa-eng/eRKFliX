@@ -555,3 +555,6 @@ Revision 23: new private staging research probe + exact Android 28/35 workflow, 
 
 
 Revision 24: private staging API35 verified 18/18; API28 pending at inspection. Added separate bounded staging-owner/recovery probe, 15 same-runtime checks and two actual host process-death checks, CI pending. New combined preview 51714952825 assembling branded APKs; success-triggered pairing/TV guards unchanged. No app source change or production archive integration.
+
+
+Revision 25: independent local Linux/OpenJDK lock lifetime experiment reproduced second same-inode FD close releasing the underlying process lock despite OverlappingFileLockException. Corrected research stage-owner with synchronized canonical root ownership before opening FD; actual desktop cross-process contender now tests after rejected same-JVM duplicate/alias attempts. New exact CI pending. Existing 18 private-staging gates verified both Android APIs, previous owner run still in progress at initial inspection; don't accept previous owner result as proof against this newly found race. Combined APK 51714952825 in progress; no app source changes.
