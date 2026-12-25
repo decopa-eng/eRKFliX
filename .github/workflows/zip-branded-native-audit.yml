@@ -9,16 +9,16 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: erkvision-branded-native-audit-51757415795
+  group: erkvision-branded-native-audit-51759157064
   cancel-in-progress: false
 jobs:
   audit:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.id == 51757415795 && github.event.workflow_run.head_sha == 'c215269a9cd4a2d81921227354e24ae77f551497' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success'))
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.id == 51759157064 && github.event.workflow_run.head_sha == '68ccab30c50107b395fc1d19e445bcd1c6d07c40' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      PREVIEW_RUN: '51757415795'
-      PREVIEW_SHA: c215269a9cd4a2d81921227354e24ae77f551497
+      PREVIEW_RUN: '51759157064'
+      PREVIEW_SHA: 68ccab30c50107b395fc1d19e445bcd1c6d07c40
     steps:
       - name: Require exact successful preview and fetch audited harness
         env:
