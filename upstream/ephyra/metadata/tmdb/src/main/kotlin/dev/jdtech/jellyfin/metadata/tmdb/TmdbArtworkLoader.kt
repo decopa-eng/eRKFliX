@@ -88,66 +88,69 @@ class TmdbArtworkLoader(
         return cc.maxAgeSeconds.toLong() * 1000L - elapsed >= cache.ttlMillis + 60_000L
     }
 
-    suspend fun load(url: String): ByteArray = slots.withPermit {
-        withContext(Dispatchers.IO) {
-            cache.requireUrl(url)
-            val session = synchronized(lock) {
-                if (!enabled) throw TmdbFailure(403)
-                generation
-            }
-            synchronized(lock) {
-                requireCurrent(session)
-                cache.read(url)?.let { return@withContext it }
-            }
-            val request = Request.Builder().url(url).get()
-                .header("Accept", "image/jpeg,image/png,image/webp").build()
-            val call = http.newCall(request)
-            synchronized(lock) {
-                requireCurrent(session)
-                active.add(call)
-            }
-            try {
-                val download = suspendCancellableCoroutine<Download> { continuation ->
-                    continuation.invokeOnCancellation { call.cancel() }
-                    call.enqueue(object : Callback {
-                        override fun onFailure(call: Call, e: IOException) {
-                            continuation.resumeWith(Result.failure(TmdbFailure(503)))
-                        }
-                        override fun onResponse(call: Call, response: Response) {
-                            val result = try {
-                                response.use {
-                                    if (it.code != 200) throw TmdbFailure(it.code)
-                                    val body = it.body ?: throw TmdbFailure(502)
-                                    val expected = when (url.substringAfterLast('.')) {
-                                        "jpg", "jpeg" -> "jpeg"
-                                        else -> url.substringAfterLast('.')
-                                    }
-                                    val mime = body.contentType()
-                                    if (mime?.type != "image" || mime.subtype != expected) throw TmdbFailure(502)
-                                    val limit = cache.maxImageBytes.toLong()
-                                    if (body.contentLength() > limit) throw TmdbFailure(413)
-                                    val source = body.source()
-                                    if (source.request(limit + 1)) throw TmdbFailure(413)
-                                    val bytes = source.readByteArray()
-                                    if (!cache.imageSignature(url, bytes)) throw TmdbFailure(502)
-                                    Result.success(Download(bytes, cacheable(it)))
-                                }
-                            } catch (e: TmdbFailure) { Result.failure(e) }
-                            catch (_: IOException) { Result.failure(TmdbFailure(503)) }
-                            catch (_: IllegalArgumentException) { Result.failure(TmdbFailure(502)) }
-                            catch (_: IllegalStateException) { Result.failure(TmdbFailure(502)) }
-                            continuation.resumeWith(result)
-                        }
-                    })
-                }
-                currentCoroutineContext().ensureActive()
+    suspend fun load(url: String): ByteArray {
+        cache.requireUrl(url)
+        // Capture generation before queuing for a permit, not after a future opt-in.
+        val session = synchronized(lock) {
+            if (!enabled) throw TmdbFailure(403)
+            generation
+        }
+        return slots.withPermit {
+            withContext(Dispatchers.IO) {
                 synchronized(lock) {
                     requireCurrent(session)
-                    if (download.cacheable) cache.put(url, download.bytes)
-                    download.bytes
+                    cache.read(url)?.let { return@withContext it }
                 }
-            } finally {
-                synchronized(lock) { active.remove(call) }
+                val request = Request.Builder().url(url).get()
+                    .header("Accept", "image/jpeg,image/png,image/webp").build()
+                val call = http.newCall(request)
+                synchronized(lock) {
+                    requireCurrent(session)
+                    active.add(call)
+                }
+                try {
+                    val download = suspendCancellableCoroutine<Download> { continuation ->
+                        continuation.invokeOnCancellation { call.cancel() }
+                        call.enqueue(object : Callback {
+                            override fun onFailure(call: Call, e: IOException) {
+                                continuation.resumeWith(Result.failure(TmdbFailure(503)))
+                            }
+                            override fun onResponse(call: Call, response: Response) {
+                                val result = try {
+                                    response.use {
+                                        if (it.code != 200) throw TmdbFailure(it.code)
+                                        val body = it.body ?: throw TmdbFailure(502)
+                                        val expected = when (url.substringAfterLast('.')) {
+                                            "jpg", "jpeg" -> "jpeg"
+                                            else -> url.substringAfterLast('.')
+                                        }
+                                        val mime = body.contentType()
+                                        if (mime == null || mime.type != "image" || mime.subtype != expected) throw TmdbFailure(502)
+                                        val limit = cache.maxImageBytes.toLong()
+                                        if (body.contentLength() > limit) throw TmdbFailure(413)
+                                        val source = body.source()
+                                        if (source.request(limit + 1)) throw TmdbFailure(413)
+                                        val bytes = source.readByteArray()
+                                        if (!cache.imageSignature(url, bytes)) throw TmdbFailure(502)
+                                        Result.success(Download(bytes, cacheable(it)))
+                                    }
+                                } catch (e: TmdbFailure) { Result.failure(e) }
+                                catch (_: IOException) { Result.failure(TmdbFailure(503)) }
+                                catch (_: IllegalArgumentException) { Result.failure(TmdbFailure(502)) }
+                                catch (_: IllegalStateException) { Result.failure(TmdbFailure(502)) }
+                                continuation.resumeWith(result)
+                            }
+                        })
+                    }
+                    currentCoroutineContext().ensureActive()
+                    synchronized(lock) {
+                        requireCurrent(session)
+                        if (download.cacheable) cache.put(url, download.bytes)
+                        download.bytes
+                    }
+                } finally {
+                    synchronized(lock) { active.remove(call) }
+                }
             }
         }
     }

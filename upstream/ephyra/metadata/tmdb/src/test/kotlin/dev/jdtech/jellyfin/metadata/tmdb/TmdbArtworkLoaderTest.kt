@@ -20,7 +20,7 @@ class TmdbArtworkLoaderTest {
     private val image = byteArrayOf(-1, -40, -1, 1, 2, -1, -39)
     private val requests = java.util.Collections.synchronizedList(mutableListOf<Request>())
     private val active = AtomicReference<Call>()
-    private var respond: (Request) -> Response = { response(it) }
+    @Volatile private var respond: (Request) -> Response = { response(it) }
     private fun response(req: Request, code: Int = 200, bytes: ByteArray = image,
         type: String = "image/jpeg", policy: String = "public, max-age=172800",
         age: String? = null, vary: String? = null): Response =
@@ -104,6 +104,30 @@ class TmdbArtworkLoaderTest {
             job.cancelAndJoin()
             assertTrue(requireNotNull(active.get()).isCanceled())
         } finally { release.countDown() }
+        assertNull(cache().read(url))
+    }
+
+    @Test fun queuedOldGenerationCannotStartAfterReenable() = runBlocking {
+        val l = loader()
+        val entered = CountDownLatch(2)
+        val release = CountDownLatch(1)
+        l.enable()
+        respond = { entered.countDown(); check(release.await(5, TimeUnit.SECONDS)); response(it) }
+        supervisorScope {
+            val first = async(start = CoroutineStart.UNDISPATCHED) { l.load(url) }
+            val second = async(start = CoroutineStart.UNDISPATCHED) { l.load(url.replace("poster", "second")) }
+            var third: Deferred<ByteArray>? = null
+            try {
+                assertTrue(withContext(Dispatchers.IO) { entered.await(5, TimeUnit.SECONDS) })
+                third = async(start = CoroutineStart.UNDISPATCHED) { l.load(url.replace("poster", "third")) }
+                l.disable()
+                l.enable()
+            } finally { release.countDown() }
+            for (request in listOf(first, second, requireNotNull(third))) {
+                assertFailsWith<TmdbFailure> { request.await() }
+            }
+        }
+        assertEquals(2, requests.size)
         assertNull(cache().read(url))
     }
 
