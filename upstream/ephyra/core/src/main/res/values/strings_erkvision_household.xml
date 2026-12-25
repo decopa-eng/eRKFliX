@@ -160,4 +160,12 @@
     <string name="erk_display_mode">Reported display mode: %1$s</string>
     <string name="erk_display_hdr">Reported HDR capabilities: %1$s</string>
     <string name="erk_display_hdr_none">No HDR capability reported</string>
+
+    <string name="erk_nsd_security_note" translatable="false">Cihaz keşfi kimlik doğrulaması değildir. Veri aktarımından önce eşleştirilmiş anahtarla karşılıklı doğrulama yapılır.</string>
+    <string name="erk_nsd_role_initiator" translatable="false">Bu cihaz başlatıcıdır: yakındaki eşleştirilmiş eRKVISION cihazını seçin.</string>
+    <string name="erk_nsd_role_acceptor" translatable="false">Bu cihaz alıcıdır: yalnızca bu ön plan oturumu boyunca görünür olup bağlantı bekler.</string>
+    <string name="erk_nsd_discover" translatable="false">Yakındaki eRKVISION cihazını bul</string>
+    <string name="erk_nsd_peer_found" translatable="false">Seçilen cihaz: %1$s · %2$s:%3$d</string>
+    <string name="erk_nsd_sync_selected" translatable="false">Seçilen cihazla güvenli eşitle</string>
+    <string name="erk_nsd_announce_wait" translatable="false">eRKVISION olarak görün ve 30 saniye bağlantı bekle</string>
 </resources>

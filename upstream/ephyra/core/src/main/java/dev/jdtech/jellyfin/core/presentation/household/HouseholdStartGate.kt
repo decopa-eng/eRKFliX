@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
 import androidx.media3.common.Player
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
@@ -43,6 +44,7 @@ fun HouseholdStartGate(
     importLocalSubtitle: suspend (Uri, File, Boolean) -> ExternalSubtitle?,
     pairingControls: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls? = null,
     qrScanner: (@Composable (Boolean, (String)->Unit)->Unit)? = null,
+    peerDiscovery: HouseholdPeerDiscovery? = null,
     analyzeLocalSubtitle: AnalyzeLocalSubtitle? = null,
     translateLocalSubtitle: TranslateLocalSubtitle? = null,
     correctLocalSubtitleDrift: CorrectLocalSubtitleDrift? = null,
@@ -134,6 +136,7 @@ fun HouseholdStartGate(
                 service = service,
                 pairingControls = pairingControls,
                 qrScanner = qrScanner,
+                peerDiscovery = peerDiscovery,
                 onOpenServer = { serverMode = true },
                 pickerError = pickerError,
                 documentAccess = access,

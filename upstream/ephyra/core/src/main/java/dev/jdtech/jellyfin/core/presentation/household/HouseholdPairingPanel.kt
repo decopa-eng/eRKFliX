@@ -23,6 +23,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
 import com.google.zxing.BarcodeFormat
@@ -33,7 +39,8 @@ import kotlinx.coroutines.*
 /** Experimental explicit foreground pairing, not automatic background sync. */
 @Composable
 internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:HouseholdProfiles,
-    parentBusy:Boolean,qrScanner:(@Composable (Boolean,(String)->Unit)->Unit)?,onRefresh:()->Unit) {
+    parentBusy:Boolean,qrScanner:(@Composable (Boolean,(String)->Unit)->Unit)?,
+    peerDiscovery:HouseholdPeerDiscovery?=null,onRefresh:()->Unit) {
     var open by remember {mutableStateOf(false)}
     var status by remember {mutableStateOf<HouseholdPairingControls.Status?>(null)}
     var busy by remember {mutableStateOf(false)}
@@ -48,18 +55,21 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     var displayCode by remember {mutableStateOf("")}
     var job by remember {mutableStateOf<Job?>(null)}
     var selected by remember(snapshot.activeId){mutableStateOf<HouseholdViewingState?>(null)}
+    var discoveredPeer by remember { mutableStateOf<HouseholdPeerDiscovery.Peer?>(null) }
+    var automaticRole by remember { mutableStateOf<HouseholdPairingControls.AutomaticRole?>(null) }
+    val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val profile=snapshot.profiles.firstOrNull{it.id==snapshot.activeId&&it.pin==null}
     val records=snapshot.viewing.filter{it.profileId==profile?.id&&it.media.provider=="local-document"}
-    fun cancel(){scanning=false;offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation=""}
+    fun cancel(){scanning=false;offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation="";discoveredPeer=null;peerDiscovery?.stopDiscovery();peerDiscovery?.stopAdvertising()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     DisposableEffect(controls,lifecycle){
         val observer=LifecycleEventObserver{_,event->
             if(event==Lifecycle.Event.ON_PAUSE)scanning=false
-            if(event==Lifecycle.Event.ON_STOP){cancel();open=false}
+            if(event==Lifecycle.Event.ON_STOP){cancel();open=false;peerDiscovery?.stopDiscovery();peerDiscovery?.stopAdvertising()}
         }
         lifecycle.addObserver(observer)
-        onDispose{lifecycle.removeObserver(observer);cancel()}
+        onDispose{lifecycle.removeObserver(observer);cancel();peerDiscovery?.stopDiscovery();peerDiscovery?.stopAdvertising()}
     }
     fun run(action:suspend()->Unit){
         if(busy)return
@@ -70,6 +80,26 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
             catch(_:Exception){failed=true;status=runCatching{controls.status()}.getOrNull()}
             finally{offer?.close();offer=null;displayCode="";invitation="";busy=false}
         }
+    }
+    fun announceAndWait(){
+        val discovery=peerDiscovery ?: return
+        val selectedPort=port.toIntOrNull()?.takeIf { it in 1024..65535 }
+        if(selectedPort==null){failed=true;return}
+        val local=runCatching { discovery.localIpv4() }.getOrElse { failed=true;return }
+        host=local
+        run {
+            try {
+                controls.acceptSync(local,selectedPort) { discovery.advertise(selectedPort,local) }
+            } finally {
+                discovery.stopAdvertising()
+            }
+        }
+    }
+    val localPermissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
+        if(granted) announceAndWait() else failed=true
+    }
+    LaunchedEffect(open,status?.state,peerDiscovery){
+        automaticRole=if(open&&status?.state==HouseholdPairingControls.State.ACTIVE) runCatching{controls.automaticRole()}.getOrNull() else null
     }
     TextButton(enabled=!parentBusy,onClick={open=true;run{status=controls.status()}}){Text(stringResource(R.string.erk_pair_open))}
     if(!open)return
@@ -114,6 +144,47 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                 }
                 HouseholdPairingControls.State.ACTIVE -> {
                     Text(stringResource(R.string.erk_pair_active,status?.pending ?: 0))
+                    Text(stringResource(R.string.erk_nsd_security_note))
+                    when(automaticRole){
+                        HouseholdPairingControls.AutomaticRole.INITIATOR -> {
+                            Text(stringResource(R.string.erk_nsd_role_initiator))
+                            if(peerDiscovery!=null){
+                                Button(enabled=!busy,onClick={run{discoveredPeer=peerDiscovery.discover()}}){Text(stringResource(R.string.erk_nsd_discover))}
+                                discoveredPeer?.let { peer ->
+                                    Text(stringResource(R.string.erk_nsd_peer_found,peer.displayName,peer.address,peer.port))
+                                    Button(enabled=!busy,onClick={
+                                        run {
+                                            var sent=0;var received=0;var rounds=0
+                                            try {
+                                                while(rounds<32){
+                                                    currentCoroutineContext().ensureActive()
+                                                    val result=controls.sync(peerDiscovery.openSocket(peer))
+                                                    rounds++
+                                                    sent+=result.sent;received+=result.received
+                                                    if(result.sent==0&&result.received==0)break
+                                                }
+                                                delivered=sent+received
+                                            } finally {
+                                                peerDiscovery.stopDiscovery()
+                                                discoveredPeer=null
+                                            }
+                                        }
+                                    }){Text(stringResource(R.string.erk_nsd_sync_selected))}
+                                }
+                            }
+                        }
+                        HouseholdPairingControls.AutomaticRole.ACCEPTOR -> {
+                            Text(stringResource(R.string.erk_nsd_role_acceptor))
+                            if(peerDiscovery!=null){
+                                Button(enabled=!busy,onClick={
+                                    if(Build.VERSION.SDK_INT>=37&&!peerDiscovery.hasLocalNetworkPermission())
+                                        localPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                                    else announceAndWait()
+                                }){Text(stringResource(R.string.erk_nsd_announce_wait))}
+                            }
+                        }
+                        null -> Unit
+                    }
                     Text(stringResource(R.string.erk_pair_instructions))
                     OutlinedTextField(host,{if(it.length<=15)host=it},label={Text(stringResource(R.string.erk_pair_endpoint))},enabled=!busy,singleLine=true)
                     OutlinedTextField(port,{if(it.length<=5&&it.all(Char::isDigit))port=it},label={Text(stringResource(R.string.erk_pair_port))},enabled=!busy,singleLine=true)

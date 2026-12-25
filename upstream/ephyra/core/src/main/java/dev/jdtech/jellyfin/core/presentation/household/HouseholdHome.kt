@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
@@ -57,6 +58,7 @@ internal fun HouseholdHome(
     onOpenServer: () -> Unit,
     pairingControls: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls? = null,
     qrScanner: (@Composable (Boolean, (String)->Unit)->Unit)? = null,
+    peerDiscovery: HouseholdPeerDiscovery? = null,
     pickerError: Boolean,
     onOpenLocalFile: (String) -> Unit,
     onOpenLocalWithSubtitle: (String, Boolean) -> Unit,
@@ -139,7 +141,7 @@ internal fun HouseholdHome(
             }
             state?.let { snapshot ->
                 HouseholdBackupControls(service, snapshot, busy, ::execute)
-                if(pairingControls!=null) HouseholdPairingPanel(pairingControls,snapshot,busy,qrScanner){execute{service.snapshot()}}
+                if(pairingControls!=null) HouseholdPairingPanel(pairingControls,snapshot,busy,qrScanner,peerDiscovery){execute{service.snapshot()}}
                 for (profile in snapshot.profiles) {
                     val active = snapshot.activeId == profile.id
                     Button(

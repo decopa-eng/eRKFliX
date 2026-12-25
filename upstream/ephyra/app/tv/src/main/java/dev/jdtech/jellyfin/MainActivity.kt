@@ -21,6 +21,7 @@ import dev.jdtech.jellyfin.ce.ui.focus.DirectionKeyClock
 import dev.jdtech.jellyfin.ce.watchnext.WatchNextLink
 import dev.jdtech.jellyfin.ce.watchnext.WatchNextSync
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
 import dev.jdtech.jellyfin.player.local.engine.LocalDocumentPlayerFactory
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
 import dev.jdtech.jellyfin.core.presentation.household.HouseholdStartGate
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
     @Inject lateinit var householdPairing: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
+    @Inject lateinit var householdPeerDiscovery: HouseholdPeerDiscovery
 
     @Inject lateinit var localDocumentPlayerFactory: LocalDocumentPlayerFactory
 
@@ -107,6 +109,7 @@ class MainActivity : ComponentActivity() {
                     HouseholdStartGate(
                         service = householdProfiles,
                         pairingControls = householdPairing,
+                        peerDiscovery = householdPeerDiscovery,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         analyzeLocalSubtitle = if (localDocumentPlayerFactory.hasSubtitleAnalysisModel()) localDocumentPlayerFactory::proposeSubtitleDelay else null,

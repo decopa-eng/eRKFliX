@@ -21,6 +21,7 @@ import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.application.catalog.service.DataChangeEvents
 import dev.jdtech.jellyfin.application.playback.service.PlaybackEvents
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
 import dev.jdtech.jellyfin.player.local.engine.LocalDocumentPlayerFactory
 import dev.jdtech.jellyfin.core.presentation.database.DatabaseStartupError
 import dev.jdtech.jellyfin.core.presentation.household.HouseholdStartGate
@@ -60,6 +61,7 @@ class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
     @Inject lateinit var householdPairing: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
+    @Inject lateinit var householdPeerDiscovery: HouseholdPeerDiscovery
     @Inject lateinit var voiceSearchPermissions: RuntimePermissions
 
     @Inject lateinit var localDocumentPlayerFactory: LocalDocumentPlayerFactory
@@ -113,6 +115,7 @@ class MainActivity : AppCompatActivity() {
                     HouseholdStartGate(
                         service = householdProfiles,
                         pairingControls = householdPairing,
+                        peerDiscovery = householdPeerDiscovery,
                         qrScanner = { enabled, onCode -> dev.jdtech.jellyfin.household.HouseholdQrScanEntry(enabled,onCode) },
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
