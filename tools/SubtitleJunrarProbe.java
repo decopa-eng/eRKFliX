@@ -3,6 +3,9 @@ import com.github.junrar.ArchiveOptions;
 import com.github.junrar.exception.RarException;
 import com.github.junrar.rarfile.FileHeader;
 import com.github.junrar.rarfile.HostSystem;
+import com.github.junrar.rarfile.BaseBlock;
+import com.github.junrar.rarfile.rar5.Rar5MainHeader;
+import com.github.junrar.rarfile.rar5.Rar5BlockType;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -31,7 +34,24 @@ public final class SubtitleJunrarProbe {
         try(Archive a=new Archive(file,options)){
             require(a.getMaxDictionarySize()==DICTIONARY,"dictionary configuration");
             require(!a.isEncrypted()&&!a.isPasswordProtected()&&!a.isOldFormat(),"archive mode");
-            require(a.getMainHeader()!=null&&!a.getMainHeader().isMultiVolume()&&!a.getMainHeader().isSolid(),"archive flags");
+            // RAR5 has no legacy MainHeader. Require its typed MAIN and ENDARC.
+            // Fail closed on duplicate, crypt or multi-volume blocks.
+            int main5=0,end5=0;
+            for(BaseBlock block:a.getHeaders()){
+                if(block instanceof Rar5MainHeader){
+                    Rar5MainHeader header=(Rar5MainHeader)block;
+                    if(header.getRar5Type()==Rar5BlockType.MAIN){
+                        main5++;
+                        require(!header.isVolume()&&!header.isSolid()&&header.getVolumeNumber()==0,"RAR5 main flags");
+                    }else if(header.getRar5Type()==Rar5BlockType.ENDARC){
+                        end5++;
+                        require(!header.isNextVolume(),"RAR5 next volume");
+                    }else throw new IOException("RAR5 crypt/unsupported main block");
+                }
+            }
+            if(a.getMainHeader()!=null){
+                require(main5==0&&end5==0&&!a.getMainHeader().isMultiVolume()&&!a.getMainHeader().isSolid(),"RAR4 archive flags");
+            }else require(main5==1&&end5==1,"RAR5 required main/end blocks");
             if(a.hasBrokenHeaders()){
                 System.out.println("Synthetic header diagnostics: "+a.getHeaderFailures());
                 throw new IOException("broken headers");
@@ -39,6 +59,7 @@ public final class SubtitleJunrarProbe {
             List<FileHeader> entries=a.getFileHeaders();
             require(entries.size()==1,"single fixture entry");
             FileHeader e=entries.get(0);
+            require(e.isRar5Container()==(main5==1),"container family");
             require(e.isFileHeader()&&!e.isDirectory()&&!e.isSolid()&&!e.isEncrypted()&&
                 !e.isSplitBefore()&&!e.isSplitAfter()&&!e.isUnpSizeUnknown()&&e.getRedirection()==null,"entry flags");
             require(e.getHostOS()==HostSystem.unix&&(e.getFileAttr()&0xf000)==0x8000,"regular Unix file");
@@ -73,6 +94,15 @@ public final class SubtitleJunrarProbe {
                     require(rejected,"invalid fixture accepted");count++;
                 }
             }
+        }
+        for(String label:new String[]{"solid-main","volume-main","next-volume","missing-end"}){
+            File input=Paths.get(args[0],"5-"+label+".rar").toFile();
+            require(input.isFile(),"fixture missing");
+            boolean rejected=false;
+            try{verify(input);}catch(IOException|RarException failure){
+                rejected=true;System.out.println("5 "+label+" rejected "+failure.getClass().getSimpleName());
+            }
+            require(rejected,"unsupported RAR5 archive accepted");count++;
         }
         System.out.println("PASS Junrar STORE policy checks="+count);
     }

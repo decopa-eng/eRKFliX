@@ -21,13 +21,13 @@ def h4(t,flags,body):
     b=struct.pack('<BHH',t,flags,7+len(body))+body;return struct.pack('<H',crc(b)&65535)+b
 def h5(body):
     b=vint(len(body))+body;return struct.pack('<I',crc(b))+b
-def archive(v,n=b'test.srt',data=text,checksum=None,attr=0o100644):
+def archive(v,n=b'test.srt',data=text,checksum=None,attr=0o100644,main_flags=0,end_flags=0,include_end=True):
     c=crc(data) if checksum is None else checksum
     if v==4:
         f=struct.pack('<IIBIIBBHI',len(data),len(data),3,c,0,29,0x30,len(n),attr)+n
         return b'Rar!\x1a\x07\x00'+h4(0x73,0,b'\0'*6)+h4(0x74,0x8000,f)+data+h4(0x7b,0x4000,b'')
     f=b''.join(map(vint,[2,2,len(data),4,len(data),attr]))+struct.pack('<I',c)+b''.join(map(vint,[0,1,len(n)]))+n
-    return b'Rar!\x1a\x07\x01\x00'+h5(b'\x01\x00\x00')+h5(f)+data+h5(b'\x05\x00\x00')
+    return b'Rar!\x1a\x07\x01\x00'+h5(b'\x01\x00'+vint(main_flags))+h5(f)+data+(h5(b'\x05\x00'+vint(end_flags)) if include_end else b'')
 def inspect(blob,v):
     a=new();assert a
     try:
