@@ -62,6 +62,7 @@ fun HouseholdStartGate(
     localPipEnabled: Boolean = false,
     voiceSearchPermissions: RuntimePermissions? = null,
     prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
+    metadataUi: TmdbUiAccess? = null,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
@@ -200,6 +201,7 @@ fun HouseholdStartGate(
         ErkHouseholdTheme {
             HouseholdHome(
                 service = service,
+                metadataUi = metadataUi,
                 pairingControls = pairingControls,
                 qrScanner = qrScanner,
                 peerDiscovery = peerDiscovery,

@@ -13,6 +13,8 @@ import dev.jdtech.jellyfin.application.metadata.service.TmdbSessionController
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.database.FileLocalMetadataBindings
 import dev.jdtech.jellyfin.device.TmdbAndroidTokenVault
+import dev.jdtech.jellyfin.device.TmdbArtworkDecoder
+import dev.jdtech.jellyfin.core.presentation.household.TmdbUiAccess
 import dev.jdtech.jellyfin.metadata.tmdb.TmdbArtworkCache
 import dev.jdtech.jellyfin.metadata.tmdb.TmdbArtworkLoader
 import dev.jdtech.jellyfin.metadata.tmdb.TmdbCatalog
@@ -43,6 +45,13 @@ object TmdbModule {
         catalog: TmdbCatalog): LocalMetadataService =
         LocalMetadataService(profiles,
             FileLocalMetadataBindings(File(context.noBackupFilesDir, "tmdb-bindings-v1.json")), catalog)
+
+    @Provides @Singleton
+    fun ui(session: TmdbSessionController, selections: LocalMetadataService, artwork: TmdbArtworkLoader): TmdbUiAccess =
+        TmdbUiAccess(session, selections) { url ->
+            val bytes = artwork.load(url)
+            withContext(Dispatchers.IO) { TmdbArtworkDecoder().decode(bytes) }
+        }
 
     @Provides @Singleton
     fun session(selections: LocalMetadataService, vault: TmdbAndroidTokenVault,

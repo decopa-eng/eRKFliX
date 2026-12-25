@@ -41,6 +41,7 @@ internal fun HouseholdViewingList(
     canReopen: (HouseholdViewingState) -> Boolean,
     onReopen: (HouseholdViewingState) -> Unit,
     onForget: (HouseholdViewingState) -> Unit,
+    onMetadata: ((HouseholdViewingState) -> Unit)? = null,
 ) {
     var expanded by remember(profileId) { mutableStateOf(false) }
     var filter by remember(profileId) { mutableStateOf(HouseholdLibraryFilter.ALL) }
@@ -95,6 +96,12 @@ internal fun HouseholdViewingList(
                 else stringResource(R.string.erk_records_position, positionLabel(record.positionMs))
             Text(status, style = MaterialTheme.typography.bodySmall)
             if (record.favorite) Text(stringResource(R.string.erk_records_is_favorite))
+            if (onMetadata != null && record.media.provider == "local-document" &&
+                Regex("[0-9a-f]{64}").matches(record.media.item)) {
+                TextButton(enabled = !busy, onClick = { onMetadata(record) }) {
+                    Text(stringResource(R.string.erk_tmdb_match))
+                }
+            }
             if (record.reopenAllowed) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { onReopen(record) }, enabled = !busy && canReopen(record)) {

@@ -70,6 +70,7 @@ internal fun HouseholdHome(
     documentAccess: LocalDocumentAccess,
     voiceSearchPermissions: RuntimePermissions? = null,
     onReopenLocalFile: (HouseholdViewingState) -> Unit,
+    metadataUi: TmdbUiAccess? = null,
 ) {
     var refreshedGeneration by remember(service) { mutableStateOf(syncRefreshGeneration) }
     var state by remember(service) { mutableStateOf<HouseholdProfiles?>(null) }
@@ -264,6 +265,8 @@ internal fun HouseholdHome(
                         execute { service.setAvatar(active.id, avatar) }
                     }
                     val viewing = snapshot.viewing.filter { it.profileId == active.id }
+                    var metadataRecord by remember(active.id, unlockedId, syncRefreshGeneration) { mutableStateOf<HouseholdViewingState?>(null) }
+                    val metadataEnabled = metadataUi?.session?.state?.collectAsState()?.value == dev.jdtech.jellyfin.application.metadata.service.TmdbSessionController.State.ENABLED
                     Text(stringResource(R.string.erk_household_counts, viewing.count { it.favorite }, viewing.count { it.positionMs > 0 || it.watched }))
                     HouseholdViewingList(
                         profileId = active.id,
@@ -274,6 +277,7 @@ internal fun HouseholdHome(
                             record.reopenAllowed && runCatching { documentAccess.find(record.media) != null }.getOrDefault(false)
                         },
                         onReopen = onReopenLocalFile,
+                        onMetadata = if (metadataEnabled) ({ record -> metadataRecord = record }) else null,
                         onForget = { record ->
                             execute {
                                 val next = service.setReopenAllowed(record.profileId, record.media, false)
@@ -284,6 +288,18 @@ internal fun HouseholdHome(
                             }
                         },
                     )
+                    if (metadataUi != null) {
+                        TmdbSettingsPanel(metadataUi, enabled = !busy)
+                        if (metadataEnabled) {
+                            metadataRecord?.takeIf { record -> viewing.any { it.media == record.media } }?.let { record ->
+                                TmdbSelectionDialog(metadataUi, dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope(record.profileId, record.media)) {
+                                    metadataRecord = null
+                                }
+                            }
+                        } else {
+                            LaunchedEffect(metadataEnabled) { metadataRecord = null }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(
                             enabled = !busy,

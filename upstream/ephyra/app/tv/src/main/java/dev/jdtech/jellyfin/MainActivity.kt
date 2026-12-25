@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var serverSession: Lazy<ServerSession>
 
     @Inject lateinit var householdProfiles: HouseholdProfileService
+    @Inject lateinit var tmdbUi: dev.jdtech.jellyfin.core.presentation.household.TmdbUiAccess
     @Inject lateinit var householdPairing: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls
     @Inject lateinit var householdPeerDiscovery: HouseholdPeerDiscovery
 
@@ -108,6 +109,7 @@ class MainActivity : ComponentActivity() {
                 if (!state.isLoading) {
                     HouseholdStartGate(
                         service = householdProfiles,
+                        metadataUi = tmdbUi,
                         pairingControls = householdPairing,
                         peerDiscovery = householdPeerDiscovery,
                         createLocalPlayer = localDocumentPlayerFactory::create,

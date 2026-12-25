@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_tmdb_settings" translatable="false">TMDB ayarları ve kaynak bildirimi</string>
+    <string name="erk_tmdb_title" translatable="false">Film ve dizi bilgileri</string>
+    <string name="erk_tmdb_privacy" translatable="false">İsteğe bağlı TMDB erişimi yalnızca açıkça aradığınız başlık ve yıl bilgisini gönderir. Video dosyanız, yerel dosya adresi ve profil kayıtları gönderilmez. İzleme kaynağı değildir.</string>
+    <string name="erk_tmdb_credits" translatable="false">Hakkında / Kaynaklar — TMDB</string>
+    <string name="erk_tmdb_attribution" translatable="false">This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="erk_tmdb_pending" translatable="false">Resmî logo ve ürün doğrulaması tamamlanana kadar bağlantı kapalıdır.</string>
+    <string name="erk_tmdb_token" translatable="false">API Read Access Token</string>
+    <string name="erk_tmdb_activate" translatable="false">TMDB erişimine izin ver</string>
+    <string name="erk_tmdb_disabled" translatable="false">TMDB erişimi kapalı</string>
+    <string name="erk_tmdb_enabled" translatable="false">TMDB erişimi açık</string>
+    <string name="erk_tmdb_cleanup" translatable="false">Temizlik tamamlanamadı. Erişimi tekrar iptal edin.</string>
+    <string name="erk_tmdb_revoke" translatable="false">Erişimi iptal et ve anahtarı sil</string>
+    <string name="erk_tmdb_error" translatable="false">TMDB işlemi tamamlanamadı. Yerel medya kayıtları değişmedi.</string>
+    <string name="erk_tmdb_match" translatable="false">TMDB film / dizi eşleştirme</string>
+    <string name="erk_tmdb_manual" translatable="false">Film veya dizi adını girin. Arama ve eşleştirme ayrı onay gerektirir.</string>
+    <string name="erk_tmdb_bound" translatable="false">Bu medya için bir eşleştirme mevcut.</string>
+    <string name="erk_tmdb_search_title" translatable="false">Film / dizi adı</string>
+    <string name="erk_tmdb_year" translatable="false">Yıl (isteğe bağlı)</string>
+    <string name="erk_tmdb_movie" translatable="false">Film</string>
+    <string name="erk_tmdb_tv" translatable="false">Dizi</string>
+    <string name="erk_tmdb_search" translatable="false">TMDB’de ara</string>
+    <string name="erk_tmdb_rating" translatable="false">TMDB puanı: %1$.1f / 10</string>
+    <string name="erk_tmdb_cast" translatable="false">Oyuncular: %1$s</string>
+    <string name="erk_tmdb_directors" translatable="false">Yönetmenler: %1$s</string>
+    <string name="erk_tmdb_loading" translatable="false">İşlem sürüyor…</string>
+    <string name="erk_tmdb_unbind" translatable="false">Eşleştirmeyi kaldır</string>
+    <string name="erk_tmdb_confirm" translatable="false">Bu eşleştirmeyi onayla</string>
+</resources>

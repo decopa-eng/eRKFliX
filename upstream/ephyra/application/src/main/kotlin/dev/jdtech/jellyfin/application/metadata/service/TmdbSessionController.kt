@@ -26,6 +26,7 @@ class TmdbSessionController(
     private val gate = Mutex()
     private val mutableState = MutableStateFlow(State.DISABLED)
     val state = mutableState.asStateFlow()
+    val canActivate: Boolean get() = attributionReady()
 
     // Complete local teardown even on cancellation. Independently attempt
     // every cleanup; no successful state if one fails. Do not log exceptions.
