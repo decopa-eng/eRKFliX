@@ -123,7 +123,15 @@ class TranscodeAudio(
         return try {
             resolvePlayback
                 .sources(item.id, source.id, audioStreamIndex = index, maxBitrate = maxBitrate)
-                .firstOrNull { it.id == source.id && it.type != ItemSourceType.LOCAL }
+                .filter { it.id == source.id && it.type == ItemSourceType.REMOTE }
+                .singleOrNull()
+                ?.takeIf { response ->
+                    // A request is not confirmation. Do not replace a working transcode
+                    // with an empty, direct, ambiguous or explicitly different reply.
+                    response.transcoded && response.path.isNotBlank() &&
+                        response.defaultAudioStreamIndex == index &&
+                        transcodeAudioStreams(response.mediaStreams).count { it.index == index } == 1
+                }
                 ?.let { ChosenAudio(resolved.copy(source = it), index) } ?: default
         } catch (e: CancellationException) {
             throw e

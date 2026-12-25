@@ -37,6 +37,7 @@ class TranscodeAudioTest {
     /** The audio stream index of every request for the sources, null for one without. */
     private val requests = mutableListOf<Int?>()
     private var failWithAudio = false
+    private var responseOverride: List<ItemSource>? = null
 
     private val media =
         fakeRole<PlaybackMedia> { _, method, args ->
@@ -45,7 +46,7 @@ class TranscodeAudioTest {
                     val audio = args[3] as Int?
                     requests += audio
                     if (failWithAudio) error("server error")
-                    listOf(source(transcodes = true, audio = audio))
+                    responseOverride ?: listOf(source(transcodes = true, audio = audio))
                 }
                 else -> error("Unexpected call to ${method.kotlinName}")
             }
@@ -279,6 +280,41 @@ class TranscodeAudioTest {
         assertEquals(ENGLISH, choose(sourceOverride = ambiguous, picked = DUTCH).audioStreamIndex)
         assertEquals(ENGLISH, choose(sourceOverride = ambiguous, preferredLanguage = "tur").audioStreamIndex)
         assertEquals(listOf<Int?>(DUTCH), requests)
+    }
+
+
+    @Test
+    fun `server response must confirm requested transcode track without ambiguity`() = runTest {
+        val original = ResolvedStream(source(true, null), cap = 0)
+        val requested = source(true, DUTCH)
+        val invalid = listOf(
+            listOf(source(true, ENGLISH)),
+            listOf(requested.copy(defaultAudioStreamIndex = null)),
+            listOf(requested.copy(path = "")),
+            listOf(requested.copy(transcoded = false)),
+            listOf(requested.copy(id = "other".toMediaSourceId())),
+            listOf(requested, requested),
+            listOf(requested.copy(mediaStreams = listOf(stream(ENGLISH, "eng")))),
+            listOf(requested.copy(mediaStreams = requested.mediaStreams + stream(DUTCH, "tur"))),
+        )
+        for (response in invalid) {
+            responseOverride = response
+            val chosen = transcodeAudio.choose(episode, original, null, DUTCH, 0)
+            assertSame(original, chosen.stream)
+            assertEquals(ENGLISH, chosen.audioStreamIndex)
+        }
+        assertEquals(List(invalid.size) { DUTCH }, requests)
+    }
+
+    @Test
+    fun `confirmed server transcode preserves cap and selected track`() = runTest {
+        val original = ResolvedStream(source(true, null), cap = 123456)
+        val response = source(true, DUTCH).copy(playSessionId = "new-session")
+        responseOverride = listOf(response, response.copy(type = ItemSourceType.LOCAL))
+        val chosen = transcodeAudio.choose(episode, original, null, DUTCH, 123456)
+        assertEquals(response, chosen.stream.source)
+        assertEquals(123456, chosen.stream.cap)
+        assertEquals(DUTCH, chosen.audioStreamIndex)
     }
 
     private fun saved(language: String, title: String) =
