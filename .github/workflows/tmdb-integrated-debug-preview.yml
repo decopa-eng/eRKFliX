@@ -1,0 +1,452 @@
+name: Integrated TMDB closed-gate debug preview
+on:
+  workflow_run:
+    workflows: ['TMDB dialog-window IME and focus qualification']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-tmdb-preview-dcc5af3d
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51777471601 && github.event.workflow_run.head_sha == '0bcce3478f82484c528c22a406297395abf385bb' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      SOURCE_SHA: dcc5af3d2b069e1cd3938d39f0c17163d676b927
+      BASELINE_SHA: 0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9
+      UI_QUALIFICATION_RUN: '51777471601'
+      COMPONENT_SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      QUALIFICATION_RUN: '51754967870'
+    steps:
+      - name: Require exact prior component and current UI qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Never build this successor unless its exact UI qualification has passed.
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$UI_QUALIFICATION_RUN" | jq -e '.path == ".github/workflows/tmdb-dialog-ime-qualification.yml" and .head_sha == "0bcce3478f82484c528c22a406297395abf385bb" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$UI_QUALIFICATION_RUN/jobs" | jq -e '[.jobs[] | select(.name == "actual-ui (phone)" or .name == "actual-ui (tv)")] | length == 2 and all(.conclusion == "success")' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51772713461" | jq -e '.path == ".github/workflows/tmdb-recovery-qualification.yml" and .head_sha == "d0f30ef612081e8d6e40814ba24cbabb0c78ab94" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51774062490" | jq -e '.path == ".github/workflows/zip-phone-16k-runtime.yml" and .head_sha == "b8eafd8100a8b38046b9cd28ba888827a3ccf826" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51775759628" | jq -e '.path == ".github/workflows/tv-picker-error-ui-qualification.yml" and .head_sha == "9d968f8a0299afd2fef19ed2fb4d2e8fd9b81d34" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51776266977/jobs" | jq -e '[.jobs[] | select(.name == "actual-ui (tv)")] | length == 1 and all(.conclusion == "success")' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$COMPONENT_SOURCE_SHA" '.name == "ZIP API28 and API35 descriptor compatibility qualification" and .head_sha == $sha and .head_branch == "qualification/manual-zip-api28-diagnostics" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51750098807" | jq -e '.name == "Isolated ZIP external document acquisition qualification" and .head_sha == "9d6e120ee50711a14e8844e1ba5980fd14652e63" and .head_branch == "qualification/manual-zip-isolated-document-acquisition" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51749872491" | jq -e '.name == "Manual ZIP SRT combined isolation and recovery qualification" and .head_sha == "9f67568259ef0bc6f1ebb1c79d64815a822da740" and .head_branch == "development/manual-zip-combined" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51756709988" | jq -e '.name == "ZIP exact descriptor API29 and APK ABI qualification" and .path == ".github/workflows/zip-descriptor-api29.yml" and .head_sha == "4f7784548f348e84f627a4e4184ef1865e69e8f3" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51756709988/jobs" | jq -e '[.jobs[] | select(.name == "component (29)")] | length == 1 and all(.conclusion == "success")' >/dev/null
+      - name: Fetch exact qualified source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init project
+          cd project
+          git fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$BASELINE_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASELINE_SHA"
+          git diff --name-only "$BASELINE_SHA" "$SOURCE_SHA" | LC_ALL=C sort > "$RUNNER_TEMP/tmdb-changed.txt"
+          cat > "$RUNNER_TEMP/tmdb-expected.txt" <<'PATHS'
+          upstream/ephyra/app/phone/build.gradle.kts
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/MainActivity.kt
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/di/HouseholdModule.kt
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          upstream/ephyra/app/tv/build.gradle.kts
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/MainActivity.kt
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/di/HouseholdModule.kt
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/port/LocalMetadataBindings.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/port/TmdbSessionPorts.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/service/LocalMetadataService.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/service/TmdbSessionController.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/profiles/service/HouseholdProfileService.kt
+          upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/metadata/service/LocalMetadataLifecycleTest.kt
+          upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/metadata/service/LocalMetadataServiceTest.kt
+          upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/metadata/service/TmdbSessionControllerTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/AdapterDependencyTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/AdapterPortsTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/AdapterSettingsTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/DataDependencyTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/GeneratedDocsTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/PackageLayoutTest.kt
+          upstream/ephyra/core/build.gradle.kts
+          upstream/ephyra/core/src/androidTest/java/dev/jdtech/jellyfin/core/presentation/household/TmdbSharedUiInstrumentedTest.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdHome.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdPickerError.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdStartGate.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdViewingList.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/TmdbLocalControls.kt
+          upstream/ephyra/core/src/main/res/values/strings_erkvision_tmdb.xml
+          upstream/ephyra/data/src/androidTest/java/dev/jdtech/jellyfin/database/TmdbAndroidTokenVaultInstrumentedTest.kt
+          upstream/ephyra/data/src/androidTest/java/dev/jdtech/jellyfin/database/TmdbArtworkDecoderInstrumentedTest.kt
+          upstream/ephyra/data/src/main/java/dev/jdtech/jellyfin/database/FileLocalMetadataBindings.kt
+          upstream/ephyra/data/src/test/java/dev/jdtech/jellyfin/database/FileLocalMetadataBindingsTest.kt
+          upstream/ephyra/device/src/main/java/dev/jdtech/jellyfin/device/TmdbAndroidTokenVault.kt
+          upstream/ephyra/device/src/main/java/dev/jdtech/jellyfin/device/TmdbArtworkDecoder.kt
+          upstream/ephyra/docs/architecture/model/modules.generated.c4
+          upstream/ephyra/docs/architecture/modules.md
+          upstream/ephyra/docs/architecture/rules.md
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/metadata/model/MetadataModels.kt
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/metadata/port/MetadataCatalog.kt
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/metadata/rule/UniqueMetadataSuggestion.kt
+          upstream/ephyra/metadata/tmdb/build.gradle.kts
+          upstream/ephyra/metadata/tmdb/src/main/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkCache.kt
+          upstream/ephyra/metadata/tmdb/src/main/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkLoader.kt
+          upstream/ephyra/metadata/tmdb/src/main/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbCatalog.kt
+          upstream/ephyra/metadata/tmdb/src/test/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkCacheTest.kt
+          upstream/ephyra/metadata/tmdb/src/test/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkLoaderTest.kt
+          upstream/ephyra/metadata/tmdb/src/test/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbCatalogTest.kt
+          upstream/ephyra/settings.gradle.kts
+          PATHS
+          diff -u "$RUNNER_TEMP/tmdb-expected.txt" "$RUNNER_TEMP/tmdb-changed.txt"
+          test "$(wc -l < "$RUNNER_TEMP/tmdb-changed.txt")" -eq 50
+          # Exact scope leaves player/native model and isolated process startup unchanged.
+          for target in phone tv; do
+            grep -Fx '        }, attributionReady = { false }, recovery = recovery)' "upstream/ephyra/app/$target/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt"
+            git diff --exit-code "$BASELINE_SHA" "$SOURCE_SHA" -- "upstream/ephyra/app/$target/src/main/java/dev/jdtech/jellyfin/BaseApplication.kt"
+          done
+          cmp upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          echo "PASS exact 50-path successor scope; production TMDB activation remains closed"
+          test "$(git hash-object assets/branding/erkvision_beyond_the_screen.png)" = 8f6631bd2db6bdfcf16d40109b7ef60d6b5ddb4a
+          test "$(git hash-object assets/branding/platinum_e_orbit_app_icon.png)" = d080f0ac28dd840a83332a6d845845ec9b91aec8
+          test "$(git hash-object upstream/ephyra/core/src/main/res/drawable-nodpi/erkvision_adaptive_foreground.png)" = 30305f06697dc2b768dd701d05e0103b6bc4b97f
+          test "$(git hash-object upstream/ephyra/core/src/main/res/mipmap-xhdpi/ic_banner.png)" = 6a1dcba70c60a11fd99226d27c0a68cb874d9cdb
+      - name: Generate exact model and host token reference
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/translation-model"
+          assets=project/upstream/ephyra/player/local/src/androidTest/assets
+          mkdir -p "$root" "$assets" evidence
+          base='https://huggingface.co/Helsinki-NLP/opus-mt_tiny_eng-tur/resolve/daadff27d04f77a1f37b43ab4983ee50468ea7d7'
+          for file in model.tflite source.spm target.spm vocab.json config.json; do
+            curl --fail --silent --show-error --location --proto '=https' --max-time 120 --max-filesize 25000000 --retry 2 -o "$root/$file" "$base/$file"
+          done
+          (cd "$root" && sha256sum -c <<'HASHES'
+          6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723  model.tflite
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  source.spm
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  target.spm
+          5ad08bcc77230030648df7079b1523db693030fb9a206d83effbc66f2944f268  vocab.json
+          480c811721f0a0dca0aa632ceb566570f06c46d15ad9bbdfcbec58af4734aef0  config.json
+          HASHES
+          )
+          python3 -m venv "$RUNNER_TEMP/translation-venv"
+          "$RUNNER_TEMP/translation-venv/bin/python" -m pip install --only-binary=:all: --retries 2 ai-edge-litert==2.5.0 numpy==2.2.6 sentencepiece==0.2.1
+          "$RUNNER_TEMP/translation-venv/bin/python" project/research/translation-native-fixture.py "$root" evidence/translation-fixture.json
+          model_assets=project/upstream/ephyra/player/local/src/main/assets/erkvision/translation
+          mkdir -p "$model_assets"
+          cp "$root/model.tflite" "$root/config.json" "$root/source.spm" "$root/vocab.json" "$model_assets/"
+          cp evidence/translation-fixture.json "$assets/translation-fixture.json"
+      - name: Build pinned official SentencePiece JNI for test APK
+        run: |
+          set -euo pipefail
+          spm="$RUNNER_TEMP/sentencepiece"
+          git init "$spm"
+          git -C "$spm" fetch --depth=1 --no-tags https://github.com/google/sentencepiece.git 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          git -C "$spm" checkout --detach FETCH_HEAD
+          test "$(git -C "$spm" rev-parse HEAD)" = 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          ndk="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          test -f "$ndk/build/cmake/android.toolchain.cmake"
+          for abi in x86_64 arm64-v8a; do
+            cmake -S project/research/native-sentencepiece -B "$RUNNER_TEMP/spm-build-$abi" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+              -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+              '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384' \
+              -DCMAKE_BUILD_TYPE=Release -DSENTENCEPIECE_SOURCE="$spm"
+            cmake --build "$RUNNER_TEMP/spm-build-$abi" --target erkvision_sentencepiece_test --parallel 2
+            # Fail before packaging if the actual generated library is not 16 KiB aligned.
+            so="$RUNNER_TEMP/spm-build-$abi/liberkvision_sentencepiece_test.so"
+            "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -lW "$so" > "evidence/sentencepiece-$abi-loads.txt"
+            python3 - "evidence/sentencepiece-$abi-loads.txt" <<'PY'
+          import pathlib, sys
+          rows = [line.split() for line in pathlib.Path(sys.argv[1]).read_text().splitlines()
+                  if line.split()[:1] == ["LOAD"]]
+          assert rows, "no PT_LOAD segments"
+          for row in rows:
+              alignment = int(row[-1], 16)
+              assert alignment >= 16384 and alignment & (alignment - 1) == 0, row
+              assert int(row[1], 16) % alignment == int(row[2], 16) % alignment, row
+          print("PASS SentencePiece PT_LOAD alignment", sys.argv[1], len(rows))
+          PY
+            target=project/upstream/ephyra/player/local/src/main/jniLibs/$abi
+            mkdir -p "$target"
+            cp "$RUNNER_TEMP/spm-build-$abi/liberkvision_sentencepiece_test.so" "$target/"
+            sha256sum "$target/liberkvision_sentencepiece_test.so" >> evidence/tokenizer-native.sha256
+          done
+          cp "$spm/LICENSE" project/upstream/ephyra/player/local/src/main/assets/erkvision/translation/sentencepiece-LICENSE
+          cp "$spm/LICENSE" evidence/sentencepiece-LICENSE
+      - name: Prepare verified VAD model asset
+        run: |
+          set -euo pipefail
+          asset=project/upstream/ephyra/player/local/src/main/assets/erkvision/silero_vad_16k_op15.onnx
+          mkdir -p "$(dirname "$asset")"
+          curl --fail --silent --show-error --location --max-time 90 --retry 5 --retry-max-time 180 -o "$asset" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
+          echo "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b  $asset" | sha256sum --check --strict
+          curl --fail --silent --show-error --location --max-time 60 --retry 5 --retry-max-time 180 -o "$(dirname "$asset")/silero-LICENSE" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/LICENSE'
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Require exact descriptor native toolchain and preflight harness
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          test -x "$ANDROID_HOME/ndk/28.2.13676358/ndk-build"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+          git init preflight
+          git -C preflight fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C preflight checkout --detach FETCH_HEAD
+          test "$(git -C preflight rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 preflight/ci/test-check-zip-native-apk.py
+      - name: Assemble branded debug phone and TV APKs
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon :app:phone:assembleLibreDebug :app:tv:assembleLibreDebug
+      - name: Test player, household profile and original audio policy modules
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash -n ../../ci/run-preview-unit-tests.sh
+          bash ../../ci/run-preview-unit-tests.sh
+          ./gradlew --no-daemon --console=plain :metadata:tmdb:test
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for module, minimum in (("architecture",75),("application",490),("metadata/tmdb",27)):
+              cases = [c for file in Path(module,"build/test-results/test").glob("TEST-*.xml")
+                       for c in ET.parse(file).getroot().findall("testcase")]
+              assert len(cases)>=minimum, (module,len(cases))
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases), module
+              print("PASS integrated regression",module,len(cases))
+          PY
+          git diff --exit-code -- docs/architecture
+      - name: Preserve failed unit test evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-tmdb-preview-unit-test-failure
+          path: project/upstream/ephyra/**/build/test-results/**/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Assemble exact reusable engine instrumented test
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Fetch trusted emulator harness and boot Android
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git f7503ff4e8456d56cd808bca48851c1b87eeae48
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = f7503ff4e8456d56cd808bca48851c1b87eeae48
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-duplex-integrated-preview
+      - name: Require actual reusable engine text and SRT parity
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 300 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.LocalSrtTranslationInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/reusable-translation.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("../../../evidence/reusable-translation.txt").read_text()
+          assert "INSTRUMENTATION_STATUS: test=actualReusableEngineProducesSeparateTrackWithHostParity" in s
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          PY
+      - name: Capture rendered phone UI smoke screenshot
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'x86_64'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find app/phone/build/outputs/apk -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          adb install -r "${matches[0]}"
+          adb shell wm size 1080x1920
+          adb shell wm density 420
+          adb shell monkey -p com.decopa.erkvision.debug 1
+          sleep 8
+          mkdir -p ../../../preview-apks/screenshots
+          adb shell screencap -p /sdcard/erkvision-phone-launch.png
+          adb pull /sdcard/erkvision-phone-launch.png ../../../preview-apks/screenshots/phone-launch.png
+          python3 - <<'PY'
+          import math
+          import struct
+          import zlib
+          from pathlib import Path
+
+          p = Path("../../../preview-apks/screenshots/phone-launch.png")
+          data = p.read_bytes()
+          assert len(data) > 10_000, f"missing or unexpectedly small phone screenshot: {len(data)} bytes"
+          assert data[:8] == bytes([137, 80, 78, 71, 13, 10, 26, 10]), "screenshot is not PNG"
+          offset = 8
+          width = height = bit_depth = color_type = interlace = None
+          idat = bytearray()
+          while offset < len(data):
+              length = struct.unpack(">I", data[offset:offset + 4])[0]
+              kind = data[offset + 4:offset + 8]
+              body = data[offset + 8:offset + 8 + length]
+              crc = struct.unpack(">I", data[offset + 8 + length:offset + 12 + length])[0]
+              assert zlib.crc32(kind + body) & 0xffffffff == crc, f"PNG CRC mismatch in {kind!r}"
+              if kind == b"IHDR":
+                  width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", body)
+              elif kind == b"IDAT":
+                  idat.extend(body)
+              elif kind == b"IEND":
+                  break
+              offset += length + 12
+          assert width >= 720 and height >= 1280, f"unexpected screenshot dimensions: {width}x{height}"
+          assert bit_depth == 8 and color_type in (2, 6) and interlace == 0, "unexpected PNG pixel format"
+          bpp = 3 if color_type == 2 else 4
+          raw = zlib.decompress(idat)
+          stride = width * bpp
+          assert len(raw) == height * (stride + 1), "truncated PNG pixel data"
+
+          def paeth(a, b, c):
+              estimate = a + b - c
+              pa, pb, pc = abs(estimate-a), abs(estimate-b), abs(estimate-c)
+              return a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+
+          previous = bytearray(stride)
+          samples = []
+          for y in range(height):
+              start = y * (stride + 1)
+              filter_type = raw[start]
+              scan = bytearray(raw[start + 1:start + 1 + stride])
+              for i in range(stride):
+                  left = scan[i-bpp] if i >= bpp else 0
+                  up = previous[i]
+                  upper_left = previous[i-bpp] if i >= bpp else 0
+                  if filter_type == 1:
+                      scan[i] = (scan[i] + left) & 255
+                  elif filter_type == 2:
+                      scan[i] = (scan[i] + up) & 255
+                  elif filter_type == 3:
+                      scan[i] = (scan[i] + ((left + up) // 2)) & 255
+                  elif filter_type == 4:
+                      scan[i] = (scan[i] + paeth(left, up, upper_left)) & 255
+                  else:
+                      assert filter_type == 0, f"unsupported PNG filter: {filter_type}"
+              if y % max(1, height // 128) == 0:
+                  for x in range(0, width, max(1, width // 128)):
+                      i = x * bpp
+                      samples.append(tuple(scan[i:i+3]))
+              previous = scan
+          unique = len(set(samples))
+          mean = [sum(px[c] for px in samples) / len(samples) for c in range(3)]
+          variance = sum(sum((px[c]-mean[c])**2 for px in samples) / len(samples) for c in range(3)) / 3
+          assert unique > 24, f"screen appears blank or uniform: only {unique} sampled colors"
+          assert variance > 20, f"screen appears blank or uniform: variance={variance:.1f}"
+          print(f"PASS phone UI rendered: {width}x{height}, {len(data)} bytes, {unique} sampled colors, RGB variance={variance:.1f}")
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: adb emu kill || true
+      - name: Verify package identity and collect APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preview-apks/phone preview-apks/tv
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          zipalign="$(dirname "$aapt")/zipalign"
+          test -x "$zipalign"
+          for target in phone tv; do
+            count=0
+            declare -A seen=()
+            while IFS= read -r -d '' apk; do
+              report="$("$aapt" dump badging "$apk")"
+              grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
+              printf '%s\n' "$report" | grep -E '^(package:|application-label:)' || true
+              grep -q "^application-label:'eRKVISION Debug'" <<< "$report"
+              "$aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/product-manifest.txt"
+              if grep -E '^[[:space:]]*E: instrumentation([[:space:]]|$)' "$RUNNER_TEMP/product-manifest.txt"; then
+                echo "Unexpected instrumentation in product APK" >&2
+                exit 1
+              fi
+              unzip -p "$apk" assets/erkvision/translation/model.tflite | sha256sum | grep -F "6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723"
+              unzip -p "$apk" assets/erkvision/silero_vad_16k_op15.onnx | sha256sum | grep -F "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b"
+              native="$(grep '^native-code:' <<< "$report")"
+              if [[ "$native" =~ ^native-code:[[:space:]]\'(armeabi-v7a|arm64-v8a|x86|x86_64)\'[[:space:]]*$ ]]; then
+                abi="${BASH_REMATCH[1]}"
+              else
+                echo "Unexpected APK ABI split: $native" >&2
+                exit 1
+              fi
+              test -z "${seen[$abi]:-}"
+              seen[$abi]=1
+              python3 preflight/ci/check-zip-native-apk.py "$apk" --library liberkvision_archive_fd.so --abi "$abi"
+              case "$abi" in
+                arm64-v8a|x86_64) "$zipalign" -c -P 16 4 "$apk" ;;
+                armeabi-v7a|x86) "$zipalign" -c -P 4 4 "$apk" ;;
+              esac
+              audit="evidence/native-$target-$abi.json"
+              if ! python3 preflight/ci/audit-native-apk.py "$apk" --abi "$abi" > "$audit"; then
+                cat "$audit"
+                exit 1
+              fi
+              cp "$apk" "preview-apks/$target/"
+              count=$((count + 1))
+            done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
+            test "$count" -eq 4
+            echo "$target: $count branded debug APK(s); package, default label, native ABI and alignment verified" >> "$GITHUB_STEP_SUMMARY"
+          done
+          printf '%s\n%s\n' "$SOURCE_SHA" "$UI_QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
+          printf '%s\n' "$BASELINE_SHA" > preview-apks/BASELINE-SOURCE.txt
+          printf '%s\n' 'TMDB activation closed; debug preview only, not release or physical device acceptance.' > preview-apks/ADMISSION.txt
+          cp "$RUNNER_TEMP/tmdb-changed.txt" preview-apks/CHANGED-PATHS.txt
+          printf '%s\n' "$COMPONENT_SOURCE_SHA" > preview-apks/COMPONENT-SOURCE.txt
+          printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5' > preview-apks/ADDITIONAL-QUALIFICATION.txt
+          (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - name: Preserve native packaging evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-tmdb-preview-native-packaging-evidence
+          path: |
+            evidence/sentencepiece-*-loads.txt
+            evidence/native-*.json
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Upload short-lived debug preview artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-tmdb-closed-gate-debug-preview
+          path: preview-apks/
+          retention-days: 3
+          if-no-files-found: error
