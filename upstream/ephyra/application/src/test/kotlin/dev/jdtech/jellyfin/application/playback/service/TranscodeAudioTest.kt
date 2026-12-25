@@ -266,6 +266,8 @@ class TranscodeAudioTest {
         val changed = source(true, null).copy(
             mediaStreams = listOf(stream(ENGLISH, "eng", "English"), stream(3, "dut", "Nederlands")),
         )
+        // The server must return the new track inventory, not the old fixture rows.
+        responseOverride = listOf(changed.copy(path = path(3), defaultAudioStreamIndex = 3))
         assertEquals(3, choose(sourceOverride = changed, preferredLanguage = "nld").audioStreamIndex)
         assertEquals(listOf<Int?>(DUTCH, 3), requests)
     }
