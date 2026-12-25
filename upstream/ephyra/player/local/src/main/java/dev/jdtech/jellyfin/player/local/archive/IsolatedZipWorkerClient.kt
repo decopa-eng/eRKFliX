@@ -216,7 +216,7 @@ internal class IsolatedZipWorkerClient(context: Context) {
                         safe.set(true)
                         if (terminal.code != ZipWorkerProtocol.COMPLETE) {
                             android.util.Log.i("ErkZipReject", "host op=$operation terminal=${terminal.code} detail=${terminal.detail}")
-                            throw IOException("Worker rejected request")
+                            throw IOException("Worker rejected request: operation=$operation terminal=${terminal.code} diagnostic=${terminal.detail}")
                         }
                         val metrics = requireNotNull(terminal.metrics)
                         val limit = when (operation) {

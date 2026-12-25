@@ -88,6 +88,27 @@ class IsolatedZipWorkerService : Service() {
         android.util.Log.i("ErkZipReject", "op=$operation phase=$phase type=${error.javaClass.simpleName} errno=$errno")
     }
 
+    // Diagnostic-only bounded numeric response. Remains REJECTED.
+    // No exception strings, user values or filenames cross this response.
+    private fun rejectDetail(phase: String, error: Exception): Int {
+        val stage = listOf("request_decode","request_admission","request_schedule",
+            "stream_open","source_fstat","destination_fstat","source_fcntl",
+            "destination_fcntl","source_mode","destination_mode","destination_type",
+            "distinct_inode","source_type","started","pss_before","operation",
+            "copy_read","copy_write","inventory_descriptor","inventory_parse",
+            "extract_descriptor","extract_parse","output_sync","output_extent","pss_after").indexOf(phase) + 1
+        val category = when (error) {
+            is android.system.ErrnoException -> 1
+            is SecurityException -> 2
+            is IllegalArgumentException -> 3
+            is java.io.IOException -> 4
+            is IllegalStateException -> 5
+            else -> 9
+        }
+        val errno = (error as? android.system.ErrnoException)?.errno?.coerceIn(0,255) ?: 0
+        return stage * 10000 + category * 1000 + errno
+    }
+
     @Suppress("DEPRECATION")
     private fun receive(message: Message) {
         if (message.what == ZipWorkerProtocol.CANCEL) {
@@ -141,7 +162,7 @@ class IsolatedZipWorkerService : Service() {
             }
         } catch (e: Exception) {
             rejectLog(message.what, phase, e)
-            if (reply != null) runCatching { tell(reply, ZipWorkerProtocol.REJECTED, message.arg1) }
+            if (reply != null) runCatching { tell(reply, ZipWorkerProtocol.REJECTED, message.arg1, rejectDetail(phase,e)) }
         } finally {
             if (!transferred) {
                 runCatching { input?.close() }
@@ -284,6 +305,7 @@ class IsolatedZipWorkerService : Service() {
             }
             code = ZipWorkerProtocol.COMPLETE
         } catch (e: Exception) {
+            detail = rejectDetail(phase,e)
             rejectLog(operation, phase, e)
             // Partial output is private and never published by the worker.
             // The host owns deletion on every non-successful return.

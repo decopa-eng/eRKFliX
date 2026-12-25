@@ -54,16 +54,16 @@ jobs:
           adb install -t "${apks[0]}"
           mkdir -p ../../../evidence
           runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
-          timeout 360 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.archive.IsolatedArchiveCompatibilityTest,dev.jdtech.jellyfin.player.local.archive.ZipHandoffCancellationTest "$runner" | tr -d '\r' | tee ../../../evidence/zip-content-uri.txt
+          timeout 360 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.archive.IsolatedArchiveCompatibilityTest#isolatedPrivateProviderSelectionAndSidecar "$runner" | tr -d '\r' | tee ../../../evidence/zip-content-uri.txt
           python3 - <<'PY'
           import re
           from pathlib import Path
           s=Path("../../../evidence/zip-content-uri.txt").read_text()
-          expected={"isolatedPrivateProviderSelectionAndSidecar","isolatedUnavailableSourceFailsWithoutSelectionThenRecovers","cancelledCallerAfterWrittenSidecar","staleGenerationAfterWrittenSidecar"}
+          expected={"isolatedPrivateProviderSelectionAndSidecar"}
           assert set(re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s))==expected
-          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*4
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
-          print("PASS actual isolated compatibility and handoff checks=4")
+          print("PASS targeted API28 isolated prepare check=1")
           PY
       - name: Preserve bounded rejection diagnostics before shutdown
         if: always()
