@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
@@ -56,6 +57,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 internal data class LocalDocumentSelection(
     val profileId: String,
@@ -106,7 +108,7 @@ internal fun LocalDocumentPlayback(
     var importedSubtitle by remember(selection) { mutableStateOf<ExternalSubtitle?>(null) }
     var subtitleImportFailed by remember(selection) { mutableStateOf(false) }
     var displayTitle by remember(selection.uri) { mutableStateOf<String?>(null) }
-    var firstFrame by remember(player) { mutableStateOf(false) }
+    var renderState by remember(player, selection) { mutableStateOf(LocalRenderState.AWAITING) }
     var videoSize by remember(player) { mutableStateOf(VideoSize.UNKNOWN) }
     var favorite by remember(player) { mutableStateOf<Boolean?>(null) }
     var favoriteBusy by remember(player) { mutableStateOf(false) }
@@ -114,10 +116,9 @@ internal fun LocalDocumentPlayback(
     var reopenAllowed by remember(player) { mutableStateOf(false) }
     var grantBusy by remember(player) { mutableStateOf(false) }
     var grantFailed by remember(player) { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    var saveFailed by remember { mutableStateOf(false) }
-    var closing by remember { mutableStateOf(false) }
-    val saveLock = remember { Mutex() }
+    var saveFailed by remember(player, selection) { mutableStateOf(false) }
+    var closing by remember(player, selection) { mutableStateOf(false) }
+    val saveLock = remember(player, selection) { Mutex() }
     // Scope the experimental ZIP request to this exact local playback composition.
     val archiveCurrent = remember(selection) { AtomicBoolean(true) }
     val archiveLease = remember(selection) { AtomicReference<ZipPlaybackRootLease?>(null) }
@@ -159,9 +160,18 @@ internal fun LocalDocumentPlayback(
         }
     }
 
+    fun failRender(reason: LocalRenderFailure, errorCode: Int? = null) {
+        val next = renderState.fail(reason)
+        if (next != renderState) {
+            renderState = next
+            // Numeric code and fixed reason only; never log a URI, title, exception message or credentials.
+            Timber.w("Local playback failure: reason=%s code=%s", reason.name, errorCode?.toString() ?: "unknown")
+        }
+    }
+
     suspend fun checkpoint() {
         saveLock.withLock {
-            if (player == null || !firstFrame || player.playerError != null) return@withLock
+            if (player == null || !renderState.canRecord || player.playerError != null) return@withLock
             val ended = player.playbackState == Player.STATE_ENDED
             val position = if (ended) 0L else player.currentPosition.coerceAtLeast(0L)
             try {
@@ -213,13 +223,14 @@ internal fun LocalDocumentPlayback(
     }
 
     fun rememberAccess() {
-        if (!firstFrame || player == null || grantBusy || closing || reopenAllowed) return
+        if (!renderState.canRecord || player == null || player.playerError != null || grantBusy || closing || reopenAllowed) return
         grantBusy = true
         grantFailed = false
         scope.launch {
             var newlyRetained = false
             try {
                 saveLock.withLock {
+                    if (!renderState.canRecord || player.playerError != null || closing) return@withLock
                     // Create/preserve the viewing record before opt-in. No URI enters the snapshot.
                     val ended = player.playbackState == Player.STATE_ENDED
                     service.recordPlayback(selection.profileId, media, if (ended) 0L else player.currentPosition.coerceAtLeast(0L), ended, displayTitle)
@@ -275,7 +286,11 @@ internal fun LocalDocumentPlayback(
             }
             val listener = object : Player.Listener {
                 override fun onRenderedFirstFrame() {
-                    firstFrame = true
+                    if (!closing) renderState = renderState.firstFrame()
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    failRender(LocalRenderFailure.PLAYER_ERROR, error.errorCode)
                 }
 
                 override fun onVideoSizeChanged(size: VideoSize) {
@@ -288,7 +303,7 @@ internal fun LocalDocumentPlayback(
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     timing.updateDurationMs(player.duration)
-                    if (playbackState == Player.STATE_ENDED && firstFrame) {
+                    if (playbackState == Player.STATE_ENDED && renderState.canRecord) {
                         scope.launch { checkpoint() }
                     }
                 }
@@ -371,17 +386,20 @@ internal fun LocalDocumentPlayback(
                 player.prepare()
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) player.play()
                 val rendered = withTimeoutOrNull(30_000L) {
-                    while (!firstFrame && player.playerError == null) delay(250)
-                    firstFrame && player.playerError == null
+                    while (renderState == LocalRenderState.AWAITING && player.playerError == null) delay(250)
+                    renderState.canRecord && player.playerError == null
                 } == true
                 if (!rendered) {
-                    failed = true
+                    val error = player.playerError
+                    if (error != null) failRender(LocalRenderFailure.PLAYER_ERROR, error.errorCode)
+                    else failRender(LocalRenderFailure.FIRST_FRAME_TIMEOUT)
                     player.pause()
                 }
-                while (firstFrame && !failed) {
+                while (renderState.canRecord) {
                     delay(10_000)
-                    if (player.playerError != null) {
-                        failed = true
+                    val error = player.playerError
+                    if (error != null) {
+                        failRender(LocalRenderFailure.PLAYER_ERROR, error.errorCode)
                         break
                     }
                     checkpoint()
@@ -389,7 +407,7 @@ internal fun LocalDocumentPlayback(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                failed = true
+                failRender(LocalRenderFailure.SETUP_ERROR)
             } finally {
                 if (selection.subtitleUri != null) {
                     // Read composition state on Main before switching dispatcher.
@@ -419,7 +437,7 @@ internal fun LocalDocumentPlayback(
             }
             displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
             if (subtitleImportFailed) Text(stringResource(R.string.erk_sidecar_error), Modifier.padding(8.dp))
-            if (player == null || failed) {
+            if (player == null || renderState.failure != null) {
                 Text(stringResource(R.string.erk_local_error), Modifier.padding(16.dp))
                 localDecoderErrorLabel(player?.playerError?.errorCode)?.let { label ->
                     Text(stringResource(label), Modifier.padding(horizontal = 16.dp))
@@ -430,9 +448,9 @@ internal fun LocalDocumentPlayback(
                 Button(onClick = onClose) { Text(stringResource(R.string.erk_local_exit_without_save)) }
             }
             if (player != null) {
-                if (pip.available && firstFrame && videoSize.width > 0 && videoSize.height > 0) {
+                if (pip.available && renderState.canRecord && videoSize.width > 0 && videoSize.height > 0) {
                     androidx.compose.material3.TextButton(
-                        enabled = !closing && !failed && !saveFailed && !favoriteBusy && !grantBusy && !presentationSaving &&
+                        enabled = !closing && renderState.canRecord && !saveFailed && !favoriteBusy && !grantBusy && !presentationSaving &&
                             player.playerError == null && player.playbackState != Player.STATE_ENDED,
                         onClick = { pip.enter(videoSize.width, videoSize.height) },
                     ) { Text(stringResource(R.string.erk_local_pip)) }
@@ -449,10 +467,10 @@ internal fun LocalDocumentPlayback(
                     }
                 }
                 if (favoriteFailed) Text(stringResource(R.string.erk_local_favorite_error), Modifier.padding(8.dp))
-                if (firstFrame && videoSize.width > 0 && videoSize.height > 0) {
+                if (renderState.canRecord && videoSize.width > 0 && videoSize.height > 0) {
                     Text(stringResource(R.string.erk_local_first_frame, videoSize.width, videoSize.height), Modifier.padding(8.dp))
                 }
-                if (firstFrame && !reopenAllowed) {
+                if (renderState.canRecord && !reopenAllowed) {
                     androidx.compose.material3.TextButton(onClick = ::rememberAccess, enabled = !grantBusy && !closing) {
                         Text(stringResource(R.string.erk_local_remember_access))
                     }
@@ -464,12 +482,12 @@ internal fun LocalDocumentPlayback(
                     subtitleDelayMs = timing.setDelayMs(requested)
                 }
                 val sidecar=importedSubtitle
-                if (firstFrame && !closing && !failed && sidecar != null && analyzeLocalSubtitle != null) {
+                if (renderState.canRecord && !closing && sidecar != null && analyzeLocalSubtitle != null) {
                     LocalAutoSubtitleControl(player,selection.uri,sidecar,subtitleDelayMs,analyzeLocalSubtitle,
                         canAccess={service.canAccess(selection.profileId)},
                         onChange={subtitleDelayMs=timing.setDelayMs(it)})
                 }
-                if (firstFrame && !closing && !failed && sidecar != null && correctLocalSubtitleDrift != null) {
+                if (renderState.canRecord && !closing && sidecar != null && correctLocalSubtitleDrift != null) {
                     LocalSubtitleDriftControl(player,selection.uri,sidecar,subtitleRoot,
                         correct = { uri, source, tracks, duration, root, progress ->
                             if (selection.archiveZip) requireNotNull(archiveLease.get()).withWriter {
@@ -477,7 +495,7 @@ internal fun LocalDocumentPlayback(
                             } else correctLocalSubtitleDrift(uri, source, tracks, duration, root, progress)
                         }, canAccess={service.canAccess(selection.profileId)})
                 }
-                if (firstFrame && !closing && !failed && sidecar != null && translateLocalSubtitle != null) {
+                if (renderState.canRecord && !closing && sidecar != null && translateLocalSubtitle != null) {
                     LocalTranslationControl(player,sidecar,subtitleRoot,
                         translate = { source, root, progress ->
                             if (selection.archiveZip) requireNotNull(archiveLease.get()).withWriter {
