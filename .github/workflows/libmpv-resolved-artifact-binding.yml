@@ -50,13 +50,24 @@ jobs:
                   p.tasks.register('verifyExactLibmpvArtifact') {
                       doLast {
                           def cfg = p.configurations.getByName('libreDebugRuntimeClasspath')
-                          def artifacts = cfg.resolvedConfiguration.resolvedArtifacts.findAll {
-                              it.moduleVersion.id.group == 'io.github.midasvo' && it.name == 'libmpv'
+                          // Resolve the actual app graph, but request raw AAR bytes only
+                          // for the selected external module, never Android project variants.
+                          def selected = cfg.incoming.resolutionResult.allComponents.findAll { c ->
+                              c.id instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+                                  c.id.group == 'io.github.midasvo' && c.id.module == 'libmpv'
                           }
+                          assert selected.size() == 1 && selected[0].id.version == '1.5.1'
+                          def id = selected[0].id
+                          def artifacts = cfg.incoming.artifactView {
+                              componentFilter { candidate -> candidate == id }
+                              attributes {
+                                  attribute(org.gradle.api.attributes.Attribute.of('artifactType', String), 'aar')
+                              }
+                          }.artifacts.artifacts
                           assert artifacts.size() == 1
-                          def a = artifacts[0]
-                          assert a.moduleVersion.id.version == '1.5.1'
-                          assert a.extension == 'aar' && a.file.isFile()
+                          def a = artifacts.iterator().next()
+                          assert a.id.componentIdentifier == id
+                          assert a.file.name.endsWith('.aar') && a.file.isFile()
                           def digest = java.security.MessageDigest.getInstance('SHA-256')
                           a.file.withInputStream { stream ->
                               byte[] buf = new byte[65536]
