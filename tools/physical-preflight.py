@@ -43,6 +43,14 @@ PREVIEWS = {
         "qualification": "51813630906",
         "signer": "9dcd426ea89da7ebd0c88d0f99253e324edd24c0bb32751f4e15304cba235dc9",
     },
+    "resolution": {
+        "source": "53c9dfe61e7aa77536c3ddf0a36580db03c1a24c",
+        "artifact": 17864179570,
+        "sha256": "19468d52a298c2cd061f9729c43208ca3df9c7f48db5ff14a37adbabcad49d04",
+        "size": 574772875,
+        "qualification": "51825432667",
+        "signer": "2587773759441e36641d2e2df5854d2a8de4143521083e5b0cf414cee2bff520",
+    },
 }
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 # Exact buildSrc baseline; native translation JNI currently built for these ABIs.
@@ -97,6 +105,11 @@ def verified_manifest(path, preview):
                 metadata.extend([
                     ("PREVIOUS-PREVIEW-SOURCE.txt", PREVIEWS["storage"]["source"]+"\n"),
                     ("SUCCESSOR-QUALIFICATION.txt", "51804864365 cadence\n51807247733 display-lifecycle\n51811229603 render-state\n51812655933 telemetry-JVM\n51813630906 telemetry-Android\n"),
+                ])
+            if preview == "resolution":
+                metadata.extend([
+                    ("PREVIOUS-PREVIEW-SOURCE.txt", PREVIEWS["video"]["source"]+"\n"),
+                    ("SUCCESSOR-QUALIFICATION.txt", "51816406711 geometry\n51818900553 source-diagnostics\n51820241342 local-selection\n51821169262 local-selection-Android\n51822314904 display-resolution\n51823453277 source-dimensions\n51824402773 explicit-version\n51825432667 live-Jellyfin\n"),
                 ])
             for name, expected in metadata:
                 if archive.namelist().count(name) != 1 or archive.getinfo(name).file_size > 4096:
@@ -348,9 +361,9 @@ class PreflightTests(unittest.TestCase):
             self.assertEqual(result["preview_artifact"],PREVIEWS[preview]["artifact"])
             self.assertTrue(result["eligible_for_followup"])
         self.assertFalse(collect("tv",shell,{("tv","arm64-v8a"):"b"*64},"successor")["eligible_for_followup"])
-        self.assertEqual(len(PREVIEWS),4)
+        self.assertEqual(len(PREVIEWS),5)
         for field in ("source","artifact","sha256","signer"):
-            self.assertEqual(len({v[field] for v in PREVIEWS.values()}),4)
+            self.assertEqual(len({v[field] for v in PREVIEWS.values()}),5)
         for manifest_arg, preview_arg in ((manifest,None),(None,"prior"),(manifest,"unknown")):
             with self.assertRaises(ValueError):
                 collect("tv",shell,manifest_arg,preview_arg)
