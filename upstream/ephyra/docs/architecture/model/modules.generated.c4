@@ -51,6 +51,10 @@ model {
       description 'MediaHttpClient, the API\'s OkHttp client: provided by server/jellyfin, used by the player (ExoPlayer\'s media, mpv\'s subtitle files), so they share the API\'s connections.'
       link https://github.com/midasvo/ephyra/tree/main/http 'Source'
     }
+    metadataTmdb = adapter 'metadata/tmdb' {
+      description 'Direct TMDB metadata and bounded artwork transport, independent of media playback.'
+      link https://github.com/midasvo/ephyra/tree/main/metadata/tmdb 'Source'
+    }
     modesFilm = feature 'modes/film' {
       description 'The view models with their State and Action classes for home, library, search, the item screens and downloads.'
       link https://github.com/midasvo/ephyra/tree/main/modes/film 'Source'
@@ -139,6 +143,7 @@ model {
     downloads -> domain
     downloads -> settings
     downloads -[test]-> testing
+    metadataTmdb -> domain
     modesFilm -> application
     modesFilm -> core
     modesFilm -[test]-> data

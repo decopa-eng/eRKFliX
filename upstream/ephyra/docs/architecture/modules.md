@@ -30,6 +30,7 @@ flowchart TD
   subgraph adapter["Adapters"]
     data["data"]
     device["device"]
+    metadataTmdb["metadata/tmdb"]
     ratingsMdblist["ratings/mdblist"]
     serverJellyfin["server/jellyfin"]
   end
@@ -69,6 +70,7 @@ flowchart TD
 | `domain` | Domain | Pure Kotlin, no Android or SDK: the models (Item, Movie, ItemSource, …), the ids, PlayState, DownloadState, Ticks, ActiveServer and the server ports. |  |  |
 | `downloads` | Features | The download engine (DownloaderImpl, MediaDownloadEngine), the Android side of the download queue (its service, notice and words), smart downloads and their workers. | `application`, `domain`, `settings` | `data`, `testing` |
 | `http` | Shared contracts | MediaHttpClient, the API's OkHttp client: provided by server/jellyfin, used by the player (ExoPlayer's media, mpv's subtitle files), so they share the API's connections. |  |  |
+| `metadata/tmdb` | Adapters | Direct TMDB metadata and bounded artwork transport, independent of media playback. | `domain` |  |
 | `modes/film` | Features | The view models with their State and Action classes for home, library, search, the item screens and downloads. | `application`, `core`, `domain`, `settings` | `data`, `testing` |
 | `player/cast` | Features | Google Cast: the session and playback on a receiver; real in the proprietary flavour, stubs in libre. | `application`, `core`, `domain`, `player/core`, `player/local`, `settings` | `testing` |
 | `player/core` | Features | The player models shared by the player and its callers: PlayerItem, Track, Trickplay. | `domain` |  |
