@@ -220,3 +220,8 @@ What the tests do not cover, by phase:
 The pattern for phase 3 and 5 is the same: **pin the behaviour at the HTTP boundary first** (what
 the app sends and what it makes of the answer), then move code behind it. A test at that boundary
 survives every refactoring in between, because neither side of it moves.
+
+
+### eRKVISION bounded archive Java island
+
+The local ZIP/SRT implementation is the only production Java island outside the Jellyfin adapter. The exact eight file paths are enumerated in `SdkBoundaryTest`. Unknown Java files are still rejected. The complete island must compile with `javac --release 8 -proc:none` using an empty application classpath and sourcepath; the SDK, wrapper and DAO source checks (R1/R2/R4) include Java, and the island explicitly rejects UUID references (R10). Existing Kotlin rules and module-dependency rules remain in force. This is not a general Java semantic scanner or a runtime sandbox; the narrow inventory and independent compilation are required together. A regression probe rejects an SDK import and a fully qualified application dependency without the classpath. This local architecture decision preserves the already qualified Java parser rather than rewriting it merely to satisfy a Kotlin-only scanner.

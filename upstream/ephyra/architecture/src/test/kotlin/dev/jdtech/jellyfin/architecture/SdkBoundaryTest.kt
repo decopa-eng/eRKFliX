@@ -1,7 +1,12 @@
 package dev.jdtech.jellyfin.architecture
 
 import com.lemonappdev.konsist.api.Konsist
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.nio.file.Files
+import javax.tools.ToolProvider
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
@@ -30,20 +35,51 @@ class SdkBoundaryTest {
     }
 
     /**
-     * R1, R2 and R4 read Kotlin files only. There is no production Java file outside the adapter;
-     * this keeps it that way rather than letting one pass the rules unread.
+     * eRKVISION's bounded ZIP/SRT implementation is a deliberately small, JDK-only island.
+     * Other production Java outside the adapter remains forbidden. Unlike a path-only
+     * exemption, the exact files must compile together with no application/SDK classpath.
+     * R1, R2 and R4 also inspect their source. The existing Kotlin rules are unchanged.
      */
     @Test
-    fun `no production Java file outside the adapter`() {
-        val java = ProjectTree.productionJavaFiles.keys.filterNot(ProjectTree::inJellyfinAdapter)
-        assertTrue(
-            java.isEmpty(),
-            java.joinToString("\n") {
-                "$it is a production Java file outside the Jellyfin adapter, which the " +
-                    "architecture rules do not read. Write it in Kotlin, or extend " +
-                    "SdkBoundaryTest to read Java first."
-            },
+    fun `production Java outside the adapter is the exact standalone archive island`() {
+        val java = ProjectTree.productionJavaFiles.filterKeys { !ProjectTree.inJellyfinAdapter(it) }
+        assertEquals(
+            ARCHIVE_JAVA_FILES,
+            java.keys,
+            "Unreviewed production Java outside the adapter; keep Kotlin or explicitly extend the boundary.",
         )
+        for ((path, file) in java) {
+            val source = file.readText()
+            assertTrue(
+                source.lineSequence().any { it.trim() == "package $ARCHIVE_PACKAGE;" },
+                "$path is not in the private archive package",
+            )
+            assertTrue(!javaNames(source, "java.util.UUID"), "$path names java.util.UUID (R10)")
+            assertTrue(!javaNames(source, JELLYFIN_API), "$path names the SDK wrapper (R2)")
+            assertTrue(!javaNames(source, SERVER_DAO), "$path names the Room DAO (R4)")
+        }
+        val (exit, diagnostics) = standaloneJavaCompile(java.values.toList())
+        assertEquals(0, exit, "Archive island must compile on JDK 8 API alone, without app dependencies:\n$diagnostics")
+    }
+
+    @Test
+    fun `standalone archive compiler and Java reference checks reject outside dependencies`() {
+        val temporary = Files.createTempDirectory("erkvision-java-boundary-probe-").toFile()
+        try {
+            val probe = temporary.resolve("Probe.java")
+            probe.writeText("final class Probe { java.util.zip.CRC32 crc = new java.util.zip.CRC32(); }")
+            assertEquals(0, standaloneJavaCompile(listOf(probe)).first)
+            probe.writeText("import org.jellyfin.sdk.Unknown; final class Probe { Unknown sdk; }")
+            assertTrue(standaloneJavaCompile(listOf(probe)).first != 0)
+            probe.writeText("final class Probe { dev.jdtech.jellyfin.api.JellyfinApi client; }")
+            assertTrue(standaloneJavaCompile(listOf(probe)).first != 0)
+            assertTrue(javaNames("import dev.jdtech.jellyfin.api.*; class Probe { JellyfinApi client; }", JELLYFIN_API))
+            assertTrue(javaNames("class Probe { dev.jdtech.jellyfin.database . ServerDatabaseDao dao; }", SERVER_DAO))
+            assertTrue(javaNames("import java.util.*; class Probe { UUID id; }", "java.util.UUID"))
+            assertTrue(!javaNames("class Probe { int JellyfinApiCount; }", JELLYFIN_API))
+        } finally {
+            temporary.deleteRecursively()
+        }
     }
 
     /**
@@ -52,13 +88,19 @@ class SdkBoundaryTest {
      */
     @Test
     fun `R1 no production file outside the adapter mentions the SDK`() {
-        val violations =
+        val kotlinViolations =
             ProjectTree.productionKotlinFiles
                 .filter { (path, file) ->
                     !ProjectTree.inJellyfinAdapter(path) &&
                         SDK_PACKAGE in UuidBoundaryTest.withoutComments(file.readText())
                 }
                 .keys
+        // Conservative Java text check: comments also count. The exact island is
+        // separately compiled without any SDK/application classpath.
+        val javaViolations = ProjectTree.productionJavaFiles.filter { (path, file) ->
+            !ProjectTree.inJellyfinAdapter(path) && SDK_PACKAGE in compactJava(file.readText())
+        }.keys
+        val violations = kotlinViolations + javaViolations
         assertNone(violations) {
             "$it mentions $SDK outside the Jellyfin adapter (${ProjectTree.JELLYFIN_ADAPTER_MODULE})." +
                 " Map the type to one of ours ($TARGET_DOC)."
@@ -168,9 +210,50 @@ class SdkBoundaryTest {
             }
             .map { ProjectTree.relativePath(java.io.File(it.path)) }
             .filterNot(allowed)
-            .toSet()
+            .toSet() + ProjectTree.productionJavaFiles.filter { (path, file) ->
+                !allowed(path) && javaNames(file.readText(), name)
+            }.keys
 
     companion object {
+        private const val ARCHIVE_PACKAGE = "dev.jdtech.jellyfin.player.local.archive"
+        private const val ARCHIVE_PATH = "player/local/src/main/java/dev/jdtech/jellyfin/player/local/archive/"
+        private val ARCHIVE_JAVA_FILES = setOf(
+            "ArchiveStageOwner", "BoundedDeflate", "BoundedZip32", "ManualZipSubtitleSession",
+            "PrivateArchiveStage", "SelectedSrt", "StrictSrt", "VerifiedSrtSidecar",
+        ).map { "$ARCHIVE_PATH$it.java" }.toSet()
+
+        // Conservative source checks, not a general Java semantic parser. Reject
+        // the simple identifier as well as the full name (including whitespace).
+        private fun compactJava(source: String): String = source.filterNot(Char::isWhitespace)
+
+        private fun javaNames(source: String, name: String): Boolean =
+            name in compactJava(source) ||
+                Regex("\\b" + Regex.escape(name.substringAfterLast('.')) + "\\b").containsMatchIn(source)
+
+        /**
+         * No Gradle classpath, source path, annotation processors or generated source.
+         * javac must resolve all ordinary type references solely against Java 8's API
+         * and the supplied compilation units. This does not claim sandboxing at runtime.
+         */
+        private fun standaloneJavaCompile(files: List<File>): Pair<Int, String> {
+            val compiler = checkNotNull(ToolProvider.getSystemJavaCompiler()) { "JDK compiler required" }
+            val temporary = Files.createTempDirectory("erkvision-archive-javac-").toFile()
+            try {
+                val empty = temporary.resolve("empty").apply { mkdir() }
+                val output = temporary.resolve("classes").apply { mkdir() }
+                val diagnostics = ByteArrayOutputStream()
+                val args = listOf(
+                    "--release", "8", "-encoding", "UTF-8", "-proc:none",
+                    "-classpath", empty.absolutePath, "-sourcepath", empty.absolutePath,
+                    "-d", output.absolutePath,
+                ) + files.map { it.absolutePath }
+                val exit = compiler.run(null, diagnostics, diagnostics, *args.toTypedArray())
+                return exit to diagnostics.toString("UTF-8")
+            } finally {
+                temporary.deleteRecursively()
+            }
+        }
+
         /** Built from parts, so this module never shows up in a search of the tree for it. */
         private const val SDK = "org.jellyfin" + ".sdk"
         private const val SDK_PACKAGE = "$SDK."

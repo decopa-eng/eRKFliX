@@ -45,7 +45,7 @@ object ProjectTree {
         allFiles.filter { (path, _) -> path.endsWith(".kt") }
     }
 
-    /** The Java files of every production source set. The rules read Kotlin only. */
+    /** Java files of every production source set; SdkBoundaryTest checks the exact standalone archive island. */
     val productionJavaFiles: Map<String, File> by lazy {
         allFiles.filter { (path, _) -> path.endsWith(".java") && isProduction(path) }
     }

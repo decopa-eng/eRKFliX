@@ -31,6 +31,13 @@ jobs:
           key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
+      - name: Require complete architecture rules including the standalone Java archive island
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :architecture:test
       - name: Compile actual player library and run focused component and plain subtitle regressions
         working-directory: project/upstream/ephyra
         run: |
@@ -100,6 +107,7 @@ jobs:
           name: manual-zip-srt-component-results
           path: |
             project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/TEST-*.xml
+            project/upstream/ephyra/architecture/build/test-results/test/TEST-*.xml
             evidence/zip-content-uri.txt
           retention-days: 3
           if-no-files-found: warn
