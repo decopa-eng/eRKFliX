@@ -201,3 +201,44 @@ class JellyfinServerConnectorContractTest : ServerConnectorContract() {
 
     @AfterEach fun stop() = servers.close()
 }
+
+/** Live-only two-version check: never accept recorded stand-in responses for this gate. */
+@org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable(
+    named = "EPHYRA_TEST_SERVER",
+    matches = "http://127[.]0[.]0[.]1:8096",
+)
+@ExtendWith(RobolectricExtension::class)
+@Config(sdk = [34], application = Application::class)
+class JellyfinLiveSourceVersionTest {
+    @JvmField @RegisterExtension val contract = ContractServer()
+
+    @org.junit.jupiter.api.Test
+    fun actualServerPreservesTwoExplicitSourceIdentities() = kotlinx.coroutines.test.runTest {
+        check(LiveServer.instance != null)
+        val playback = jellyfinAt(contract.baseUrl).playback
+        val id = ContractLibrary.movieWithTwoVersions.id
+        val target = dev.jdtech.jellyfin.domain.playback.model.PlaybackTarget.LocalPlayer(
+            dev.jdtech.jellyfin.domain.playback.model.PlayerEngineId.MPV, directPlayDolbyVision = false)
+        val request = dev.jdtech.jellyfin.domain.playback.port.PlaybackRequest(id, target, includePath = true)
+        val sources = playback.sources(request)
+        kotlin.test.assertEquals(2, sources.size)
+        kotlin.test.assertEquals(2, sources.map { it.id }.distinct().size)
+        val dimensions = sources.associate { source ->
+            source.id to kotlin.test.assertNotNull(
+                dev.jdtech.jellyfin.domain.catalog.rule.reportedSourceVideoDimensions(source))
+        }
+        kotlin.test.assertEquals(setOf(640 to 360, 1280 to 720),
+            dimensions.values.map { it.width to it.height }.toSet())
+        for (source in sources) {
+            val selected = playback.sources(request.copy(mediaSourceId = source.id))
+                .single { it.id == source.id }
+            kotlin.test.assertEquals(dimensions[source.id],
+                dev.jdtech.jellyfin.domain.catalog.rule.reportedSourceVideoDimensions(selected))
+            kotlin.test.assertFalse(selected.transcoded)
+            kotlin.test.assertTrue(selected.path.isNotBlank())
+            val capped = playback.sources(request.copy(mediaSourceId = source.id, maxBitrate = 100_000))
+                .single { it.id == source.id }
+            kotlin.test.assertTrue(capped.path.isNotBlank())
+        }
+    }
+}
