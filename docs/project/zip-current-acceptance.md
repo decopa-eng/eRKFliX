@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 85, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 86, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -283,3 +283,7 @@ No new product APK build or 16 KiB replay this revision; prior package service B
 ## Revision 85 — guarded selection acceptance and closed-gate composition — 2026-12-25
 
 Exact 51768440613 SUCCESS 74 architecture / 474 application / 6 guarded selection (included in application count); no generated-doc mutation. Distinct TMDB component successes now 42. Session controller and identical phone/TV composition root candidate ea5e772a, qualification 51769338183 active, no release admission. Official attribution asset access blocked; activation closed, no live token or UI wiring. No additional 16 KiB replay or product APK build; previous package-service Broken pipe and phone/TV picker/physical gates remain unresolved.
+
+## Revision 86 — shared TMDB UI candidate and test-discovery defect corrected — 2026-12-25
+
+Exact 51769338183 completed FAILURE after successful Gradle test task and 75 architecture checks because 477 application cases were reported instead of 479; three of five new session cases ran and passed. Downloaded evidence 17841064425 identified missing tests. Explicit Unit correction and exact generated docs in 56c217f8; shared phone/TV settings, manual metadata matching, details and guarded poster preview in 2f994174 / 969067cf. Candidate exact successor 51770358023 launched with full mandatory test count and both app compile tasks. Activation remains closed pending approved attribution, UI runtime, profile lifecycle and live API evidence. No APK rebuild or 16 KiB replay; previous ZIP runtime/physical blockers unchanged.
