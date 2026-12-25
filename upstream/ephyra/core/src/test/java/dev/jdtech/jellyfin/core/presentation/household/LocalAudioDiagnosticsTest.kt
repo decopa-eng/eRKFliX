@@ -1,5 +1,6 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
+import android.app.Application
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
@@ -11,9 +12,14 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Test
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
+import org.robolectric.annotation.Config
+import org.robolectric.junit.jupiter.RobolectricExtension
 
 @OptIn(UnstableApi::class)
+@ExtendWith(RobolectricExtension::class)
+@Config(sdk = [34], application = Application::class)
 class LocalAudioDiagnosticsTest {
     @Test
     fun losslessCodecLabelsDoNotInventObjectAudioEvidence() {
