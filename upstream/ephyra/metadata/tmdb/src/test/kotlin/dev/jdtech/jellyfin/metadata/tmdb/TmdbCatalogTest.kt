@@ -1,7 +1,10 @@
 package dev.jdtech.jellyfin.metadata.tmdb
 
 import dev.jdtech.jellyfin.domain.metadata.*
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import okhttp3.*
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -11,11 +14,13 @@ import kotlin.test.*
 class TmdbCatalogTest {
     private val config = """{"images":{"secure_base_url":"https://image.tmdb.org/t/p/","poster_sizes":["w342","w500"],"backdrop_sizes":["w1280"],"still_sizes":["w300"]}}"""
     private val movie = """{"id":12,"title":"Örnek","original_title":"Example","release_date":"2020-01-01","poster_path":"/poster.jpg"}"""
-    private class Fixture(var token: String? = "synthetic-token") {
-        val requests = mutableListOf<Request>()
-        var respond: (Request) -> Pair<Int, String> = { 200 to "{}" }
+    private class Fixture(@Volatile var token: String? = "synthetic-token") {
+        val requests = java.util.Collections.synchronizedList(mutableListOf<Request>())
+        val activeCall = AtomicReference<Call>()
+        @Volatile var respond: (Request) -> Pair<Int, String> = { 200 to "{}" }
         var now = 0L
         val catalog = TmdbCatalog({ token }, OkHttpClient.Builder().addInterceptor { chain ->
+            activeCall.set(chain.call())
             val req = chain.request()
             requests.add(req)
             val (code, body) = respond(req)
@@ -131,6 +136,66 @@ class TmdbCatalogTest {
         assertEquals(413, assertFailsWith<TmdbFailure> { f.catalog.search("Film", MetadataKind.MOVIE) }.code)
         f.respond = { 200 to movie }
         assertEquals(502, assertFailsWith<TmdbFailure> { f.catalog.details(MetadataId(MetadataKind.MOVIE, 99)) }.code)
+    }
+
+    @Test fun clearedInFlightRequestCannotReturnOrCache() = runBlocking {
+        val f = Fixture()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        f.respond = {
+            entered.countDown()
+            check(release.await(5, TimeUnit.SECONDS))
+            200 to """{"results":[]}"""
+        }
+        supervisorScope {
+            val request = async(start = CoroutineStart.UNDISPATCHED) {
+                f.catalog.search("Film", MetadataKind.MOVIE)
+            }
+            try {
+                assertTrue(withContext(Dispatchers.IO) { entered.await(5, TimeUnit.SECONDS) })
+                f.catalog.clearCache()
+            } finally { release.countDown() }
+            assertEquals(409, assertFailsWith<TmdbFailure> { request.await() }.code)
+        }
+        f.catalog.search("Film", MetadataKind.MOVIE)
+        assertEquals(2, f.requests.size)
+    }
+
+    @Test fun tokenChangeDuringMultiRequestCannotMixCredentials() = runBlocking {
+        val f = Fixture()
+        f.respond = { req ->
+            if (req.url.encodedPath == "/3/search/movie") {
+                f.token = "replacement-token"
+                200 to """{"results":[$movie]}"""
+            } else 200 to config
+        }
+        assertEquals(409, assertFailsWith<TmdbFailure> {
+            f.catalog.search("Film", MetadataKind.MOVIE)
+        }.code)
+        assertEquals(1, f.requests.size)
+        assertEquals("Bearer synthetic-token", f.requests.single().header("Authorization"))
+    }
+
+    @Test fun cancellationCancelsActualTransportCall() = runBlocking {
+        val f = Fixture()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        f.respond = {
+            entered.countDown()
+            check(release.await(5, TimeUnit.SECONDS))
+            200 to """{"results":[]}"""
+        }
+        val request = launch(start = CoroutineStart.UNDISPATCHED) {
+            f.catalog.search("Film", MetadataKind.MOVIE)
+        }
+        try {
+            assertTrue(withContext(Dispatchers.IO) { entered.await(5, TimeUnit.SECONDS) })
+            request.cancelAndJoin()
+            assertTrue(requireNotNull(f.activeCall.get()).isCanceled())
+        } finally { release.countDown() }
+        f.respond = { 200 to """{"results":[]}""" }
+        f.catalog.search("Film", MetadataKind.MOVIE)
+        assertEquals(2, f.requests.size)
     }
 
     @Test fun conservativeUniqueMatch() {
