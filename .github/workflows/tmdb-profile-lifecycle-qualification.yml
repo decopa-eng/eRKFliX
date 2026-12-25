@@ -1,0 +1,106 @@
+name: TMDB profile lifecycle and app composition qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmdb-profile-lifecycle-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: 05acd66dbb02b3ba3aa33e6805ec593530bbd9d2
+    steps:
+      - name: Fetch exact metadata candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Verify committed architecture, all session controls and TMDB adapter regression
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :architecture:test :application:test :metadata:tmdb:test --rerun
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for module in ("architecture", "application", "metadata/tmdb"):
+              cases = []
+              for path in Path(module, "build/test-results/test").glob("TEST-*.xml"):
+                  cases.extend(ET.parse(path).getroot().findall("testcase"))
+              assert len(cases) >= {"architecture":75,"application":483,"metadata/tmdb":27}[module], (module, len(cases))
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+              if module == "application":
+                  selected = [c for c in cases if c.get("classname","").endswith(".TmdbSessionControllerTest")]
+                  expected = {"savedTokenDoesNotAutomaticallyEnable", "missingAttributionPreventsProvisionAndNetworkAdmission",
+                              "rotateInvalidatesEvenIdenticalTokenAndRevokeCloses", "missingCredentialLeavesAllFeaturesDisabled",
+                              "cleanupFailureStillRevokesAndRequiresExplicitRecovery"}
+                  assert len(selected) == 5 and {c.get("name").removesuffix("()") for c in selected} == expected
+                  print("PASS exact TMDB session control checks=5")
+                  lifecycle = [c for c in cases if c.get("classname","").endswith(".LocalMetadataLifecycleTest")]
+                  expected_lifecycle = {"deletionPurgesOnlyTargetBeforeReuse", "restorePurgesImportedIdsInOneOperation",
+                                        "failedCleanupPreservesHouseholdAndUnrelatedBinding", "failedHouseholdCommitCannotReattachPurgedBinding"}
+                  assert len(lifecycle) == 4 and {c.get("name").removesuffix("()") for c in lifecycle} == expected_lifecycle
+                  print("PASS exact metadata lifecycle checks=4")
+              print(f"PASS {module} cases={len(cases)}")
+          PY
+          git diff --exit-code -- docs/architecture
+      - name: Verify actual file adapter with all six persistence cases
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :data:testDebugUnitTest --tests 'dev.jdtech.jellyfin.database.FileLocalMetadataBindingsTest'
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases = []
+          for path in Path("data/build/test-results/testDebugUnitTest").glob("TEST-*.xml"):
+              cases.extend(ET.parse(path).getroot().findall("testcase"))
+          expected = {"restartAndProfileEditionIsolation", "staleSelectionCannotOverwriteAndExplicitUnbind",
+                      "profileRemovalOnlyRemovesOwnAssociations", "batchRemovalPreservesUnrelatedProfilesAfterReopen",
+                      "corruptVersionDuplicateAndOversizeFailClosed", "rejectRemoteAndPathLikeIdentity"}
+          assert len(cases) == 6 and {c.get("name").removesuffix("()") for c in cases} == expected
+          assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+          print("PASS exact TMDB file persistence checks=6")
+          PY
+      - name: Compile both app composition roots and shared UI without packaging or launching APKs
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          mkdir -p ../../../evidence
+          cmp app/phone/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt app/tv/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          ./gradlew --no-daemon --console=plain :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin | tee ../../../evidence/composition-compile.txt
+          git diff --check
+          echo "PASS both phone and TV Kotlin composition roots and shared UI compilation; activation remains closed"
+      - name: Preserve exact generated documentation and test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tmdb-profile-lifecycle-qualification-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/architecture/build/test-results/test/
+            project/upstream/ephyra/application/build/test-results/test/
+            project/upstream/ephyra/metadata/tmdb/build/test-results/test/
+            project/upstream/ephyra/data/build/test-results/testDebugUnitTest/
+          retention-days: 3
+          if-no-files-found: warn
