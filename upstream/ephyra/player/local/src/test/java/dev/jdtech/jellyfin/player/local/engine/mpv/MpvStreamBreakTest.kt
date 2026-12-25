@@ -1,5 +1,6 @@
 package dev.jdtech.jellyfin.player.local.engine.mpv
 
+import androidx.media3.common.PlaybackException
 import dev.jdtech.jellyfin.player.local.engine.mpv.MpvStreamBreak.Outcome
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -266,5 +267,59 @@ class MpvStreamBreakTest {
             ),
         )
         assertTrue(!MpvStreamBreak.isStreamError("ffmpeg", " "))
+    }
+
+    @Test
+    fun `explicit HTTP error survives later generic stream errors without retry`() {
+        for (scheme in listOf("http", "https")) {
+            for (status in listOf(401, 403, 404, 429, 500, 502, 504)) {
+                streamBreak.reset()
+                play(toMs = 100_000L, aheadMs = 20_000L)
+                streamBreak.onErrorLog("ffmpeg", "$scheme: HTTP error $status", now)
+                networkErrors()
+                streamBreak.onErrorLog("lavf", "...treating it as fatal error.", now)
+                streamBreak.onPosition(120_000L, duration)
+                val broken = streamBreak.atEndOfFile(duration) as Outcome.Broken
+                assertEquals(120_000L, broken.positionMs)
+                assertEquals(PlaybackException.ERROR_CODE_IO_UNSPECIFIED, broken.errorCode)
+            }
+        }
+    }
+
+    @Test
+    fun `denied seek keeps target and is not an automatic retry`() {
+        play(toMs = 100_000L)
+        streamBreak.onSeek(1_000_000L)
+        streamBreak.onErrorLog("ffmpeg", "https: HTTP error 403 Forbidden", now)
+        streamBreak.onErrorLog("lavf", "Seek failed", now)
+        streamBreak.onPosition(duration, duration)
+        val broken = streamBreak.atEndOfFile(duration) as Outcome.Broken
+        assertEquals(1_000_000L, broken.positionMs)
+        assertEquals(PlaybackException.ERROR_CODE_IO_UNSPECIFIED, broken.errorCode)
+    }
+
+    @Test
+    fun `recovered or replaced stream forgets earlier HTTP rejection`() {
+        for (reset in listOf(false, true)) {
+            streamBreak.reset()
+            play(toMs = 100_000L, aheadMs = 20_000L)
+            streamBreak.onErrorLog("ffmpeg", "http: HTTP error 403 Forbidden", now)
+            if (reset) streamBreak.reset()
+            now += MpvStreamBreak.RECOVERY_MS
+            play(toMs = 200_000L, aheadMs = 20_000L, fromMs = 130_000L)
+            networkErrors()
+            streamBreak.onPosition(220_000L, duration)
+            val broken = streamBreak.atEndOfFile(duration) as Outcome.Broken
+            assertEquals(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, broken.errorCode)
+        }
+    }
+
+    @Test
+    fun `HTTP error text inside a non HTTP log is not an explicit rejection`() {
+        play(toMs = 100_000L, aheadMs = 20_000L)
+        streamBreak.onErrorLog("stream", "Failed to open http://host/ffmpeg: http: HTTP error 403", now)
+        networkErrors()
+        val broken = streamBreak.atEndOfFile(duration) as Outcome.Broken
+        assertEquals(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, broken.errorCode)
     }
 }

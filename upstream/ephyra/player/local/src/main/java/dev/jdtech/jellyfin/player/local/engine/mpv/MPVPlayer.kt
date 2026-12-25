@@ -1056,7 +1056,7 @@ class MPVPlayer(
 
     /**
      * #445: the stream broke during playback ([MpvStreamBreak]). Reported like ExoPlayer does: a
-     * network error and IDLE, at the position where playback broke, which progress and stop reports
+     * stream error and IDLE, at the position where playback broke, which progress and stop reports
      * then carry. No ENDED, so the item is not reported finished and nothing advances.
      *
      * #474: mpv is paused on the file, not stopped, so the last frame stays as on ExoPlayer.
@@ -1071,7 +1071,7 @@ class MPVPlayer(
             PlaybackException(
                 broken.message,
                 null,
-                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+                broken.errorCode,
             ),
             stop = false,
         )

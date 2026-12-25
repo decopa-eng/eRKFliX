@@ -127,7 +127,7 @@ internal class MpvErrorRecovery {
                 else -> null
             }?.trimStart()
 
-        private fun isHttpError(error: String): Boolean =
+        fun isHttpError(error: String): Boolean =
             httpBody(error)?.startsWith("HTTP error") == true
 
         fun isConnectionError(error: String): Boolean {

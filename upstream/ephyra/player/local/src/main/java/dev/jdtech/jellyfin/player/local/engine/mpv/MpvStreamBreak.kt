@@ -1,5 +1,7 @@
 package dev.jdtech.jellyfin.player.local.engine.mpv
 
+import androidx.media3.common.PlaybackException
+
 /**
  * CE (#445): tells a real end of the file from a broken stream when mpv reports `eof-reached`.
  *
@@ -26,11 +28,22 @@ internal class MpvStreamBreak(
         data object Finished : Outcome
 
         /** The stream broke; playback got as far as [positionMs]. */
-        data class Broken(val positionMs: Long, val message: String) : Outcome
+        data class Broken(
+            val positionMs: Long,
+            val message: String,
+            val explicitHttpError: Boolean = false,
+        ) : Outcome {
+            val errorCode: Int
+                get() = if (explicitHttpError) PlaybackException.ERROR_CODE_IO_UNSPECIFIED
+                else PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
+        }
     }
 
     /** The last stream or demuxer error, until data arrives well after it. */
     private var streamError: String? = null
+
+    // A later generic demuxer error must not erase a known server response.
+    private var explicitHttpError = false
 
     /** When [streamError] was logged, on the clock the caller passes in. */
     private var streamErrorAtMs = 0L
@@ -55,6 +68,7 @@ internal class MpvStreamBreak(
     /** mpv started another file. */
     fun reset() {
         streamError = null
+        explicitHttpError = false
         bufferedEndMs = null
         positionMs = null
         pendingSeekMs = null
@@ -63,7 +77,9 @@ internal class MpvStreamBreak(
     /** An mpv log line at error level or worse, logged at [nowMs]. */
     fun onErrorLog(prefix: String, text: String, nowMs: Long) {
         if (!isStreamError(prefix, text)) return
-        streamError = "$prefix: ${text.trim()}"
+        val message = "$prefix: ${text.trim()}"
+        if (MpvErrorRecovery.isHttpError(message)) explicitHttpError = true
+        streamError = message
         streamErrorAtMs = nowMs
     }
 
@@ -79,7 +95,10 @@ internal class MpvStreamBreak(
         bufferedEndMs = timeMs
         if (highest == null) return
         pendingSeekMs = null
-        if (nowMs - streamErrorAtMs >= recoveryMs) streamError = null
+        if (nowMs - streamErrorAtMs >= recoveryMs) {
+            streamError = null
+            explicitHttpError = false
+        }
     }
 
     /** `time-pos` changed, in a file that is [durationMs] long (null or 0 when unknown). */
@@ -108,13 +127,13 @@ internal class MpvStreamBreak(
         // is the duration by now. The seek target is where playback was meant to be, as ExoPlayer
         // keeps it.
         pendingSeekMs?.let { target ->
-            return if (target < shortOfEnd) Outcome.Broken(target, error) else Outcome.Finished
+            return if (target < shortOfEnd) Outcome.Broken(target, error, explicitHttpError) else Outcome.Finished
         }
         val buffered = bufferedEndMs ?: positionMs ?: return Outcome.Finished
         if (buffered >= shortOfEnd) return Outcome.Finished
         // A time-pos at the end would be the jump to the last frame, not where playback got to.
         val position = positionMs?.takeIf { it < shortOfEnd } ?: buffered
-        return Outcome.Broken(position, error)
+        return Outcome.Broken(position, error, explicitHttpError)
     }
 
     override fun toString(): String =
