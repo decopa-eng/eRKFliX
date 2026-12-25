@@ -1,0 +1,26 @@
+name: Strict SRT validation differential parity
+on:
+  push:
+    branches: [qualification/strict-srt-validation-parity]
+permissions:
+  contents: read
+jobs:
+  parity:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/qualification/strict-srt-validation-parity'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compare exact original and optimized production validator
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 5d349bef0004dd8714e291c054e042bccd583dbd
+          src=upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/archive/StrictSrt.java
+          mkdir -p classes evidence
+          git -C project show "5d349bef0004dd8714e291c054e042bccd583dbd:$src" | sed 's/final class StrictSrt {/final class ReferenceStrictSrt {/' > ReferenceStrictSrt.java
+          "$JAVA_HOME_21_X64/bin/javac" --release 8 -encoding UTF-8 -d classes ReferenceStrictSrt.java "project/$src" project/tools/StrictSrtParity.java
+          "$JAVA_HOME_21_X64/bin/java" -Xmx128m -cp classes dev.jdtech.jellyfin.player.local.archive.StrictSrtParity | tee evidence/parity.txt
+          grep -Fx 'PASS exact StrictSrt validation parity comparisons=5581' evidence/parity.txt
