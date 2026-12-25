@@ -608,3 +608,6 @@ Revision 34: actual Android independent holder launch API35 failed before READY 
 
 
 Revision 35: actual Android cross-process [51720089109](https://github.com/decopa-eng/eRKVision/actions/runs/51720089109) API35 SUCCESS; API28 passed contention/bytes/SIGKILL/orphan recovery and owner-root removal, failed outer test directory rmdir. Residual unknown. Separate strict nonrecursive owner-root absence gate from disposable exact mktemp harness namespace cleanup, capture residual names and stderr; no product owner changes. New replay pending. Five exact candidate UI replays running. No APK change.
+
+
+Revision 36: actual independent Android process recovery [51720551402](https://github.com/decopa-eng/eRKVision/actions/runs/51720551402) SUCCESS both API28 and API35; exact owner root clean, outer namespace clean, API28 residual oat recorded, API35 empty. Current candidate translation [51720219121](https://github.com/decopa-eng/eRKVision/actions/runs/51720219121) and alignment [51720219133](https://github.com/decopa-eng/eRKVision/actions/runs/51720219133) SUCCESS, bringing exact 2c8d66c5 UI suites to 4/7 with prior pairing and TV Jellyfin. Remaining 3 active at inspection. Added source-audited archive integration gates and explicit next bounded manual ZIP/SRT increment; no production code/ APK change, no physical acceptance.

@@ -1,0 +1,37 @@
+# Archive subtitle integration gates — 2026-12-25
+
+Status: source feasibility and bounded research evidence, not production admission. Exact application candidate: [2c8d66c5](https://github.com/decopa-eng/eRKVision/commit/2c8d66c5d79035501aed015f0c848be55963d837), preview 51714952825. Do not modify it while its remaining acceptance jobs run. Keep application acceptance and archive research independent.
+
+## Source boundary audit
+
+All paths below refer to the exact candidate, not a moving upstream branch. Base: upstream/ephyra/.
+
+| Location | Verified behavior | Integration decision |
+|---|---|---|
+| core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdStartGate.kt:52,70–108,115–129,155,182 | OpenDocument for video and optional subtitle; content URI, explicit legacy choice; injected suspend import callback | Introduce an explicit archive-selection result before player creation. Keep the existing plain subtitle route intact. Do not silently choose first entry. |
+| core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt:279–305,330–331,386–399 | Imports sidecar before setMediaItem/prepare, catches ordinary import failure, propagates cancellation, unique session cache root, cleanup, existing timing/translation controls | Initial manual ZIP attachment can use existing ExternalSubtitle at pre-prepare boundary, avoiding reprepare of active video/audio. Do not put blocking archive decode directly in playback LaunchedEffect. |
+| player/local/src/main/java/dev/jdtech/jellyfin/player/local/DeviceSubtitleFiles.kt:43–54,57–78 | Separate content resolver importer on IO dispatcher for device/player sidecar; display-name query and cache cleanup | Do not widen this generic importer to arbitrary archives or change its existing formats. Reuse a dedicated archive service later only with explicit selection. Do not log URI/filename/provider exception payloads in new path. |
+| player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/DeviceSubtitles.kt:17,89–143,145–169,174–188 | 5MiB plain input limit, whole-file byte buffer, content detection and cue parser, 64-bit truncated content hash, temp/rename, recursive cache cleanup | This is not an archive staging owner or strict archive validator. Do not use shortHash as archive integrity or identity; do not share its broad deleteAll root with live stage leases. Keep plain subtitle acceptance separate. |
+
+## Ordered bounded implementation/admission
+
+1. **Manual ZIP/SRT only**: research evidence available (442 tests each API; exact owner composition and process recovery). Next implementation candidate must use dedicated private session staging and bounded reader; user-selected exact index/name from immutable inventory, explicit encoding selection, validate before publishing. Use full SHA256 content identity; never use archive paths for output names. Do not add provider network or RAR in this increment. Scope local playback before prepare; no active-player reprepare/automatic timing changes. Physical TV picker capability remains unknown; offer ordinary file path only when supported.
+2. **Actual app-context worker**: verify Android internal cache ownership and ContentResolver open/read/close with synthetic document provider and cancellation; design bounded descriptor transfer to non-exported isolated service for untrusted decoding; no network or profile secrets in worker. Parent watchdog and verified worker stop, preserve source on failure. Shell app_process lock tests are not this gate. No blocking-read deadline or worker kill claim yet.
+3. **Publication and session validity**: capture profile/media/selection generation; immediately before attach require same accessible profile and session, discard late result; transactionally write normalized validated SRT to unique private sidecar, keep original bytes distinct during lease; cleanup after playback release; no overwrite of existing/original tracks; explicit cancel or continue without sidecar. Test URI revoked, selection switched, profile locked, canceled, disk full, failed validation, process recreation, and stale result after release.
+4. **RAR admission separately**: exact Junrar 8.1.2 and license/advisory review; strict preflight and ordered inventory/selected extraction research verified with STORE SRT and independent compressed binary payloads. Still need legitimately sourced true compressed SRT fixtures matching strict metadata subset, cancellation of blocked decoder, app-context memory/CPU measurement, ABI/API and isolation gates. No automatic enablement based on research counts.
+5. **Provider admission separately**: TurkceAltyazi.org permission/API/terms and rights unresolved. Network off; no scraping or circumventing challenges. Manual local import not dependent on external provider. No independent online catalog or phone-as-TV-remote work (deferred).
+
+## Acceptance scope
+
+Exact app build, unit/instrumented tests, actual phone and TV UI with synthetic local archives, source/selection mismatch rejection, no secret logging, bounded process/resources, cleanup and playback/track selection/AVR route regression. Physical hardware validation remains separate. Current research tools are standalone, not a production source set: do not copy their synthetic main methods or generic callbacks into the app. No claim of universal correctness. Prior passed matrices need not repeat unless affected code or exact candidate changes.
+
+## Current evidence and next action
+
+- 51719448099: 24/24 each API28/35 multi-entry strict RAR selection.
+- 51718982439: 22/22 each API28/35 owned ZIP/RAR.
+- 51720551402: actual independent Android process contention, holder termination, orphan recovery and owner-root/namespace cleanup, both API28/35 successful; API28 external harness residual oat, API35 none.
+- 51720219121: current candidate translation accepted.
+- 51720219133: current candidate alignment accepted, actual proposal 1500ms and reversible preview.
+- 51717931491 pairing and 51719128163 Jellyfin TV current candidate accepted.
+- Remaining exact candidate UI runs 51720219153 TV profile, 51720219150 phone profile/playback, 51720219108 Jellyfin phone active at checkpoint.
+- Next: inspect remaining candidate acceptance, then implement manual ZIP/SRT increment against these source boundaries with app-context evidence. Do not indefinitely expand already accepted synthetic RAR matrices. Keep compressed SRT and actual worker admission explicit; not claimed complete.
