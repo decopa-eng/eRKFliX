@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 83, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 84, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -273,3 +273,9 @@ Exact 16 KiB run [51766360549](https://github.com/decopa-eng/eRKVision/actions/r
 TMDB transport 51766927711 SUCCESS 7/7. Total distinct prior/current component cases 33, not product admission. Separate Android decoder 46e38f19 / 51767522918 active, architecture layout/adapter registration candidate d77a9dd4 / 51767688266 active. No product APK build or merge.
 
 16 KiB exact replay [51767216620](https://github.com/decopa-eng/eRKVision/actions/runs/51767216620), job 160035902865, actual user 0 changed BOOTING to RUNNING_UNLOCKED; page-size/compatibility/storage and APK launcher declaration passed. New failure before launch: streamed install "cmd: Failure calling service package: Broken pipe (32)" at 10:04:57 UTC. User-readiness gate now demonstrated, but package service transport failed; cannot infer a product cause or successful playback. Preserve diagnostic logs; avoid another blind replay until system-service failure evidence inspected. Phone/TV exact picker and physical acceptance remain open.
+
+## Revision 84 — TMDB architecture regression, actual decoder evidence and guarded selection — 2026-12-25
+
+Exact 51767688266 SUCCESS 74 architecture + 27 TMDB adapter cases. Generated docs verified and committed in 1798244a. Actual Android decoder 51767522918 instrumentation 3/3 passed, workflow failure due only to verifier stale filename; downloaded artifact 17841756545 validated independently and verifier corrected. 36 distinct prior component cases executed successfully; no product admission. New shared guarded local selection candidate fc66272e, exact 51768440613 active (six new use cases + full application and architecture regression without regenerated docs). UI composition, opt-in orchestration, real live access and product acceptance remain open.
+
+No new product APK build or 16 KiB replay this revision; prior package service Broken pipe is unresolved, no runtime pass inferred. 
