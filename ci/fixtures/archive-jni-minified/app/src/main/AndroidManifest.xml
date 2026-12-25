@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Archive JNI qualification" android:testOnly="true" android:allowBackup="false" />
+    <instrumentation android:name=".ModeInstrumentation"
+        android:targetPackage="com.decopa.erkvision.jnifixture"
+        android:functionalTest="true" />
+</manifest>

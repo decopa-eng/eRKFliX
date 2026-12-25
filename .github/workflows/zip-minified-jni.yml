@@ -1,0 +1,101 @@
+name: ZIP minified JNI consumer-rule qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/zip-minified-jni.yml', 'ci/fixtures/archive-jni-minified/**']
+permissions:
+  contents: read
+jobs:
+  fixture:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+    steps:
+      - name: Fetch exact production adapter and test harness
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          cp -a harness/ci/fixtures/archive-jni-minified fixture
+          src=project/upstream/ephyra/player/local
+          rel=src/main/java/dev/jdtech/jellyfin/player/local/archive/ArchiveDescriptorFlags.kt
+          cp "$src/$rel" "fixture/adapter/$rel"
+          cp "$src/archive-descriptor-consumer-rules.pro" fixture/adapter/
+          cp -a "$src/src/main/cpp" fixture/adapter/src/main/
+          cmp "$src/$rel" "fixture/adapter/$rel"
+          cmp "$src/archive-descriptor-consumer-rules.pro" fixture/adapter/archive-descriptor-consumer-rules.pro
+          diff -r "$src/src/main/cpp" fixture/adapter/src/main/cpp
+      - name: Install pinned native tools
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-minified-jni-modules-v1-${{ runner.os }}-${{ hashFiles('fixture/**/*.gradle.kts', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Build disposable minified release fixture
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          project/upstream/ephyra/gradlew -p "$PWD/fixture" --no-daemon --console=plain :app:assembleRelease
+          mkdir -p evidence
+          map=fixture/app/build/outputs/mapping/release/mapping.txt
+          test -s "$map"
+          cp "$map" evidence/
+          python3 - "$map" <<'PY'
+          import pathlib, re, sys
+          text = pathlib.Path(sys.argv[1]).read_text()
+          cls = "dev.jdtech.jellyfin.player.local.archive.ArchiveDescriptorFlags$Legacy"
+          for match in re.finditer(r"(?m)^" + re.escape(cls) + r" -> ([^:\n]+):$", text):
+              assert match[1] == cls, "JNI class renamed"
+              members = re.split(r"(?m)^\S", text[match.end():].lstrip("\n"), maxsplit=1)[0]
+              for method in re.finditer(r"(?m)^\s+.*\bint flags\(int\).* -> (\S+)\s*$", members):
+                  assert method[1] == "flags", "JNI method renamed"
+          print("R8 mapping present; no conflicting JNI rename recorded; runtime proof required")
+          PY
+      - name: Boot exact API29 emulator
+        run: |
+          set -euo pipefail
+          git init emulator-harness
+          git -C emulator-harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 50986e5f52bb5bf27ea9e980333eb462a756e294
+          git -C emulator-harness checkout --detach FETCH_HEAD
+          test "$(git -C emulator-harness rev-parse HEAD)" = "50986e5f52bb5bf27ea9e980333eb462a756e294"
+          bash emulator-harness/ci/boot-android-emulator.sh "system-images;android-29;google_apis;x86_64" erkvision-minified-jni
+      - name: Verify minified JNI on Android
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find fixture/app/build/outputs/apk/release -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          python3 harness/ci/check-zip-native-apk.py "${apks[0]}" --library liberkvision_archive_fd.so --abi x86_64
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 29
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb install -t "${apks[0]}"
+          timeout 60 adb shell am instrument -w -r com.decopa.erkvision.jnifixture/.ModeInstrumentation | tr -d '\r' | tee evidence/minified-jni.txt
+          grep -Fx 'INSTRUMENTATION_RESULT: fixture=PASS_MINIFIED_JNI_API29_MODES_5' evidence/minified-jni.txt
+          grep -Fx 'INSTRUMENTATION_CODE: -1' evidence/minified-jni.txt
+      - name: Collect and stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 15 adb logcat -d -t 500 > evidence/logcat.txt 2>&1 || true
+          timeout 15 adb emu kill || true
+      - name: Preserve fixture-only evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-minified-jni-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
