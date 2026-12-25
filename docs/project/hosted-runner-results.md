@@ -549,3 +549,6 @@ Exact successor 2c8d66c5 JVM [51714952861](https://github.com/decopa-eng/eRKVisi
 
 
 Exact Android legacy [51715387728](https://github.com/decopa-eng/eRKVision/actions/runs/51715387728) SUCCESS on API28 and API35 (3/3 each). Successor controller [51714952928](https://github.com/decopa-eng/eRKVision/actions/runs/51714952928) SUCCESS; preview 51714952825 still pending at inspection. Conditional trusted pairing/TV workflows prepared in d93caa27, only run after exact successful build or manual main replay with success verification. No app release/physical acceptance; previous failures retained.
+
+
+Revision 23: new private staging research probe + exact Android 28/35 workflow, 18 new gates, no previous full matrix rerun. Runtime not yet verified. New 2c8d66c5 preview 51714952825 remains pending behind 1df4d908 at initial inspection; exact prior build was running reusable engine parity. JVM and controller both passed; no app source change. Pairing/TV exact success-trigger guards retained.
