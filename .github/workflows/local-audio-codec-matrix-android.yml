@@ -13,7 +13,7 @@ jobs:
   telemetry:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     env:
-      SOURCE_SHA: fb1a4413a4bf00f5635d2e1ccf6966efa52399f2
+      SOURCE_SHA: 782afac6fe70a220ee604d3886413abfe6b450e1
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -36,13 +36,13 @@ jobs:
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
             erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
-      - name: Verify exact one-path audio matrix fixture
+      - name: Verify exact two-path audio matrix test-only correction
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "d744226716b09e2c889941629f8d216aad297e4d"
+          test "$(git rev-parse HEAD^)" = "d957d7467e2b01c394ef41b8704bcd8f6f1216be"
           git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
-          printf 'A\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalAudioCodecMatrixInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
+          printf 'M\t%s\n' 'upstream/ephyra/player/local/build.gradle.kts' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalAudioCodecMatrixInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
           diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
       - name: Generate and independently verify twelve synthetic audio assets
         working-directory: project/upstream/ephyra
@@ -54,7 +54,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           python3 - <<'PY'
-          import json,subprocess,hashlib
+          import json,subprocess,hashlib,array,sys
           from pathlib import Path
           root=Path("player/local/src/androidTest/assets/audio-matrix")
           codecs={
@@ -70,7 +70,7 @@ jobs:
               for channels in (2,6):
                   layout="stereo" if channels==2 else "5.1"
                   # Distinct stable synthetic tones, all channels non-silent.
-                  tones="|".join(f"0.08*sin(2*PI*{220+55*i}*t)" for i in range(channels))
+                  tones="|".join(f"0.08*sin(2*PI*{60 if channels==6 and i==3 else 220+55*i}*t)" for i in range(channels))
                   path=root/f"{name}-{channels}.{extension}"
                   subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-f","lavfi","-i",f"aevalsrc={tones}:s=48000:d=12:c={layout}","-c:a",encoder,*options,"-y",str(path)],check=True)
                   result=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(path)]))
@@ -79,7 +79,14 @@ jobs:
                   assert stream["codec_name"]==("opus" if name=="opus" else encoder)
                   assert stream["codec_type"]=="audio" and stream["channels"]==channels and int(stream["sample_rate"])==48000
                   assert abs(float(result["format"]["duration"])-12)<0.2
-                  rows.append(dict(name=path.name,codec=stream["codec_name"],channels=channels,rate=48000,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),probe=result))
+                  # Independent host decoder proves fixture activity before Android runs.
+                  raw=subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(path),"-f","s16le","-acodec","pcm_s16le","-"])
+                  pcm=array.array("h",raw)
+                  if sys.byteorder!="little": pcm.byteswap()
+                  assert len(pcm)%channels==0 and len(pcm)//channels>=480000
+                  active=[sum(abs(v)>100 for v in pcm[i::channels]) for i in range(channels)]
+                  assert all(n>=48000 for n in active),(path.name,active)
+                  rows.append(dict(name=path.name,codec=stream["codec_name"],channels=channels,rate=48000,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),host_pcm_active=active,probe=result))
           assert len(rows)==12
           Path("../../../evidence/audio-fixtures.json").write_text(json.dumps(rows,indent=2)+"\n")
           print("PASS twelve actual source fixtures: six codec families, stereo and 5.1")
