@@ -87,9 +87,9 @@ jobs:
           set -euo pipefail
           asset=project/upstream/ephyra/player/local/src/main/assets/erkvision/silero_vad_16k_op15.onnx
           mkdir -p "$(dirname "$asset")"
-          curl --fail --silent --show-error --location --max-time 90 --retry 2 -o "$asset" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
+          curl --fail --silent --show-error --location --max-time 90 --retry 5 --retry-max-time 180 -o "$asset" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
           echo "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b  $asset" | sha256sum --check --strict
-          curl --fail --silent --show-error --location --max-time 60 -o "$(dirname "$asset")/silero-LICENSE" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/LICENSE'
+          curl --fail --silent --show-error --location --max-time 60 --retry 5 --retry-max-time 180 -o "$(dirname "$asset")/silero-LICENSE" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/LICENSE'
       - name: Restore Gradle dependency cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         with:

@@ -57,6 +57,7 @@ class HouseholdForegroundSync(
         while (currentCoroutineContext().isActive && discovery.automaticEnabled.value) {
             val generation = controls.localChangeGeneration.value
             val result = try {
+                if (controls.status().state != HouseholdPairingControls.State.ACTIVE) return
                 runWindow()
             } catch (_: TimeoutCancellationException) {
                 null
@@ -73,7 +74,14 @@ class HouseholdForegroundSync(
                 backoff = 5_000L
                 // Debounce local changes, with bounded idle reconciliation for remote-only changes.
                 delay(1_000L)
-                if (controls.automaticRole() == HouseholdPairingControls.AutomaticRole.INITIATOR) {
+                val role = try {
+                    controls.automaticRole()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                if (role != HouseholdPairingControls.AutomaticRole.ACCEPTOR) {
                     withTimeoutOrNull(14_000L) { controls.localChangeGeneration.first { it != generation } }
                 }
             }

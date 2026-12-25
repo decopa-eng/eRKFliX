@@ -185,9 +185,36 @@ class HouseholdDuplexDeliveryTest {
                 assertEquals(HouseholdDuplexDelivery.Result(false,false),empty)
                 assertEquals(dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls.ExchangeResult(0,0),receiver.await())
             }
+            // Exercise the actual coordinator over a fresh listener using a process-local discovery fake.
+            HouseholdProfileService(sa).recordPlayback(a,ma,54321,false)
+            coroutineScope {
+                val announced=CompletableDeferred<Int>()
+                val accepting=async { HouseholdPairingController(sb).acceptDiscoveredSync("127.0.0.1") { announced.complete(it) } }
+                val boundPort=withTimeout(5000) { announced.await() }
+                var stopped=0
+                val discovery=object:dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery {
+                    override val automaticEnabled=kotlinx.coroutines.flow.MutableStateFlow(true)
+                    override fun setAutomaticEnabled(enabled:Boolean){automaticEnabled.value=enabled}
+                    override fun hasLocalNetworkPermission()=true
+                    override fun localIpv4()="127.0.0.1"
+                    override suspend fun advertise(port:Int,expectedLocalIpv4:String):Unit=error("initiator must not advertise")
+                    override suspend fun discover():dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery.Peer?=error("automatic picker prohibited")
+                    override suspend fun discoverApproved()=dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery.Peer("test","test","127.0.0.1",boundPort)
+                    override suspend fun openSocket(peer:dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery.Peer)=withContext(Dispatchers.IO){
+                        java.net.Socket(loop,peer.port)
+                    }
+                    override fun stopAdvertising()=Unit
+                    override fun stopDiscovery(){stopped++}
+                }
+                val result=HouseholdForegroundSync(HouseholdPairingController(sa),discovery).runWindow()
+                assertEquals(dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls.ExchangeResult(1,0),result)
+                assertEquals(dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls.ExchangeResult(0,1),accepting.await())
+                assertEquals(54321L,sb.read().viewing.single().positionMs)
+                assertEquals(1,stopped)
+            }
             sa.revokeNetwork(true)
             assertFails { sa.exchangeDuplex(HouseholdTcpDelivery.Endpoint.privateIpv4("127.0.0.1",4444)) }
-            assertEquals(43210L,sa.read().viewing.single().positionMs)
+            assertEquals(54321L,sa.read().viewing.single().positionMs)
             // Revocation disables network only; already-synchronized local state remains.
             assertTrue(sa.read().viewing.single().favorite)
         } finally {dir.deleteRecursively()}
