@@ -6,11 +6,16 @@ Formerly eRKFliX. Canonical repository: [decopa-eng/eRKVision](https://github.co
 
 Personal-use native video player for Android phones and Android TV.
 
-## Current delivery scope — VID-SCOPE-001-A02 (2026-12-24)
+## Current delivery — revision 101 (2026-12-25)
 
-[Canonical feature scope v1.2](docs/project/feature-scope-v1.2.md) supersedes v1.1. The owner deferred phone-as-TV-remote (F-087) and the independent online catalog/provider package, including CinemaOS online catalog parity. These are no longer current delivery blockers. Keep ordinary TV D-pad control, authorized Jellyfin/local libraries, automatic phone/TV synchronization, subtitle intelligence, recommendations and premium native playback/AVR requirements active. Prior source research remains preserved; its 0/67 admission is not a blocker for the current local/Jellyfin delivery. Do not reopen deferred packages without an owner request.
+Exact integrated debug preview: `dcc5af3d2b069e1cd3938d39f0c17163d676b927`. [Download eight phone/TV APKs](https://github.com/decopa-eng/eRKVision/actions/runs/51778275738/artifacts/17845479710) (expires 2026-12-28 14:46:55 Turkey time). [Build](https://github.com/decopa-eng/eRKVision/actions/runs/51778275738), [independent signature/native audit](https://github.com/decopa-eng/eRKVision/actions/runs/51780625875) and [actual 16 KiB phone runtime](https://github.com/decopa-eng/eRKVision/actions/runs/51780215039) passed. [Actual TV](https://github.com/decopa-eng/eRKVision/actions/runs/51780215020) passed D-pad capability-error and closed TMDB inspection, not TV ZIP playback; [three official image probes](docs/project/zip-current-acceptance.md) establish the tested DocumentsStub restriction. No final release or physical acceptance.
 
-Current product evidence: development preview 543f902 passed build and unit/architecture gates; exact 2ca3d5f phone acceptance and exact 543f902 TV acceptance passed. See [runner results](docs/project/hosted-runner-results.md). Earlier sections below record historical research/approval decisions and must be read subject to A02 and newer runner evidence.
+- [Current 91-ID evidence register](docs/project/current-delivery-evidence.md): exact versus historical/component evidence, remaining requirements, no completion percentage.
+- [Exact physical preflight](docs/project/physical-preview-preflight.md): original artifact hash and installed APK identity; seven helper tests and real archive check passed, no device contacted.
+- [TMDB A03](docs/project/direct-tmdb-metadata.md): direct local film/series metadata, 63 component cases and real shared UI checks, production activation remains closed until approved attribution/live consent.
+- [Canonical feature scope v1.2](docs/project/feature-scope-v1.2.md): A02 defers F-087 (phone as TV remote) and independent online catalog/provider work; Plex/Emby deferred, Jellyfin/local libraries, automatic phone/TV sync and original AVR passthrough remain active. A03 adds TMDB metadata only, not independent streaming sources.
+
+The remaining sections below preserve historical decisions and research as of their recorded dates. They do not override this checkpoint, the canonical scope or later evidence.
 
 ## VID-POL-001 — Owner-approved scope (2026-12-23)
 
@@ -30,9 +35,9 @@ Current product evidence: development preview 543f902 passed build and unit/arch
 
 [VID-ADR-001: approved development strategy](docs/project/adr-001-upstream-strategy.md): Ephyra primary base, CinemaOS premium playback reference, official Jellyfin client compatibility reference, original eRKVISION UI, targeted new modules. No upstream import yet. [Approved logo inventory and integrity manifest](assets/branding/README.md): two original PNG masters committed and verified. Historical research uses the former project name and remains intact.
 
-## Research baseline — 2026-12-23
+## Historical research baseline — 2026-12-23
 
-Status: **research only; no Android application, APK or provider adapter has been implemented or tested in this repository.**
+Status at that historical checkpoint (superseded by current delivery above): **research only; no Android application, APK or provider adapter had yet been implemented or tested in this repository.**
 
 The following records consolidate the preceding conversation's public-documentation research. They are not independent live network or device tests performed for this commit. Revalidate documentation, availability and dependency versions before implementation.
 
@@ -93,7 +98,7 @@ Provisional performance targets: first frame within 10 seconds and dropped frame
 
 Evidence record: test date, source provenance, device/model/OS, player version, stream type, selected/rendered dimensions, codec, decoder, elapsed playback, first-frame latency, rebuffer count/duration, dropped/rendered frames, seek/audio/subtitle result, and sanitized logs.
 
-## Current status and next steps
+## Historical status and next steps (superseded)
 
 - Advertised 4K candidates: 38 entries (including one group).
 - Independently demonstrated native 4K candidate providers: **0**.
