@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      SOURCE_SHA: 371e00bcba46814c51bff58fd077dc320266100c
+      SOURCE_SHA: c8f885f4b70e4e98f7eea1495261b60c62408a52
     steps:
       - name: Fetch exact playback candidate
         run: |
@@ -28,18 +28,17 @@ jobs:
           key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
-      - name: Verify exact five-path common video evidence delta
+      - name: Verify exact four-path adapter and fixture correction
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "d0c6aa0b084549e86a2429df54875fdd48ba2a28"
+          test "$(git rev-parse HEAD^)" = "371e00bcba46814c51bff58fd077dc320266100c"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
           cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
-          upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetryInstrumentedTest.kt
-          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDocumentPlayerFactory.kt
-          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetry.kt
-          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoEngine.kt
-          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetryTest.kt
+          upstream/ephyra/player/local/src/androidTest/AndroidManifest.xml
+          upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalTvWindowInstrumentedTest.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDisplaySession.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/presentation/PlayerViewModel.kt
           PATHS
           diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
       - name: Execute player Core settings application and architecture regressions
