@@ -1,0 +1,121 @@
+name: Actual Android audio diagnostics panel selection and reopen
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/audio-panel-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-audio-panel-android
+  cancel-in-progress: false
+jobs:
+  telemetry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    env:
+      SOURCE_SHA: d957d7467e2b01c394ef41b8704bcd8f6f1216be
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Fetch exact candidate and trusted harness
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 9cc861110b4b85dad01bdb04239485053b665f22
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 9cc861110b4b85dad01bdb04239485053b665f22
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Verify exact one-path audio panel fixture
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "468b5f41ea4481e81e742901ef039f4335ad5a0f"
+          git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
+          printf 'A\t%s\n' 'upstream/ephyra/core/src/androidTest/java/dev/jdtech/jellyfin/core/presentation/household/LocalAudioDiagnosticsInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
+          diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
+      - name: Generate and independently verify two distinct FLAC tracks
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mkdir -p ../../../evidence core/src/androidTest/assets
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          target=core/src/androidTest/assets/audio-diagnostic.mka
+          ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'aevalsrc=0.08*sin(2*PI*220*t)|0.08*sin(2*PI*330*t):s=48000:d=20:c=stereo' -f lavfi -i 'aevalsrc=0.08*sin(2*PI*220*t)|0.08*sin(2*PI*275*t)|0.08*sin(2*PI*330*t)|0.08*sin(2*PI*385*t)|0.08*sin(2*PI*440*t)|0.08*sin(2*PI*495*t):s=48000:d=20:c=5.1' -map 0:a -map 1:a -c:a flac -metadata:s:a:0 language=eng -metadata:s:a:1 language=tur "$target"
+          ffprobe -v error -show_streams -show_format -of json "$target" > ../../../evidence/fixture.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("../../../evidence/fixture.json").read_text())
+          assert [(s["codec_name"],s["channels"],int(s["sample_rate"])) for s in p["streams"]]==[("flac",2,48000),("flac",6,48000)]
+          assert abs(float(p["format"]["duration"])-20)<0.1
+          PY
+          sha256sum "$target" > ../../../evidence/fixture.sha256
+      - name: Assemble exact Android instrumentation APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          ./gradlew --no-daemon --console=plain :core:assembleLibreDebugAndroidTest
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-audio-panel
+      - name: Require actual panel open, track update and reopen
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
+          mapfile -d '' apks < <(find core/build/outputs/apk/androidTest/libre/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.core.test/androidx.test.runner.AndroidJUnitRunner
+          adb shell pm list instrumentation | tee ../../../evidence/instrumentation.txt
+          grep -F "instrumentation:$runner" ../../../evidence/instrumentation.txt
+          timeout 480 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.core.presentation.household.LocalAudioDiagnosticsInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/runtime.txt
+          adb logcat -d -s eRKVISION.AudioPanel:I '*:S' > ../../../evidence/window.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"runtime.txt").read_text()
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualSelectionAndRoutePanelReopen"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          t=(p/"window.txt").read_text()
+          expected=["PASS actual open stereo selected and separate predicted route; AVR unverified","PASS actual selected track changed while panel open","PASS actual closed selection change and reopen without stale format"]
+          assert all(t.count(x)==1 for x in expected)
+          print("PASS actual selected track change and diagnostic panel reopen on Android API35")
+          PY
+      - name: Preserve crash diagnostics and stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
+          timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
+          adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log 2>/dev/null || true
+          adb emu kill || true
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: audio-panel-android-evidence
+          path: evidence/
+          retention-days: 3
