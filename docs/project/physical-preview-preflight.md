@@ -8,7 +8,7 @@ Date: 2026-12-25. Scope: read-only device eligibility and exact installed APK id
 - Original [GitHub artifact 17845479710](https://github.com/decopa-eng/eRKVision/actions/runs/51778275738/artifacts/17845479710), 574554239 bytes.
 - SHA-256 reported by GitHub artifact metadata: 1479cc08847819e0a5d4db8e1e1a887e24d22f15c386cc28977430f6b2b67186.
 - Expires 2026-12-28 11:46:55 UTC (14:46:55 Turkey).
-- Debug package: com.decopa.erkvision.debug; source Versions.kt APP_CODE 34, APP_NAME 1.2.0, phone minimum API29, TV minimum API28.
+- Debug package: com.decopa.erkvision.debug; actual app build files use EphyraVersion.kt NAME 2.11.1, CODE 2110100 (both debug targets), TV_CODE 2110101 (TV release only); phone minimum API29, TV minimum API28. Upstream Versions.APP_* values are not used for the app version.
 - Eight per-ABI APKs; exact artifact audit 51780625875 succeeded. No production release signing.
 - Actual phone 16 KiB 5/5 ZIP and closed TMDB inspection: 51780215039. Stock TV guard and closed TMDB inspection: 51780215020. These emulator results do not establish hardware acceptance.
 
