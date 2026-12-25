@@ -80,6 +80,10 @@ jobs:
           mkdir -p evidence
           printf '%s\n' "$TV_IMAGE" > evidence/image.txt
           ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "$TV_IMAGE" erkvision-alt-tv
+          # Child script exports do not propagate to this shell; GITHUB_PATH
+          # only affects subsequent steps.
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          command -v adb
           bash harness/ci/prepare-tv-emulator.sh
           test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
           adb shell pm list features > evidence/features.txt
