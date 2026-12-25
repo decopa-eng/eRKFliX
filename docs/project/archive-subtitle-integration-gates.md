@@ -77,3 +77,6 @@ Revision 45: exact source 31dbc616 qualification 51736182351 SUCCESS, phone/TV L
 
 
 Revision 46: runtime harness audited; now requires empty playback session root rather than only no files, exact system picker ownership, visible selected native track with bounded phone scroll and TV D-pad traversal, and phone HOME cancellation of unresolved chooser with cleanup and unchanged persisted household state. Runtime tied to 51737907762 / main 7e924f12 and exact 31dbc616 qualification manifest; trusted harness revision is default-branch event SHA. Helper/runtime pending. Preview still assembling at inspection, no application source change or new APK accepted.
+
+
+Revision 47: improved helper tests 4 phone + 2 TV passed in 51738490510. Separate test-only API28 branch 6a90d552 from exact 31dbc616 adds non-exported fixture provider and two actual app-context scenarios for content URI selection/private output and unavailable-source retry. 51739038562 pending; no new production code, no change to original APK source. This does not prove external URI grants/revocation or interruption of blocked reads. Branded preview 51737907762 still assembling at inspection; actual ZIP playback gates remain open.
