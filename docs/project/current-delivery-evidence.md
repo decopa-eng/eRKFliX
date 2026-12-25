@@ -453,3 +453,7 @@ F-020 exact [51859686778](https://github.com/decopa-eng/eRKVision/actions/runs/5
 ## Revision 191 — actual adapter build and TrueHD boundary investigation
 
 F-020 actual test PCM adapter [51860417291](https://github.com/decopa-eng/eRKVision/actions/runs/51860417291) instrumentation assembly SUCCESS, Android runtime pending. No normal engine/setting/UI integration or encoded passthrough claim. F-014 TrueHD stereo/5.1 diagnostic bdb34975 measures renderer buffer counters and actual sink consumption, new exact [51861003873](https://github.com/decopa-eng/eRKVision/actions/runs/51861003873) queued; prior stereo failure remains open and 15/16 bounded PCM cases retained. No class/priority change or new package.
+
+## Revision 192 — actual PCM adapter qualified; explicit normal-engine session wiring pending
+
+F-020 [51860417291](https://github.com/decopa-eng/eRKVision/actions/runs/51860417291) SUCCESS four actual test sink cases, 768000 PCM samples compared, OFF and original-request bypass unchanged, active night and centre modes match exact reference. No encoded/physical output or user UI acceptance. Normal ExoEngine explicit session wiring 27054293 retains default upstream sink, opt-in PCM modes separate and tunneling request disabled; actual [51861728454](https://github.com/decopa-eng/eRKVision/actions/runs/51861728454) pending. F-014 boundary test 51861003873 assembly passed, runtime pending. No evidence-class/priority change or new package.
