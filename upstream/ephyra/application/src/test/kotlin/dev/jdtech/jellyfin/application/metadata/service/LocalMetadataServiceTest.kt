@@ -120,9 +120,29 @@ class LocalMetadataServiceTest {
         val second = f.search(selection)
         f.service.confirm(first, f.movie.id)
         assertFailsWith<IllegalStateException> { f.service.confirm(second, f.other.id) }
+        f.profiles.changePin("1", null, "1234")
         val next = f.search(f.service.open(f.scope))
         f.profiles.lockActive()
+        assertFailsWith<IllegalArgumentException> { f.service.confirm(next, f.other.id) }
+        f.profiles.unlockAndSelect("1", "1234")
         assertFailsWith<IllegalStateException> { f.service.confirm(next, f.other.id) }
         assertEquals(f.movie.id, f.bindings.find(f.scope))
+    }
+
+    @Test fun profileSwitchDuringSearchDiscardsReturnedResults() = runBlocking {
+        val f = Fixture(); f.init(); f.service.enable()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        f.response = { started.complete(Unit); release.await(); listOf(f.movie) }
+        supervisorScope {
+            val selection = f.service.open(f.scope)
+            val task = async(start = CoroutineStart.UNDISPATCHED) { f.search(selection) }
+            try {
+                withTimeout(5000) { started.await() }
+                f.profiles.select("2")
+            } finally { release.complete(Unit) }
+            assertFailsWith<IllegalArgumentException> { task.await() }
+        }
+        assertNull(f.bindings.find(f.scope))
     }
 }
