@@ -36,6 +36,15 @@ jobs:
           git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          # Exact previously reviewed UI and decoder harness bytes, not mutable main behavior.
+          test "$(git -C harness hash-object ci/jellyfin-decoder-evidence.py)" = 0d0228935a5202a5e54da3e981e8da9200e62ab9
+          test "$(git -C harness hash-object ci/jellyfin-version-phone-smoke.py)" = e5130cc0a429d20c978b315a6d0c090e982cb688
+          test "$(git -C harness hash-object ci/jellyfin-version-tv-smoke.py)" = b667c8d763ae77810f9c0f936c827b554fc439e9
+          test "$(git -C harness hash-object ci/jellyfin-phone-smoke.py)" = 0254a452a41fbd49e038554a332b3eabdc09c56e
+          test "$(git -C harness hash-object ci/jellyfin-tv-smoke.py)" = d8f50ac2c1ef23fce26dd696a27c41b03fdfdc10
+          test "$(git -C harness hash-object ci/phone-profile-smoke.py)" = 04b3bb9c39fb8243eac0592758d9a5de22f827cf
+          test "$(git -C harness hash-object ci/tv-profile-smoke.py)" = 15de8aa72407efc001b7a006c6dda2e5ccba6639
+          test "$(git -C harness hash-object ci/jellyfin-cross-device-smoke.py)" = 9399c207d729d4327977e86cf2e0086a5fb06777
           git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           git -C project checkout --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
