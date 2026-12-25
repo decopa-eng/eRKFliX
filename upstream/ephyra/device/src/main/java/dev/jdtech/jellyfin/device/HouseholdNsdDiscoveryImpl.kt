@@ -137,7 +137,8 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
             }
             override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
             override fun onDiscoveryStopped(serviceType: String) {
-                if (!found.isCompleted) found.complete(null)
+                // Browsing stops as soon as a candidate is found; allow async resolution to finish.
+                if (!resolving.get() && !found.isCompleted) found.complete(null)
             }
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
                 found.completeExceptionally(
@@ -240,10 +241,12 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
 
     private suspend fun discoverLegacy(): HouseholdPeerDiscovery.Peer? {
         val found = kotlinx.coroutines.CompletableDeferred<HouseholdPeerDiscovery.Peer?>()
+        val resolving = AtomicBoolean(false)
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) = Unit
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                 if (!serviceInfo.serviceName.startsWith(HouseholdNsdContract.SERVICE_NAME, ignoreCase = true)) return
+                if (!resolving.compareAndSet(false, true)) return
                 runCatching { nsd.stopServiceDiscovery(this) }
                 val resolve = object : NsdManager.ResolveListener {
                     override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
