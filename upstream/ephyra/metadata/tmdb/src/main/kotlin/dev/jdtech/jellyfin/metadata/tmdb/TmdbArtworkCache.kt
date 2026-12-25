@@ -50,14 +50,21 @@ class TmdbArtworkCache(
     private fun inventory(): List<File> {
         initialize()
         val owned = ArrayList<File>()
+        val abandoned = ArrayList<java.nio.file.Path>()
         Files.newDirectoryStream(root.toPath()).use { entries ->
             for (entry in entries) {
-                check(namePattern.matches(entry.fileName.toString()) &&
+                check(owned.size + abandoned.size < 256 &&
                     Files.isRegularFile(entry, NOFOLLOW_LINKS)) { "Unexpected artwork cache entry" }
-                check(owned.size < 256) { "Artwork cache inventory exceeds limit" }
-                owned.add(entry.toFile())
+                val name = entry.fileName.toString()
+                when {
+                    namePattern.matches(name) -> owned.add(entry.toFile())
+                    Regex("\\.art-[0-9]{1,20}\\.pending").matches(name) -> abandoned.add(entry)
+                    else -> error("Unexpected artwork cache entry")
+                }
             }
         }
+        // Validate the whole inventory before removing any abandoned atomic write.
+        abandoned.forEach { Files.delete(it) }
         return owned
     }
 

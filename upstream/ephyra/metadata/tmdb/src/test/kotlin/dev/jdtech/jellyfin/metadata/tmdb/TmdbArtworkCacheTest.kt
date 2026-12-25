@@ -56,6 +56,21 @@ class TmdbArtworkCacheTest {
         assertEquals("keep", unrelated.readText())
     }
 
+    @Test fun abandonedAtomicWriteIsRecoveredButForeignFileIsNotRemoved() {
+        val c = cache()
+        c.put(url("valid"), image(1))
+        val root = dir.resolve("art")
+        val pending = root.resolve(".art-123.pending")
+        Files.write(pending, byteArrayOf(1))
+        val foreign = root.resolve("foreign")
+        Files.writeString(foreign, "keep")
+        assertFails { c.read(url("valid")) }
+        assertTrue(Files.exists(pending))
+        Files.delete(foreign)
+        assertContentEquals(image(1), c.read(url("valid")))
+        assertFalse(Files.exists(pending))
+    }
+
     @Test fun unexpectedFileOrSymlinkFailsClosed() {
         val c = cache()
         c.put(url("valid"), image(1))
