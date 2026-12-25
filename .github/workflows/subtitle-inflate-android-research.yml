@@ -34,7 +34,8 @@ jobs:
           java -Xmx64m -cp "$RUNNER_TEMP/probe-classes" SubtitleInflateProbe | tee evidence/desktop.txt
           grep -Fx 'PASS 15 selected DEFLATE extent checks (research only)' evidence/desktop.txt
           java -Xmx64m -cp "$RUNNER_TEMP/probe-classes" SubtitleZip32Probe | tee evidence/desktop-zip32.txt
-          grep -E '^PASS ZIP32 selected-entry research checks=[0-9]+ truncations=[0-9]+$' evidence/desktop-zip32.txt
+          grep -Fx 'PASS ZIP32 selected-entry research checks=356 truncations=334' evidence/desktop-zip32.txt
+          grep -Fx 'PASS staged ZIP32 checks=11' evidence/desktop-zip32.txt
           jar cf "$RUNNER_TEMP/probe.jar" -C "$RUNNER_TEMP/probe-classes" .
           d8="$(find "$ANDROID_HOME/build-tools" -type f -name d8 | sort -V | tail -1)"
           test -x "$d8"
@@ -49,8 +50,9 @@ jobs:
           adb push "$RUNNER_TEMP/probe.zip" /data/local/tmp/erkvision-inflate-probe.zip
           timeout 60 adb shell 'CLASSPATH=/data/local/tmp/erkvision-inflate-probe.zip app_process /system/bin SubtitleInflateProbe' | tr -d '\r' | tee evidence/android.txt
           grep -Fx 'PASS 15 selected DEFLATE extent checks (research only)' evidence/android.txt
-          timeout 60 adb shell 'CLASSPATH=/data/local/tmp/erkvision-inflate-probe.zip app_process /system/bin SubtitleZip32Probe' | tr -d '\r' | tee evidence/android-zip32.txt
-          grep -E '^PASS ZIP32 selected-entry research checks=[0-9]+ truncations=[0-9]+$' evidence/android-zip32.txt
+          timeout 60 adb shell 'CLASSPATH=/data/local/tmp/erkvision-inflate-probe.zip app_process /system/bin SubtitleZip32Probe /data/local/tmp' | tr -d '\r' | tee evidence/android-zip32.txt
+          grep -Fx 'PASS ZIP32 selected-entry research checks=356 truncations=334' evidence/android-zip32.txt
+          grep -Fx 'PASS staged ZIP32 checks=11' evidence/android-zip32.txt
       - name: Remove synthetic probe and stop disposable emulator
         if: always()
         run: |
