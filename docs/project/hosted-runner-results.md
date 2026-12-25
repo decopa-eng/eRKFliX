@@ -578,3 +578,8 @@ Revision 28: bounded RAR framing [51717482120](https://github.com/decopa-eng/eRK
 
 
 Revision 29: RAR exact limits [51717846598](https://github.com/decopa-eng/eRKVision/actions/runs/51717846598) SUCCESS 249/249. Added separate strict SRT-only entry metadata mode with dictionary/decoded/type/name/collision limits, 26 checks, official RAR5 field spec cited; CI pending, not product admission. Exact new APK replays running; no repeat build or changes to accepted APK.
+
+
+## Pairing acceptance closed on exact combined candidate — 2026-12-25
+
+[51717931491](https://github.com/decopa-eng/eRKVision/actions/runs/51717931491) SUCCESS job 159877363604, source 2c8d66c5 preview 51714952825. Actual UI passed all four markers: invitation from selected media, canceled invite returns unpaired after reopen, same loopback listener reuse, canceled foreground invite preserves original local archive. This resolves the previously observed cancel-visible-failure gate in synthetic emulator; physical two-device behavior not inferred. TV [51717931337](https://github.com/decopa-eng/eRKVision/actions/runs/51717931337) still in progress. RAR preflight 275/275 confirmed, new bounded composition matrix pending. No app source change or repeat build.

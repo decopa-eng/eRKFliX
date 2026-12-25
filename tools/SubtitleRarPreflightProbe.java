@@ -34,14 +34,26 @@ public final class SubtitleRarPreflightProbe {
             throw new IOException("vint overflow");
         }
     }
+    static final class Metadata {
+        final String name;
+        final long packed,decoded,crc;
+        Metadata(String name,long packed,long decoded,long crc){
+            this.name=name;this.packed=packed;this.decoded=decoded;this.crc=crc;
+        }
+    }
     static final class Result {
         final int family,files;final long headerBytes;
-        Result(int f,int n,long h){family=f;files=n;headerBytes=h;}
+        final List<Metadata> entries;
+        Result(int f,int n,long h,EntryPolicy policy){
+            family=f;files=n;headerBytes=h;
+            entries=policy==null?Collections.emptyList():Collections.unmodifiableList(new ArrayList<>(policy.entries));
+        }
     }
     static final class EntryPolicy {
         final Set<String> names=new HashSet<>();
+        final List<Metadata> entries=new ArrayList<>();
         long total;
-        void entry(long packed,long decoded,long attr,long host,long method,byte[] raw,boolean utf8)throws IOException{
+        void entry(long packed,long decoded,long attr,long host,long method,long crc,byte[] raw,boolean utf8)throws IOException{
             need(host==1&&attr<=0xffff&&(attr&0xf000)==0x8000,"regular Unix file");
             need(decoded>0&&decoded<=4L*1024*1024&&decoded<=packed*200&&decoded<=64L*1024*1024-total,"decoded budget");
             need(method!=0||packed==decoded,"STORE extent");
@@ -65,18 +77,19 @@ public final class SubtitleRarPreflightProbe {
             need(key.endsWith(".srt"),"SRT-only subset");
             for(String other:names)need(!key.equals(other)&&!key.startsWith(other+"/")&&!other.startsWith(key+"/"),"name collision");
             names.add(key);total+=decoded;
+            entries.add(new Metadata(name,packed,decoded,crc));
         }
         void rar4(byte[] h,long packed)throws IOException{
             int version=h[24]&255,method=h[25]&255;
             need(version==29&&method>=0x30&&method<=0x35,"legacy method/version");
-            entry(packed,u32(h,11),u32(h,28),(h[15]&255)==3?1:0,method-0x30,Arrays.copyOfRange(h,32,h.length),false);
+            entry(packed,u32(h,11),u32(h,28),(h[15]&255)==3?1:0,method-0x30,u32(h,16),Arrays.copyOfRange(h,32,h.length),false);
         }
         void rar5(Cursor v,long packed)throws IOException{
             long flags=v.vint();
             need(flags==4||flags==6,"file CRC/size flags");
             long decoded=v.vint(),attr=v.vint();
             if((flags&2)!=0){need(v.pos<=v.b.length-4,"mtime extent");v.pos+=4;}
-            need(v.pos<=v.b.length-4,"data CRC extent");v.pos+=4;
+            need(v.pos<=v.b.length-4,"data CRC extent");long crc=u32(v.b,v.pos);v.pos+=4;
             long comp=v.vint();
             // Version 0 only, no solid, no reserved/RAR7-specific bits.
             long method=(comp>>>7)&7,dict=(comp>>>10)&31;
@@ -84,7 +97,7 @@ public final class SubtitleRarPreflightProbe {
             need(dict<=7,"dictionary budget");
             long host=v.vint(),length=v.vint();
             need(length>0&&length<=512&&length==v.b.length-v.pos,"name extent");
-            entry(packed,decoded,attr,host,method,Arrays.copyOfRange(v.b,v.pos,v.b.length),true);
+            entry(packed,decoded,attr,host,method,crc,Arrays.copyOfRange(v.b,v.pos,v.b.length),true);
         }
     }
     static Result scan(File input)throws IOException{return scan(input,false);}
@@ -119,7 +132,7 @@ public final class SubtitleRarPreflightProbe {
                         files++;
                     }else if(type==0x7b){
                         need(blocks>1&&files>0&&flags==0x4000&&size==7&&f.getFilePointer()==end,"end policy");
-                        return new Result(family,files,budget);
+                        return new Result(family,files,budget,policy);
                     }else throw new IOException("unknown block");
                 }else{
                     byte[] sum=read(f,4,end);
@@ -149,7 +162,7 @@ public final class SubtitleRarPreflightProbe {
                         files++;
                     }else if(type==5){
                         need(blocks>1&&files>0&&flags==0&&v.vint()==0&&v.pos==body.length&&f.getFilePointer()==end,"end policy");
-                        return new Result(family,files,budget);
+                        return new Result(family,files,budget,policy);
                     }else throw new IOException("unknown block");
                 }
                 need(files<=512&&data<=end-f.getFilePointer(),"data extent");

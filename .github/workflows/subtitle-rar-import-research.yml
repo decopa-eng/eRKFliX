@@ -1,0 +1,98 @@
+name: Strict RAR to SRT composition research
+on:
+  push:
+    branches: [main]
+    paths: ['tools/SubtitleRarImportProbe.java', '.github/workflows/subtitle-rar-import-research.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 35]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact research fixture
+        run: |
+          set -euo pipefail
+          git init research
+          git -C research fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C research checkout --detach FETCH_HEAD
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Retrieve exact research dependencies and record digests
+        run: |
+          set -euo pipefail
+          mkdir -p deps evidence classes
+          base=https://repo.maven.apache.org/maven2
+          for path in com/github/junrar/junrar/8.1.2/junrar-8.1.2.jar org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar; do
+            file="${path##*/}"
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$path" -o "deps/$file"
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$path.sha1" -o "deps/$file.sha1"
+            sum="$(cat "deps/$file.sha1")"
+            [[ "$sum" =~ ^[a-fA-F0-9]{40}$ ]]
+            printf '%s  %s\n' "$sum" "deps/$file" | sha1sum -c -
+          done
+          printf '%s  %s\n' '6f8204a7fa257af3fb127d0d71176bc5f55d9a572fc576d02d67bf79def19b15' deps/junrar-8.1.2.jar '7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832' deps/slf4j-api-2.0.17.jar | sha256sum -c -
+          sha256sum deps/*.jar | tee evidence/dependency-sha256.txt
+          wc -c deps/*.jar | tee evidence/jar-size.txt
+      - name: Generate exact synthetic RAR subtitle fixtures and compile
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          python3 research/tools/subtitle-rar-fixtures.py fixtures
+          python3 - <<'PY'
+          import importlib.util, pathlib
+          p=pathlib.Path("research/tools/subtitle-rar-reader-probe.py")
+          spec=importlib.util.spec_from_file_location("fixtures",p)
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          for version in (4,5):
+              for label,data in (("bad-srt",b"not a subtitle"),("bad-utf8",b"\xc0\xaf")):
+                  pathlib.Path(f"fixtures/{version}-{label}.rar").write_bytes(m.archive(version,data=data))
+          PY
+          javac --release 8 -encoding UTF-8 -cp 'deps/*' -d classes research/tools/SubtitleJunrarProbe.java research/tools/SubtitleRarPreflightProbe.java research/tools/SubtitleInflateProbe.java research/tools/SubtitleZip32Probe.java research/tools/SubtitleTextProbe.java research/tools/SubtitleImportProbe.java research/tools/SubtitleRarImportProbe.java
+          timeout 30 java -Xmx64m -cp 'classes:deps/*' SubtitleRarImportProbe fixtures | tee evidence/composition.txt
+          grep -Fx 'PASS RAR-to-SRT composition checks=26' evidence/composition.txt
+      - name: Convert exact managed dependencies and probes to Android DEX
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          jar cf "$RUNNER_TEMP/junrar-probe.jar" -C classes .
+          d8="$(find "$ANDROID_HOME/build-tools" -type f -name d8 | sort -V | tail -1)"
+          platform="$(find "$ANDROID_HOME/platforms" -type f -name android.jar | sort -V | tail -1)"
+          test -x "$d8"
+          test -s "$platform"
+          "$d8" --min-api 28 --lib "$platform" --output "$RUNNER_TEMP/junrar-probe.zip" "$RUNNER_TEMP/junrar-probe.jar" deps/junrar-8.1.2.jar deps/slf4j-api-2.0.17.jar
+          test -s "$RUNNER_TEMP/junrar-probe.zip"
+          unzip -l "$RUNNER_TEMP/junrar-probe.zip" | tee evidence/dex-contents.txt
+          unzip -Z1 "$RUNNER_TEMP/junrar-probe.zip" | grep -Fx 'classes.dex'
+          wc -c "$RUNNER_TEMP/junrar-probe.zip" | tee evidence/dex-zip-size.txt
+      - name: Boot exact Android API image
+        run: bash research/ci/boot-android-emulator.sh "system-images;android-${{ matrix.api }};google_apis;x86_64" erkvision-junrar-probe
+      - name: Verify actual Android RAR and ZIP normalization composition
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "${{ matrix.api }}"
+          remote=/data/local/tmp/erkvision-junrar-research
+          adb shell mkdir "$remote"
+          adb push "$RUNNER_TEMP/junrar-probe.zip" "$remote/probe.zip"
+          adb push fixtures "$remote/"
+          timeout 60 adb shell "CLASSPATH=$remote/probe.zip app_process /system/bin SubtitleRarImportProbe $remote/fixtures" | tr -d '\r' | tee evidence/android-composition.txt
+          grep -Fx 'PASS RAR-to-SRT composition checks=26' evidence/android-composition.txt
+      - name: Remove synthetic research files and stop emulator
+        if: always()
+        run: |
+          timeout 10 adb shell rm -rf /data/local/tmp/erkvision-junrar-research || true
+          timeout 10 adb emu kill || true
+      - name: Preserve research evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rar-srt-composition-api-${{ matrix.api }}
+          path: evidence/
+          retention-days: 3
