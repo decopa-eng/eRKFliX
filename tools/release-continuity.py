@@ -34,12 +34,12 @@ def certificate(report):
         raise ValueError("APK signature verification failed")
     if re.findall(r"(?m)^Number of signers: (\d+)\s*$", report) != ["1"]:
         raise ValueError("Expected exactly one signer")
-    if not re.search(r"(?m)^Verified using v(?:2|3|3\.1) scheme \(APK Signature Scheme v(?:2|3|3\.1)\): true\r?$", report):
+    if not re.search(r"(?m)^Verified using (v2|v3|v3\.1) scheme \(APK Signature Scheme \1\): true\r?$", report):
         raise ValueError("Verified modern APK signature required")
     lines = re.findall(r"(?m)^.* certificate SHA-256 digest:.*$", report)
     digests = []
     for line in lines:
-        match = re.fullmatch(r"(?:Signer #1|V[123](?:\.1)? Signer:) certificate SHA-256 digest: ("+HEX+r")[ \t]*\r?", line)
+        match = re.fullmatch(r"(?:Signer #1|V[12] Signer:|V3(?:\.[01])? Signer:) certificate SHA-256 digest: ("+HEX+r")[ \t]*\r?", line)
         if not match:
             raise ValueError("Unrecognized signer report")
         digests.append(match[1].lower())
@@ -60,7 +60,7 @@ def identity(badging, manifest):
         raise ValueError("Instrumentation APK is not a release")
     if not re.search(r"(?m)^\s*E: manifest(?:\s|$)",manifest):
         raise ValueError("Missing manifest evidence")
-    abi_lines = re.findall(r"(?m)^native-code: (.+)$",badging)
+    abi_lines = [line.strip() for line in re.findall(r"(?m)^native-code: (.+)$",badging)]
     if len(abi_lines) != 1 or not re.fullmatch(r"'[a-z0-9_-]+'",abi_lines[0]):
         raise ValueError("Exactly one native ABI required")
     abi = abi_lines[0][1:-1]
@@ -139,6 +139,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(certificate(report),"a"*64)
         self.assertEqual(certificate(report.replace("V2 Signer:","Signer #1")),"a"*64)
         self.assertEqual(certificate(report.replace("v2","v3").replace("V2 Signer:","V3 Signer:")),"a"*64)
+        # Exact modern prefix from actual SDK run 51792985686.
+        actual = ("Verifies\nVerified using v2 scheme (APK Signature Scheme v2): false\n"
+                  "Verified using v3 scheme (APK Signature Scheme v3): true\n"
+                  "Number of signers: 1\nV3.0 Signer: certificate SHA-256 digest: "
+                  "9233e6de66fbafee73a914c3ce82709c3f92b6f25a8781b6acb46c1be23fc8bf\n")
+        self.assertEqual(certificate(actual),"9233e6de66fbafee73a914c3ce82709c3f92b6f25a8781b6acb46c1be23fc8bf")
         self.assertEqual(certificate(report+"V3 Signer: certificate SHA-256 digest: "+"a"*64+"\n"),"a"*64)
     def test_signer_rejections(self):
         report=self.report()
