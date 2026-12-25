@@ -35,6 +35,14 @@ PREVIEWS = {
         "qualification": "51798002458",
         "signer": "69f77e3e683f494b0995838de9b7e34b334d34c819a33e78f495a27ca1dc1e10",
     },
+    "video": {
+        "source": "9227e097c3a9cbeef35051b1d95a60c2e4940844",
+        "artifact": 17860631023,
+        "sha256": "e45aff65e5fa1840667d29500d6d9c37aa1acbac6f59716cc54cb6d1b562f1eb",
+        "size": 574665724,
+        "qualification": "51813630906",
+        "signer": "9dcd426ea89da7ebd0c88d0f99253e324edd24c0bb32751f4e15304cba235dc9",
+    },
 }
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 # Exact buildSrc baseline; native translation JNI currently built for these ABIs.
@@ -84,6 +92,11 @@ def verified_manifest(path, preview):
                 metadata.extend([
                     ("PREVIOUS-PREVIEW-SOURCE.txt", PREVIEWS["successor"]["source"]+"\n"),
                     ("SUCCESSOR-QUALIFICATION.txt", "51795361621 legacy-store\n51796192131 paired-store\n51797344206 Android-storage\n51798002458 Android-vault\n"),
+                ])
+            if preview == "video":
+                metadata.extend([
+                    ("PREVIOUS-PREVIEW-SOURCE.txt", PREVIEWS["storage"]["source"]+"\n"),
+                    ("SUCCESSOR-QUALIFICATION.txt", "51804864365 cadence\n51807247733 display-lifecycle\n51811229603 render-state\n51812655933 telemetry-JVM\n51813630906 telemetry-Android\n"),
                 ])
             for name, expected in metadata:
                 if archive.namelist().count(name) != 1 or archive.getinfo(name).file_size > 4096:
@@ -335,9 +348,9 @@ class PreflightTests(unittest.TestCase):
             self.assertEqual(result["preview_artifact"],PREVIEWS[preview]["artifact"])
             self.assertTrue(result["eligible_for_followup"])
         self.assertFalse(collect("tv",shell,{("tv","arm64-v8a"):"b"*64},"successor")["eligible_for_followup"])
-        self.assertEqual(len(PREVIEWS),3)
+        self.assertEqual(len(PREVIEWS),4)
         for field in ("source","artifact","sha256","signer"):
-            self.assertEqual(len({v[field] for v in PREVIEWS.values()}),3)
+            self.assertEqual(len({v[field] for v in PREVIEWS.values()}),4)
         for manifest_arg, preview_arg in ((manifest,None),(None,"prior"),(manifest,"unknown")):
             with self.assertRaises(ValueError):
                 collect("tv",shell,manifest_arg,preview_arg)

@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for spec in 'prior:17845479710' 'successor:17849719604' 'storage:17854456998'; do
+          for spec in 'prior:17845479710' 'successor:17849719604' 'storage:17854456998' 'video:17860631023'; do
             preview="${spec%%:*}"
             artifact="${spec##*:}"
             gh api "repos/decopa-eng/eRKVision/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/exact-preview.zip"
@@ -49,7 +49,7 @@ jobs:
                   pass
               else:
                   raise AssertionError("Wrong preview accepted")
-          print("PASS", preview, "exact archive, eight actual APK hashes and two cross-preview rejections")
+          print("PASS", preview, "exact archive, eight actual APK hashes and three cross-preview rejections")
           PY
             rm "$RUNNER_TEMP/exact-preview.zip"
           done
