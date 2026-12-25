@@ -1,7 +1,5 @@
 package dev.jdtech.jellyfin.player.local.domain
 
-import android.content.Context
-import android.hardware.display.DisplayManager
 import android.view.Display
 import android.view.Window
 import dev.jdtech.jellyfin.application.settings.port.PlayerSettings
@@ -21,88 +19,67 @@ data class DisplayModeCandidate(
 
 class DisplayRefreshRateManager(private val settings: PlayerSettings) {
     private var attachedWindow: WeakReference<Window>? = null
-    private var lastDetectedFrameRate: Float? = null
-    private var appliedModeId: Int? = null
+    private var lease = DisplayModePreferenceLease()
 
+    // All calls originate from the player/UI main thread. A replacement
+    // window gets a fresh lease; a late disposal of the old window is ignored.
     fun attachWindow(window: Window) {
+        if (attachedWindow?.get() === window) return
+        detachWindow()
         attachedWindow = WeakReference(window)
-        lastDetectedFrameRate?.let { fps -> applyMatchingDisplayMode(fps) }
+        lease = DisplayModePreferenceLease()
     }
 
-    fun detachWindow() {
+    fun detachWindow(expected: Window? = null): Boolean {
+        if (expected != null && attachedWindow?.get() !== expected) return false
         reset()
         attachedWindow = null
+        return true
     }
 
-    fun onMediaItemTransition() {
-        lastDetectedFrameRate = null
-        appliedModeId = null
-    }
+    fun onMediaItemTransition() = reset()
 
-    fun onVideoFrameRateDetected(frameRate: Float) {
-        if (!frameRate.isFinite() || frameRate <= 0f) return
-        lastDetectedFrameRate = frameRate
-        applyMatchingDisplayMode(frameRate)
+    fun onVideoFrameRateDetected(frameRate: Float?) {
+        val window = attachedWindow?.get() ?: return
+        if (!settings.matchRefreshRate || frameRate == null || !frameRate.isFinite() || frameRate <= 0f) {
+            reset()
+            return
+        }
+        // Do not guess the default display when this window is not attached,
+        // e.g. during an external-display or Activity transition.
+        val display = window.decorView.display
+        if (display == null) {
+            reset()
+            return
+        }
+        val supportedModes = display.supportedModes?.map { DisplayModeCandidate(it) }.orEmpty()
+        val currentMode = DisplayModeCandidate(display.mode)
+        val target = findBestDisplayMode(supportedModes, currentMode, frameRate)
+        lease.reconcile(window.attributes.preferredDisplayModeId, target?.modeId, currentMode.modeId) {
+            writePreference(window, it)
+        }
     }
 
     /**
-     * "60.0Hz of [60.0, 90.0]": the display's current mode and the rates it supports, for the
-     * playback log. On Android 11+ the current rate also reflects a seamless switch the OS made for
-     * the surface's frame rate hint, so a 120Hz phone playing 24fps should read 48.0 or 24.0 here a
-     * few seconds in (#338).
+     * The actual attached display's current mode and supported rates, not
+     * the requested preferredDisplayModeId or the default display.
      */
     fun describeDisplay(): String? {
-        val window = attachedWindow?.get() ?: return null
-        val display =
-            window.decorView.display
-                ?: (window.context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
-                    ?.getDisplay(Display.DEFAULT_DISPLAY)
-                ?: return null
+        val display = attachedWindow?.get()?.decorView?.display ?: return null
         val supported = display.supportedModes?.map { it.refreshRate }.orEmpty().distinct().sorted()
         return "${display.refreshRate}Hz of $supported"
     }
 
     fun reset() {
         val window = attachedWindow?.get() ?: return
-        val attrs = window.attributes
-        if (attrs.preferredDisplayModeId != 0) {
-            Timber.i("Resetting preferredDisplayModeId to 0 (was ${attrs.preferredDisplayModeId})")
-            attrs.preferredDisplayModeId = 0
-            window.attributes = attrs
-        }
-        appliedModeId = null
+        lease.restore(window.attributes.preferredDisplayModeId) { writePreference(window, it) }
     }
 
-    private fun applyMatchingDisplayMode(frameRate: Float) {
-        if (!settings.matchRefreshRate) {
-            return
-        }
-        val window = attachedWindow?.get() ?: return
-        val display =
-            window.decorView.display
-                ?: (window.context.getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager)
-                    ?.getDisplay(Display.DEFAULT_DISPLAY)
-                ?: return
-
-        val supportedModes = display.supportedModes?.map { DisplayModeCandidate(it) }.orEmpty()
-        val currentMode = DisplayModeCandidate(display.mode)
-
-        val targetMode = findBestDisplayMode(supportedModes, currentMode, frameRate)
-        if (targetMode != null) {
-            val targetModeId = targetMode.modeId
-            if (
-                targetModeId != currentMode.modeId &&
-                    window.attributes.preferredDisplayModeId != targetModeId
-            ) {
-                Timber.i(
-                    "Switching display mode for ${frameRate}fps to mode $targetModeId (${targetMode.refreshRate}Hz, current is ${currentMode.refreshRate}Hz)",
-                )
-                val attrs = window.attributes
-                attrs.preferredDisplayModeId = targetModeId
-                window.attributes = attrs
-                appliedModeId = targetModeId
-            }
-        }
+    private fun writePreference(window: Window, modeId: Int) {
+        val attrs = window.attributes
+        Timber.i("Player display preference ${attrs.preferredDisplayModeId} -> $modeId")
+        attrs.preferredDisplayModeId = modeId
+        window.attributes = attrs
     }
 
     companion object {
@@ -167,3 +144,47 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
         )
     }
 }
+
+/**
+ * Own only a preference that we wrote from the unclaimed (0) value.
+ * A pre-existing explicit preference is not ours. If another writer changes
+ * an owned value, relinquish the lease for this attachment rather than fight
+ * that writer. Equal-valued writes by another owner cannot be detected.
+ */
+internal class DisplayModePreferenceLease {
+    private var owned: Int? = null
+    private var relinquished = false
+
+    fun reconcile(observed: Int, target: Int?, current: Int, write: (Int) -> Unit) {
+        if (relinquished) return
+        if (owned != null && observed != owned) {
+            owned = null
+            relinquished = true
+            return
+        }
+        if (target == null || target <= 0) {
+            restore(observed, write)
+            return
+        }
+        if (owned == null && (observed != 0 || target == current)) return
+        if (observed == target) return
+        write(target)
+        owned = target
+    }
+
+    fun restore(observed: Int, write: (Int) -> Unit) {
+        val previous = owned ?: return
+        if (observed == previous) {
+            write(0)
+        } else {
+            relinquished = true
+        }
+        owned = null
+    }
+}
+
+/** Unknown or conflicting selected video evidence must not change display mode. */
+internal fun unambiguousSelectedFrameRate(rates: List<Float>): Float? =
+    rates.firstOrNull()?.takeIf { first ->
+        first.isFinite() && first > 0f && rates.all { it == first }
+    }

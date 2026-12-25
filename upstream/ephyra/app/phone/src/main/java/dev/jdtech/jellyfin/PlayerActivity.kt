@@ -794,8 +794,6 @@ class PlayerActivity : BasePlayerActivity() {
         setContentView(binding.root)
         applyPlayerDimens()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        viewModel.attachWindow(window)
-
         binding.playerView.player = viewModel.player
         binding.playerView.setControllerVisibilityListener(
             PlayerView.ControllerVisibilityListener { visibility ->
@@ -1793,6 +1791,7 @@ class PlayerActivity : BasePlayerActivity() {
     override fun onStart() {
         super.onStart()
         viewModel.setVideoEnabled(true)
+        viewModel.attachWindow(window)
     }
 
     override fun onResume() {
@@ -1805,6 +1804,7 @@ class PlayerActivity : BasePlayerActivity() {
     }
 
     override fun onStop() {
+        viewModel.detachWindow(window)
         super.onStop()
         // Background audio: keep playing without a picture. The player stays attached to
         // PlayerView: detaching it drops mpv's surface callbacks and closes the shutter.
@@ -1814,7 +1814,7 @@ class PlayerActivity : BasePlayerActivity() {
     }
 
     override fun onDestroy() {
-        viewModel.detachWindow()
+        viewModel.detachWindow(window)
         // Cancel both trickplay MainScopes so any in-flight tile fetches don't outlive the
         // activity. onDestroy is the right hook here: previewScrubListener and
         // playerGestureHelper are bound to this activity's view hierarchy (binding,

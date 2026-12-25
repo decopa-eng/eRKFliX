@@ -80,6 +80,7 @@ import dev.jdtech.jellyfin.player.local.PlayerTexts
 import dev.jdtech.jellyfin.player.local.R
 import dev.jdtech.jellyfin.player.local.domain.AutoSyncSubtitleCueParser
 import dev.jdtech.jellyfin.player.local.domain.DisplayRefreshRateManager
+import dev.jdtech.jellyfin.player.local.domain.unambiguousSelectedFrameRate
 import dev.jdtech.jellyfin.player.local.domain.NeighbourLoader
 import dev.jdtech.jellyfin.player.local.domain.NetworkRecovery
 import dev.jdtech.jellyfin.player.local.domain.NowPlaying
@@ -354,6 +355,7 @@ constructor(
 
     private val displayRefreshRateManager = DisplayRefreshRateManager(playerSettings)
     private var loggedDisplayFrameRate: Float? = null
+    private var displayRateLogJob: Job? = null
     var playWhenReady = true
     private var currentMediaItemIndex = savedStateHandle["mediaItemIndex"] ?: 0
     private var playbackPosition: Long = savedStateHandle["position"] ?: 0
@@ -728,11 +730,13 @@ constructor(
     }
 
     fun attachWindow(window: Window) {
+        clearDisplayRateLog()
         displayRefreshRateManager.attachWindow(window)
+        handleDisplayRefreshRate(player.currentTracks)
     }
 
-    fun detachWindow() {
-        displayRefreshRateManager.detachWindow()
+    fun detachWindow(window: Window) {
+        if (displayRefreshRateManager.detachWindow(window)) clearDisplayRateLog()
     }
 
     fun initializePlayer(
@@ -898,6 +902,10 @@ constructor(
     fun setVideoEnabled(enabled: Boolean) {
         val isEnabled = C.TRACK_TYPE_VIDEO !in player.trackSelectionParameters.disabledTrackTypes
         if (isEnabled == enabled) return
+        if (!enabled) {
+            displayRefreshRateManager.reset()
+            clearDisplayRateLog()
+        }
         player.trackSelectionParameters =
             player.trackSelectionParameters
                 .buildUpon()
@@ -909,6 +917,7 @@ constructor(
         // CE (#450): nothing loads again once the player is closing.
         endNetworkWait()
         displayRefreshRateManager.reset()
+        clearDisplayRateLog()
         // Take the exact position, then clear the snapshot so a transition fired while releasing
         // cannot report the same item a second time.
         refreshPlayingSnapshot()
@@ -1095,7 +1104,7 @@ constructor(
         }
         clearSubtitleCues()
         displayRefreshRateManager.onMediaItemTransition()
-        loggedDisplayFrameRate = null
+        clearDisplayRateLog()
         // CE (#450): another item: no reload of the one that lost its connection.
         if (networkRecovery.isWaiting) endNetworkWait()
         savedStateHandle["mediaItemIndex"] = player.currentMediaItemIndex
@@ -1643,12 +1652,15 @@ constructor(
         when (state) {
             ExoPlayer.STATE_IDLE -> {
                 stateString = "ExoPlayer.STATE_IDLE      -"
+                displayRefreshRateManager.reset()
+                clearDisplayRateLog()
             }
             ExoPlayer.STATE_BUFFERING -> {
                 stateString = "ExoPlayer.STATE_BUFFERING -"
             }
             ExoPlayer.STATE_READY -> {
                 stateString = "ExoPlayer.STATE_READY     -"
+                handleDisplayRefreshRate(player.currentTracks)
                 // CE (#450): loaded again after the connection was lost.
                 if (networkRecovery.isWaiting) endNetworkWait()
                 // CE (#619): mpv sets sub-delay back to 0 whenever it loads a file, also a reload
@@ -1666,6 +1678,7 @@ constructor(
             ExoPlayer.STATE_ENDED -> {
                 stateString = "ExoPlayer.STATE_ENDED     -"
                 displayRefreshRateManager.reset()
+                clearDisplayRateLog()
                 eventsChannel.trySend(PlayerEvents.NavigateBack)
             }
         }
@@ -1673,10 +1686,24 @@ constructor(
     }
 
     private fun handleDisplayRefreshRate(tracks: Tracks) {
-        val format = extractVideoFormat(tracks)
-        val frameRate = format?.frameRate?.takeIf { it > 0f && !it.isNaN() } ?: return
+        val frameRate = if (
+            player.currentMediaItem != null &&
+            player.playbackState != ExoPlayer.STATE_IDLE &&
+            player.playbackState != ExoPlayer.STATE_ENDED &&
+            C.TRACK_TYPE_VIDEO !in player.trackSelectionParameters.disabledTrackTypes
+        ) {
+            unambiguousSelectedFrameRate(buildList {
+                for (group in tracks.groups) {
+                    if (group.type == C.TRACK_TYPE_VIDEO) {
+                        for (i in 0 until group.length) {
+                            if (group.isTrackSelected(i)) add(group.getTrackFormat(i).frameRate)
+                        }
+                    }
+                }
+            })
+        } else null
         displayRefreshRateManager.onVideoFrameRateDetected(frameRate)
-        logDisplayRefreshRate(frameRate)
+        if (frameRate == null) clearDisplayRateLog() else logDisplayRefreshRate(frameRate)
     }
 
     /**
@@ -1688,9 +1715,10 @@ constructor(
     private fun logDisplayRefreshRate(frameRate: Float) {
         if (frameRate == loggedDisplayFrameRate) return
         val before = displayRefreshRateManager.describeDisplay() ?: return
+        clearDisplayRateLog()
         loggedDisplayFrameRate = frameRate
         Timber.i("Video ${frameRate}fps, display $before")
-        viewModelScope.launch {
+        displayRateLogJob = viewModelScope.launch {
             delay(DISPLAY_RATE_LOG_DELAY_MS)
             val after = displayRefreshRateManager.describeDisplay() ?: return@launch
             Timber.i(
@@ -1699,30 +1727,10 @@ constructor(
         }
     }
 
-    private fun extractVideoFormat(tracks: Tracks): Format? {
-        for (group in tracks.groups) {
-            if (group.type == C.TRACK_TYPE_VIDEO) {
-                for (i in 0 until group.length) {
-                    if (group.isTrackSelected(i)) {
-                        val format = group.getTrackFormat(i)
-                        if (format.frameRate > 0f && !format.frameRate.isNaN()) {
-                            return format
-                        }
-                    }
-                }
-            }
-        }
-        for (group in tracks.groups) {
-            if (group.type == C.TRACK_TYPE_VIDEO) {
-                for (i in 0 until group.length) {
-                    val format = group.getTrackFormat(i)
-                    if (format.frameRate > 0f && !format.frameRate.isNaN()) {
-                        return format
-                    }
-                }
-            }
-        }
-        return null
+    private fun clearDisplayRateLog() {
+        displayRateLogJob?.cancel()
+        displayRateLogJob = null
+        loggedDisplayFrameRate = null
     }
 
     override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
@@ -1733,6 +1741,7 @@ constructor(
         super.onCleared()
         Timber.d("Clearing Player ViewModel")
         displayRefreshRateManager.detachWindow()
+        clearDisplayRateLog()
         releasePlayer()
         deviceSubtitles.close()
         playbackLog.end()

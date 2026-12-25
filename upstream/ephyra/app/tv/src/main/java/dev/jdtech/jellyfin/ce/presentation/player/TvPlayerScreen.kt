@@ -225,11 +225,22 @@ fun TvPlayerScreen(
     }
 
     val window = remember(context) { context.findActivity()?.window }
-    DisposableEffect(window) {
-        if (window != null) {
-            viewModel.attachWindow(window)
+    val displayLifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(window, displayLifecycle, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (window != null) {
+                when (event) {
+                    Lifecycle.Event.ON_START -> viewModel.attachWindow(window)
+                    Lifecycle.Event.ON_STOP -> viewModel.detachWindow(window)
+                    else -> Unit
+                }
+            }
         }
-        onDispose { viewModel.detachWindow() }
+        displayLifecycle.addObserver(observer)
+        onDispose {
+            displayLifecycle.removeObserver(observer)
+            if (window != null) viewModel.detachWindow(window)
+        }
     }
 
     // The media session is owned by PlayerViewModel; building a second one here would crash,
