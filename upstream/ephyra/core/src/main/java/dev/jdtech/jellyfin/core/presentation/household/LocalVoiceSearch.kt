@@ -27,12 +27,33 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.jdtech.jellyfin.application.device.port.RuntimePermissions
 import dev.jdtech.jellyfin.core.R
 import kotlinx.coroutines.delay
+import java.text.Normalizer
 
 /** A transient search query, never a persisted transcript. */
 internal fun localVoiceQuery(results: List<String>?): String? =
-    results.orEmpty().asSequence()
-        .map { it.filterNot(Char::isISOControl).trim() }
+    results.orEmpty().asSequence().take(3)
+        .filter { it.length <= 720 }
+        .map { raw ->
+            Normalizer.normalize(raw.filterNot {
+                it.isISOControl() || Character.getType(it) == Character.FORMAT.toInt()
+            }.trim(), Normalizer.Form.NFC)
+        }
         .firstOrNull { it.isNotBlank() && it.length <= 180 }
+
+/** Main-thread session identity. Invalidate before calling platform cancellation,
+ * so late or reentrant callbacks cannot update a different search. */
+internal class LocalVoiceSession {
+    private var active: Any? = null
+    fun begin(): Any {
+        check(active == null)
+        return Any().also { active = it }
+    }
+    fun isCurrent(token: Any): Boolean = active === token
+    fun cancel() { active = null }
+}
+
+internal fun localVoiceAllowed(enabled: Boolean, resumed: Boolean, granted: Boolean): Boolean =
+    enabled && resumed && granted
 
 /** Phone-only, explicit, bounded on-device recognition. No default/cloud recognizer. */
 @Composable
@@ -44,18 +65,21 @@ internal fun LocalVoiceSearch(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val available = remember(context) {
-        Build.VERSION.SDK_INT >= 31 && runCatching {
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
-        }.getOrDefault(false)
-    }
-    if (!available) return
+    fun availableNow(): Boolean = Build.VERSION.SDK_INT >= 31 && runCatching {
+        SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    }.getOrDefault(false)
+    var available by remember(context, lifecycle) { mutableStateOf(availableNow()) }
+    var resumed by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     val currentQuery by rememberUpdatedState(onQuery)
     val currentlyEnabled by rememberUpdatedState(enabled)
-    var recognizer by remember(profileId) { mutableStateOf<SpeechRecognizer?>(null) }
-    var message by remember(profileId) { mutableStateOf<Int?>(null) }
+    val currentProfile by rememberUpdatedState(profileId)
+    val currentPermissions by rememberUpdatedState(permissions)
+    val gate = remember(profileId, context, lifecycle) { LocalVoiceSession() }
+    var recognizer by remember(gate) { mutableStateOf<SpeechRecognizer?>(null) }
+    var message by remember(gate) { mutableStateOf<Int?>(null) }
 
     fun stop() {
+        gate.cancel()
         val previous = recognizer ?: return
         recognizer = null
         runCatching { previous.cancel() }
@@ -64,11 +88,23 @@ internal fun LocalVoiceSearch(
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         // Permission approval alone must not start recording.
-        message = if (granted) R.string.erk_voice_ready else R.string.erk_voice_permission_denied
+        if (currentlyEnabled && currentProfile == profileId) {
+            message = if (granted) R.string.erk_voice_ready else R.string.erk_voice_permission_denied
+        }
     }
-    DisposableEffect(profileId, lifecycle) {
+    DisposableEffect(gate, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) stop()
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    resumed = true
+                    available = availableNow()
+                }
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_DESTROY -> {
+                    resumed = false
+                    stop()
+                }
+                else -> Unit
+            }
         }
         lifecycle.addObserver(observer)
         onDispose {
@@ -76,24 +112,34 @@ internal fun LocalVoiceSearch(
             stop()
         }
     }
-    LaunchedEffect(recognizer) {
-        if (recognizer != null) {
+    LaunchedEffect(recognizer, gate) {
+        val pending = recognizer
+        if (pending != null) {
             delay(20_000)
-            stop()
-            message = R.string.erk_voice_failed
+            if (recognizer === pending) {
+                stop()
+                message = R.string.erk_voice_failed
+            }
         }
     }
-    LaunchedEffect(enabled) { if (!enabled) stop() }
+    LaunchedEffect(enabled, gate) { if (!enabled) stop() }
 
     fun start() {
-        if (!enabled || recognizer != null || Build.VERSION.SDK_INT < 31 ||
-            !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        if (!enabled || recognizer != null ||
+            !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        available = availableNow()
+        if (!available || Build.VERSION.SDK_INT < 31) return
         if (!permissions.isGranted(Manifest.permission.RECORD_AUDIO)) {
-            permission.launch(Manifest.permission.RECORD_AUDIO)
+            try {
+                permission.launch(Manifest.permission.RECORD_AUDIO)
+            } catch (_: RuntimeException) {
+                message = R.string.erk_voice_permission_denied
+            }
             return
         }
         message = null
         try {
+            val token = gate.begin()
             val session = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
             recognizer = session
             session.setRecognitionListener(object : RecognitionListener {
@@ -105,15 +151,22 @@ internal fun LocalVoiceSearch(
                 override fun onPartialResults(partialResults: Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
                 override fun onError(error: Int) {
-                    if (recognizer !== session) return
+                    if (!gate.isCurrent(token) || recognizer !== session) return
                     stop()
                     message = R.string.erk_voice_failed
                 }
                 override fun onResults(results: Bundle?) {
-                    if (recognizer !== session) return
-                    val query = localVoiceQuery(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION))
+                    if (!gate.isCurrent(token) || recognizer !== session) return
+                    val allowed = currentProfile == profileId && localVoiceAllowed(
+                        currentlyEnabled,
+                        lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
+                        runCatching { currentPermissions.isGranted(Manifest.permission.RECORD_AUDIO) }.getOrDefault(false),
+                    )
+                    val query = if (allowed) runCatching {
+                        localVoiceQuery(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION))
+                    }.getOrNull() else null
                     stop()
-                    if (query != null && currentlyEnabled && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) currentQuery(query)
+                    if (query != null) currentQuery(query)
                     else message = R.string.erk_voice_failed
                 }
             })
@@ -130,8 +183,12 @@ internal fun LocalVoiceSearch(
         }
     }
 
-    TextButton(enabled = enabled, onClick = { if (recognizer != null) stop() else start() }) {
-        Text(stringResource(if (recognizer != null) R.string.erk_voice_cancel else R.string.erk_voice_search))
+    if (available) {
+        TextButton(enabled = enabled && resumed, onClick = { if (recognizer != null) stop() else start() }) {
+            Text(stringResource(if (recognizer != null) R.string.erk_voice_cancel else R.string.erk_voice_search))
+        }
+        message?.let { Text(stringResource(it)) }
+    } else {
+        Text(stringResource(R.string.erk_voice_unavailable))
     }
-    message?.let { Text(stringResource(it)) }
 }
