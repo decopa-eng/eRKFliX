@@ -78,14 +78,18 @@ def catalog_drawer_state(root):
     # Never issue a Back key on an unidentified screen or an open drawer.
     if own_label(root, SEARCH_LABELS):
         return "open"
-    if not own_label(root, ("Suggestions", "Öneriler")):
+    # Home rows are lazy and may restore focus below Suggestions after Back.
+    # Exact run 51717931337 showed the source-defined latest_library row
+    # "Latest Movies" and several known fixture cards, but no Suggestions.
+    # Require a genuine app-owned home row and known item; never a title alone.
+    if not own_label(root, ("Suggestions", "Öneriler", "Latest Movies")):
         return None
-    # Actual fixture catalog may rotate the suggestion carousel. Exact run
-    # 51707851424 showed One Episode Show, Tracks Movie and Test Show.
-    # Require both the app-owned Suggestions heading and a known fixture item.
+    if any(n.get("package")==PACKAGE and n.get("resource-id","") in
+           ("ce_favorites_screen", PACKAGE+":id/ce_favorites_screen") for n in root.iter("node")):
+        return None
     if not own_label(root, (TITLE, "Resume Show", "Short Movie (2021)", "Hevc Movie (2023)",
                             "One Episode Show", "Tracks Movie (2022)", "Test Show",
-                            "Broken Movie (2017)",
+                            "Broken Movie (2017)", "Plain Movie (2020)",
                             "A Movie With A Really Long Title That Goes On And On To Test How Rows And Pages Wrap It (2019)")):
         return None
     if any(n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"
@@ -156,6 +160,15 @@ def verify_drawer_guard():
     assert catalog_drawer_state(make("Suggestions", "One Episode Show", "Tracks Movie (2022)", "Test Show")) == "closed-home"
     assert catalog_drawer_state(make("Öneriler", "One Episode Show")) == "closed-home"
     assert catalog_drawer_state(make("Suggestions", "Unknown movie")) is None
+    assert catalog_drawer_state(make("Latest Movies", "Hevc Movie (2023)", "Plain Movie (2020)")) == "closed-home"
+    assert catalog_drawer_state(make("Latest Movies")) is None
+    assert catalog_drawer_state(make("Latest Movies", "Unknown movie")) is None
+    root = make("Latest Movies", "Hevc Movie (2023)")
+    root[0].set("package","other.app")
+    assert catalog_drawer_state(root) is None
+    root = make("Latest Movies", "Hevc Movie (2023)")
+    ET.SubElement(root,"node",{"package":PACKAGE,"resource-id":"ce_favorites_screen"})
+    assert catalog_drawer_state(root) is None
     assert catalog_drawer_state(make("One Episode Show")) is None
     root = make("Suggestions", "One Episode Show")
     root[1].set("package", "other.app")
