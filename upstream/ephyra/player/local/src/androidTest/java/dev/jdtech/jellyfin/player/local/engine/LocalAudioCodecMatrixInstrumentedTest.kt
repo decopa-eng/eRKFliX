@@ -79,9 +79,13 @@ class LocalAudioCodecMatrixInstrumentedTest {
         Fixture("dts", "audio/vnd.dts", "mka"),
     ))
 
-    private fun runMatrix(fixtures: List<Fixture>) {
+    @Test fun actualTrueHdStereoClockDiagnostic() = runMatrix(listOf(
+        Fixture("truehd", "audio/true-hd", "mka"),
+    ), listOf(2), diagnostic = true)
+
+    private fun runMatrix(fixtures: List<Fixture>, channelCounts: List<Int> = listOf(2, 6), diagnostic: Boolean = false) {
         val failures = mutableListOf<String>()
-        for (fixture in fixtures) for (channels in listOf(2, 6)) {
+        for (fixture in fixtures) for (channels in channelCounts) {
             val id = "${fixture.name}-$channels"
             val file = File.createTempFile("audio-matrix-", ".${fixture.extension}", inst.targetContext.cacheDir)
             var player: ExoPlayer? = null
@@ -109,6 +113,16 @@ class LocalAudioCodecMatrixInstrumentedTest {
                             }
                             override fun onAudioPositionAdvancing(eventTime: AnalyticsListener.EventTime, playoutStartSystemTimeMs: Long) {
                                 advanced = true
+                                if (diagnostic) Log.i(TAG, "DIAG audio clock advancing")
+                            }
+                            override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
+                                if (diagnostic) Log.w(TAG, "DIAG audio sink error", audioSinkError)
+                            }
+                            override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
+                                if (diagnostic) Log.w(TAG, "DIAG audio codec error", audioCodecError)
+                            }
+                            override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+                                if (diagnostic) Log.i(TAG, "DIAG playback state=$state")
                             }
                         })
                         setMediaItem(MediaItem.Builder().setMediaId(id).setUri(Uri.fromFile(file)).build())
@@ -120,6 +134,7 @@ class LocalAudioCodecMatrixInstrumentedTest {
                 val deadline = SystemClock.elapsedRealtime() + 30_000
                 var progress = 0L
                 var selected: Format? = null
+                var nextDiagnostic = 0L
                 while (SystemClock.elapsedRealtime() < deadline) {
                     var passed = false
                     main {
@@ -130,6 +145,11 @@ class LocalAudioCodecMatrixInstrumentedTest {
                             }.map { group.getTrackFormat(it) } }
                         selected = formats.singleOrNull()
                         progress = engine.currentPosition
+                        val now = SystemClock.elapsedRealtime()
+                        if (diagnostic && now >= nextDiagnostic) {
+                            Log.i(TAG, "DIAG state=${engine.playbackState} playing=${engine.isPlaying} advanced=$advanced position=$progress decoder=$decoder selected=${selected?.sampleMimeType} pcm=${probe.snapshot()}")
+                            nextDiagnostic = now + 1000
+                        }
                         passed = engine.playbackState == Player.STATE_READY && engine.isPlaying &&
                             engine.currentMediaItem?.mediaId == id && advanced && progress >= 2000 &&
                             (fixture.name == "pcm" || decoder != null) && probe.snapshot().frames >= 48000
@@ -139,7 +159,7 @@ class LocalAudioCodecMatrixInstrumentedTest {
                 }
                 main {
                     check(engine.playerError == null && engine.isPlaying && advanced && progress >= 2000) {
-                        "clock state=${engine.playbackState} playing=${engine.isPlaying} advanced=$advanced progress=$progress decoder=$decoder tracks=${engine.currentTracks.groups.map { it.type to it.isSelected }}"
+                        "clock state=${engine.playbackState} playing=${engine.isPlaying} advanced=$advanced progress=$progress decoder=$decoder tracks=${engine.currentTracks.groups.map { it.type to it.isSelected }} pcm=${probe.snapshot()}"
                     }
                 }
                 val format = requireNotNull(selected)
