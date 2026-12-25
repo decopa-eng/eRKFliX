@@ -13,7 +13,7 @@ jobs:
   telemetry:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     env:
-      SOURCE_SHA: 27054293ebbd38a2cedca4550a5c6aa23d13cc4d
+      SOURCE_SHA: 1289e78f1d647418b4d0a310f42eac3fdfc58078
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -36,16 +36,13 @@ jobs:
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
             erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
-      - name: Verify exact four-path session integration delta
+      - name: Verify exact one-path foreground fixture correction
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "bdb34975712e2012fd83d501a5c14ec4217f5422"
+          test "$(git rev-parse HEAD^)" = "b71b00799f672b4e72a285d4a47a9164fc9d81d2"
           git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
-          {
-            printf 'A\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoSessionStereoProcessingInstrumentedTest.kt'
-            printf 'M\t%s\n' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/PlayerEngine.kt' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoEngine.kt' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/StereoEnhancementAudioProcessor.kt'
-          } | LC_ALL=C sort > "$RUNNER_TEMP/expected-paths.txt"
+          printf 'M\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoSessionStereoProcessingInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
           diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
       - name: Generate and independently verify deterministic stereo PCM
         working-directory: project/upstream/ephyra
@@ -72,14 +69,14 @@ jobs:
               assert f.readframes(f.getnframes())==data
           Path("../../../evidence/fixture.json").write_text(json.dumps({"frames":576000,"rate":rate,"channels":2,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()},indent=2)+"\n")
           PY
-      - name: Assemble exact Android instrumentation APK and compile both app compositions
+      - name: Assemble exact corrected Android instrumentation APK
         working-directory: project/upstream/ephyra
         run: |
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
-          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
       - name: Boot exclusive Android 35 emulator
         run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-exo-session-stereo
       - name: Require actual ExoEngine default and two explicit PCM sessions
@@ -110,6 +107,7 @@ jobs:
           assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualEnginePreserveAndExplicitPcmSessions"]*2
           assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          assert t.count("PASS foreground fixture resumed and focused")==1 and "FAIL session mode=" not in t
           assert len(rows)==3 and {r["mode"] for r in rows}=={"PRESERVE_OUTPUT","PCM_NIGHT","PCM_CENTRE"}
           assert all(r["progress_ms"]>=2000 and r["processed"]==(r["mode"]!="PRESERVE_OUTPUT") for r in rows)
           print("PASS normal engine default and both opt-in PCM session paths")
