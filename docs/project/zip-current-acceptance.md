@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 80, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 81, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -255,3 +255,9 @@ TMDB exact 14/14 synthetic cases SUCCESS (51764796552), independent Android cred
 ## Revision 80 — separate local metadata binding candidate — 2026-12-25
 
 TMDB association port and file adapter on development/direct-tmdb-metadata at 4fca67f2; exact focused five-case qualification 51765732259 running. Android credential vault instrumentation APK 51765216956 assembled; actual test pending. 16 KiB exact APK replay [51765365878](https://github.com/decopa-eng/eRKVision/actions/runs/51765365878) passed source/artifact checks and synthetic fixture generation; emulator boot and compatibility gate active. No new product APK build, no current ZIP playback pass, no TMDB product promotion. See direct-tmdb-metadata.md for the precise association and integration boundaries.
+
+## Revision 81 — actual Android credential vault and binding pass; 16 KiB installation pass — 2026-12-25
+
+TMDB exact vault [51765216956](https://github.com/decopa-eng/eRKVision/actions/runs/51765216956) SUCCESS, actual API35 instrumentation 1/1; exact binding [51765732259](https://github.com/decopa-eng/eRKVision/actions/runs/51765732259) SUCCESS 5/5 JVM. Existing 14/14 adapter tests remain distinct. Artwork cache candidate 4128085e and six synthetic cases [51766360506](https://github.com/decopa-eng/eRKVision/actions/runs/51766360506) in_progress; no user-facing admission.
+
+Exact 16 KiB [51765365878](https://github.com/decopa-eng/eRKVision/actions/runs/51765365878) verified actual page size 16384, compatibility flags disabled, ordinary shell UID and /data 3,086,708 KiB available; exact APK install SUCCESS. Subsequent initial am start after fresh reset failed before playback; downloaded evidence [17840064229](https://github.com/decopa-eng/eRKVision/actions/runs/51765365878/artifacts/17840064229) confirms installation and ActivityTaskManager result code -92 on exact MainActivity; stderr empty and no product runtime acceptance. Root cause not established. [b0b6a1c8](https://github.com/decopa-eng/eRKVision/commit/b0b6a1c8503b02328ffcb55f313f4142d8aa93c1) adds actual APK launcher declaration, package state, bounded launcher resolution and separate diagnostic start with stdout/stderr before mandatory unchanged scenarios; exact replay [51766360549](https://github.com/decopa-eng/eRKVision/actions/runs/51766360549) in_progress. No APK rebuild, no waived gate, no physical acceptance.
