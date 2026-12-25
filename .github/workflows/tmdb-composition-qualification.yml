@@ -1,0 +1,99 @@
+name: TMDB phone and TV composition qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmdb-composition-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: ea5e772a1ba3655ac4c15a6ed97cdb1a667bd9dc
+    steps:
+      - name: Fetch exact metadata candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Generate architecture documentation from actual module graph
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          EPHYRA_WRITE_GENERATED=1 ./gradlew --no-daemon --console=plain :architecture:test --rerun --tests '*GeneratedDocsTest*'
+          git diff --check
+          git diff --name-only | sort > ../../../generated-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          changed = set(Path("../../../generated-paths.txt").read_text().splitlines())
+          allowed = {"upstream/ephyra/docs/architecture/modules.md",
+                     "upstream/ephyra/docs/architecture/model/modules.generated.c4",
+                     "upstream/ephyra/docs/architecture/rules.md"}
+          assert changed and changed <= allowed, changed
+          PY
+          mkdir -p ../../../evidence
+          git diff --binary > ../../../evidence/generated-architecture.patch
+          cp docs/architecture/modules.md ../../../evidence/modules.md
+          cp docs/architecture/model/modules.generated.c4 ../../../evidence/modules.generated.c4
+          cp docs/architecture/rules.md ../../../evidence/rules.md
+      - name: Verify session control and architecture without regeneration
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :architecture:test :application:test --rerun
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for module in ("architecture", "application"):
+              cases = []
+              for path in Path(module, "build/test-results/test").glob("TEST-*.xml"):
+                  cases.extend(ET.parse(path).getroot().findall("testcase"))
+              assert len(cases) >= (75 if module == "architecture" else 479), (module, len(cases))
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+              if module == "application":
+                  selected = [c for c in cases if c.get("classname","").endswith(".TmdbSessionControllerTest")]
+                  expected = {"savedTokenDoesNotAutomaticallyEnable", "missingAttributionPreventsProvisionAndNetworkAdmission",
+                              "rotateInvalidatesEvenIdenticalTokenAndRevokeCloses", "missingCredentialLeavesAllFeaturesDisabled",
+                              "cleanupFailureStillRevokesAndRequiresExplicitRecovery"}
+                  assert len(selected) == 5 and {c.get("name").removesuffix("()") for c in selected} == expected
+                  print("PASS exact TMDB session control checks=5")
+              print(f"PASS {module} cases={len(cases)}")
+          PY
+      - name: Compile both app composition roots without packaging or launching APKs
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          cmp app/phone/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt app/tv/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          ./gradlew --no-daemon --console=plain :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin | tee ../../../evidence/composition-compile.txt
+          git diff --check
+          echo "PASS both phone and TV Kotlin composition roots; activation remains closed"
+      - name: Preserve exact generated documentation and test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tmdb-composition-qualification-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/architecture/build/test-results/test/
+            project/upstream/ephyra/application/build/test-results/test/
+          retention-days: 3
+          if-no-files-found: warn
