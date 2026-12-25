@@ -156,7 +156,7 @@ public final class SubtitleZip32Probe {
         reject(()->inspect(change(stored,co+42,1)));checks++;
         reject(()->inspect(change(stored,co+30,1)));checks++;
         reject(()->inspect(change(stored,6,1)));checks++;
-        reject(()->inspect(change(stored,co+40,0xff)));checks++;
+        reject(()->inspect(change(stored,co+41,0xa0)));checks++;
         // Corrupt the selected payload but preserve structural headers.
         byte[] damaged=stored.clone();damaged[(int)inspect(stored).get(0).data]^=1;
         inspect(damaged);reject(()->verifySelected(damaged,0,()->false));checks++;
