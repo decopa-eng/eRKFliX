@@ -75,6 +75,8 @@ def selftest():
     assert not own_focused_control(focus_fixture(focused="false"),label)
     assert not own_focused_control(focus_fixture(child_pkg="other.app"),label)
     print("PASS five owned remote focus guard cases",flush=True)
+    assert callable(key) and 'key' not in run.__code__.co_varnames
+    print("PASS remote key callable is not shadowed in scenario",flush=True)
 
 def run():
     observer=h["api_observer"]()
@@ -89,9 +91,9 @@ def run():
     for source in item["MediaSources"]:
         video=[s for s in source["MediaStreams"] if s["Type"]=="Video"]
         assert len(video)==1
-        key=(video[0]["Width"],video[0]["Height"])
-        assert key not in sources and source["Id"]
-        sources[key]=source["Id"]
+        dimensions=(video[0]["Width"],video[0]["Height"])
+        assert dimensions not in sources and source["Id"]
+        sources[dimensions]=source["Id"]
     assert set(sources)=={(640,360),(1280,720)} and len(set(sources.values()))==2
     def active():
         return [s for s in observer("/Sessions") if s.get("UserId")==uid and
