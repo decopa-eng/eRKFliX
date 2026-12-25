@@ -8,6 +8,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.function.BooleanSupplier
+import kotlinx.coroutines.CancellationException
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -20,6 +26,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -124,6 +131,63 @@ class AndroidZipSubtitleImportInstrumentedTest {
             throw AssertionError("non-content URI accepted")
         } catch (_: IllegalArgumentException) {
             assertFalse(selected)
+        }
+    }
+
+    private suspend fun withPlaybackRoot(block: suspend (File) -> Unit) {
+        val playback = Files.createTempDirectory(context.cacheDir.toPath(), "zip-playback-ci-",
+            PosixFilePermissions.asFileAttribute(PrivateArchiveStage.DIR)).toFile()
+        try { block(playback) } finally {
+            // This unique test-only directory contains only our synthetic output.
+            assertTrue(playback.deleteRecursively())
+        }
+    }
+
+    @Test
+    fun actualPreparedSubtitleContractAndOriginalPreserved() = runBlocking {
+        withArchive { uri ->
+            withPlaybackRoot { playback ->
+                val original = playback.resolve("original.srt").apply { writeText(FIRST) }
+                val external = requireNotNull(importer.prepare(uri, playback, ManualZipSubtitleSession.Encoding.AUTO,
+                    2000, BooleanSupplier { true }) { it[1] })
+                assertEquals("file", external.uri.scheme)
+                assertEquals("application/x-subrip", external.mimeType)
+                val output = File(requireNotNull(external.uri.path))
+                assertEquals(playback.canonicalFile, output.canonicalFile.parentFile)
+                assertTrue(output.name.startsWith("archive-srt-") && output.name.endsWith(".srt"))
+                assertEquals(SECOND, output.readText())
+                assertEquals(PrivateArchiveStage.FILE, Files.getPosixFilePermissions(output.toPath()))
+                assertEquals(FIRST, original.readText())
+                assertEquals(2, playback.list()?.size)
+                clean()
+            }
+        }
+    }
+
+    @Test
+    fun staleSelectionAndDismissalNeverPrepareSidecar() = runBlocking {
+        withArchive { uri ->
+            withPlaybackRoot { playback ->
+                val current = AtomicBoolean(true)
+                assertNull(importer.prepare(uri, playback, ManualZipSubtitleSession.Encoding.AUTO,
+                    2000, BooleanSupplier { current.get() }) { null })
+                assertTrue(playback.list()?.isEmpty() == true)
+                try {
+                    importer.prepare(uri, playback, ManualZipSubtitleSession.Encoding.AUTO,
+                        2000, BooleanSupplier { current.get() }) {
+                        current.set(false)
+                        it[1]
+                    }
+                    throw AssertionError("stale session accepted")
+                } catch (_: CancellationException) {
+                    assertTrue(playback.list()?.isEmpty() == true)
+                }
+                clean()
+                current.set(true)
+                assertNotNull(importer.prepare(uri, playback, ManualZipSubtitleSession.Encoding.AUTO,
+                    2000, BooleanSupplier { current.get() }) { it[0] })
+                clean()
+            }
         }
     }
 

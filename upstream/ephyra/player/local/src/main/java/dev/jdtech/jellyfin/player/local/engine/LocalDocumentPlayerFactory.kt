@@ -6,6 +6,9 @@ import android.provider.OpenableColumns
 import androidx.media3.common.Player
 import dev.jdtech.jellyfin.domain.playback.model.PlayerEngineId
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
+import dev.jdtech.jellyfin.player.local.archive.AndroidZipSubtitleImport
+import dev.jdtech.jellyfin.player.local.archive.ManualZipSubtitleSession
+import java.util.function.BooleanSupplier
 import dev.jdtech.jellyfin.player.local.domain.DeviceSubtitleCopy
 import dev.jdtech.jellyfin.player.local.domain.DeviceSubtitleImport
 import dev.jdtech.jellyfin.player.local.mapping.mimeType
@@ -42,6 +45,20 @@ class LocalDocumentPlayerFactory @Inject constructor(
             is DeviceSubtitleCopy.Failed -> null
         }
     }
+
+    /**
+     * Explicit archive route, separate from importSubtitle. The caller owns
+     * the private playback root and must recheck current immediately before
+     * attaching the returned sidecar; no automatic format/episode choice.
+     */
+    suspend fun prepareZipSubtitle(
+        uri: Uri,
+        root: File,
+        encoding: ManualZipSubtitleSession.Encoding,
+        runtimeMs: Long,
+        current: BooleanSupplier,
+        select: suspend (List<ManualZipSubtitleSession.Choice>) -> ManualZipSubtitleSession.Choice?,
+    ): ExternalSubtitle? = AndroidZipSubtitleImport(application).prepare(uri, root, encoding, runtimeMs, current, select)
 
     fun hasTranslationModel(): Boolean = LocalSrtTranslation.available(application)
 
