@@ -1,0 +1,784 @@
+name: Integrated video display and decoder evidence debug preview
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-video-display-preview-c8f885f4
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      SOURCE_SHA: c8f885f4b70e4e98f7eea1495261b60c62408a52
+      PREVIOUS_PREVIEW_SHA: 53c9dfe61e7aa77536c3ddf0a36580db03c1a24c
+      VIDEO_QUALIFICATION_RUN: '51839284012'
+      BASELINE_SHA: 0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9
+      UI_QUALIFICATION_RUN: '51777471601'
+      COMPONENT_SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      QUALIFICATION_RUN: '51754967870'
+    steps:
+      - name: Require exact latest playback and runtime qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          require_success() {
+            local run="$1" path="$2" sha="$3"
+            gh api "repos/decopa-eng/eRKVision/actions/runs/$run" | jq -e --arg path "$path" --arg sha "$sha" '.path == $path and .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          }
+          require_success 51839284012 .github/workflows/common-video-decoder-evidence-qualification.yml dbeea701927418d5fbb7c7dcf69094230e5cd899
+          require_success 51839146467 .github/workflows/common-video-decoder-evidence-android.yml 3ef1775cdbd9426e413fb75d97cdd96404b51c4f
+          require_success 51839304376 .github/workflows/local-tv-window-android.yml f5e8e1ca965eb1a7433e64501b82cf9dcde9a9cf
+          require_success 51839732617 .github/workflows/jellyfin-decoder-evidence-parser.yml c70beb09134eda0f2388bb9898a4e898db135cc7
+          require_success 51826929537 .github/workflows/resolution-integrated-debug-preview.yml 92a20d8e4718ad6dde64a40db83d5da63f7f7df7
+      - name: Require exact prior component and current UI qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51784757530" | jq -e '.path == ".github/workflows/local-voice-search-qualification.yml" and .head_sha == "bc528e16e2f2dcc362b1f30fb5cf9af1f1c58f7d" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51784981321" | jq -e '.path == ".github/workflows/personal-suggestion-rank-qualification.yml" and .head_sha == "ae88e956c4b7dc62dba0db37297371eb3b5f2160" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51785917404" | jq -e '.path == ".github/workflows/personal-suggestion-adapter-qualification.yml" and .head_sha == "2fedaae5a734a861e1fee88ccaf12956b24cf010" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51786824087" | jq -e '.path == ".github/workflows/home-account-cache-qualification.yml" and .head_sha == "ca63b7f880b3659815a0273314b64174117dc91c" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51778275738" | jq -e '.path == ".github/workflows/tmdb-integrated-debug-preview.yml" and .head_sha == "8168b09f14f24dc4020987e7af9ef41c8031106c" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51780625875" | jq -e '.path == ".github/workflows/tmdb-preview-native-audit.yml" and .head_sha == "e589c92a97208ae342ddadd2fa35911d29bcc959" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51780215039" | jq -e '.path == ".github/workflows/tmdb-preview-phone-16k-runtime.yml" and .head_sha == "10542380a4e59fe8b1a669fe2d72d299b0bb6e19" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51780215020" | jq -e '.path == ".github/workflows/tmdb-preview-tv-runtime.yml" and .head_sha == "10542380a4e59fe8b1a669fe2d72d299b0bb6e19" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51795361621" | jq -e '.path == ".github/workflows/household-file-continuity-qualification.yml" and .head_sha == "f131e282b2317908f28055fcd03847b774d8429c" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51796192131" | jq -e '.path == ".github/workflows/paired-storage-continuity-qualification.yml" and .head_sha == "ac6ff48b608a0fdebb2b05cec8929247603d6326" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51797344206" | jq -e '.path == ".github/workflows/household-android-storage-qualification.yml" and .head_sha == "6db85ba1a63465587dc44d82d835aac13669349c" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51798002458" | jq -e '.path == ".github/workflows/household-android-vault-continuity.yml" and .head_sha == "54d1dfa3a512d838bc7c154ec630f5ba9c2a7518" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51787810999" | jq -e '.path == ".github/workflows/voice-suggestions-integrated-preview.yml" and .head_sha == "1dc824ed037872da3fe00812d9fbbd9748a4216f" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51789756027" | jq -e '.path == ".github/workflows/voice-suggestions-preview-native-audit.yml" and .head_sha == "90b04edba5c76e2a218f9955d4b053032a785cbe" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51789756004" | jq -e '.path == ".github/workflows/voice-suggestions-preview-phone-16k-runtime.yml" and .head_sha == "90b04edba5c76e2a218f9955d4b053032a785cbe" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51789756082" | jq -e '.path == ".github/workflows/voice-suggestions-preview-tv-runtime.yml" and .head_sha == "90b04edba5c76e2a218f9955d4b053032a785cbe" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51804864365" | jq -e '.path == ".github/workflows/playback-cadence-qualification.yml" and .head_sha == "42fbf6a8e76c50eeaaca9fdb46fccebdf7c22363" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51807247733" | jq -e '.path == ".github/workflows/playback-display-lifecycle-qualification.yml" and .head_sha == "e19966ab43eeae97c50c2529fe2f4b471fedc6fa" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51811229603" | jq -e '.path == ".github/workflows/local-render-state-qualification.yml" and .head_sha == "c1b467d046ad2118ae80fd7ffb63a242c3a182c7" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51812655933" | jq -e '.path == ".github/workflows/local-video-telemetry-qualification.yml" and .head_sha == "b1e4575829941602904cee12006d3529a2c29ed2" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51813630906" | jq -e '.path == ".github/workflows/local-video-telemetry-android.yml" and .head_sha == "d6cc2f77e5e26872a4d4db04d297b6f1460fdaa6" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51798870933" | jq -e '.path == ".github/workflows/storage-integrated-debug-preview.yml" and .head_sha == "3b3128e52be374a6fa5bfe1b8209dc1abcaa88c3" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51801326070" | jq -e '.path == ".github/workflows/storage-preview-native-audit.yml" and .head_sha == "2f5cd502a0c249a2f9b87fa7fba1a767e093318a" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51801326105" | jq -e '.path == ".github/workflows/storage-preview-phone-16k-runtime.yml" and .head_sha == "2f5cd502a0c249a2f9b87fa7fba1a767e093318a" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51801325988" | jq -e '.path == ".github/workflows/storage-preview-tv-runtime.yml" and .head_sha == "2f5cd502a0c249a2f9b87fa7fba1a767e093318a" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51810412753" | jq -e '.path == ".github/workflows/uhd-decoder-diagnostic.yml" and .head_sha == "ea7643da475f9985e202dd72adc5a2ea2ef01733" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51816406711" | jq -e '.path == ".github/workflows/local-video-geometry-qualification.yml" and .head_sha == "046bad49a1929b2c5ae1c71cee2c50b2f075f4b4" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51818900553" | jq -e '.path == ".github/workflows/local-video-diagnostics-qualification.yml" and .head_sha == "2a25c13cd53dd5b2cfaab9ec375d872f149f64af" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51820241342" | jq -e '.path == ".github/workflows/local-video-selection-qualification.yml" and .head_sha == "39fd5fa9be1b2ca51cd27a10b379c99f531d2248" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51821169262" | jq -e '.path == ".github/workflows/local-video-selection-android.yml" and .head_sha == "3e0c77fd29cf07d839fec9ef080e8252da3dbb4f" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51822314904" | jq -e '.path == ".github/workflows/display-resolution-policy-qualification.yml" and .head_sha == "f7b350e71c194056a9722e5cfaad19e7e3173e03" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51823453277" | jq -e '.path == ".github/workflows/source-version-dimensions-qualification.yml" and .head_sha == "20e12a8c171daac900a674727cf43b1601ffbfbc" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51824402773" | jq -e '.path == ".github/workflows/explicit-playback-version-qualification.yml" and .head_sha == "8d2ad13ae1b895dd43699b46de82956c5ae8b55f" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51825432667" | jq -e '.path == ".github/workflows/jellyfin-live-version-qualification.yml" and .head_sha == "829f31c6ae735392e6a25cb173e50ae1d9cbb9a4" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51814425847" | jq -e '.path == ".github/workflows/video-integrated-debug-preview.yml" and .head_sha == "7ac644fd43665580dfc7ecc4bc7cc509b89280d0" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51816346967" | jq -e '.path == ".github/workflows/video-preview-native-audit.yml" and .head_sha == "1f5c94460b5844fbded3e660659df818eec543b6" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51816347798" | jq -e '.path == ".github/workflows/video-preview-phone-16k-runtime.yml" and .head_sha == "1f5c94460b5844fbded3e660659df818eec543b6" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51816346979" | jq -e '.path == ".github/workflows/video-preview-tv-runtime.yml" and .head_sha == "1f5c94460b5844fbded3e660659df818eec543b6" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51816346983" | jq -e '.path == ".github/workflows/video-preview-uhd-telemetry.yml" and .head_sha == "1f5c94460b5844fbded3e660659df818eec543b6" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          # Never build this successor unless its exact UI qualification has passed.
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$UI_QUALIFICATION_RUN" | jq -e '.path == ".github/workflows/tmdb-dialog-ime-qualification.yml" and .head_sha == "0bcce3478f82484c528c22a406297395abf385bb" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$UI_QUALIFICATION_RUN/jobs" | jq -e '[.jobs[] | select(.name == "actual-ui (phone)" or .name == "actual-ui (tv)")] | length == 2 and all(.conclusion == "success")' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51772713461" | jq -e '.path == ".github/workflows/tmdb-recovery-qualification.yml" and .head_sha == "d0f30ef612081e8d6e40814ba24cbabb0c78ab94" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51774062490" | jq -e '.path == ".github/workflows/zip-phone-16k-runtime.yml" and .head_sha == "b8eafd8100a8b38046b9cd28ba888827a3ccf826" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51775759628" | jq -e '.path == ".github/workflows/tv-picker-error-ui-qualification.yml" and .head_sha == "9d968f8a0299afd2fef19ed2fb4d2e8fd9b81d34" and .head_repository.full_name == "decopa-eng/eRKVision" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51776266977/jobs" | jq -e '[.jobs[] | select(.name == "actual-ui (tv)")] | length == 1 and all(.conclusion == "success")' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$COMPONENT_SOURCE_SHA" '.name == "ZIP API28 and API35 descriptor compatibility qualification" and .head_sha == $sha and .head_branch == "qualification/manual-zip-api28-diagnostics" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51750098807" | jq -e '.name == "Isolated ZIP external document acquisition qualification" and .head_sha == "9d6e120ee50711a14e8844e1ba5980fd14652e63" and .head_branch == "qualification/manual-zip-isolated-document-acquisition" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51749872491" | jq -e '.name == "Manual ZIP SRT combined isolation and recovery qualification" and .head_sha == "9f67568259ef0bc6f1ebb1c79d64815a822da740" and .head_branch == "development/manual-zip-combined" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51756709988" | jq -e '.name == "ZIP exact descriptor API29 and APK ABI qualification" and .path == ".github/workflows/zip-descriptor-api29.yml" and .head_sha == "4f7784548f348e84f627a4e4184ef1865e69e8f3" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51756709988/jobs" | jq -e '[.jobs[] | select(.name == "component (29)")] | length == 1 and all(.conclusion == "success")' >/dev/null
+      - name: Fetch exact qualified source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init project
+          cd project
+          # Both ancestors are within the verified 71-commit source interval.
+          # Fetch once: repeated shallow fetches can rewrite .git/shallow.
+          git fetch --depth=80 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse "$BASELINE_SHA^{commit}")" = "$BASELINE_SHA"
+          git merge-base --is-ancestor "$BASELINE_SHA" "$SOURCE_SHA"
+          git diff --name-only "$BASELINE_SHA" "$SOURCE_SHA" | LC_ALL=C sort > "$RUNNER_TEMP/tmdb-changed.txt"
+          cat > "$RUNNER_TEMP/tmdb-expected.txt" <<'PATHS'
+          upstream/ephyra/app/phone/build.gradle.kts
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/MainActivity.kt
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/PlayerActivity.kt
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/di/HouseholdModule.kt
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/presentation/film/components/VersionDialog.kt
+          upstream/ephyra/app/tv/build.gradle.kts
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/MainActivity.kt
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/ce/presentation/player/TvPlayerScreen.kt
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/di/HouseholdModule.kt
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/presentation/film/components/VersionDialog.kt
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/ui/PlayerScreen.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/port/LocalMetadataBindings.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/port/TmdbSessionPorts.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/service/LocalMetadataService.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/metadata/service/TmdbSessionController.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/profiles/service/HouseholdMigratingStore.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/profiles/service/HouseholdPairedFile.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/profiles/service/HouseholdProfileService.kt
+          upstream/ephyra/application/src/main/kotlin/dev/jdtech/jellyfin/application/settings/port/PlayerSettings.kt
+          upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/metadata/service/LocalMetadataLifecycleTest.kt
+          upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/metadata/service/LocalMetadataServiceTest.kt
+          upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/metadata/service/TmdbSessionControllerTest.kt
+          upstream/ephyra/application/src/test/kotlin/dev/jdtech/jellyfin/application/profiles/service/HouseholdPairedStoreTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/AdapterDependencyTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/AdapterPortsTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/AdapterSettingsTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/DataDependencyTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/GeneratedDocsTest.kt
+          upstream/ephyra/architecture/src/test/kotlin/dev/jdtech/jellyfin/architecture/PackageLayoutTest.kt
+          upstream/ephyra/core/build.gradle.kts
+          upstream/ephyra/core/src/androidTest/java/dev/jdtech/jellyfin/core/presentation/household/LocalUhdVideoSelectionInstrumentedTest.kt
+          upstream/ephyra/core/src/androidTest/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoSelectionInstrumentedTest.kt
+          upstream/ephyra/core/src/androidTest/java/dev/jdtech/jellyfin/core/presentation/household/TmdbSharedUiInstrumentedTest.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdHome.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdPickerError.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdStartGate.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdViewingList.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalPictureInPicture.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalRenderState.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalTrackControls.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoDiagnostics.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVoiceSearch.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/TmdbLocalControls.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/di/AppPreferencesPorts.kt
+          upstream/ephyra/core/src/main/res/values-tr/strings.xml
+          upstream/ephyra/core/src/main/res/values/strings.xml
+          upstream/ephyra/core/src/main/res/values/strings_erkvision_household.xml
+          upstream/ephyra/core/src/main/res/values/strings_erkvision_tmdb.xml
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalPictureInPictureTest.kt
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalRenderStateTest.kt
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoDiagnosticsTest.kt
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoSelectionTest.kt
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalVoiceSearchTest.kt
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/di/AppPreferencesPlayerSettingsTest.kt
+          upstream/ephyra/data/src/androidTest/java/dev/jdtech/jellyfin/database/HouseholdAndroidKeyVaultInstrumentedTest.kt
+          upstream/ephyra/data/src/androidTest/java/dev/jdtech/jellyfin/database/HouseholdMigrationInstrumentedTest.kt
+          upstream/ephyra/data/src/androidTest/java/dev/jdtech/jellyfin/database/TmdbAndroidTokenVaultInstrumentedTest.kt
+          upstream/ephyra/data/src/androidTest/java/dev/jdtech/jellyfin/database/TmdbArtworkDecoderInstrumentedTest.kt
+          upstream/ephyra/data/src/main/java/dev/jdtech/jellyfin/database/FileHouseholdProfileStore.kt
+          upstream/ephyra/data/src/main/java/dev/jdtech/jellyfin/database/FileLocalMetadataBindings.kt
+          upstream/ephyra/data/src/test/java/dev/jdtech/jellyfin/database/FileHouseholdProfileStoreTest.kt
+          upstream/ephyra/data/src/test/java/dev/jdtech/jellyfin/database/FileLocalMetadataBindingsTest.kt
+          upstream/ephyra/device/src/main/java/dev/jdtech/jellyfin/device/HouseholdAndroidKeyVault.kt
+          upstream/ephyra/device/src/main/java/dev/jdtech/jellyfin/device/TmdbAndroidTokenVault.kt
+          upstream/ephyra/device/src/main/java/dev/jdtech/jellyfin/device/TmdbArtworkDecoder.kt
+          upstream/ephyra/docs/architecture/model/modules.generated.c4
+          upstream/ephyra/docs/architecture/modules.md
+          upstream/ephyra/docs/architecture/rules.md
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/catalog/rule/PersonalSuggestionRanker.kt
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/catalog/rule/SourceVideoDimensions.kt
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/metadata/model/MetadataModels.kt
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/metadata/port/MetadataCatalog.kt
+          upstream/ephyra/domain/src/main/kotlin/dev/jdtech/jellyfin/domain/metadata/rule/UniqueMetadataSuggestion.kt
+          upstream/ephyra/domain/src/test/kotlin/dev/jdtech/jellyfin/domain/catalog/rule/PersonalSuggestionRankerTest.kt
+          upstream/ephyra/domain/src/test/kotlin/dev/jdtech/jellyfin/domain/catalog/rule/SourceVideoDimensionsTest.kt
+          upstream/ephyra/metadata/tmdb/build.gradle.kts
+          upstream/ephyra/metadata/tmdb/src/main/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkCache.kt
+          upstream/ephyra/metadata/tmdb/src/main/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkLoader.kt
+          upstream/ephyra/metadata/tmdb/src/main/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbCatalog.kt
+          upstream/ephyra/metadata/tmdb/src/test/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkCacheTest.kt
+          upstream/ephyra/metadata/tmdb/src/test/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbArtworkLoaderTest.kt
+          upstream/ephyra/metadata/tmdb/src/test/kotlin/dev/jdtech/jellyfin/metadata/tmdb/TmdbCatalogTest.kt
+          upstream/ephyra/modes/film/src/main/java/dev/jdtech/jellyfin/film/presentation/home/HomeState.kt
+          upstream/ephyra/modes/film/src/main/java/dev/jdtech/jellyfin/film/presentation/home/HomeViewModel.kt
+          upstream/ephyra/modes/film/src/test/java/dev/jdtech/jellyfin/film/presentation/home/HomeViewModelUserSwitchTest.kt
+          upstream/ephyra/player/local/src/androidTest/AndroidManifest.xml
+          upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalTvWindowInstrumentedTest.kt
+          upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetryInstrumentedTest.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/DisplayRefreshRateManager.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/LocalDisplaySession.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/PlaylistManager.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDisplaySession.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDocumentPlayerFactory.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetry.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoEngine.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/TunneledFrameRateRenderer.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/mpv/SelectedVideoFrameRate.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/presentation/PlayerViewModel.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/DisplayModeIdentityGuardTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/DisplayModePreferenceLeaseTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/DisplayRefreshRateManagerTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/DisplayResolutionPolicyTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/LocalDisplaySessionTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/PlaylistManagerResolvedStreamTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetryTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/engine/exo/TunneledFrameRateTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/engine/mpv/SelectedVideoFrameRateTest.kt
+          upstream/ephyra/server/jellyfin/src/main/java/dev/jdtech/jellyfin/server/jellyfin/JellyfinCatalog.kt
+          upstream/ephyra/server/jellyfin/src/test/java/dev/jdtech/jellyfin/server/jellyfin/JellyfinPersonalSuggestionsTest.kt
+          upstream/ephyra/server/jellyfin/src/test/java/dev/jdtech/jellyfin/server/jellyfin/contract/JellyfinContractTests.kt
+          upstream/ephyra/settings.gradle.kts
+          upstream/ephyra/settings/src/main/java/dev/jdtech/jellyfin/settings/domain/AppPreferences.kt
+          upstream/ephyra/settings/src/main/java/dev/jdtech/jellyfin/settings/presentation/settings/PlayerSettingsViewModel.kt
+          upstream/ephyra/settings/src/main/res/values-tr/strings_ce.xml
+          upstream/ephyra/settings/src/main/res/values/strings.xml
+          PATHS
+          diff -u "$RUNNER_TEMP/tmdb-expected.txt" "$RUNNER_TEMP/tmdb-changed.txt"
+          test "$(wc -l < "$RUNNER_TEMP/tmdb-changed.txt")" -eq 118
+          test "$(git rev-parse "$PREVIOUS_PREVIEW_SHA^{commit}")" = "$PREVIOUS_PREVIEW_SHA"
+          git merge-base --is-ancestor "$PREVIOUS_PREVIEW_SHA" "$SOURCE_SHA"
+          test "$(git rev-list --count "$BASELINE_SHA..$SOURCE_SHA")" -eq 71
+          test "$(git rev-list --count "$PREVIOUS_PREVIEW_SHA..$SOURCE_SHA")" -eq 10
+          git diff --name-only "$PREVIOUS_PREVIEW_SHA" "$SOURCE_SHA" | LC_ALL=C sort > "$RUNNER_TEMP/successor-changed.txt"
+          cat > "$RUNNER_TEMP/successor-expected.txt" <<'PATHS'
+          upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/MainActivity.kt
+          upstream/ephyra/core/src/androidTest/java/dev/jdtech/jellyfin/core/presentation/household/LocalUhdVideoSelectionInstrumentedTest.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdStartGate.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt
+          upstream/ephyra/player/local/src/androidTest/AndroidManifest.xml
+          upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalTvWindowInstrumentedTest.kt
+          upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetryInstrumentedTest.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/DisplayRefreshRateManager.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/LocalDisplaySession.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDisplaySession.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDocumentPlayerFactory.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetry.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoEngine.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/presentation/PlayerViewModel.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/DisplayModeIdentityGuardTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/DisplayRefreshRateManagerTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/LocalDisplaySessionTest.kt
+          upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/engine/LocalVideoTelemetryTest.kt
+          PATHS
+          diff -u "$RUNNER_TEMP/successor-expected.txt" "$RUNNER_TEMP/successor-changed.txt"
+          test "$(wc -l < "$RUNNER_TEMP/successor-changed.txt")" -eq 18
+          # Exact scope leaves player/native model and isolated process startup unchanged.
+          for target in phone tv; do
+            grep -Fx '        }, attributionReady = { false }, recovery = recovery)' "upstream/ephyra/app/$target/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt"
+            git diff --exit-code "$BASELINE_SHA" "$SOURCE_SHA" -- "upstream/ephyra/app/$target/src/main/java/dev/jdtech/jellyfin/BaseApplication.kt"
+          done
+          cmp upstream/ephyra/app/phone/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/di/TmdbModule.kt
+          echo "PASS exact 118-path total and 18-path successor scope; production TMDB activation remains closed"
+          test "$(git hash-object assets/branding/erkvision_beyond_the_screen.png)" = 8f6631bd2db6bdfcf16d40109b7ef60d6b5ddb4a
+          test "$(git hash-object assets/branding/platinum_e_orbit_app_icon.png)" = d080f0ac28dd840a83332a6d845845ec9b91aec8
+          test "$(git hash-object upstream/ephyra/core/src/main/res/drawable-nodpi/erkvision_adaptive_foreground.png)" = 30305f06697dc2b768dd701d05e0103b6bc4b97f
+          test "$(git hash-object upstream/ephyra/core/src/main/res/mipmap-xhdpi/ic_banner.png)" = 6a1dcba70c60a11fd99226d27c0a68cb874d9cdb
+      - name: Generate exact model and host token reference
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/translation-model"
+          assets=project/upstream/ephyra/player/local/src/androidTest/assets
+          mkdir -p "$root" "$assets" evidence
+          base='https://huggingface.co/Helsinki-NLP/opus-mt_tiny_eng-tur/resolve/daadff27d04f77a1f37b43ab4983ee50468ea7d7'
+          for file in model.tflite source.spm target.spm vocab.json config.json; do
+            curl --fail --silent --show-error --location --proto '=https' --max-time 120 --max-filesize 25000000 --retry 2 -o "$root/$file" "$base/$file"
+          done
+          (cd "$root" && sha256sum -c <<'HASHES'
+          6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723  model.tflite
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  source.spm
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  target.spm
+          5ad08bcc77230030648df7079b1523db693030fb9a206d83effbc66f2944f268  vocab.json
+          480c811721f0a0dca0aa632ceb566570f06c46d15ad9bbdfcbec58af4734aef0  config.json
+          HASHES
+          )
+          python3 -m venv "$RUNNER_TEMP/translation-venv"
+          "$RUNNER_TEMP/translation-venv/bin/python" -m pip install --only-binary=:all: --retries 2 ai-edge-litert==2.5.0 numpy==2.2.6 sentencepiece==0.2.1
+          "$RUNNER_TEMP/translation-venv/bin/python" project/research/translation-native-fixture.py "$root" evidence/translation-fixture.json
+          model_assets=project/upstream/ephyra/player/local/src/main/assets/erkvision/translation
+          mkdir -p "$model_assets"
+          cp "$root/model.tflite" "$root/config.json" "$root/source.spm" "$root/vocab.json" "$model_assets/"
+          cp evidence/translation-fixture.json "$assets/translation-fixture.json"
+      - name: Build pinned official SentencePiece JNI for test APK
+        run: |
+          set -euo pipefail
+          spm="$RUNNER_TEMP/sentencepiece"
+          git init "$spm"
+          git -C "$spm" fetch --depth=1 --no-tags https://github.com/google/sentencepiece.git 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          git -C "$spm" checkout --detach FETCH_HEAD
+          test "$(git -C "$spm" rev-parse HEAD)" = 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          ndk="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          test -f "$ndk/build/cmake/android.toolchain.cmake"
+          for abi in x86_64 arm64-v8a; do
+            cmake -S project/research/native-sentencepiece -B "$RUNNER_TEMP/spm-build-$abi" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+              -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+              '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384' \
+              -DCMAKE_BUILD_TYPE=Release -DSENTENCEPIECE_SOURCE="$spm"
+            cmake --build "$RUNNER_TEMP/spm-build-$abi" --target erkvision_sentencepiece_test --parallel 2
+            # Fail before packaging if the actual generated library is not 16 KiB aligned.
+            so="$RUNNER_TEMP/spm-build-$abi/liberkvision_sentencepiece_test.so"
+            "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" -lW "$so" > "evidence/sentencepiece-$abi-loads.txt"
+            python3 - "evidence/sentencepiece-$abi-loads.txt" <<'PY'
+          import pathlib, sys
+          rows = [line.split() for line in pathlib.Path(sys.argv[1]).read_text().splitlines()
+                  if line.split()[:1] == ["LOAD"]]
+          assert rows, "no PT_LOAD segments"
+          for row in rows:
+              alignment = int(row[-1], 16)
+              assert alignment >= 16384 and alignment & (alignment - 1) == 0, row
+              assert int(row[1], 16) % alignment == int(row[2], 16) % alignment, row
+          print("PASS SentencePiece PT_LOAD alignment", sys.argv[1], len(rows))
+          PY
+            target=project/upstream/ephyra/player/local/src/main/jniLibs/$abi
+            mkdir -p "$target"
+            cp "$RUNNER_TEMP/spm-build-$abi/liberkvision_sentencepiece_test.so" "$target/"
+            sha256sum "$target/liberkvision_sentencepiece_test.so" >> evidence/tokenizer-native.sha256
+          done
+          cp "$spm/LICENSE" project/upstream/ephyra/player/local/src/main/assets/erkvision/translation/sentencepiece-LICENSE
+          cp "$spm/LICENSE" evidence/sentencepiece-LICENSE
+      - name: Prepare verified VAD model asset
+        run: |
+          set -euo pipefail
+          asset=project/upstream/ephyra/player/local/src/main/assets/erkvision/silero_vad_16k_op15.onnx
+          mkdir -p "$(dirname "$asset")"
+          curl --fail --silent --show-error --location --max-time 90 --retry 5 --retry-max-time 180 -o "$asset" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
+          echo "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b  $asset" | sha256sum --check --strict
+          curl --fail --silent --show-error --location --max-time 60 --retry 5 --retry-max-time 180 -o "$(dirname "$asset")/silero-LICENSE" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/LICENSE'
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Require exact descriptor native toolchain and preflight harness
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          test -x "$ANDROID_HOME/ndk/28.2.13676358/ndk-build"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+          git init preflight
+          git -C preflight fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C preflight checkout --detach FETCH_HEAD
+          test "$(git -C preflight rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 preflight/ci/test-check-zip-native-apk.py
+      - name: Assemble branded debug phone and TV APKs
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon :app:phone:assembleLibreDebug :app:tv:assembleLibreDebug
+      - name: Test player, household profile and original audio policy modules
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash -n ../../ci/run-preview-unit-tests.sh
+          bash ../../ci/run-preview-unit-tests.sh
+          ./gradlew --no-daemon --console=plain :metadata:tmdb:test :settings:testDebugUnitTest
+          ./gradlew --no-daemon --console=plain :modes:film:testDebugUnitTest --tests '*presentation.home.*'
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for module, minimum in (("architecture",75),("application",493),("domain",449),("metadata/tmdb",27)):
+              cases = [c for file in Path(module,"build/test-results/test").glob("TEST-*.xml")
+                       for c in ET.parse(file).getroot().findall("testcase")]
+              assert len(cases)>=minimum, (module,len(cases))
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases), module
+              print("PASS integrated regression",module,len(cases))
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          suites = [
+              ("core/build/test-results/testLibreDebugUnitTest","LocalVoiceSearchTest",5),
+              ("core/build/test-results/testLibreDebugUnitTest","LocalPictureInPictureTest",6),
+              ("core/build/test-results/testLibreDebugUnitTest","LocalVideoDiagnosticsTest",8),
+              ("core/build/test-results/testLibreDebugUnitTest","LocalVideoSelectionTest",5),
+              ("core/build/test-results/testLibreDebugUnitTest","AppPreferencesPlayerSettingsTest",4),
+              ("domain/build/test-results/test","SourceVideoDimensionsTest",5),
+              ("player/local/build/test-results/testDebugUnitTest","DisplayResolutionPolicyTest",6),
+              ("player/local/build/test-results/testDebugUnitTest","PlaylistManagerResolvedStreamTest",10),
+              ("core/build/test-results/testLibreDebugUnitTest","LocalRenderStateTest",5),
+              ("core/build/test-results/testLibreDebugUnitTest","LocalDecoderErrorTest",3),
+              ("player/local/build/test-results/testDebugUnitTest","DisplayRefreshRateManagerTest",16),
+              ("player/local/build/test-results/testDebugUnitTest","SelectedVideoFrameRateTest",5),
+              ("player/local/build/test-results/testDebugUnitTest","TunneledFrameRateTest",8),
+              ("player/local/build/test-results/testDebugUnitTest","DisplayModePreferenceLeaseTest",8),
+              ("player/local/build/test-results/testDebugUnitTest","DisplayModeIdentityGuardTest",4),
+              ("player/local/build/test-results/testDebugUnitTest","LocalDisplaySessionTest",7),
+              ("player/local/build/test-results/testDebugUnitTest","LocalVideoTelemetryTest",9),
+              ("domain/build/test-results/test","PersonalSuggestionRankerTest",10),
+              ("server/jellyfin/build/test-results/testDebugUnitTest","JellyfinPersonalSuggestionsTest",7),
+              ("modes/film/build/test-results/testDebugUnitTest","HomeViewModelUserSwitchTest",14),
+              ("application/build/test-results/test","HouseholdPairedStoreTest",9),
+              ("data/build/test-results/testDebugUnitTest","FileHouseholdProfileStoreTest",8),
+              ("data/build/test-results/testDebugUnitTest","ServerDatabaseMigrationTest",19),
+          ]
+          for folder, name, expected in suites:
+              cases = [c for p in Path(folder).glob("TEST-*.xml")
+                       for c in ET.parse(p).getroot().findall("testcase")
+                       if c.get("classname","").endswith("."+name)]
+              assert len(cases)==expected, (name,len(cases))
+              assert len({c.get("name") for c in cases})==expected
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases), name
+              print("PASS exact integrated changed suite",name,len(cases))
+          for folder, minimum in (("player/local/build/test-results/testDebugUnitTest",578),("core/build/test-results/testLibreDebugUnitTest",282),("settings/build/test-results/testDebugUnitTest",36)):
+              all_cases=[c for p in Path(folder).glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+              assert len(all_cases)>=minimum and len(all_cases)==len({(c.get("classname"),c.get("name")) for c in all_cases})
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in all_cases)
+              print("PASS integrated full suite",folder,len(all_cases))
+          home = [c for p in Path("modes/film/build/test-results/testDebugUnitTest").glob("TEST-*.xml")
+                  for c in ET.parse(p).getroot().findall("testcase")]
+          assert len(home)>=60 and all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in home)
+          print("PASS integrated Home regression",len(home))
+          PY
+          git diff --exit-code -- docs/architecture
+      - name: Preserve failed unit test evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-resolution-unit-test-failure
+          path: project/upstream/ephyra/**/build/test-results/**/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Generate and verify synthetic 12s AVC test asset
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mkdir -p ../../../evidence player/local/src/androidTest/assets
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          target=player/local/src/androidTest/assets/telemetry-avc.mp4
+          ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -t 12 -an -pix_fmt yuv420p -c:v libx264 -preset ultrafast -threads 2 -g 48 -bf 0 -movflags +faststart "$target"
+          ffprobe -v error -show_streams -show_format -of json "$target" > ../../../evidence/fixture.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("../../../evidence/fixture.json").read_text())
+          s=p["streams"][0]
+          assert len(p["streams"])==1
+          assert (s["codec_name"],s["width"],s["height"],s["pix_fmt"],s["avg_frame_rate"],s["nb_frames"])==("h264",640,360,"yuv420p","24/1","288")
+          assert abs(float(p["format"]["duration"])-12)<=0.1
+          PY
+          sha256sum "$target" > ../../../evidence/fixture.sha256
+      - name: Generate and verify two real AVC video tracks
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mkdir -p ../../../evidence core/src/androidTest/assets
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          target=core/src/androidTest/assets/local-two-video.mp4
+          ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=24 -f lavfi -i testsrc2=size=1920x1080:rate=24 -map 0:v:0 -map 1:v:0 -t 5 -an -pix_fmt yuv420p -c:v libx264 -preset ultrafast -crf 28 -threads 2 -g 24 -bf 0 -disposition:v:0 default -disposition:v:1 0 "$RUNNER_TEMP/selection-segment.mp4"
+          ffmpeg -nostdin -hide_banner -loglevel error -stream_loop 11 -i "$RUNNER_TEMP/selection-segment.mp4" -map 0:v -c copy -movflags +faststart "$target"
+          ffprobe -v error -show_streams -show_format -of json "$target" > ../../../evidence/selection-fixture.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("../../../evidence/selection-fixture.json").read_text())
+          assert len(p["streams"])==2
+          assert {(s["codec_name"],s["width"],s["height"],s["pix_fmt"],s["avg_frame_rate"],s["nb_frames"]) for s in p["streams"]}=={
+              ("h264",1280,720,"yuv420p","24/1","1440"),("h264",1920,1080,"yuv420p","24/1","1440")}
+          assert abs(float(p["format"]["duration"])-60)<=0.1
+          PY
+          sha256sum "$target" > ../../../evidence/selection-fixture.sha256
+      - name: Assemble exact reusable engine instrumented test
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest :data:assembleDebugAndroidTest :core:assembleLibreDebugAndroidTest
+      - name: Fetch trusted emulator harness and boot Android
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git f7503ff4e8456d56cd808bca48851c1b87eeae48
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = f7503ff4e8456d56cd808bca48851c1b87eeae48
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-duplex-integrated-preview
+      - name: Require actual reusable engine text and SRT parity
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 300 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.LocalSrtTranslationInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/reusable-translation.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("../../../evidence/reusable-translation.txt").read_text()
+          assert "INSTRUMENTATION_STATUS: test=actualReusableEngineProducesSeparateTrackWithHostParity" in s
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          PY
+      - name: Require all five actual combined Android storage and vault scenarios
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find data/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          runner=dev.jdtech.jellyfin.data.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 240 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.database.HouseholdMigrationInstrumentedTest,dev.jdtech.jellyfin.database.HouseholdAndroidKeyVaultInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/combined-storage.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("../../../evidence/combined-storage.txt").read_text()
+          expected={"explicitMigrationPreservesLegacyAndRevocationKeepsCurrentLocalState",
+                    "invalidMarkerCannotSelectLegacyOrForeignArchive",
+                    "actualLegacySnapshotRejectsMalformedBytesAndOversizedFile",
+                    "actualKeystoreWrappingReopenWrongScopeAndRevocation",
+                    "foreignKeyFilesRejectCreationReadAndRevocationWithoutLosingDiskKey"}
+          names=re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)
+          assert set(names)==expected and all(names.count(n)==2 for n in expected)
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*5
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          print("PASS all five actual combined Android storage and vault cases")
+          PY
+      - name: Require actual AVC renderer and release summaries
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 150 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.LocalVideoTelemetryInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/runtime.txt
+          adb logcat -d -s eRKVISION.VideoFixture:I '*:S' > ../../../evidence/telemetry.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"runtime.txt").read_text()
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualRendererAndReleaseEmitBoundedTelemetry"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          t=(p/"telemetry.txt").read_text()
+          assert len(re.findall(r"renderer_end decoder=[A-Za-z0-9._-]+ decoder_initializations=\d+ rendered_buffers=\d+ dropped_buffers=\d+ skipped_output_buffers=\d+ max_consecutive_dropped=\d+",t))==1
+          assert len(re.findall(r"session_end first_observed_buffer_to_frame_ms=(?:unknown|\d+) post_frame_buffer_events=\d+ post_frame_buffer_ms=\d+",t))==1
+          assert len(re.findall(r"PASS actual AVC end and telemetry images=[1-9]\d*",t))==1
+          assert t.count("PASS independent decoder input and reported size 640x360 plus first frame")==1
+          print("PASS actual renderer counters, decoder geometry, first frame and session timing on Android")
+          PY
+      - name: Verify actual decoder switching and output images
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          mapfile -d '' apks < <(find core/build/outputs/apk/androidTest -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.core.test/androidx.test.runner.AndroidJUnitRunner
+          adb shell pm list instrumentation | tee ../../../evidence/instrumentation.txt
+          grep -F "instrumentation:$runner" ../../../evidence/instrumentation.txt
+          timeout 180 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.core.presentation.household.LocalVideoSelectionInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/selection-runtime.txt
+          adb logcat -d -s eRKVISION.SelectionFixture:I '*:S' > ../../../evidence/selection.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"selection-runtime.txt").read_text()
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualLocalVideoRepresentationsSwitchAndReturn"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          t=(p/"selection.txt").read_text()
+          rows=re.findall(r"PASS decoded (\d+x\d+) images=(\d+) progress_ms=(\d+)",t)
+          assert [r[0] for r in rows]==["1280x720","1920x1080","1280x720"]
+          assert all(int(r[1])>=5 and int(r[2])>=1000 for r in rows)
+          assert t.count("PASS auto cleared video override")==1
+          print("PASS actual 720p to 1080p to 720p decoder switching and auto override clear")
+          PY
+      - name: Capture rendered phone UI smoke screenshot
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'x86_64'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find app/phone/build/outputs/apk -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          adb install -r "${matches[0]}"
+          adb shell wm size 1080x1920
+          adb shell wm density 420
+          adb shell monkey -p com.decopa.erkvision.debug 1
+          sleep 8
+          mkdir -p ../../../preview-apks/screenshots
+          adb shell screencap -p /sdcard/erkvision-phone-launch.png
+          adb pull /sdcard/erkvision-phone-launch.png ../../../preview-apks/screenshots/phone-launch.png
+          python3 - <<'PY'
+          import math
+          import struct
+          import zlib
+          from pathlib import Path
+
+          p = Path("../../../preview-apks/screenshots/phone-launch.png")
+          data = p.read_bytes()
+          assert len(data) > 10_000, f"missing or unexpectedly small phone screenshot: {len(data)} bytes"
+          assert data[:8] == bytes([137, 80, 78, 71, 13, 10, 26, 10]), "screenshot is not PNG"
+          offset = 8
+          width = height = bit_depth = color_type = interlace = None
+          idat = bytearray()
+          while offset < len(data):
+              length = struct.unpack(">I", data[offset:offset + 4])[0]
+              kind = data[offset + 4:offset + 8]
+              body = data[offset + 8:offset + 8 + length]
+              crc = struct.unpack(">I", data[offset + 8 + length:offset + 12 + length])[0]
+              assert zlib.crc32(kind + body) & 0xffffffff == crc, f"PNG CRC mismatch in {kind!r}"
+              if kind == b"IHDR":
+                  width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", body)
+              elif kind == b"IDAT":
+                  idat.extend(body)
+              elif kind == b"IEND":
+                  break
+              offset += length + 12
+          assert width >= 720 and height >= 1280, f"unexpected screenshot dimensions: {width}x{height}"
+          assert bit_depth == 8 and color_type in (2, 6) and interlace == 0, "unexpected PNG pixel format"
+          bpp = 3 if color_type == 2 else 4
+          raw = zlib.decompress(idat)
+          stride = width * bpp
+          assert len(raw) == height * (stride + 1), "truncated PNG pixel data"
+
+          def paeth(a, b, c):
+              estimate = a + b - c
+              pa, pb, pc = abs(estimate-a), abs(estimate-b), abs(estimate-c)
+              return a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+
+          previous = bytearray(stride)
+          samples = []
+          for y in range(height):
+              start = y * (stride + 1)
+              filter_type = raw[start]
+              scan = bytearray(raw[start + 1:start + 1 + stride])
+              for i in range(stride):
+                  left = scan[i-bpp] if i >= bpp else 0
+                  up = previous[i]
+                  upper_left = previous[i-bpp] if i >= bpp else 0
+                  if filter_type == 1:
+                      scan[i] = (scan[i] + left) & 255
+                  elif filter_type == 2:
+                      scan[i] = (scan[i] + up) & 255
+                  elif filter_type == 3:
+                      scan[i] = (scan[i] + ((left + up) // 2)) & 255
+                  elif filter_type == 4:
+                      scan[i] = (scan[i] + paeth(left, up, upper_left)) & 255
+                  else:
+                      assert filter_type == 0, f"unsupported PNG filter: {filter_type}"
+              if y % max(1, height // 128) == 0:
+                  for x in range(0, width, max(1, width // 128)):
+                      i = x * bpp
+                      samples.append(tuple(scan[i:i+3]))
+              previous = scan
+          unique = len(set(samples))
+          mean = [sum(px[c] for px in samples) / len(samples) for c in range(3)]
+          variance = sum(sum((px[c]-mean[c])**2 for px in samples) / len(samples) for c in range(3)) / 3
+          assert unique > 24, f"screen appears blank or uniform: only {unique} sampled colors"
+          assert variance > 20, f"screen appears blank or uniform: variance={variance:.1f}"
+          print(f"PASS phone UI rendered: {width}x{height}, {len(data)} bytes, {unique} sampled colors, RGB variance={variance:.1f}")
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: adb emu kill || true
+      - name: Verify package identity and collect APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preview-apks/phone preview-apks/tv
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          zipalign="$(dirname "$aapt")/zipalign"
+          test -x "$zipalign"
+          for target in phone tv; do
+            count=0
+            declare -A seen=()
+            while IFS= read -r -d '' apk; do
+              report="$("$aapt" dump badging "$apk")"
+              grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
+              printf '%s\n' "$report" | grep -E '^(package:|application-label:)' || true
+              grep -q "^application-label:'eRKVISION Debug'" <<< "$report"
+              "$aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/product-manifest.txt"
+              if grep -E '^[[:space:]]*E: instrumentation([[:space:]]|$)' "$RUNNER_TEMP/product-manifest.txt"; then
+                echo "Unexpected instrumentation in product APK" >&2
+                exit 1
+              fi
+              unzip -p "$apk" assets/erkvision/translation/model.tflite | sha256sum | grep -F "6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723"
+              unzip -p "$apk" assets/erkvision/silero_vad_16k_op15.onnx | sha256sum | grep -F "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b"
+              native="$(grep '^native-code:' <<< "$report")"
+              if [[ "$native" =~ ^native-code:[[:space:]]\'(armeabi-v7a|arm64-v8a|x86|x86_64)\'[[:space:]]*$ ]]; then
+                abi="${BASH_REMATCH[1]}"
+              else
+                echo "Unexpected APK ABI split: $native" >&2
+                exit 1
+              fi
+              test -z "${seen[$abi]:-}"
+              seen[$abi]=1
+              python3 preflight/ci/check-zip-native-apk.py "$apk" --library liberkvision_archive_fd.so --abi "$abi"
+              case "$abi" in
+                arm64-v8a|x86_64) "$zipalign" -c -P 16 4 "$apk" ;;
+                armeabi-v7a|x86) "$zipalign" -c -P 4 4 "$apk" ;;
+              esac
+              audit="evidence/native-$target-$abi.json"
+              if ! python3 preflight/ci/audit-native-apk.py "$apk" --abi "$abi" > "$audit"; then
+                cat "$audit"
+                exit 1
+              fi
+              cp "$apk" "preview-apks/$target/"
+              count=$((count + 1))
+            done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
+            test "$count" -eq 4
+            echo "$target: $count branded debug APK(s); package, default label, native ABI and alignment verified" >> "$GITHUB_STEP_SUMMARY"
+          done
+          printf '%s\n%s\n' "$SOURCE_SHA" "$VIDEO_QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
+          printf '%s\n' "$PREVIOUS_PREVIEW_SHA" > preview-apks/PREVIOUS-PREVIEW-SOURCE.txt
+          cp "$RUNNER_TEMP/successor-changed.txt" preview-apks/SUCCESSOR-CHANGED-PATHS.txt
+          printf '%s\n' '51816406711 geometry' '51818900553 source-diagnostics' '51820241342 local-selection' '51821169262 local-selection-Android' '51822314904 display-resolution' '51823453277 source-dimensions' '51824402773 explicit-version' '51825432667 live-Jellyfin' '51839284012 shared-display-regression' '51839146467 actual-decoder-callback' '51839304376 actual-TV-window' '51839732617 strict-parser' > preview-apks/SUCCESSOR-QUALIFICATION.txt
+          cp evidence/selection-runtime.txt preview-apks/COMBINED-SELECTION-INSTRUMENTATION.txt
+          cp evidence/selection.txt preview-apks/COMBINED-SELECTION-OUTPUT.txt
+          cp evidence/runtime.txt preview-apks/COMBINED-VIDEO-INSTRUMENTATION.txt
+          cp evidence/telemetry.txt preview-apks/COMBINED-VIDEO-TELEMETRY.txt
+          cp evidence/combined-storage.txt preview-apks/COMBINED-STORAGE-EVIDENCE.txt
+          printf '%s\n' "$BASELINE_SHA" > preview-apks/BASELINE-SOURCE.txt
+          printf '%s\n' 'TMDB activation closed; debug preview only, not release or physical device acceptance.' > preview-apks/ADMISSION.txt
+          cp "$RUNNER_TEMP/tmdb-changed.txt" preview-apks/CHANGED-PATHS.txt
+          printf '%s\n' "$COMPONENT_SOURCE_SHA" > preview-apks/COMPONENT-SOURCE.txt
+          printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5' > preview-apks/ADDITIONAL-QUALIFICATION.txt
+          (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - name: Preserve native packaging evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-video-display-native-packaging-evidence
+          path: |
+            evidence/sentencepiece-*-loads.txt
+            evidence/native-*.json
+            evidence/combined-storage.txt
+            evidence/runtime.txt
+            evidence/telemetry.txt
+            evidence/fixture.json
+            evidence/fixture.sha256
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Upload short-lived debug preview artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-video-display-debug-preview
+          path: preview-apks/
+          retention-days: 3
+          if-no-files-found: error
