@@ -1,23 +1,24 @@
 name: Manual ZIP SRT branded debug preview
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/zip-integrated-preview.yml']
+  workflow_run:
+    workflows: ['Manual ZIP SRT component qualification']
+    types: [completed]
+    branches: [development/manual-zip-srt-integration]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: erkvision-manual-zip-preview-31dbc616
+  group: erkvision-manual-zip-preview-e80df03e
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51740140830 && github.event.workflow_run.head_sha == 'e80df03e76079a82d63bd161cb128fe3336bd99b' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      SOURCE_SHA: 31dbc616022c397c2b8486ca26658c75bd0814eb
-      QUALIFICATION_RUN: '51736182351'
+      SOURCE_SHA: e80df03e76079a82d63bd161cb128fe3336bd99b
+      QUALIFICATION_RUN: '51740140830'
     steps:
       - name: Require exact successful candidate qualification
         env:
