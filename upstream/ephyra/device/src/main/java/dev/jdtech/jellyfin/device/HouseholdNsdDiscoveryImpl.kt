@@ -303,10 +303,32 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         }
     }
 
+    private suspend fun verifySelectedServicePermission(info: NsdServiceInfo) {
+        if (Build.VERSION.SDK_INT < 37) return
+        suspendCancellableCoroutine<Unit> { continuation ->
+            try {
+                nsd.checkPermissionForService(info.serviceName, info.serviceType, app.mainExecutor) { result ->
+                    if (!continuation.isActive) return@checkPermissionForService
+                    if (result == NsdManager.SERVICE_PERMISSION_GRANTED) {
+                        continuation.resume(Unit)
+                    } else {
+                        continuation.resumeWith(Result.failure(
+                            SecurityException("Android bu seçilmiş eRKVISION hizmetinin iznini geri aldı.")
+                        ))
+                    }
+                }
+            } catch (e: Exception) {
+                if (continuation.isActive) continuation.resumeWith(Result.failure(e))
+            }
+        }
+    }
+
     override suspend fun openSocket(peer: HouseholdPeerDiscovery.Peer): Socket = withContext(Dispatchers.IO) {
         val selectedService = selected[peer.handle] ?: error("NSD seçimi sona erdi; cihazı yeniden keşfedin.")
         check(!selectedService.lost.get()) { "eRKVISION hizmeti ağdan ayrıldı." }
         val info = selectedService.info.get()
+        verifySelectedServicePermission(info)
+        check(!selectedService.lost.get()) { "eRKVISION hizmeti ağdan ayrıldı." }
         check(isCompatible(info)) { "Seçilen NSD hizmeti artık eRKVISION uyumlu değil." }
         val address = info.privateIpv4Address() ?: error("Seçilen cihazın güncel özel IPv4 adresi bulunamadı.")
         val network = if (Build.VERSION.SDK_INT >= 33) info.network else null
