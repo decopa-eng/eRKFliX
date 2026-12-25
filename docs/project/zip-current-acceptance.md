@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 89, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 90, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -299,3 +299,7 @@ Exact 51770358023 SUCCESS: 75 architecture, 479 application, 27 metadata adapter
 ## Revision 89 — full expanded UI compilation pass and guarded recovery candidate — 2026-12-25
 
 Exact 51771013851 and 51771662094 completed SUCCESS; latter 75 architecture, 487 application, 27 metadata adapter and both app Kotlin compile tasks, preceding six file persistence cases passed. Distinct component passes 56. Metadata-only corrupt-file recovery candidate 3675d58d611804af8df8c5552c11e0fe4c8cc013, seven new targeted tests, exact qualification 51772713461 in_progress. Explicit destructive confirmation, valid/unknown-format files preserved, expected profile authority and opt-in shutdown, no token or household deletion. No claim of new seven-case success, live API, UI runtime acceptance, product APK or 16 KiB replay. Previous ZIP runtime and physical blockers unchanged.
+
+## Revision 90 — recovery component pass and real Android UI fixture — 2026-12-25
+
+Exact 51772713461 mandatory regression and ten file cases SUCCESS, both app compile active. Distinct TMDB component passes 63. Added test-only core instrumentation source 89fabd62 and actual phone/TV matrix 51773354808 with one shared fixture APK, exact three scenarios and four screenshot files per target; runtime not yet verified. Synthetic port adapters, no live access or product activation, no claim of full app/D-pad/visual acceptance. No new product APK or 16 KiB replay; previous ZIP and physical gates unchanged.
