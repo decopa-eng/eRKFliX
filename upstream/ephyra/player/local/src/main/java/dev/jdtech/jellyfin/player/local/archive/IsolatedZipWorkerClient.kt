@@ -214,7 +214,10 @@ internal class IsolatedZipWorkerClient(context: Context) {
                         }
                         val terminal = withTimeout(deadlineMs + 2_000L) { connection.awaitResult() }
                         safe.set(true)
-                        if (terminal.code != ZipWorkerProtocol.COMPLETE) throw IOException("Worker rejected request")
+                        if (terminal.code != ZipWorkerProtocol.COMPLETE) {
+                            android.util.Log.i("ErkZipReject", "host op=$operation terminal=${terminal.code} detail=${terminal.detail}")
+                            throw IOException("Worker rejected request")
+                        }
                         val metrics = requireNotNull(terminal.metrics)
                         val limit = when (operation) {
                             ZipWorkerProtocol.COPY -> PrivateArchiveStage.LIMIT

@@ -81,6 +81,13 @@ class IsolatedZipWorkerService : Service() {
         }
     }
 
+    // Diagnostic branch only. No exception message, path, URI, text, user data
+    // or stack trace; only fixed operation/stage and exception type/errno.
+    private fun rejectLog(operation: Int, phase: String, error: Exception) {
+        val errno = (error as? android.system.ErrnoException)?.errno ?: -1
+        android.util.Log.i("ErkZipReject", "op=$operation phase=$phase type=${error.javaClass.simpleName} errno=$errno")
+    }
+
     @Suppress("DEPRECATION")
     private fun receive(message: Message) {
         if (message.what == ZipWorkerProtocol.CANCEL) {
@@ -95,6 +102,7 @@ class IsolatedZipWorkerService : Service() {
         var input: ParcelFileDescriptor? = null
         var output: ParcelFileDescriptor? = null
         var transferred = false
+        var phase = "request_decode"
         try {
             val data = message.data
             input = data.getParcelable<ParcelFileDescriptor>("input")
@@ -112,6 +120,7 @@ class IsolatedZipWorkerService : Service() {
             if (message.what == ZipWorkerProtocol.EXTRACT) {
                 require(index in 0..511 && name.toByteArray(Charsets.UTF_8).size in 1..512)
             }
+            phase = "request_admission"
             val task = Task(message.arg1, message.sendingUid, reply,
                 requireNotNull(input), requireNotNull(output))
             if (!active.compareAndSet(null, task)) {
@@ -125,11 +134,13 @@ class IsolatedZipWorkerService : Service() {
                 task.timer = clock.schedule({ kill(task) }, deadline, TimeUnit.MILLISECONDS)
                 val operation = message.what
                 work.execute { execute(task, operation, index, name, encoding, runtime) }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                rejectLog(message.what, "request_schedule", e)
                 // No ambiguous ownership after failed scheduling/client death.
                 kill(task)
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            rejectLog(message.what, phase, e)
             if (reply != null) runCatching { tell(reply, ZipWorkerProtocol.REJECTED, message.arg1) }
         } finally {
             if (!transferred) {
@@ -173,24 +184,37 @@ class IsolatedZipWorkerService : Service() {
         var pssBefore = -1
         var pssAfter = -1
         var outputBytes = -1L
+        var phase = "stream_open"
         try {
             ParcelFileDescriptor.AutoCloseInputStream(task.input).use { input ->
                 ParcelFileDescriptor.AutoCloseOutputStream(task.output).use { output ->
+                    phase = "source_fstat"
                     val sourceStat = Os.fstat(input.fd)
+                    phase = "destination_fstat"
                     val destinationStat = Os.fstat(output.fd)
+                    phase = "source_fcntl"
                     val sourceFlags = Os.fcntlInt(input.fd, OsConstants.F_GETFL, 0)
+                    phase = "destination_fcntl"
                     val destinationFlags = Os.fcntlInt(output.fd, OsConstants.F_GETFL, 0)
+                    phase = "source_mode"
                     require(sourceFlags and OsConstants.O_ACCMODE == OsConstants.O_RDONLY)
+                    phase = "destination_mode"
                     require(destinationFlags and OsConstants.O_ACCMODE == OsConstants.O_WRONLY)
+                    phase = "destination_type"
                     require(OsConstants.S_ISREG(destinationStat.st_mode) && destinationStat.st_size == 0L)
+                    phase = "distinct_inode"
                     require(sourceStat.st_dev != destinationStat.st_dev || sourceStat.st_ino != destinationStat.st_ino)
                     // For a provider stream COPY accepts a pipe; parsers receive only a
                     // separately staged regular seekable descriptor.
+                    phase = "source_type"
                     require(operation == ZipWorkerProtocol.COPY ||
                         OsConstants.S_ISREG(sourceStat.st_mode))
                     val stop = BooleanSupplier { task.terminal.get() }
+                    phase = "started"
                     tell(task.reply, ZipWorkerProtocol.STARTED, task.id, Process.myUid())
+                    phase = "pss_before"
                     pssBefore = pssKiB()
+                    phase = "operation"
                     when (operation) {
                         ZipWorkerProtocol.COPY -> {
                             val buffer = ByteArray(PrivateArchiveStage.CHUNK)
@@ -198,11 +222,13 @@ class IsolatedZipWorkerService : Service() {
                                 var total = 0
                                 while (true) {
                                     BoundedZip32.checkCancel(stop)
+                                    phase = "copy_read"
                                     val n = input.read(buffer)
                                     if (n < 0) break
                                     BoundedZip32.require(n in 1..buffer.size &&
                                         n <= BoundedZip32.MAX_ARCHIVE - total, "copy limit")
                                     BoundedZip32.checkCancel(stop)
+                                    phase = "copy_write"
                                     output.write(buffer, 0, n)
                                     total += n
                                 }
@@ -211,7 +237,10 @@ class IsolatedZipWorkerService : Service() {
                             } finally { buffer.fill(0) }
                         }
                         ZipWorkerProtocol.INVENTORY -> {
-                            val entries = BoundedZip32.inspect(DescriptorSource(input.channel), stop)
+                            phase = "inventory_descriptor"
+                            val source = DescriptorSource(input.channel)
+                            phase = "inventory_parse"
+                            val entries = BoundedZip32.inspect(source, stop)
                             val visible = entries.withIndex().filter {
                                 it.value.size > 0 && it.value.name.endsWith(".srt", ignoreCase = true)
                             }
@@ -230,7 +259,10 @@ class IsolatedZipWorkerService : Service() {
                             detail = visible.size
                         }
                         ZipWorkerProtocol.EXTRACT -> {
-                            val result = SelectedSrt.read(DescriptorSource(input.channel), index, name,
+                            phase = "extract_descriptor"
+                            val source = DescriptorSource(input.channel)
+                            phase = "extract_parse"
+                            val result = SelectedSrt.read(source, index, name,
                                 encoding, runtime, stop)
                             val bytes = result.text.toByteArray(Charsets.UTF_8)
                             try {
@@ -242,13 +274,17 @@ class IsolatedZipWorkerService : Service() {
                         }
                     }
                     BoundedZip32.checkCancel(stop)
+                    phase = "output_sync"
                     output.fd.sync()
+                    phase = "output_extent"
                     outputBytes = Os.fstat(output.fd).st_size
+                    phase = "pss_after"
                     pssAfter = pssKiB()
                 }
             }
             code = ZipWorkerProtocol.COMPLETE
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            rejectLog(operation, phase, e)
             // Partial output is private and never published by the worker.
             // The host owns deletion on every non-successful return.
         } finally {
