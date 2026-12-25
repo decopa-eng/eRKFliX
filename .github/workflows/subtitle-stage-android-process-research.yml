@@ -1,0 +1,56 @@
+name: Subtitle Android independent process recovery research
+on:
+  push:
+    branches: [main]
+    paths: ['ci/subtitle-stage-android-process.py', '.github/workflows/subtitle-stage-android-process-research.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 35]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact research revision
+        run: |
+          set -euo pipefail
+          git init research
+          git -C research fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C research checkout --detach FETCH_HEAD
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Compile exact accepted stage owner to DEX
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p classes evidence
+          javac --release 8 -encoding UTF-8 -d classes research/tools/SubtitleInflateProbe.java research/tools/SubtitleZip32Probe.java research/tools/SubtitleTextProbe.java research/tools/SubtitleImportProbe.java research/tools/SubtitlePrivateStageProbe.java research/tools/SubtitleStageOwnerProbe.java
+          jar cf "$RUNNER_TEMP/stage-probe.jar" -C classes .
+          d8="$(find "$ANDROID_HOME/build-tools" -type f -name d8 | sort -V | tail -1)"
+          test -x "$d8"
+          "$d8" --min-api 28 --output "$RUNNER_TEMP/stage-probe.zip" "$RUNNER_TEMP/stage-probe.jar"
+          test -s "$RUNNER_TEMP/stage-probe.zip"
+      - name: Boot exact Android API image
+        run: bash research/ci/boot-android-emulator.sh "system-images;android-${{ matrix.api }};google_apis;x86_64" erkvision-private-stage
+      - name: Verify actual independent Android processes and recovery
+        run: |
+          set -euo pipefail
+          python3 -m py_compile research/ci/subtitle-stage-android-process.py
+          timeout 120 python3 research/ci/subtitle-stage-android-process.py "${{ matrix.api }}" "$RUNNER_TEMP/stage-probe.zip" | tee evidence/android-process.txt
+          grep -Fx 'PASS Android independent process blocked and active bytes retained' evidence/android-process.txt
+          grep -Fx 'PASS Android killed owner orphan recovered and namespace cleaned' evidence/android-process.txt
+      - name: Stop disposable emulator
+        if: always()
+        run: timeout 10 adb emu kill || true
+      - name: Preserve synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: subtitle-stage-process-api-${{ matrix.api }}
+          path: evidence/
+          retention-days: 3
