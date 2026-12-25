@@ -36,12 +36,23 @@ jobs:
           python3 - <<'PY'
           import os, pathlib, re
           catalog = pathlib.Path(os.environ["RUNNER_TEMP"], "sdk-list.txt").read_text()
-          candidates = set(re.findall(r"system-images;android-(\d+);google_apis_ps16k;x86_64(?=\s|\|)", catalog))
-          candidates = {int(api) for api in candidates if 35 <= int(api) <= 37}
-          if not candidates:
-              raise SystemExit("BLOCKED: no official x86_64 16 KiB image in SDK catalog")
-          api = max(candidates)
-          image = f"system-images;android-{api};google_apis_ps16k;x86_64"
+          # Preserve the exact SDK package ID: API 37 uses minor-version
+          # identifiers such as android-37.0 and android-37.1.
+          def select_image(text):
+              packages = set(re.findall(r"(system-images;android-(?:36|37)(?:\.\d+)?;google_apis_ps16k;x86_64)(?=\s|\||$)", text))
+              if not packages:
+                  return None
+              def rank(package):
+                  version = tuple(map(int, package.split(";")[1].removeprefix("android-").split(".")))
+                  return (version[0] == 36, version, package)
+              # Prefer stable API36 for the Android 16 backcompat controls.
+              return max(packages, key=rank)
+          assert select_image("system-images;android-37.1;google_apis_ps16k;x86_64 | installed\nsystem-images;android-37.0;google_apis_ps16k;x86_64 | available") == "system-images;android-37.1;google_apis_ps16k;x86_64"
+          assert select_image("system-images;android-37.1;google_apis_ps16k;x86_64 | available\nsystem-images;android-36;google_apis_ps16k;x86_64 | available") == "system-images;android-36;google_apis_ps16k;x86_64"
+          assert select_image("system-images;android-37.2-beta1;google_apis_ps16k;x86_64 | available\nsystem-images;android-36;google_apis;x86_64 | available\nsystem-images;android-36;google_apis_ps16k;arm64-v8a | available") is None
+          image = select_image(catalog)
+          if image is None:
+              raise SystemExit("BLOCKED: no stable official API36/37 x86_64 16 KiB image in SDK catalog")
           with open(os.environ["GITHUB_ENV"], "a") as out:
               print(f"PAGE16_IMAGE={image}", file=out)
           print("Selected:", image)
@@ -56,9 +67,12 @@ jobs:
           jq -e '.name == "Manual ZIP SRT branded debug preview" and .path == ".github/workflows/zip-integrated-preview.yml" and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' "$RUNNER_TEMP/preview-run.json" >/dev/null
           preview_sha="$(jq -er '.head_sha' "$RUNNER_TEMP/preview-run.json")"
           test "$preview_sha" = be1ba0179d29a67130864da5bbfd18f600c1b318
-          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$preview_sha"
+          git init preview-source
+          git -C preview-source fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$preview_sha"
+          git -C preview-source checkout --detach FETCH_HEAD
+          test "$(git -C preview-source rev-parse HEAD)" = "$preview_sha"
           # Compare exact workflow bytes, not just a run name or artifact name.
-          git -C harness show "$preview_sha:.github/workflows/zip-integrated-preview.yml" > "$RUNNER_TEMP/preview-workflow.yml"
+          git -C preview-source show "$preview_sha:.github/workflows/zip-integrated-preview.yml" > "$RUNNER_TEMP/preview-workflow.yml"
           cmp "$RUNNER_TEMP/preview-workflow.yml" harness/.github/workflows/zip-integrated-preview.yml
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-manual-zip-debug-preview --dir preview-apks
           diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN") preview-apks/SOURCE-QUALIFICATION.txt
