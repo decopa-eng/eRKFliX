@@ -20,9 +20,9 @@ class TmdbArtworkCache(
     private val root: File,
     private val nowMillis: () -> Long,
     private val maxTotalBytes: Long = 64L * 1024 * 1024,
-    private val maxImageBytes: Int = 4 * 1024 * 1024,
+    internal val maxImageBytes: Int = 4 * 1024 * 1024,
     private val maxEntries: Int = 128,
-    private val ttlMillis: Long = 24L * 60 * 60 * 1000,
+    internal val ttlMillis: Long = 24L * 60 * 60 * 1000,
 ) {
     init {
         require(maxImageBytes in 1..4 * 1024 * 1024)
@@ -34,8 +34,12 @@ class TmdbArtworkCache(
     private val namePattern = Regex("[0-9a-f]{64}\\.art")
     private val urlPattern = Regex("https://image\\.tmdb\\.org/t/p/w[0-9]{2,4}/[A-Za-z0-9_-]{1,150}\\.(jpg|jpeg|png|webp)")
 
-    private fun file(url: String): File {
+    internal fun requireUrl(url: String) {
         require(urlPattern.matches(url)) { "Invalid TMDB artwork URL" }
+    }
+
+    private fun file(url: String): File {
+        requireUrl(url)
         val digest = MessageDigest.getInstance("SHA-256").digest(url.encodeToByteArray())
         val key = digest.joinToString("") { "%02x".format(it.toInt() and 255) }
         return File(root, "$key.art")
@@ -74,7 +78,7 @@ class TmdbArtworkCache(
     }
 
     // Minimal container signature check, not a full decoder/validation.
-    private fun imageSignature(url: String, bytes: ByteArray): Boolean {
+    internal fun imageSignature(url: String, bytes: ByteArray): Boolean {
         fun at(offset: Int, vararg values: Int) =
             offset + values.size <= bytes.size && values.indices.all {
                 bytes[offset + it].toInt() and 255 == values[it]
