@@ -57,7 +57,7 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
-          target=player/local/src/androidTest/assets/segmented
+          target="$PWD/player/local/src/androidTest/assets/segmented"
           source="$RUNNER_TEMP/segmented-source.mp4"
           ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i testsrc2=size=640x360:rate=24 -t 16 -an -c:v libx264 -pix_fmt yuv420p -preset ultrafast -threads 2 -g 48 -keyint_min 48 -sc_threshold 0 -bf 0 "$source"
           ffmpeg -v error -i "$source" -map 0:v:0 -c copy -hls_time 2 -hls_playlist_type vod -hls_segment_filename "$target/hls/segment-%03d.ts" "$target/hls/stream.m3u8"
@@ -120,6 +120,7 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
           timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
           adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
