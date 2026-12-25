@@ -16,6 +16,7 @@
     <string name="erk_tmdb_match" translatable="false">TMDB film / dizi eşleştirme</string>
     <string name="erk_tmdb_manual" translatable="false">Film veya dizi adını girin. Arama ve eşleştirme ayrı onay gerektirir.</string>
     <string name="erk_tmdb_bound" translatable="false">Bu medya için bir eşleştirme mevcut.</string>
+    <string name="erk_tmdb_view_bound" translatable="false">Eşleştirilen bilgileri göster</string>
     <string name="erk_tmdb_search_title" translatable="false">Film / dizi adı</string>
     <string name="erk_tmdb_year" translatable="false">Yıl (isteğe bağlı)</string>
     <string name="erk_tmdb_movie" translatable="false">Film</string>

@@ -27,13 +27,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope
 import dev.jdtech.jellyfin.application.metadata.service.LocalMetadataService
 import dev.jdtech.jellyfin.application.metadata.service.TmdbSessionController
 import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataDetails
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataKind
-import dev.jdtech.jellyfin.domain.metadata.model.MetadataMatch
+import dev.jdtech.jellyfin.domain.metadata.model.MetadataId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -64,6 +67,14 @@ class TmdbUiAccess(
 internal fun TmdbSettingsPanel(access: TmdbUiAccess, enabled: Boolean) {
     val state by access.session.state.collectAsState()
     var expanded by remember { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) expanded = false
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     TextButton(enabled = enabled, onClick = { expanded = !expanded }) {
         Text(stringResource(R.string.erk_tmdb_settings))
     }
@@ -132,6 +143,15 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
     var busy by remember(record) { mutableStateOf(true) }
     var failed by remember(record) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val dismissLatest by rememberUpdatedState(onDismiss)
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) dismissLatest()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(access, record) {
         try { selection = access.selections.open(record) }
         catch (e: CancellationException) { throw e }
@@ -150,6 +170,20 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
         }
     }
     fun resetResult() { results = null; details = null; poster = null }
+    fun preview(selected: LocalMetadataService.Selection, admitted: LocalMetadataService.Results?, id: MetadataId) {
+        details = null
+        poster = null
+        perform {
+            val info = access.selections.details(selected, admitted, id)
+            val art = try { access.poster(selected, info) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { null }
+            try { access.selections.verify(selected) }
+            catch (e: Exception) { art?.recycle(); throw e }
+            details = info
+            poster = art
+        }
+    }
     val current = selection
     val chosen = details
     val found = results
@@ -161,7 +195,13 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.erk_tmdb_manual))
-                if (current?.current != null) Text(stringResource(R.string.erk_tmdb_bound))
+                current?.current?.let { linked ->
+                    Text(stringResource(R.string.erk_tmdb_bound))
+                    TextButton(enabled = !busy, onClick = {
+                        resetResult()
+                        preview(current, null, linked)
+                    }) { Text(stringResource(R.string.erk_tmdb_view_bound)) }
+                }
                 OutlinedTextField(title, { if (it.length <= 180) { title = it; resetResult() } },
                     enabled = !busy && current != null, singleLine = true,
                     label = { Text(stringResource(R.string.erk_tmdb_search_title)) },
@@ -188,17 +228,7 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                 for (match in found?.matches.orEmpty()) {
                     TextButton(enabled = !busy, onClick = {
                         val selected = current ?: return@TextButton
-                        details = null; poster = null
-                        perform {
-                            val info = access.selections.details(selected, found, match.id)
-                            val art = try { access.poster(selected, info) }
-                            catch (e: CancellationException) { throw e }
-                            catch (_: Exception) { null }
-                            try { access.selections.verify(selected) }
-                            catch (e: Exception) { art?.recycle(); throw e }
-                            details = info
-                            poster = art
-                        }
+                        preview(selected, found, match.id)
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(listOfNotNull(match.title, match.year?.toString()).joinToString(" · "))
                     }

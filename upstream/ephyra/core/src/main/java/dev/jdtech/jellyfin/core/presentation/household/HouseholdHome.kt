@@ -292,8 +292,10 @@ internal fun HouseholdHome(
                         TmdbSettingsPanel(metadataUi, enabled = !busy)
                         if (metadataEnabled) {
                             metadataRecord?.takeIf { record -> viewing.any { it.media == record.media } }?.let { record ->
-                                TmdbSelectionDialog(metadataUi, dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope(record.profileId, record.media)) {
-                                    metadataRecord = null
+                                androidx.compose.runtime.key(record.profileId, record.media) {
+                                    TmdbSelectionDialog(metadataUi, dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope(record.profileId, record.media)) {
+                                        metadataRecord = null
+                                    }
                                 }
                             }
                         } else {
