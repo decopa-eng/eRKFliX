@@ -102,13 +102,19 @@ jobs:
         run: |
           set -euo pipefail
           bash harness/ci/boot-android-emulator.sh "$TV_IMAGE" erkvision-local-tv-window
-          adb shell pm list features | grep -q 'android.software.leanback'
+          # GITHUB_PATH is applied only to subsequent steps. The boot helper
+          # exports PATH in its own process, not in this calling shell.
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          command -v adb
+          adb shell pm list features | tr -d '\r' > "$RUNNER_TEMP/tv-features.txt"
+          grep -Fx 'feature:android.software.leanback' "$RUNNER_TEMP/tv-features.txt"
       - name: Require actual window attributes and activity lifecycle
         working-directory: project/upstream/ephyra
         run: |
           set -euo pipefail
           test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
-          adb shell pm list features | grep -q 'android.software.leanback'
+          adb shell pm list features | tr -d '\r' > ../../../evidence/tv-features.txt
+          grep -Fx 'feature:android.software.leanback' ../../../evidence/tv-features.txt
           mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
           test "${#apks[@]}" -eq 1
           adb install -t "${apks[0]}"
@@ -142,6 +148,8 @@ jobs:
           timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
           timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
           adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log 2>/dev/null || true
+          cp "$RUNNER_TEMP/tv-features.txt" evidence/boot-tv-features.txt 2>/dev/null || true
           adb emu kill || true
       - name: Preserve evidence
         if: always()
