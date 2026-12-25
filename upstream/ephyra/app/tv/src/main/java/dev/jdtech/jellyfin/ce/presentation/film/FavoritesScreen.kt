@@ -1,5 +1,6 @@
 package dev.jdtech.jellyfin.ce.presentation.film
 
+import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,9 +27,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -112,6 +117,7 @@ internal const val FAVORITES_EMPTY_TAG = "ce_favorites_empty"
 
 internal fun favoritesCardTag(id: ItemId) = "ce_favorites_card_${id.asString()}"
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun FavoritesScreenLayout(
     state: CollectionState,
@@ -126,7 +132,13 @@ internal fun FavoritesScreenLayout(
     // CE (#1240)
     val posterSize = LocalPosterSize.current
 
-    Box(modifier = modifier.fillMaxSize().testTag(FAVORITES_SCREEN_TAG)) {
+    // Export the existing exact card/screen tags for debug acceptance only.
+    // Keep raw item identifiers out of the release accessibility resource IDs.
+    val debugBuild =
+        (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    val acceptanceSemantics =
+        if (debugBuild) Modifier.semantics { testTagsAsResourceId = true } else Modifier
+    Box(modifier = modifier.fillMaxSize().then(acceptanceSemantics).testTag(FAVORITES_SCREEN_TAG)) {
         when {
             (!loaded || state.isLoading) && state.sections.isEmpty() -> {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
