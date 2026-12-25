@@ -20,6 +20,24 @@ adb, tree, until = (phone[k] for k in ("adb", "tree", "until"))
 ACTION = "ZIP altyazıyla video aç (deneysel)"
 CHOOSER = "ZIP arşivinden altyazı seç"
 SKIP = "Altyazısız devam et"
+# Exact resource pairs from values/erk_zip_subtitle.xml and values-tr.
+# The legacy household UI remains Turkish even on an English device.
+ZIP_LABELS = {
+    ACTION: (ACTION, "Open video with ZIP subtitle (experimental)"),
+    CHOOSER: (CHOOSER, "Choose a subtitle from the ZIP"),
+    SKIP: (SKIP, "Continue without subtitle"),
+}
+
+def alternatives(label):
+    return ZIP_LABELS.get(label, (label,))
+
+def visible_label(root, label):
+    if root is None:
+        return None
+    matches = [value for value in alternatives(label) if phone["own_visible_text"](root, value)]
+    if len(matches) > 1:
+        raise AssertionError("Ambiguous localized ZIP label")
+    return matches[0] if matches else None
 FIRST_FRAME = "İlk görüntü alındı · Video boyutu: 640 × 360"
 FIRST = "1\n00:00:01,000 --> 00:02:50,000\nBirinci bölüm.\n"
 SECOND = "1\n00:00:01,000 --> 00:02:50,000\nİkinci bölüm, İstanbul.\n"
@@ -38,7 +56,7 @@ def archive_bytes(invalid=False):
     return output.getvalue()
 
 def own(root, text):
-    return phone["own_visible_text"](root, text)
+    return visible_label(root, text) is not None
 
 PICKER_PACKAGES = {"com.android.documentsui", "com.google.android.documentsui"}
 
@@ -59,7 +77,11 @@ def owned_target(root, label, packages):
     return None
 
 def own_target(root, label):
-    return owned_target(root, label, {PACKAGE})
+    matches = [pos for value in alternatives(label)
+               if (pos := owned_target(root, value, {PACKAGE})) is not None]
+    if len(matches) > 1:
+        raise AssertionError("Ambiguous localized ZIP action")
+    return matches[0] if matches else None
 
 def tap_picker(label):
     pos = until(lambda: owned_target(tree(), label, PICKER_PACKAGES), "actual picker action " + label, seconds=40)
@@ -200,7 +222,20 @@ def run():
                 tap_picker("Downloads")
         tap_picker(name)
     def open_zip(name):
-        phone["reveal_household_text"](ACTION, "explicit debug ZIP action")
+        # Reveal the exact localized action without assuming the device locale.
+        for direction in ("down", "up"):
+            for _ in range(5):
+                root = tree()
+                if own(root, ACTION):
+                    break
+                if root is None or not any(n.get("package") == PACKAGE and n.get("scrollable") == "true"
+                                           for n in root.iter("node")):
+                    break
+                start, end = ("1510", "530") if direction == "down" else ("530", "1510")
+                adb("shell", "input", "swipe", "540", start, "540", end, "400")
+                time.sleep(.6)
+            if own(tree(), ACTION):
+                break
         tap_owned(ACTION)
         pick(video)
         pick(name)
@@ -288,6 +323,29 @@ class Helpers(unittest.TestCase):
         for listing in ("", "owner.lock\n", "owner.lock\nstage-1\nstage-2\n",
                         "owner.lock\nother\n", "owner.lock\nstage-../escape\n"):
             self.assertIsNone(live_stage_path(listing))
+    def test_exact_localized_zip_actions(self):
+        for label in (ACTION, CHOOSER, SKIP):
+            for value in alternatives(label):
+                root = ET.Element("hierarchy")
+                n = ET.SubElement(root, "node", package=PACKAGE, text=value,
+                                  clickable="true", enabled="true", bounds="[0,0][100,40]")
+                self.assertTrue(own(root, label))
+                self.assertEqual(own_target(root, label), (50,20))
+                n.set("package","other.app")
+                self.assertFalse(own(root, label))
+                self.assertIsNone(own_target(root, label))
+                n.set("package",PACKAGE)
+                n.set("text",value + " extra")
+                self.assertFalse(own(root, label))
+            self.assertEqual(len(alternatives(label)),2)
+        root = ET.Element("hierarchy")
+        for value in alternatives(ACTION):
+            ET.SubElement(root, "node", package=PACKAGE, text=value,
+                          clickable="true", enabled="true", bounds="[0,0][100,40]")
+        with self.assertRaises(AssertionError):
+            own(root,ACTION)
+        with self.assertRaises(AssertionError):
+            own_target(root,ACTION)
     def test_picker_ownership(self):
         root = ET.fromstring('<hierarchy><node package="other.app" text="archive.zip" enabled="true" clickable="true" bounds="[0,0][100,40]"/><node package="com.google.android.documentsui" enabled="true" clickable="true" bounds="[0,40][100,80]"><node package="com.google.android.documentsui" text="archive.zip"/></node></hierarchy>')
         self.assertEqual(owned_target(root,"archive.zip",PICKER_PACKAGES),(50,60))

@@ -22,11 +22,12 @@ def owner(package, picker):
 def owned_focus(root, label, picker=False):
     if root is None:
         return False
+    labels = (label,) if picker else zip_ui["alternatives"](label)
     for node in root.iter("node"):
         if not owner(node.get("package", ""), picker) or node.get("focused") != "true" or node.get("enabled") == "false":
             continue
         for child in node.iter("node"):
-            if owner(child.get("package", ""), picker) and child.get("enabled") != "false" and label in (child.get("text"), child.get("content-desc")):
+            if owner(child.get("package", ""), picker) and child.get("enabled") != "false" and any(value in (child.get("text"), child.get("content-desc")) for value in labels):
                 return True
     return False
 
@@ -125,6 +126,18 @@ class FocusTests(unittest.TestCase):
         root[0][0].set("package", PACKAGE)
         root[0].set("enabled", "false")
         self.assertFalse(owned_focus(root, "episode2.srt"))
+    def test_exact_localized_focus(self):
+        root = ET.Element("hierarchy")
+        n = ET.SubElement(root, "node", package=PACKAGE, focused="true", enabled="true",
+                          text="Open video with ZIP subtitle (experimental)")
+        self.assertTrue(owned_focus(root,zip_ui["ACTION"]))
+        n.set("text",zip_ui["ACTION"])
+        self.assertTrue(owned_focus(root,zip_ui["ACTION"]))
+        n.set("text",zip_ui["ACTION"] + " extra")
+        self.assertFalse(owned_focus(root,zip_ui["ACTION"]))
+        n.set("text",zip_ui["ACTION"])
+        n.set("package","other.app")
+        self.assertFalse(owned_focus(root,zip_ui["ACTION"]))
     def test_picker_focus(self):
         root = ET.fromstring('<hierarchy><node package="com.google.android.documentsui" focused="true" enabled="true" text="archive.zip"/></hierarchy>')
         self.assertTrue(owned_focus(root, "archive.zip", True))
