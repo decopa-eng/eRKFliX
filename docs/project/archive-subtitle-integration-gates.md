@@ -71,3 +71,6 @@ Revision 43: 51735270617 passed 8 unit gates but failed ambiguous TV Gradle task
 
 
 Revision 44: phone harness helper 3/3 passed; exact corrected source qualification 51736182351 still running. Added TV D-pad-only targeted acceptance harness, mandatory DocumentsUI availability and owned focus, initial first-entry focus without publication, explicit second entry and native selected track/cleanup. Two synthetic helper cases pending. Runtime still requires exact successful new APK; no physical, TV picker availability, blocked I/O or actual rendering acceptance inferred.
+
+
+Revision 45: exact source 31dbc616 qualification 51736182351 SUCCESS, phone/TV LibreDebug Kotlin and 8+6 gates. Harness helper 3+2 passed. Separate main trusted preview and actual phone/TV replay workflows added; same exact qualified source and manifest, no application source change, no previous APK replacement. Build pending, actual UI acceptance still open. If workflow_run event is absent, replay with exact successful run ID. No RAR/provider/release activation.

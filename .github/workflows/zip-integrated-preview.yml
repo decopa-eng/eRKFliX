@@ -1,0 +1,283 @@
+name: Manual ZIP SRT branded debug preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/zip-integrated-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-manual-zip-preview-31dbc616
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      SOURCE_SHA: 31dbc616022c397c2b8486ca26658c75bd0814eb
+      QUALIFICATION_RUN: '51736182351'
+    steps:
+      - name: Require exact successful candidate qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$SOURCE_SHA" '.name == "Manual ZIP SRT component qualification" and .head_sha == $sha and .head_branch == "development/manual-zip-srt-integration" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+      - name: Fetch exact qualified source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init project
+          cd project
+          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git hash-object assets/branding/erkvision_beyond_the_screen.png)" = 8f6631bd2db6bdfcf16d40109b7ef60d6b5ddb4a
+          test "$(git hash-object assets/branding/platinum_e_orbit_app_icon.png)" = d080f0ac28dd840a83332a6d845845ec9b91aec8
+          test "$(git hash-object upstream/ephyra/core/src/main/res/drawable-nodpi/erkvision_adaptive_foreground.png)" = 30305f06697dc2b768dd701d05e0103b6bc4b97f
+          test "$(git hash-object upstream/ephyra/core/src/main/res/mipmap-xhdpi/ic_banner.png)" = 6a1dcba70c60a11fd99226d27c0a68cb874d9cdb
+      - name: Generate exact model and host token reference
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/translation-model"
+          assets=project/upstream/ephyra/player/local/src/androidTest/assets
+          mkdir -p "$root" "$assets" evidence
+          base='https://huggingface.co/Helsinki-NLP/opus-mt_tiny_eng-tur/resolve/daadff27d04f77a1f37b43ab4983ee50468ea7d7'
+          for file in model.tflite source.spm target.spm vocab.json config.json; do
+            curl --fail --silent --show-error --location --proto '=https' --max-time 120 --max-filesize 25000000 --retry 2 -o "$root/$file" "$base/$file"
+          done
+          (cd "$root" && sha256sum -c <<'HASHES'
+          6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723  model.tflite
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  source.spm
+          fe55e84b94d17b424eafba19d1e4815a90b23cd52138b9cdb1072d1b65c9795c  target.spm
+          5ad08bcc77230030648df7079b1523db693030fb9a206d83effbc66f2944f268  vocab.json
+          480c811721f0a0dca0aa632ceb566570f06c46d15ad9bbdfcbec58af4734aef0  config.json
+          HASHES
+          )
+          python3 -m venv "$RUNNER_TEMP/translation-venv"
+          "$RUNNER_TEMP/translation-venv/bin/python" -m pip install --only-binary=:all: --retries 2 ai-edge-litert==2.5.0 numpy==2.2.6 sentencepiece==0.2.1
+          "$RUNNER_TEMP/translation-venv/bin/python" project/research/translation-native-fixture.py "$root" evidence/translation-fixture.json
+          model_assets=project/upstream/ephyra/player/local/src/main/assets/erkvision/translation
+          mkdir -p "$model_assets"
+          cp "$root/model.tflite" "$root/config.json" "$root/source.spm" "$root/vocab.json" "$model_assets/"
+          cp evidence/translation-fixture.json "$assets/translation-fixture.json"
+      - name: Build pinned official SentencePiece JNI for test APK
+        run: |
+          set -euo pipefail
+          spm="$RUNNER_TEMP/sentencepiece"
+          git init "$spm"
+          git -C "$spm" fetch --depth=1 --no-tags https://github.com/google/sentencepiece.git 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          git -C "$spm" checkout --detach FETCH_HEAD
+          test "$(git -C "$spm" rev-parse HEAD)" = 31646a467d2051eb904e0b45de3a73e91fe1c1e3
+          ndk="$ANDROID_HOME/ndk/27.2.12479018"
+          if [ ! -f "$ndk/build/cmake/android.toolchain.cmake" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.2.12479018'
+          fi
+          test -f "$ndk/build/cmake/android.toolchain.cmake"
+          for abi in x86_64 arm64-v8a; do
+            cmake -S project/research/native-sentencepiece -B "$RUNNER_TEMP/spm-build-$abi" -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28 -DANDROID_STL=c++_static \
+              -DCMAKE_BUILD_TYPE=Release -DSENTENCEPIECE_SOURCE="$spm"
+            cmake --build "$RUNNER_TEMP/spm-build-$abi" --target erkvision_sentencepiece_test --parallel 2
+            target=project/upstream/ephyra/player/local/src/main/jniLibs/$abi
+            mkdir -p "$target"
+            cp "$RUNNER_TEMP/spm-build-$abi/liberkvision_sentencepiece_test.so" "$target/"
+            sha256sum "$target/liberkvision_sentencepiece_test.so" >> evidence/tokenizer-native.sha256
+          done
+          cp "$spm/LICENSE" project/upstream/ephyra/player/local/src/main/assets/erkvision/translation/sentencepiece-LICENSE
+          cp "$spm/LICENSE" evidence/sentencepiece-LICENSE
+      - name: Prepare verified VAD model asset
+        run: |
+          set -euo pipefail
+          asset=project/upstream/ephyra/player/local/src/main/assets/erkvision/silero_vad_16k_op15.onnx
+          mkdir -p "$(dirname "$asset")"
+          curl --fail --silent --show-error --location --max-time 90 --retry 5 --retry-max-time 180 -o "$asset" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/src/silero_vad/data/silero_vad_16k_op15.onnx'
+          echo "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b  $asset" | sha256sum --check --strict
+          curl --fail --silent --show-error --location --max-time 60 --retry 5 --retry-max-time 180 -o "$(dirname "$asset")/silero-LICENSE" 'https://raw.githubusercontent.com/snakers4/silero-vad/63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01/LICENSE'
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Assemble branded debug phone and TV APKs
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon :app:phone:assembleLibreDebug :app:tv:assembleLibreDebug
+      - name: Test player, household profile and original audio policy modules
+        shell: bash
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash -n ../../ci/run-preview-unit-tests.sh
+          bash ../../ci/run-preview-unit-tests.sh
+      - name: Preserve failed unit test evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-preview-unit-test-failure
+          path: project/upstream/ephyra/**/build/test-results/**/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Assemble exact reusable engine instrumented test
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Fetch trusted emulator harness and boot Android
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git f7503ff4e8456d56cd808bca48851c1b87eeae48
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = f7503ff4e8456d56cd808bca48851c1b87eeae48
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-duplex-integrated-preview
+      - name: Require actual reusable engine text and SRT parity
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 300 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.LocalSrtTranslationInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/reusable-translation.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("../../../evidence/reusable-translation.txt").read_text()
+          assert "INSTRUMENTATION_STATUS: test=actualReusableEngineProducesSeparateTrackWithHostParity" in s
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          PY
+      - name: Capture rendered phone UI smoke screenshot
+        working-directory: project/upstream/ephyra
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' apks < <(find app/phone/build/outputs/apk -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -gt 0
+          adb install -r "${apks[0]}"
+          adb shell wm size 1080x1920
+          adb shell wm density 420
+          adb shell monkey -p com.decopa.erkvision.debug 1
+          sleep 8
+          mkdir -p ../../../preview-apks/screenshots
+          adb shell screencap -p /sdcard/erkvision-phone-launch.png
+          adb pull /sdcard/erkvision-phone-launch.png ../../../preview-apks/screenshots/phone-launch.png
+          python3 - <<'PY'
+          import math
+          import struct
+          import zlib
+          from pathlib import Path
+
+          p = Path("../../../preview-apks/screenshots/phone-launch.png")
+          data = p.read_bytes()
+          assert len(data) > 10_000, f"missing or unexpectedly small phone screenshot: {len(data)} bytes"
+          assert data[:8] == bytes([137, 80, 78, 71, 13, 10, 26, 10]), "screenshot is not PNG"
+          offset = 8
+          width = height = bit_depth = color_type = interlace = None
+          idat = bytearray()
+          while offset < len(data):
+              length = struct.unpack(">I", data[offset:offset + 4])[0]
+              kind = data[offset + 4:offset + 8]
+              body = data[offset + 8:offset + 8 + length]
+              crc = struct.unpack(">I", data[offset + 8 + length:offset + 12 + length])[0]
+              assert zlib.crc32(kind + body) & 0xffffffff == crc, f"PNG CRC mismatch in {kind!r}"
+              if kind == b"IHDR":
+                  width, height, bit_depth, color_type, compression, filtering, interlace = struct.unpack(">IIBBBBB", body)
+              elif kind == b"IDAT":
+                  idat.extend(body)
+              elif kind == b"IEND":
+                  break
+              offset += length + 12
+          assert width >= 720 and height >= 1280, f"unexpected screenshot dimensions: {width}x{height}"
+          assert bit_depth == 8 and color_type in (2, 6) and interlace == 0, "unexpected PNG pixel format"
+          bpp = 3 if color_type == 2 else 4
+          raw = zlib.decompress(idat)
+          stride = width * bpp
+          assert len(raw) == height * (stride + 1), "truncated PNG pixel data"
+
+          def paeth(a, b, c):
+              estimate = a + b - c
+              pa, pb, pc = abs(estimate-a), abs(estimate-b), abs(estimate-c)
+              return a if pa <= pb and pa <= pc else (b if pb <= pc else c)
+
+          previous = bytearray(stride)
+          samples = []
+          for y in range(height):
+              start = y * (stride + 1)
+              filter_type = raw[start]
+              scan = bytearray(raw[start + 1:start + 1 + stride])
+              for i in range(stride):
+                  left = scan[i-bpp] if i >= bpp else 0
+                  up = previous[i]
+                  upper_left = previous[i-bpp] if i >= bpp else 0
+                  if filter_type == 1:
+                      scan[i] = (scan[i] + left) & 255
+                  elif filter_type == 2:
+                      scan[i] = (scan[i] + up) & 255
+                  elif filter_type == 3:
+                      scan[i] = (scan[i] + ((left + up) // 2)) & 255
+                  elif filter_type == 4:
+                      scan[i] = (scan[i] + paeth(left, up, upper_left)) & 255
+                  else:
+                      assert filter_type == 0, f"unsupported PNG filter: {filter_type}"
+              if y % max(1, height // 128) == 0:
+                  for x in range(0, width, max(1, width // 128)):
+                      i = x * bpp
+                      samples.append(tuple(scan[i:i+3]))
+              previous = scan
+          unique = len(set(samples))
+          mean = [sum(px[c] for px in samples) / len(samples) for c in range(3)]
+          variance = sum(sum((px[c]-mean[c])**2 for px in samples) / len(samples) for c in range(3)) / 3
+          assert unique > 24, f"screen appears blank or uniform: only {unique} sampled colors"
+          assert variance > 20, f"screen appears blank or uniform: variance={variance:.1f}"
+          print(f"PASS phone UI rendered: {width}x{height}, {len(data)} bytes, {unique} sampled colors, RGB variance={variance:.1f}")
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: adb emu kill || true
+      - name: Verify package identity and collect APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p preview-apks/phone preview-apks/tv
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          for target in phone tv; do
+            count=0
+            while IFS= read -r -d '' apk; do
+              report="$("$aapt" dump badging "$apk")"
+              grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
+              printf '%s\n' "$report" | grep -E '^(package:|application-label:)' || true
+              grep -q "^application-label:'eRKVISION Debug'" <<< "$report"
+              unzip -p "$apk" assets/erkvision/translation/model.tflite | sha256sum | grep -F "6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723"
+              unzip -p "$apk" assets/erkvision/silero_vad_16k_op15.onnx | sha256sum | grep -F "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b"
+              cp "$apk" "preview-apks/$target/"
+              count=$((count + 1))
+            done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
+            test "$count" -gt 0
+            echo "$target: $count branded debug APK(s); package and default label verified" >> "$GITHUB_STEP_SUMMARY"
+          done
+          printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
+          (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+      - name: Upload short-lived debug preview artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: erkvision-manual-zip-debug-preview
+          path: preview-apks/
+          retention-days: 3
+          if-no-files-found: error
