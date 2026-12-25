@@ -4,12 +4,18 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -179,6 +185,39 @@ class TmdbSharedUiInstrumentedTest {
         assertEquals(1, f.resets)
         assertEquals(before, f.household)
         assertEquals(0, f.requests)
+    }
+
+    @Test fun pickerFailureRevealedWithoutMovingDpadFocus(): Unit {
+        val shown = mutableStateOf(false)
+        val activations = java.util.concurrent.atomic.AtomicInteger(0)
+        val actionText = "Synthetic ZIP action"
+        val errorText = "Cihazda uygun dosya seçici yok veya dosyaya erişilemiyor."
+        compose.setContent {
+            ErkHouseholdTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Spacer(Modifier.height(1200.dp))
+                        Button(
+                            onClick = { activations.incrementAndGet(); shown.value = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(actionText) }
+                        if (shown.value) HouseholdPickerError(reveal = true)
+                        Spacer(Modifier.height(600.dp))
+                    }
+                }
+            }
+        }
+        val action = compose.onNodeWithText(actionText)
+        action.performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+        action.assertIsFocused()
+        compose.onNodeWithText(errorText).assertDoesNotExist()
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+        waitText(errorText)
+        compose.waitForIdle()
+        compose.onNodeWithText(errorText).assertIsDisplayed()
+        action.assertIsFocused()
+        assertEquals(1, activations.get())
+        screenshot("picker-error-visible")
     }
 
     @Test fun explicitSearchArtworkEpisodesAndBinding(): Unit {
