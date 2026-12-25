@@ -1,6 +1,8 @@
 package dev.jdtech.jellyfin.player.local.engine
 
 import android.content.res.Configuration
+import android.hardware.display.DisplayManager
+import android.os.Handler
 import android.os.Looper
 import android.view.Window
 import androidx.annotation.OptIn
@@ -78,24 +80,41 @@ internal fun bindLocalDisplaySession(
             }
         }
     }
-    val observer = LifecycleEventObserver { _, event ->
-        when (event) {
-            Lifecycle.Event.ON_RESUME -> lifetime.foreground(true)
-            Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> lifetime.foreground(false)
-            Lifecycle.Event.ON_DESTROY -> lifetime.close()
-            else -> Unit
-        }
+    // Display changes can occur without a player event. Reconcile on the
+    // main thread, but only while the foreground lifetime owns a lease.
+    val displays = window.context.getSystemService(DisplayManager::class.java)
+    val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = lifetime.changed()
+        override fun onDisplayRemoved(displayId: Int) = lifetime.changed()
+        override fun onDisplayChanged(displayId: Int) = lifetime.changed()
     }
     var closed = false
+    var observingDisplays = false
+    lateinit var observer: LifecycleEventObserver
     fun close() {
         if (closed) return
         closed = true
         lifetime.close()
-        lifecycle.removeObserver(observer)
-        player.removeListener(listener)
+        if (observingDisplays) safe { displays?.unregisterDisplayListener(displayListener) }
+        safe { lifecycle.removeObserver(observer) }
+        safe { player.removeListener(listener) }
+    }
+    observer = LifecycleEventObserver { _, event ->
+        when (event) {
+            Lifecycle.Event.ON_RESUME -> lifetime.foreground(true)
+            Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> lifetime.foreground(false)
+            Lifecycle.Event.ON_DESTROY -> close()
+            else -> Unit
+        }
     }
     try {
         player.addListener(listener)
+        if (displays != null) {
+            safe {
+                displays.registerDisplayListener(displayListener, Handler(Looper.getMainLooper()))
+                observingDisplays = true
+            }
+        }
         lifecycle.addObserver(observer)
         lifetime.foreground(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     } catch (e: Exception) {

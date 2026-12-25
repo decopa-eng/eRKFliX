@@ -58,6 +58,7 @@ internal fun findExactResolutionMode(
 class DisplayRefreshRateManager(private val settings: PlayerSettings) {
     private var attachedWindow: WeakReference<Window>? = null
     private var lease = DisplayModePreferenceLease()
+    private var displayIdentity = DisplayModeIdentityGuard()
     private var resolutionEnabled = false
 
     // All calls originate from the player/UI main thread. A replacement
@@ -67,6 +68,7 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
         detachWindow()
         attachedWindow = WeakReference(window)
         lease = DisplayModePreferenceLease()
+        displayIdentity = DisplayModeIdentityGuard()
         resolutionEnabled = false
     }
 
@@ -99,7 +101,9 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
         // Do not guess the default display when this window is not attached,
         // e.g. during an external-display or Activity transition.
         val display = window.decorView.display
-        if (display == null) {
+        if (!displayIdentity.admit(display?.displayId) || display == null) {
+            // A mode ID is scoped to a display. Restore only our own
+            // window preference and do not retarget this attachment.
             reset()
             return
         }
@@ -197,6 +201,32 @@ class DisplayRefreshRateManager(private val settings: PlayerSettings) {
             val roundedRatio: Int,
             val isCurrent: Boolean,
         )
+    }
+}
+
+/**
+ * A window may move to another display without being replaced. Do not
+ * carry an old display's mode identity into the new display, even if
+ * numerical mode IDs coincide. Re-arm only with a fresh window attachment.
+ * An initially unattached window can still acquire its first display.
+ */
+internal class DisplayModeIdentityGuard {
+    private var firstDisplayId: Int? = null
+    private var invalidated = false
+
+    fun admit(displayId: Int?): Boolean {
+        if (invalidated) return false
+        val previous = firstDisplayId
+        if (previous == null) {
+            if (displayId == null || displayId < 0) return false
+            firstDisplayId = displayId
+            return true
+        }
+        if (displayId != previous) {
+            invalidated = true
+            return false
+        }
+        return true
     }
 }
 
