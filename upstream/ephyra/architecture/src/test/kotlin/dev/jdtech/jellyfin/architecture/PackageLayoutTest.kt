@@ -69,6 +69,7 @@ class PackageLayoutTest {
                 "device",
                 "downloads",
                 "log",
+                "metadata",
                 "playback",
                 "profiles",
                 "ratings",

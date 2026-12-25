@@ -68,7 +68,7 @@ class AdapterSettingsTest {
     }
 
     private companion object {
-        val MODULES = listOf("data", "server/jellyfin", "ratings/mdblist", "device", "downloads")
+        val MODULES = listOf("data", "server/jellyfin", "ratings/mdblist", "metadata/tmdb", "device", "downloads")
 
         val NAME = Regex("""\bAppPreferences\b""")
 

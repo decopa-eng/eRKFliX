@@ -2,8 +2,8 @@ package dev.jdtech.jellyfin.database
 
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindings
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope
-import dev.jdtech.jellyfin.domain.metadata.MetadataId
-import dev.jdtech.jellyfin.domain.metadata.MetadataKind
+import dev.jdtech.jellyfin.domain.metadata.model.MetadataId
+import dev.jdtech.jellyfin.domain.metadata.model.MetadataKind
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 import java.io.File
 import java.io.FileOutputStream

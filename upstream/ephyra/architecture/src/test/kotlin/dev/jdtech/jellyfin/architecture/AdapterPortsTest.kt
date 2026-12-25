@@ -72,7 +72,7 @@ class AdapterPortsTest {
     }
 
     private companion object {
-        val ADAPTERS = listOf("data", "server/jellyfin", "ratings/mdblist", "device")
+        val ADAPTERS = listOf("data", "server/jellyfin", "ratings/mdblist", "metadata/tmdb", "device")
 
         fun isPortFile(path: String): Boolean =
             (path.startsWith("domain/src/main/") && "/port/" in path) ||

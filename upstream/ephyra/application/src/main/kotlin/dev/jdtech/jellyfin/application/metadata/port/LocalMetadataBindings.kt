@@ -1,6 +1,6 @@
 package dev.jdtech.jellyfin.application.metadata.port
 
-import dev.jdtech.jellyfin.domain.metadata.MetadataId
+import dev.jdtech.jellyfin.domain.metadata.model.MetadataId
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
 
 /** Separate device-local metadata association. Does not grant file access,

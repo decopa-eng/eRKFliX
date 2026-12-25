@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.metadata.tmdb
 
-import dev.jdtech.jellyfin.domain.metadata.*
+import dev.jdtech.jellyfin.domain.metadata.model.*
+import dev.jdtech.jellyfin.domain.metadata.rule.uniqueMetadataSuggestion
 import kotlinx.coroutines.*
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

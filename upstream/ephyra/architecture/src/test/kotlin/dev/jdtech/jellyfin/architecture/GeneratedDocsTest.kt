@@ -193,6 +193,8 @@ object ArchitectureModel {
                     Layer.ADAPTER,
                     "The MDBList adapter of the external ratings on the movie and show pages: its HTTP client and the ratings cache on disk, with its own Hilt module.",
                 ),
+            "metadata/tmdb" to
+                Module(Layer.ADAPTER, "Direct TMDB metadata and bounded artwork transport, independent of media playback."),
             "device" to
                 Module(
                     Layer.ADAPTER,

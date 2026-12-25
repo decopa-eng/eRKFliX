@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.metadata.tmdb
 
-import dev.jdtech.jellyfin.domain.metadata.*
+import dev.jdtech.jellyfin.domain.metadata.model.*
+import dev.jdtech.jellyfin.domain.metadata.port.MetadataCatalog
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
