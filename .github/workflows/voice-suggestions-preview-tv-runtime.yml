@@ -5,12 +5,15 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/voice-suggestions-preview-tv-runtime.yml']
 permissions:
   contents: read
   actions: read
 jobs:
   playback:
-    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51787810999 && github.event.workflow_run.head_sha == '1dc824ed037872da3fe00812d9fbbd9748a4216f' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51787810999 && github.event.workflow_run.head_sha == '1dc824ed037872da3fe00812d9fbbd9748a4216f' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || ((github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main'))
     strategy:
       fail-fast: false
       matrix:
