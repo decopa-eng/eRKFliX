@@ -67,7 +67,14 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     val scope=rememberCoroutineScope()
     val profile=snapshot.profiles.firstOrNull{it.id==snapshot.activeId&&it.pin==null}
     val records=snapshot.viewing.filter{it.profileId==profile?.id&&it.media.provider=="local-document"}
-    fun cancel(){scanning=false;offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation="";
+    fun cancel(){
+        scanning=false
+        // Establish cancellation before closing the listener: close may wake a
+        // blocking accept with an IOException, which is not a user-visible fault.
+        job?.cancel();job=null
+        offer?.close();offer=null
+        displayCode="";invitation="";failed=false
+
         if(discoveredPeer!=null){peerDiscovery?.stopDiscovery();discoveredPeer=null}
     }
     fun closePanel(){cancel();confirmRepair=false;open=false;onManualPairingOpen(false)}
@@ -88,9 +95,17 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                 if(discoveryMutex!=null) discoveryMutex.withLock { action() } else action()
                 status=controls.status();onRefresh()
             }
-            catch(e:TimeoutCancellationException){failed=true;status=runCatching{controls.status()}.getOrNull()}
+            catch(e:TimeoutCancellationException){
+                currentCoroutineContext().ensureActive()
+                failed=true;status=runCatching{controls.status()}.getOrNull()
+            }
             catch(e:CancellationException){throw e}
-            catch(_:Exception){failed=true;status=runCatching{controls.status()}.getOrNull()}
+            catch(_:Exception){
+                // A socket close racing with explicit cancellation is cancellation,
+                // not a failed pairing. Active operations still report real failures.
+                currentCoroutineContext().ensureActive()
+                failed=true;status=runCatching{controls.status()}.getOrNull()
+            }
             finally{offer?.close();offer=null;displayCode="";invitation="";busy=false}
         }
     }
