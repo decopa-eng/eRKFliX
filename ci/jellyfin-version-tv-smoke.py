@@ -79,6 +79,10 @@ def selftest():
     print("PASS remote key callable is not shadowed in scenario",flush=True)
 
 def run():
+    decoder_evidence = None
+    if os.environ.get("ERKVISION_REQUIRE_DECODER_EVIDENCE") == "1":
+        stage_type = runpy.run_path(str(Path(__file__).with_name("jellyfin-decoder-evidence.py")))["StageEvidence"]
+        decoder_evidence = stage_type(adb, PACKAGE, "tv")
     observer=h["api_observer"]()
     users=[u for u in observer("/Users") if u["Name"]=="contract"]
     assert len(users)==1 and not users[0]["Policy"]["IsAdministrator"]
@@ -126,6 +130,7 @@ def run():
             second=version_target(root,640,360)
             return (first,second) if first and second and first!=second else None
         until(both_rows,"both distinct app-owned exact source rows",60)
+        if decoder_evidence: decoder_evidence.begin(width,height)
         select((f"Reported source: {width} × {height}",f"Bildirilen kaynak: {width} × {height}"),seconds=60)
         until(foreground,"actual TV app-owned playing media session",60)
         def playing():
@@ -146,6 +151,11 @@ def run():
             return current if current and current[0]==first[0] and current[1]>=first[1]+30_000_000 else None
         last=until(advanced,"same exact source advances three seconds",90)
         assert foreground()
+        if decoder_evidence:
+            decoder_evidence.finish(width,height,last[2],until)
+            assert foreground()
+            current = playing()
+            assert current is not None and current[0] == first[0]
         print(f"PASS actual TV selected {width}x{height} source; same live session advanced >=3s; play method={last[2] if last[2] in ('DirectPlay','DirectStream','Transcode') else 'unknown'}",flush=True)
         def movie():
             root=tree()
@@ -157,6 +167,7 @@ def run():
             key(4)
         until(lambda: movie() and not foreground(),"normal TV return to film",60)
         until(lambda: not active(),"normal server playback stop",60)
+    if decoder_evidence: decoder_evidence.assert_complete()
     print("PASS actual TV version UI and both exact Jellyfin source sessions",flush=True)
 
 if __name__=="__main__":

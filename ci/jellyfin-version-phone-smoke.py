@@ -49,6 +49,10 @@ def selftest():
     print("PASS five source-row locator guard cases",flush=True)
 
 def run():
+    decoder_evidence = None
+    if os.environ.get("ERKVISION_REQUIRE_DECODER_EVIDENCE") == "1":
+        stage_type = runpy.run_path(str(Path(__file__).with_name("jellyfin-decoder-evidence.py")))["StageEvidence"]
+        decoder_evidence = stage_type(adb, PACKAGE, "phone")
     observer=h["api_observer"]()
     users=[u for u in observer("/Users") if u["Name"]=="contract"]
     assert len(users)==1 and not users[0]["Policy"]["IsAdministrator"]
@@ -101,6 +105,7 @@ def run():
             return (first,second) if first and second and first!=second else None
         rows=until(both_rows,"both distinct app-owned exact source rows",60)
         x,y=rows[0 if width==1280 else 1]
+        if decoder_evidence: decoder_evidence.begin(width,height)
         adb("shell","input","tap",str(x),str(y))
         until(foreground,"actual player foreground",60)
         def playing():
@@ -121,6 +126,11 @@ def run():
             return current if current and current[0]==first[0] and current[1]>=first[1]+30_000_000 else None
         last=until(advanced,"same exact source advances three seconds",90)
         assert foreground()
+        if decoder_evidence:
+            decoder_evidence.finish(width,height,last[2],until)
+            assert foreground()
+            current = playing()
+            assert current is not None and current[0] == first[0]
         print(f"PASS actual phone selected {width}x{height} source; same live session advanced >=3s; play method={last[2] if last[2] in ('DirectPlay','DirectStream','Transcode') else 'unknown'}",flush=True)
         ack=h["immersive_education_ack"](tree())
         if ack:
@@ -129,6 +139,7 @@ def run():
         adb("shell","input","keyevent","4")
         until(lambda: not foreground() and h["own_favorite_label"](tree(),(TITLE,)),"normal return to film",60)
         until(lambda: not active(),"normal server playback stop",60)
+    if decoder_evidence: decoder_evidence.assert_complete()
     print("PASS actual phone version UI and both exact Jellyfin source sessions",flush=True)
 
 if __name__=="__main__":

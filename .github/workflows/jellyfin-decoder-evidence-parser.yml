@@ -1,0 +1,26 @@
+name: Jellyfin decoder evidence parser qualification
+on:
+  push:
+    branches: [main]
+    paths: ['ci/jellyfin-decoder-evidence.py', 'ci/test-jellyfin-decoder-evidence.py', '.github/workflows/jellyfin-decoder-evidence-parser.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parser:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact harness revision
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Compile harness and reject incomplete or conflicting evidence
+        run: |
+          set -euo pipefail
+          python3 -m py_compile harness/ci/jellyfin-decoder-evidence.py harness/ci/test-jellyfin-decoder-evidence.py harness/ci/jellyfin-version-phone-smoke.py harness/ci/jellyfin-version-tv-smoke.py
+          python3 harness/ci/test-jellyfin-decoder-evidence.py
