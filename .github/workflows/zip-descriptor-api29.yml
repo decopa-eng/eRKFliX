@@ -1,0 +1,111 @@
+name: ZIP exact descriptor API29 and APK ABI qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/zip-descriptor-api29.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  component:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+    steps:
+      - name: Require successful exact API28 and API35 qualification
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/decopa-eng/eRKVision/actions/runs/51754967870 | jq -e --arg sha "$SOURCE_SHA" '.name == "ZIP API28 and API35 descriptor compatibility qualification" and .head_sha == $sha and .head_branch == "qualification/manual-zip-api28-diagnostics" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api repos/decopa-eng/eRKVision/actions/runs/51754967870/jobs | jq -e '[.jobs[] | select(.name == "component (28)" or .name == "component (35)")] | length == 2 and all(.conclusion == "success")' >/dev/null
+      - name: Fetch exact candidate source
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init preflight
+          git -C preflight fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C preflight checkout --detach FETCH_HEAD
+          test "$(git -C preflight rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 preflight/ci/test-check-zip-native-apk.py
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Install pinned native toolchain
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sdkmanager --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          test -x "$ANDROID_HOME/ndk/28.2.13676358/ndk-build"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+      - name: Assemble actual player library instrumentation
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot pinned disposable Android API${{ matrix.api }}
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 50986e5f52bb5bf27ea9e980333eb462a756e294
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "50986e5f52bb5bf27ea9e980333eb462a756e294"
+          bash harness/ci/boot-android-emulator.sh "system-images;android-${{ matrix.api }};google_apis;x86_64" erkvision-zip-srt-app
+      - name: Verify actual content resolver and private application cache
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "${{ matrix.api }}"
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          # All four ABIs must be present; page-size requirements are checked
+          # on the actual adapter without making a claim for other libraries.
+          python3 ../../../preflight/ci/check-zip-native-apk.py "${apks[0]}" --library liberkvision_archive_fd.so --abi armeabi-v7a --abi arm64-v8a --abi x86 --abi x86_64
+          adb install -t "${apks[0]}"
+          mkdir -p ../../../evidence
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 600 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.archive.IsolatedArchiveCompatibilityTest,dev.jdtech.jellyfin.player.local.archive.ZipHandoffCancellationTest,dev.jdtech.jellyfin.player.local.archive.IsolatedZipWorkerInstrumentedTest,dev.jdtech.jellyfin.player.local.archive.IsolatedZipWorkerClientInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/zip-content-uri.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("../../../evidence/zip-content-uri.txt").read_text()
+          expected={"isolatedPrivateProviderSelectionAndSidecar","isolatedUnavailableSourceFailsWithoutSelectionThenRecovers","cancelledCallerAfterWrittenSidecar","staleGenerationAfterWrittenSidecar","isolatedCopyInventoryAndExactSelectedSubtitle","rejectsReadWriteInputAndOutputBeforeStartedThenRecovers","explicitCancellationKillsBlockedIsolatedReader","deadlineKillsBlockedIsolatedReader","hostCancelsBlockedReaderAndDeletesOnlyProvisionalOutput","hostRejectsOversizeAndRemovesPartialOutput","hostMeasuresCopyInventoryAndSelectedOutput"}
+          assert set(re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s))==expected
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*len(expected)
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          print(f"PASS isolated descriptor and handoff qualification checks={len(expected)}")
+          PY
+      - name: Preserve bounded rejection diagnostics before shutdown
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 20 adb logcat -d -v brief -s ErkZipReject:I '*:S' | tr -d '\r' | tee evidence/api28-rejections.txt
+      - name: Stop disposable emulator
+        if: always()
+        run: timeout 10 adb emu kill || true
+      - name: Preserve exact test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: manual-zip-exact-api29-results
+          path: |
+            evidence/zip-content-uri.txt
+            evidence/api28-rejections.txt
+          retention-days: 3
+          if-no-files-found: warn
