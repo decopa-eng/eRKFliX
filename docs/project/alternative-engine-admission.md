@@ -25,3 +25,16 @@ Exact [51847742778](https://github.com/decopa-eng/eRKVision/actions/runs/5184774
 ## Revision 171 — resolved app runtime artifact binding verified
 
 [51849219756](https://github.com/decopa-eng/eRKVision/actions/runs/51849219756) SUCCESS on f125ec6b; actual both phone and TV runtime dependency graphs select the verified 1.5.1 AAR, 53145373 bytes, SHA256 2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da. This is exact source/configuration evidence, not an all-future-build verification policy. Native load fault scenario 51848032084 passed, exact 1477 software suite passed 51848057672. Matched local AVC fixture 51849398109 is active, no comparative results yet. Gate 0 dependency-byte binding resolved; authenticated signing identity, source completeness, license/vulnerability and equivalent media/device measurement remain open. No automatic fallback admission.
+
+## Revision 172 — matched baseline results (no automatic admission)
+
+Exact [51849398109](https://github.com/decopa-eng/eRKVision/actions/runs/51849398109) SUCCESS, all six actual matched SurfaceView trials on test-only 58ced5b1, artifact [17873676865](https://github.com/decopa-eng/eRKVision/actions/runs/51849398109/artifacts/17873676865) independently hash-checked and parsed. Trial rows (READY ms / observed colored pixels ms / wall ms / process CPU ms / PSS KiB):
+
+| Trial | Start | Media3 | MPV |
+|---|---:|---|---|
+| 1 | 0 ms | 663 / 1083 / 6326 / 796 / 104335 | 1044 / 1160 / 6514 / 818 / 142375 |
+| 2 | 4000 ms | 200 / 203 / 5760 / 492 / 125799 | 655 / 662 / 6104 / 805 / 144040 |
+| 3 | 4000 ms | 257 / 320 / 5795 / 509 / 125563 | 839 / 852 / 6332 / 829 / 147091 |
+| Median | — | 257 / 320 / 5795 / 509 / 125563 | 839 / 852 / 6332 / 818 / 144040 |
+
+Bounded first baseline, same process sequential with alternating order, not independent cold-process measurements; AVC8 SDR 640x360 24 fps silent local fixture; actual PixelCopy colored sample, not exact frame callback. Three successful sessions per engine; no demonstrated primary compatibility gap, no comparative dropped-frame, physical audio/display, DRM, HDR, sustained or matched decoder hardware acceptance. Retain Media3 primary; manual alternative stays explicit. Do not extrapolate whole-process PSS/CPU differences to isolated engine resource costs or product hardware. Gate 3/4 not satisfied; avoid redundant runs of this same fixture without a new evidence hypothesis.
