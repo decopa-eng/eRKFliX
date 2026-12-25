@@ -1,0 +1,113 @@
+name: Exact libmpv 1.5.1 dependency provenance
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/libmpv-dependency-provenance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Verify exact published release and download immutable digest-pinned assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence downloads
+          gh api repos/midasvo/libmpv-android/releases/tags/v1.5.1 > evidence/release.json
+          gh api repos/midasvo/libmpv-android/git/ref/tags/v1.5.1 > evidence/tag-ref.json
+          gh api repos/midasvo/libmpv-android/git/tags/98c71589f88c074c1d8d898a3d2e94b48a850dcd > evidence/tag.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("evidence")
+          release=json.loads((p/"release.json").read_text())
+          ref=json.loads((p/"tag-ref.json").read_text())
+          tag=json.loads((p/"tag.json").read_text())
+          assert release["id"]==483674338 and release["tag_name"]=="v1.5.1" and not release["draft"]
+          assert ref["object"]["sha"]=="98c71589f88c074c1d8d898a3d2e94b48a850dcd"
+          assert tag["object"]["sha"]=="c876346b5cc502f9acd40ae8ff372d8f68881d8f" and tag["object"]["type"]=="commit"
+          expected={
+            "libmpv-1.5.1-sources.tar.xz":(886470157,60873228,"4480cf34c93d1bab8178e033126d6b0af73b587bf95b92b653b159b98eba43ec"),
+            "libmpv-1.5.1.aar":(886470171,53145373,"2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da"),
+            "libmpv-1.5.1.aar.asc":(886470156,801,"50f973b3a7480379d46f6da100d6a7f657243aa5e75015407b5de9d0918bf98b"),
+            "libmpv-1.5.1.cdx.json":(886470153,9764,"df7ff7b85a9723225369a467963990ac3f1fcc28a246050a1abd08a06130039b"),
+          }
+          assets={a["name"]:a for a in release["assets"]}
+          for n,(i,size,digest) in expected.items():
+              a=assets[n]
+              assert (a["id"],a["size"],a["digest"])==(i,size,"sha256:"+digest)
+              assert a["browser_download_url"]=="https://github.com/midasvo/libmpv-android/releases/download/v1.5.1/"+n
+          (p/"SHA256SUMS.txt").write_text("".join(f"{v[2]}  {n}\n" for n,v in expected.items()))
+          print("PASS exact upstream release asset metadata and tag object; tag signature verified =",tag.get("verification",{}).get("verified"))
+          PY
+          for name in libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar libmpv-1.5.1.aar.asc libmpv-1.5.1.cdx.json; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "https://github.com/midasvo/libmpv-android/releases/download/v1.5.1/$name" -o "downloads/$name"
+          done
+          (cd downloads && sha256sum --check ../evidence/SHA256SUMS.txt)
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 https://repo.maven.apache.org/maven2/io/github/midasvo/libmpv/1.5.1/libmpv-1.5.1.aar -o downloads/maven.aar
+          cmp downloads/maven.aar downloads/libmpv-1.5.1.aar
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 30 https://repo.maven.apache.org/maven2/io/github/midasvo/libmpv/1.5.1/libmpv-1.5.1.pom -o evidence/maven.pom
+          echo "PASS exact Maven Central AAR equals digest-pinned release AAR"
+      - name: Inventory AAR native libraries, source archive and published SBOM without executing upstream code
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,re,tarfile,zipfile,xml.etree.ElementTree as ET
+          from pathlib import Path,PurePosixPath
+          d=Path("downloads"); e=Path("evidence")
+          ns={"m":"http://maven.apache.org/POM/4.0.0"}
+          root=ET.parse(e/"maven.pom").getroot()
+          for name,value in (("groupId","io.github.midasvo"),("artifactId","libmpv"),("version","1.5.1"),("packaging","aar")):
+              assert root.findtext("m:"+name,namespaces=ns)==value,name
+          licenses=[x.text for x in root.findall("m:licenses/m:license/m:name",ns)]
+          assert licenses
+          native=[]
+          with zipfile.ZipFile(d/"libmpv-1.5.1.aar") as z:
+              assert z.testzip() is None
+              names=z.namelist()
+              assert len(names)==len(set(names)) and "classes.jar" in names
+              for n in sorted(names):
+                  if re.fullmatch(r"jni/[^/]+/[^/]+\.so",n):
+                      with z.open(n) as f:
+                          header=f.read(64)
+                          assert header[:4]==b"\x7fELF" and header[5]==1,n
+                          machine=int.from_bytes(header[18:20],"little")
+                          abi=n.split("/")[1]
+                          assert (header[4],machine)=={"arm64-v8a":(2,183),"armeabi-v7a":(1,40),"x86":(1,3),"x86_64":(2,62)}[abi],n
+                          h=hashlib.sha256(header)
+                          for block in iter(lambda:f.read(1024*1024),b""): h.update(block)
+                      native.append({"name":n,"size":z.getinfo(n).file_size,"sha256":h.hexdigest()})
+              assert {n["name"].split("/")[1] for n in native}=={"arm64-v8a","armeabi-v7a","x86","x86_64"}
+          members=[]; notices=[]; total=0
+          with tarfile.open(d/"libmpv-1.5.1-sources.tar.xz","r|xz") as t:
+              for m in t:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and ".." not in p.parts,m.name
+                  if m.isfile():
+                      total+=m.size
+                      members.append({"name":m.name,"size":m.size})
+                      if re.search(r"(^|/)(copying|license|licence|notice)([._-].*)?$",m.name,re.I): notices.append(m.name)
+          assert members and total>0
+          sbom=json.loads((d/"libmpv-1.5.1.cdx.json").read_text())
+          assert sbom["bomFormat"]=="CycloneDX" and isinstance(sbom["components"],list) and sbom["components"]
+          (e/"native-inventory.json").write_text(json.dumps(native,indent=2)+"\n")
+          (e/"source-inventory.json").write_text(json.dumps({"files":members,"uncompressed_file_bytes":total,"notice_paths":notices},indent=2)+"\n")
+          (e/"sbom.json").write_text(json.dumps(sbom,indent=2)+"\n")
+          print("PASS four ABI ELF inventories:",len(native),"libraries")
+          print("PASS source archive readable:",len(members),"regular members;",len(notices),"notice-path candidates")
+          print("PASS published CycloneDX inventory:",len(sbom["components"]),"components")
+          print("LIMITS: publisher digest binding only; detached signature not authenticated; archive completeness, reproducibility, vulnerability and legal release review remain open")
+          PY
+          gpg --batch --list-packets downloads/libmpv-1.5.1.aar.asc > evidence/signature-packets.txt
+      - name: Preserve exact inventory
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv-1.5.1-provenance-evidence
+          path: evidence/
+          retention-days: 7
