@@ -80,7 +80,13 @@ def catalog_drawer_state(root):
         return "open"
     if not own_label(root, ("Suggestions", "Öneriler")):
         return None
-    if not own_label(root, (TITLE, "Resume Show", "Short Movie (2021)", "Hevc Movie (2023)")):
+    # Actual fixture catalog may rotate the suggestion carousel. Exact run
+    # 51707851424 showed One Episode Show, Tracks Movie and Test Show.
+    # Require both the app-owned Suggestions heading and a known fixture item.
+    if not own_label(root, (TITLE, "Resume Show", "Short Movie (2021)", "Hevc Movie (2023)",
+                            "One Episode Show", "Tracks Movie (2022)", "Test Show",
+                            "Broken Movie (2017)",
+                            "A Movie With A Really Long Title That Goes On And On To Test How Rows And Pages Wrap It (2019)")):
         return None
     if any(n.get("package") == PACKAGE and n.get("class") == "android.widget.EditText"
            for n in root.iter("node")):
@@ -147,6 +153,13 @@ def verify_drawer_guard():
         ) + "</hierarchy>")
     assert catalog_drawer_state(make("Suggestions", TITLE)) == "closed-home"
     assert catalog_drawer_state(make("Suggestions", TITLE, "Search")) == "open"
+    assert catalog_drawer_state(make("Suggestions", "One Episode Show", "Tracks Movie (2022)", "Test Show")) == "closed-home"
+    assert catalog_drawer_state(make("Öneriler", "One Episode Show")) == "closed-home"
+    assert catalog_drawer_state(make("Suggestions", "Unknown movie")) is None
+    assert catalog_drawer_state(make("One Episode Show")) is None
+    root = make("Suggestions", "One Episode Show")
+    root[1].set("package", "other.app")
+    assert catalog_drawer_state(root) is None
     assert catalog_drawer_state(make("Suggestions")) is None
     assert catalog_drawer_state(make(TITLE)) is None
     assert catalog_drawer_state(None) is None

@@ -2,7 +2,7 @@ name: Integrated jellyfin-tv-smoke regression
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/integrated-jellyfin-tv-smoke.yml']
+    paths: ['.github/workflows/integrated-jellyfin-tv-smoke.yml', 'ci/jellyfin-tv-smoke.py']
   workflow_run:
     workflows: ['Experimental duplex-enabled integrated preview']
     types: [completed]
