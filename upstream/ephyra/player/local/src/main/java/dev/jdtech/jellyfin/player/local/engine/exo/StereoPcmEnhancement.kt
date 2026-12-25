@@ -7,7 +7,8 @@ package dev.jdtech.jellyfin.player.local.engine.exo
  * changes only future samples, not already emitted audio.
  *
  * Dialogue mode is mid/side centre emphasis, not speech isolation. Night mode is
- * static peak compression, not loudness normalization or a standardized DRC curve.
+ * linked peak compression with instant attack, 20ms hold and 150ms release time constant;
+ * not loudness normalization or a standardized DRC curve.
  */
 internal enum class StereoEnhancement { OFF, NIGHT, CENTRE_EMPHASIS }
 
@@ -20,17 +21,38 @@ internal fun admittedStereoEnhancement(
     if (decodedPcm16 && channelCount == 2 && !originalBitstreamRequested) requested
     else StereoEnhancement.OFF
 
-internal object StereoPcmEnhancement {
-    private const val KNEE = 8192
+internal class StereoPcmEnhancement(sampleRateHz: Int) {
+    init { require(sampleRateHz in 8000..192000) }
+
+    private val holdFrames = sampleRateHz / 50
+    private val releaseCoefficient = -Math.expm1(-1.0 / (0.150 * sampleRateHz))
+    private var gain = 1.0
+    private var hold = 0
+    private var previousMode = StereoEnhancement.OFF
+
+    /** A new item, discontinuity or format change must not inherit old attenuation. */
+    fun reset() {
+        gain = 1.0
+        hold = 0
+        previousMode = StereoEnhancement.OFF
+    }
+
+    private companion object { const val KNEE = 8192 }
 
     /**
      * Process complete interleaved L/R frames in-place. No allocation per frame,
-     * no persistent gain, no change to sample count, sample rate or channel order.
+     * bounded stream-local gain state, no change to sample count, sample rate or channel order.
+     * One instance belongs to one stream and sample rate; calls must be serialized.
      * The mode must be admitted by the caller before processing.
      */
     fun process(samples: ShortArray, offset: Int, count: Int, mode: StereoEnhancement) {
         require(offset >= 0 && count >= 0 && offset <= samples.size && count <= samples.size - offset)
         require(offset % 2 == 0 && count % 2 == 0)
+        if (count == 0) return
+        if (mode != previousMode) {
+            reset()
+            previousMode = mode
+        }
         if (mode == StereoEnhancement.OFF) return
         val end = offset + count
         var i = offset
@@ -41,11 +63,19 @@ internal object StereoPcmEnhancement {
                 StereoEnhancement.NIGHT -> {
                     // Linked gain preserves stereo balance and limits the louder channel.
                     val peak = maxOf(kotlin.math.abs(left), kotlin.math.abs(right))
-                    if (peak > KNEE) {
-                        val compressed = KNEE + (peak - KNEE) / 3
-                        samples[i] = (left * compressed / peak).toShort()
-                        samples[i + 1] = (right * compressed / peak).toShort()
+                    val target = if (peak > KNEE) {
+                        (KNEE + (peak - KNEE) / 3).toDouble() / peak
+                    } else 1.0
+                    if (target <= gain) {
+                        gain = target
+                        hold = holdFrames
+                    } else if (hold > 0) {
+                        hold--
+                    } else {
+                        gain = minOf(target, gain + (1.0 - gain) * releaseCoefficient)
                     }
+                    samples[i] = (left * gain).toInt().toShort()
+                    samples[i + 1] = (right * gain).toInt().toShort()
                 }
                 StereoEnhancement.CENTRE_EMPHASIS -> {
                     // Equivalent to mid gain 1, side gain 1/2. Convex mixing cannot clip.
