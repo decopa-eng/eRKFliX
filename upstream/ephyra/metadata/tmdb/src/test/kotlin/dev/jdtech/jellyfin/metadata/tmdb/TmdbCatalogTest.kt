@@ -1,0 +1,143 @@
+package dev.jdtech.jellyfin.metadata.tmdb
+
+import dev.jdtech.jellyfin.domain.metadata.*
+import kotlinx.coroutines.runBlocking
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.jupiter.api.Test
+import kotlin.test.*
+
+class TmdbCatalogTest {
+    private val config = """{"images":{"secure_base_url":"https://image.tmdb.org/t/p/","poster_sizes":["w342","w500"],"backdrop_sizes":["w1280"],"still_sizes":["w300"]}}"""
+    private val movie = """{"id":12,"title":"Örnek","original_title":"Example","release_date":"2020-01-01","poster_path":"/poster.jpg"}"""
+    private class Fixture(var token: String? = "synthetic-token") {
+        val requests = mutableListOf<Request>()
+        var respond: (Request) -> Pair<Int, String> = { 200 to "{}" }
+        var now = 0L
+        val catalog = TmdbCatalog({ token }, OkHttpClient.Builder().addInterceptor { chain ->
+            val req = chain.request()
+            requests.add(req)
+            val (code, body) = respond(req)
+            Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(code)
+                .message("synthetic").body(body.toResponseBody("application/json".toMediaType())).build()
+        }.build(), { now })
+    }
+
+    @Test fun movieSearchAndImageConfiguration() = runBlocking {
+        val f = Fixture()
+        f.respond = { if (it.url.encodedPath == "/3/configuration") 200 to config
+            else 200 to """{"results":[$movie]}""" }
+        val item = f.catalog.search("Örnek & film", MetadataKind.MOVIE, 2020).single()
+        assertEquals("https://image.tmdb.org/t/p/w500/poster.jpg", item.poster)
+        val req = f.requests.first()
+        assertEquals("https", req.url.scheme)
+        assertEquals("api.themoviedb.org", req.url.host)
+        assertEquals("/3/search/movie", req.url.encodedPath)
+        assertEquals("Örnek & film", req.url.queryParameter("query"))
+        assertEquals("2020", req.url.queryParameter("year"))
+        assertEquals("tr-TR", req.url.queryParameter("language"))
+        assertEquals("false", req.url.queryParameter("include_adult"))
+        assertEquals("Bearer synthetic-token", req.header("Authorization"))
+        assertFalse(req.url.toString().contains("synthetic-token"))
+    }
+
+    @Test fun tvSearchUsesFirstAirDateYear() = runBlocking {
+        val f = Fixture()
+        f.respond = { 200 to """{"results":[{"id":42,"name":"Dizi","first_air_date":"2018-02-03"}]}""" }
+        val item = f.catalog.search("Dizi", MetadataKind.TV, 2018).single()
+        assertEquals(MetadataId(MetadataKind.TV, 42), item.id)
+        assertEquals(2018, item.year)
+        assertEquals("2018", f.requests.single().url.queryParameter("first_air_date_year"))
+    }
+
+    @Test fun noTokenNoNetwork() = runBlocking {
+        val f = Fixture(null)
+        assertEquals(401, assertFailsWith<TmdbFailure> { f.catalog.search("Film", MetadataKind.MOVIE) }.code)
+        assertTrue(f.requests.isEmpty())
+    }
+
+    @Test fun malformedTokenNoNetwork() = runBlocking {
+        val f = Fixture("abc\r\nInjected: true")
+        assertEquals(401, assertFailsWith<TmdbFailure> { f.catalog.search("Film", MetadataKind.MOVIE) }.code)
+        assertTrue(f.requests.isEmpty())
+    }
+
+    @Test fun unsafeImageAndAdultResultsRejected() = runBlocking {
+        val f = Fixture()
+        f.respond = { 200 to """{"results":[{"id":1,"title":"A","poster_path":"https://evil.invalid/a.jpg"},{"id":2,"title":"B","poster_path":"/../a.jpg"},{"id":3,"title":"C","adult":true}]}""" }
+        val items = f.catalog.search("Film", MetadataKind.MOVIE)
+        assertEquals(listOf(1, 2), items.map { it.id.id })
+        assertTrue(items.all { it.poster == null })
+        assertEquals(1, f.requests.size)
+    }
+
+    @Test fun detailsAndRecommendations() = runBlocking {
+        val f = Fixture()
+        f.respond = {
+            if (it.url.encodedPath == "/3/configuration") 200 to config else
+                200 to movie.dropLast(1) + ""","overview":"Türkçe özet","backdrop_path":"/back.jpg","vote_average":8.5,"genres":[{"name":"Dram"}],"credits":{"cast":[{"name":"Oyuncu"}],"crew":[{"name":"Yönetmen","job":"Director"}]},"recommendations":{"results":[$movie]}}"""
+        }
+        val result = f.catalog.details(MetadataId(MetadataKind.MOVIE, 12))
+        assertEquals("Türkçe özet", result.overview)
+        assertEquals(8.5, result.rating)
+        assertEquals(listOf("Oyuncu"), result.cast)
+        assertEquals(listOf("Yönetmen"), result.directors)
+        assertEquals(1, result.recommendations.size)
+        assertEquals("https://image.tmdb.org/t/p/w1280/back.jpg", result.backdrop)
+        assertEquals(2, f.requests.size)
+    }
+
+    @Test fun seasonEpisodeImages() = runBlocking {
+        val f = Fixture()
+        f.respond = { if (it.url.encodedPath == "/3/configuration") 200 to config else
+            200 to """{"season_number":1,"episodes":[{"episode_number":2,"name":"Bölüm","overview":"Özet","still_path":"/still.jpg"}]}""" }
+        val item = f.catalog.episodes(MetadataId(MetadataKind.TV, 42), 1).single()
+        assertEquals(2, item.number)
+        assertEquals("https://image.tmdb.org/t/p/w300/still.jpg", item.still)
+        assertEquals("/3/tv/42/season/1", f.requests.first().url.encodedPath)
+    }
+
+    @Test fun failureIsNotCachedOrLeaked() = runBlocking {
+        val f = Fixture()
+        f.respond = { 429 to "sensitive-response" }
+        val failure = assertFailsWith<TmdbFailure> { f.catalog.search("Film", MetadataKind.MOVIE) }
+        assertEquals(429, failure.code)
+        assertFalse(failure.message.orEmpty().contains("sensitive-response"))
+        f.respond = { 200 to """{"results":[]}""" }
+        assertTrue(f.catalog.search("Film", MetadataKind.MOVIE).isEmpty())
+        assertEquals(2, f.requests.size)
+    }
+
+    @Test fun cacheExpiresAndClearsWhenTokenChanges() = runBlocking {
+        val f = Fixture()
+        f.respond = { 200 to """{"results":[]}""" }
+        repeat(2) { f.catalog.search("Film", MetadataKind.MOVIE) }
+        assertEquals(1, f.requests.size)
+        f.now = java.util.concurrent.TimeUnit.MINUTES.toNanos(31)
+        f.catalog.search("Film", MetadataKind.MOVIE)
+        assertEquals(2, f.requests.size)
+        f.token = "new-token"
+        f.catalog.search("Film", MetadataKind.MOVIE)
+        assertEquals(3, f.requests.size)
+        f.catalog.clearCache()
+        f.catalog.search("Film", MetadataKind.MOVIE)
+        assertEquals(4, f.requests.size)
+    }
+
+    @Test fun oversizedAndWrongIdentityRejected() = runBlocking {
+        val f = Fixture()
+        f.respond = { 200 to "x".repeat(524289) }
+        assertEquals(413, assertFailsWith<TmdbFailure> { f.catalog.search("Film", MetadataKind.MOVIE) }.code)
+        f.respond = { 200 to movie }
+        assertEquals(502, assertFailsWith<TmdbFailure> { f.catalog.details(MetadataId(MetadataKind.MOVIE, 99)) }.code)
+    }
+
+    @Test fun conservativeUniqueMatch() {
+        val a = MetadataMatch(MetadataId(MetadataKind.MOVIE, 12), "Örnek", "Example", 2020, null)
+        assertEquals(a, uniqueMetadataSuggestion(" example ", 2020, listOf(a)))
+        assertNull(uniqueMetadataSuggestion("Example", null, listOf(a)))
+        assertNull(uniqueMetadataSuggestion("Example", 2021, listOf(a)))
+        assertNull(uniqueMetadataSuggestion("Example", 2020, listOf(a, a.copy(id = MetadataId(MetadataKind.MOVIE, 13)))))
+    }
+}
