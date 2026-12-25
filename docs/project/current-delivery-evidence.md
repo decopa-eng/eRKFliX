@@ -425,3 +425,7 @@ F-050/051 exact 1486/1486 software regressions including 20 TranscodeAudio cases
 ## Revision 184 — actual SDK/application audio choice passed; AV clock diagnostic pending
 
 F-050/051 [51855969516](https://github.com/decopa-eng/eRKVision/actions/runs/51855969516) SUCCESS real live SDK/mapper and application selection service, alternate/return index/source/cap/session, one non-skipped test. Complementary 1486 regression and HLS 2/2 retained. Actual installed UI/Android transcode switch not proven. F-019 actual audio sink and scheduled video clock test launched 51856917997, coarse nonphysical diagnostic; no correction or measurement result yet. TrueHD stereo 51856343705 active. No evidence-class/priority change, latest bounded APK unchanged.
+
+## Revision 185 — reproduced silent TrueHD stereo timeline
+
+F-014 isolated Matroska TrueHD stereo 51856343705 failed: decoder initialized and timeline reached 12010ms, zero observed PCM and no audio clock advancing callback. Evidence 17876700625 independently hash-verified. 15/16 bounded PCM scenarios remain. Equivalent MP4 remux diagnostic 51857688422 launched, no root cause or product decoder fix inferred. F-019 actual AV clock 51856917997 fixture and instrumentation assembly passed, runtime pending. No class/priority change or new package.
