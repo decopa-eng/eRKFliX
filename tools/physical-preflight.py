@@ -9,10 +9,25 @@ import zipfile
 from pathlib import Path
 
 PACKAGE = "com.decopa.erkvision.debug"
-SOURCE = "dcc5af3d2b069e1cd3938d39f0c17163d676b927"
-PREVIEW_ARTIFACT = 17845479710
-PREVIEW_ZIP_SHA256 = "1479cc08847819e0a5d4db8e1e1a887e24d22f15c386cc28977430f6b2b67186"
-PREVIEW_ZIP_BYTES = 574554239
+# These are distinct, independently qualified, mutually incompatible debug identities.
+PREVIEWS = {
+    "prior": {
+        "source": "dcc5af3d2b069e1cd3938d39f0c17163d676b927",
+        "artifact": 17845479710,
+        "sha256": "1479cc08847819e0a5d4db8e1e1a887e24d22f15c386cc28977430f6b2b67186",
+        "size": 574554239,
+        "qualification": "51777471601",
+        "signer": "b059eab4a29fc26576b53137570b69979ea1819bf6a08312184c1c1bb2bc62ac",
+    },
+    "successor": {
+        "source": "49d3c38e30b25dd83a9a74590f0f065f6a48bdb9",
+        "artifact": 17849719604,
+        "sha256": "d8810c74cbe189636bef0bbb813000de00f6085d3d2d4ed59dfc6e8aa4676a2f",
+        "size": 574565234,
+        "qualification": "51786824087",
+        "signer": "afdc828cceca361e6b243197bb76f9e8f91630551561b8931182a18c23b666e8",
+    },
+}
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 # Exact buildSrc baseline; native translation JNI currently built for these ABIs.
 MIN_SDK = {"phone": 29, "tv": 28}
@@ -31,24 +46,33 @@ def parse_manifest(text):
         raise ValueError("Incomplete or ambiguous preview manifest")
     return result
 
-def verified_manifest(path):
+def verified_manifest(path, preview):
+    if preview not in PREVIEWS:
+        raise ValueError("Unknown preview identity")
+    spec = PREVIEWS[preview]
     # GitHub's exact artifact digest pins the entire archive; no extraction,
     # network request, or trust in a user-edited loose manifest.
-    if path.stat().st_size != PREVIEW_ZIP_BYTES:
+    if path.stat().st_size != spec["size"]:
         raise ValueError("Wrong preview ZIP length")
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024*1024), b""):
             digest.update(block)
-        if digest.hexdigest() != PREVIEW_ZIP_SHA256:
+        if digest.hexdigest() != spec["sha256"]:
             raise ValueError("Wrong preview ZIP digest")
         stream.seek(0)
         with zipfile.ZipFile(stream) as archive:
-            for name, expected in (
-                ("SOURCE-QUALIFICATION.txt", SOURCE+"\n51777471601\n"),
+            metadata = [
+                ("SOURCE-QUALIFICATION.txt", spec["source"]+"\n"+spec["qualification"]+"\n"),
                 ("BASELINE-SOURCE.txt", "0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9\n"),
                 ("ADMISSION.txt", "TMDB activation closed; debug preview only, not release or physical device acceptance.\n"),
-            ):
+            ]
+            if preview == "successor":
+                metadata.extend([
+                    ("PREVIOUS-PREVIEW-SOURCE.txt", PREVIEWS["prior"]["source"]+"\n"),
+                    ("SUCCESSOR-QUALIFICATION.txt", "51784757530 voice\n51784981321 ranker\n51785917404 adapter\n51786824087 Home\n"),
+                ])
+            for name, expected in metadata:
                 if archive.namelist().count(name) != 1 or archive.getinfo(name).file_size > 4096:
                     raise ValueError("Invalid preview metadata")
                 if archive.read(name).decode("utf-8") != expected:
@@ -114,7 +138,10 @@ def platform_capability(shell):
         status = "NO_RESOLVER"
     return {"page_size": page_size, "document_picker": status}
 
-def collect(role, shell, manifest=None):
+def collect(role, shell, manifest=None, preview=None):
+    if (manifest is None) != (preview is None) or (preview is not None and preview not in PREVIEWS):
+        raise ValueError("Explicit verified preview identity required")
+    spec = PREVIEWS.get(preview, {})
     def prop(key):
         return shell("getprop", key).strip()
     sdk_text = prop("ro.build.version.sdk")
@@ -147,7 +174,8 @@ def collect(role, shell, manifest=None):
     identity = installed_identity(role, shell, manifest, abis, installed)
     capability = platform_capability(shell)
     return {
-        "schema": 2, "source_candidate": SOURCE, "preview_artifact": PREVIEW_ARTIFACT, "role": role,
+        "schema": 3, "source_candidate": spec.get("source"), "preview_artifact": spec.get("artifact"), "role": role,
+        "selected_preview": preview, "expected_debug_signer": spec.get("signer"),
         "installed_preview_identity": identity, "platform_capability": capability,
         "manufacturer": prop("ro.product.manufacturer"),
         "model": prop("ro.product.model"), "android_release": prop("ro.build.version.release"),
@@ -155,10 +183,12 @@ def collect(role, shell, manifest=None):
         "debug_package_version": version, "checks": conditions,
         "eligible_for_followup": all(conditions[k] for k in (
             "minimum_sdk", "native_translation_abi_candidate", "role_feature", "debug_package_present")) and
-            (manifest is None or identity["status"] == "EXACT_PREVIEW_MATCH"),
+            identity["status"] == "EXACT_PREVIEW_MATCH",
         "acceptance": "NOT_TESTED",
         "limitations": [
-            "Exact identity requires the original digest-pinned preview ZIP and a readable installed base APK.",
+            "Exact identity requires an explicit preview selection, original digest-pinned ZIP and readable installed base APK.",
+            "Different preview signing identities are not interchangeable; this tool never authorizes installation or migration.",
+            "Without a verified preview, capability inventory is available but exact follow-up eligibility is false.",
             "A matching APK hash is not hardware acceptance. Resolver identity is only a capability candidate.",
             "ABI is only a candidate condition; actual installed APK native libraries not verified.",
             "No device serial, IP, Wi-Fi SSID, user media, account or pairing code collected.",
@@ -207,12 +237,12 @@ class PreflightTests(unittest.TestCase):
             if args == ("sha256sum", base):
                 return manifest[("tv","arm64-v8a")]+"  "+base+"\n"
             return fake(*args)
-        result = collect("tv",shell,manifest)
+        result = collect("tv",shell,manifest,"prior")
         self.assertEqual(result["installed_preview_identity"]["status"],"EXACT_PREVIEW_MATCH")
         self.assertEqual(result["installed_preview_identity"]["matched_abi"],"arm64-v8a")
         self.assertNotIn(base,json.dumps(result))
         self.assertTrue(result["eligible_for_followup"])
-        self.assertFalse(collect("phone",shell,manifest)["eligible_for_followup"])
+        self.assertFalse(collect("phone",shell,manifest,"prior")["eligible_for_followup"])
         self.assertEqual(result["platform_capability"]["document_picker"],"KNOWN_TV_STUB")
         self.assertEqual(result["platform_capability"]["page_size"],16384)
     def test_hash_unavailable_or_split_is_not_accepted(self):
@@ -231,13 +261,34 @@ class PreflightTests(unittest.TestCase):
             path = Path(folder,"wrong.zip")
             path.write_bytes(b"wrong")
             with self.assertRaises(ValueError):
-                verified_manifest(path)
+                verified_manifest(path,"prior")
     def test_compatible_tv(self):
         report = collect("tv", self.fake())
-        self.assertTrue(report["eligible_for_followup"])
+        self.assertFalse(report["eligible_for_followup"])
+        self.assertIsNone(report["source_candidate"])
         self.assertTrue(report["checks"]["android_17_permission_gate_applicable"])
         self.assertEqual(report["acceptance"], "NOT_TESTED")
         self.assertNotIn("not-exported", json.dumps(report))
+    def test_preview_identity_is_explicit_and_not_interchangeable(self):
+        manifest = {("tv","arm64-v8a"): "a"*64}
+        fake = self.fake()
+        path = "/data/app/fixture/base.apk"
+        def shell(*args):
+            if args == ("pm", "path", PACKAGE):
+                return "package:"+path+"\n"
+            if args == ("sha256sum", path):
+                return "a"*64+"  "+path+"\n"
+            return fake(*args)
+        for preview in PREVIEWS:
+            result = collect("tv",shell,manifest,preview)
+            self.assertEqual(result["source_candidate"],PREVIEWS[preview]["source"])
+            self.assertEqual(result["preview_artifact"],PREVIEWS[preview]["artifact"])
+            self.assertTrue(result["eligible_for_followup"])
+        self.assertFalse(collect("tv",shell,{("tv","arm64-v8a"):"b"*64},"successor")["eligible_for_followup"])
+        self.assertNotEqual(PREVIEWS["prior"]["signer"],PREVIEWS["successor"]["signer"])
+        for manifest_arg, preview_arg in ((manifest,None),(None,"prior"),(manifest,"unknown")):
+            with self.assertRaises(ValueError):
+                collect("tv",shell,manifest_arg,preview_arg)
     def test_factory_h2_sdk_rejected(self):
         report = collect("tv", self.fake(sdk="23", abi="armeabi-v7a"))
         self.assertFalse(report["checks"]["minimum_sdk"])
@@ -255,16 +306,19 @@ def main():
     parser.add_argument("--role", choices=MIN_SDK)
     parser.add_argument("--serial", help="Optional explicit ADB target; never stored")
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--preview-zip", type=Path, help="Original exact GitHub preview ZIP; verifies installed APK identity")
+    parser.add_argument("--preview", choices=PREVIEWS, help="Explicit exact preview identity")
+    parser.add_argument("--preview-zip", type=Path, help="Original ZIP matching --preview")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         unittest.main(argv=["physical-preflight"], exit=True)
     if not args.role or not args.output:
         parser.error("--role and --output are required for device preflight")
+    if bool(args.preview) != bool(args.preview_zip):
+        parser.error("--preview and --preview-zip must be supplied together")
     try:
-        manifest = verified_manifest(args.preview_zip) if args.preview_zip else None
-        report = collect(args.role, adb_shell(args.serial), manifest)
+        manifest = verified_manifest(args.preview_zip, args.preview) if args.preview_zip else None
+        report = collect(args.role, adb_shell(args.serial), manifest, args.preview)
     except (OSError, subprocess.SubprocessError, ValueError, zipfile.BadZipFile, KeyError):
         parser.exit(2, "Preflight unavailable: check original preview ZIP, ADB authorization and selected device. No acceptance recorded.\n")
     # Exclusive creation avoids destroying a previous evidence file.

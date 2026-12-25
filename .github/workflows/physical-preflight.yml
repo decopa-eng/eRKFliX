@@ -27,17 +27,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # The signed artifact ID and digest are pinned in the trusted helper.
-          # Do not use an extracted/repacked ZIP or substitute a newer build.
-          gh api repos/decopa-eng/eRKVision/actions/artifacts/17845479710/zip > "$RUNNER_TEMP/exact-preview.zip"
-          python3 - <<'PY'
+          for spec in 'prior:17845479710' 'successor:17849719604'; do
+            preview="${spec%%:*}"
+            artifact="${spec##*:}"
+            gh api "repos/decopa-eng/eRKVision/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/exact-preview.zip"
+            PREVIEW="$preview" python3 - <<'PY'
           import os
           import runpy
           from pathlib import Path
           helper = runpy.run_path("harness/tools/physical-preflight.py")
           archive = Path(os.environ["RUNNER_TEMP"], "exact-preview.zip")
-          manifest = helper["verified_manifest"](archive)
+          preview = os.environ["PREVIEW"]
+          manifest = helper["verified_manifest"](archive, preview)
           assert len(manifest)==8
-          print("PASS actual exact preview ZIP digest and eight APK manifest entries")
+          other = "successor" if preview=="prior" else "prior"
+          try:
+              helper["verified_manifest"](archive,other)
+          except ValueError:
+              pass
+          else:
+              raise AssertionError("Wrong preview accepted")
+          print("PASS", preview, "exact archive, eight APK hashes and cross-preview rejection")
           PY
-          rm "$RUNNER_TEMP/exact-preview.zip"
+            rm "$RUNNER_TEMP/exact-preview.zip"
+          done
