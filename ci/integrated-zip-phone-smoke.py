@@ -5,6 +5,7 @@ import os
 import re
 import runpy
 import sys
+import time
 import unittest
 import zipfile
 import io
@@ -37,21 +38,30 @@ def archive_bytes(invalid=False):
 def own(root, text):
     return phone["own_visible_text"](root, text)
 
-def own_target(root, label):
+PICKER_PACKAGES = {"com.android.documentsui", "com.google.android.documentsui"}
+
+def owned_target(root, label, packages):
     if root is None:
         return None
     parents = {child: parent for parent in root.iter() for child in parent}
     for node in root.iter("node"):
-        if node.get("package") != PACKAGE or label not in (node.get("text"), node.get("content-desc")):
+        if node.get("package") not in packages or label not in (node.get("text"), node.get("content-desc")):
             continue
         current = node
-        while current is not None and current.get("package") == PACKAGE and current.get("enabled") != "false":
+        while current is not None and current.get("package") == node.get("package") and current.get("enabled") != "false":
             if current.get("clickable") == "true" and current.get("enabled") == "true":
                 pos = phone["center"](current.get("bounds", ""))
                 if pos:
                     return pos
             current = parents.get(current)
     return None
+
+def own_target(root, label):
+    return owned_target(root, label, {PACKAGE})
+
+def tap_picker(label):
+    pos = until(lambda: owned_target(tree(), label, PICKER_PACKAGES), "actual picker action " + label, seconds=40)
+    adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
 
 def tap_owned(label):
     pos = until(lambda: own_target(tree(), label), "owned ZIP action " + label, seconds=40)
@@ -69,6 +79,12 @@ def sidecars():
         raise AssertionError("cannot inspect synthetic subtitle cache")
     return result.stdout.splitlines()
 
+def side_root_empty():
+    # No leftover files, empty session directories or symlinks may remain.
+    result = adb("shell", "run-as", PACKAGE, "ls", "-A", SIDE_ROOT, check=False)
+    return ((result.returncode == 0 and not result.stdout.strip()) or
+            (result.returncode != 0 and "No such file" in result.stderr and not result.stdout.strip()))
+
 def exact_selected_text():
     paths = sidecars()
     if len(paths) != 1 or not re.fullmatch(re.escape(SIDE_ROOT) + r"/[0-9a-f-]{36}/archive-srt-[0-9]+\.srt", paths[0]):
@@ -77,9 +93,48 @@ def exact_selected_text():
     return result.returncode == 0 and result.stdout == SECOND
 
 def selected_external(root):
-    return root is not None and any(n.get("package") == PACKAGE and
-        n.get("text", "").startswith("Seçili: ") and "Harici altyazı" in n.get("text", "")
-        and " · " in n.get("text", "") for n in root.iter("node"))
+    # Source contract LocalTrackControls.kt: actual selected track ordinal,
+    # optional language, exact sidecar label, sample MIME. Require visibility.
+    if root is None:
+        return False
+    for n in root.iter("node"):
+        text = n.get("text", "")
+        if n.get("package") != PACKAGE or not phone["center"](n.get("bounds", "")):
+            continue
+        if not re.match(r"^Seçili: [1-9]\d* · ", text):
+            continue
+        if "Harici altyazı" in text.split(" · ")[1:]:
+            return True
+    return False
+
+def reveal_selected_external():
+    # Lazy/scrollable track dialog can hide the text row; only scroll a
+    # visible, app-owned container. Never select a track to make the test pass.
+    for direction in (1, -1):
+        for _ in range(6):
+            root = until(tree, "actual native track dialog")
+            if selected_external(root):
+                return
+            if not own(root, "Ses ve altyazı seçimi"):
+                raise AssertionError("native track dialog not visible")
+            for node in root.iter("node"):
+                if node.get("package") != PACKAGE or node.get("scrollable") != "true":
+                    continue
+                match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+                if not match:
+                    continue
+                x1, y1, x2, y2 = map(int, match.groups())
+                if y2-y1 < 80 or x2 <= x1:
+                    continue
+                x = (x1+x2)//2
+                upper, lower = y1+(y2-y1)//5, y2-(y2-y1)//5
+                start, end = (lower, upper) if direction == 1 else (upper, lower)
+                adb("shell", "input", "swipe", str(x), str(start), str(x), str(end), "400")
+                time.sleep(.3)
+                break
+            else:
+                break
+    until(lambda: selected_external(tree()), "selected native external subtitle track", seconds=15)
 
 def run():
     assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
@@ -101,9 +156,15 @@ def run():
 
     def pick(name):
         until(phone["document_picker_visible"], "actual DocumentsUI picker")
-        if not phone["visible"](name):
-            phone["open_downloads"]()
-        phone["tap"](name, scroll=False)
+        if not owned_target(tree(), name, PICKER_PACKAGES):
+            # Downloads may already be the active root. Reuse only actual
+            # system picker controls, not an unrelated app's visible label.
+            root = until(tree, "actual DocumentsUI hierarchy")
+            if not any(n.get("package") in PICKER_PACKAGES and n.get("text") == "Downloads"
+                       for n in root.iter("node")):
+                tap_picker("Show roots")
+                tap_picker("Downloads")
+        tap_picker(name)
     def open_zip(name):
         phone["reveal_household_text"](ACTION, "explicit debug ZIP action")
         tap_owned(ACTION)
@@ -114,7 +175,7 @@ def run():
     def close():
         tap_owned("Kapat ve konumu kaydet")
         until(lambda: own(tree(), "Aile profilleri"), "return to profile home")
-        until(lambda: stage_clean() and not sidecars(), "archive and sidecar cleanup", seconds=30)
+        until(lambda: stage_clean() and side_root_empty(), "archive and sidecar session root cleanup", seconds=30)
     open_zip(good)
     until(lambda: own(tree(), CHOOSER) and own(tree(), "episode1.srt") and own(tree(), "episode2.srt"),
           "explicit two-entry chooser")
@@ -125,7 +186,7 @@ def run():
     until(stage_clean, "private archive stage cleaned")
     tap_owned("Ses ve altyazı seçimi")
     # The existing explicit-sidecar preference must select the actual text track.
-    until(lambda: selected_external(tree()), "selected native external subtitle track")
+    reveal_selected_external()
     tap_owned("Tamam")
     close()
     print("PASS explicit second ZIP entry reaches selected native text track and cleans on close", flush=True)
@@ -143,6 +204,18 @@ def run():
     assert not sidecars(), "unsafe archive published a sidecar"
     close()
     print("PASS unsafe ZIP rejected, video renders and private storage cleaned", flush=True)
+    # Actual foreground loss during an unresolved chooser. No selected text
+    # or persisted playback record may be created from this pending request.
+    before = phone["snapshot"]()
+    open_zip(good)
+    until(lambda: own(tree(), CHOOSER) and own(tree(), "episode2.srt"), "pending ZIP selection before HOME")
+    assert not sidecars() and not stage_clean(), "expected live staged archive, no published sidecar"
+    adb("shell", "input", "keyevent", "KEYCODE_HOME")
+    until(lambda: stage_clean() and side_root_empty(), "background cancellation releases both roots", seconds=35)
+    phone["launch"]()
+    until(lambda: own(tree(), "Aile profilleri") and not own(tree(), CHOOSER), "resumed household, canceled chooser absent")
+    assert phone["snapshot"]() == before, "pending ZIP request changed persisted household state"
+    print("PASS background cancels unresolved ZIP selection without publication or archive change", flush=True)
 
 class Helpers(unittest.TestCase):
     def test_fixture(self):
@@ -159,13 +232,23 @@ class Helpers(unittest.TestCase):
         root[1].set("enabled","false")
         self.assertIsNone(own_target(root, "episode2.srt"))
     def test_native_track(self):
-        root = ET.fromstring('<hierarchy><node package="'+PACKAGE+'" text="Seçili: 1 · Harici altyazı · application/x-subrip"/></hierarchy>')
+        root = ET.fromstring('<hierarchy><node package="'+PACKAGE+'" text="Seçili: 1 · Harici altyazı · application/x-subrip" bounds="[0,0][100,40]"/></hierarchy>')
         self.assertTrue(selected_external(root))
         root[0].set("package","other.app")
         self.assertFalse(selected_external(root))
         root[0].set("package",PACKAGE)
         root[0].set("text","1 · Harici altyazı · application/x-subrip")
         self.assertFalse(selected_external(root))
+        root[0].set("text","Seçili: 1 · Sahte Harici altyazı · application/x-subrip")
+        self.assertFalse(selected_external(root))
+        root[0].set("text","Seçili: 1 · Harici altyazı · application/x-subrip")
+        root[0].set("bounds","[0,0][0,0]")
+        self.assertFalse(selected_external(root))
+    def test_picker_ownership(self):
+        root = ET.fromstring('<hierarchy><node package="other.app" text="archive.zip" enabled="true" clickable="true" bounds="[0,0][100,40]"/><node package="com.google.android.documentsui" enabled="true" clickable="true" bounds="[0,40][100,80]"><node package="com.google.android.documentsui" text="archive.zip"/></node></hierarchy>')
+        self.assertEqual(owned_target(root,"archive.zip",PICKER_PACKAGES),(50,60))
+        root[1][0].set("package","com.android.documentsui")
+        self.assertIsNone(owned_target(root,"archive.zip",PICKER_PACKAGES))
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:

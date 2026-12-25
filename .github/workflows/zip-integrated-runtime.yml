@@ -5,17 +5,12 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
-    inputs:
-      source_run:
-        description: Successful ZIP preview run ID
-        required: true
-        type: string
 permissions:
   contents: read
   actions: read
 jobs:
   playback:
-    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51737907762 && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     strategy:
       fail-fast: false
       matrix:
@@ -26,15 +21,15 @@ jobs:
       ANDROID_SERIAL: emulator-5554
       SOURCE_SHA: 31dbc616022c397c2b8486ca26658c75bd0814eb
       QUALIFICATION_RUN: '51736182351'
-      SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
+      SOURCE_RUN: '51737907762'
     steps:
       - name: Fetch exact trusted acceptance harness
         run: |
           set -euo pipefail
           git init harness
-          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 4bf89202aad714f52bf29057bff14353c4987777
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
           git -C harness checkout --detach FETCH_HEAD
-          test "$(git -C harness rev-parse HEAD)" = "4bf89202aad714f52bf29057bff14353c4987777"
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
           python3 harness/ci/integrated-zip-${{ matrix.target }}-smoke.py --self-test
       - name: Discover compatible Android TV image and ABI
         if: matrix.target == 'tv'
@@ -67,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ ]]
-          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" | jq -e '.name == "Manual ZIP SRT branded debug preview" and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" | jq -e '.name == "Manual ZIP SRT branded debug preview" and .head_sha == "7e924f12da8a9d916d9d9de04f71754757ce29c0" and .head_repository.full_name == "decopa-eng/eRKVision" and .head_branch == "main" and .status == "completed" and .conclusion == "success"' >/dev/null
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-manual-zip-debug-preview --dir preview-apks
           diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN") preview-apks/SOURCE-QUALIFICATION.txt
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
@@ -120,6 +115,7 @@ jobs:
             grep -Fx 'PASS explicit second ZIP entry reaches selected native text track and cleans on close' evidence/zip-runtime.txt
             grep -Fx 'PASS explicit ZIP skip renders video without a prepared sidecar' evidence/zip-runtime.txt
             grep -Fx 'PASS unsafe ZIP rejected, video renders and private storage cleaned' evidence/zip-runtime.txt
+            grep -Fx 'PASS background cancels unresolved ZIP selection without publication or archive change' evidence/zip-runtime.txt
           fi
       - name: Collect disposable emulator diagnostics
         if: always()

@@ -17,7 +17,7 @@ PACKAGE = zip_ui["PACKAGE"]
 adb, tree, until, key = (tv[k] for k in ("adb", "tree", "until", "key"))
 
 def owner(package, picker):
-    return ("documentsui" in package.lower()) if picker else package == PACKAGE
+    return package in zip_ui["PICKER_PACKAGES"] if picker else package == PACKAGE
 
 def owned_focus(root, label, picker=False):
     if root is None:
@@ -35,14 +35,14 @@ def state(root, picker):
         (n.get("text"), n.get("content-desc"), n.get("bounds")) for n in root.iter("node")
         if owner(n.get("package", ""), picker) and (n.get("text") or n.get("content-desc"))))
 
-def focus(label, picker=False):
+def explore(predicate, description, picker=False):
     # Explore actual observed focus transitions, bounded by both edges and time.
     # Do not infer direction inverses, use touch, or launch an alternative picker.
     deadline = time.monotonic() + 90
     root = until(tree, "TV ZIP focus hierarchy", seconds=15)
     edges = {}
     for _ in range(64):
-        if owned_focus(root, label, picker):
+        if predicate(root):
             return
         if time.monotonic() >= deadline:
             break
@@ -53,8 +53,11 @@ def focus(label, picker=False):
         key(direction)
         root = until(tree, "TV ZIP focus update", seconds=15)
         edges[(before, direction)] = state(root, picker)
-    tv["dump_ui"](root, "TV ZIP target not focused: " + label)
-    raise AssertionError("D-pad target not focused: " + label)
+    tv["dump_ui"](root, "TV ZIP target not reached: " + description)
+    raise AssertionError("D-pad target not reached: " + description)
+
+def focus(label, picker=False):
+    explore(lambda root: owned_focus(root, label, picker), label, picker)
 
 def click(label, picker=False):
     focus(label, picker)
@@ -100,11 +103,12 @@ def run():
     until(zip_ui["exact_selected_text"], "TV second entry exact normalized UTF8")
     until(zip_ui["stage_clean"], "TV archive stage cleanup")
     click("Ses ve altyazı seçimi")
-    until(lambda: zip_ui["selected_external"](tree()), "actual TV selected native external track")
+    # D-pad traversal only; inspect selected track without pressing OK on it.
+    explore(zip_ui["selected_external"], "actual TV selected native external track")
     click("Tamam")
     click("Kapat ve konumu kaydet")
     until(lambda: zip_ui["own"](tree(), "Aile profilleri"), "TV returns to profile home")
-    until(lambda: zip_ui["stage_clean"]() and not zip_ui["sidecars"](), "TV ZIP close cleanup", seconds=30)
+    until(lambda: zip_ui["stage_clean"]() and zip_ui["side_root_empty"](), "TV ZIP close cleanup", seconds=30)
     print("PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup", flush=True)
 
 class FocusTests(unittest.TestCase):

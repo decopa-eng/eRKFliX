@@ -74,3 +74,6 @@ Revision 44: phone harness helper 3/3 passed; exact corrected source qualificati
 
 
 Revision 45: exact source 31dbc616 qualification 51736182351 SUCCESS, phone/TV LibreDebug Kotlin and 8+6 gates. Harness helper 3+2 passed. Separate main trusted preview and actual phone/TV replay workflows added; same exact qualified source and manifest, no application source change, no previous APK replacement. Build pending, actual UI acceptance still open. If workflow_run event is absent, replay with exact successful run ID. No RAR/provider/release activation.
+
+
+Revision 46: runtime harness audited; now requires empty playback session root rather than only no files, exact system picker ownership, visible selected native track with bounded phone scroll and TV D-pad traversal, and phone HOME cancellation of unresolved chooser with cleanup and unchanged persisted household state. Runtime tied to 51737907762 / main 7e924f12 and exact 31dbc616 qualification manifest; trusted harness revision is default-branch event SHA. Helper/runtime pending. Preview still assembling at inspection, no application source change or new APK accepted.
