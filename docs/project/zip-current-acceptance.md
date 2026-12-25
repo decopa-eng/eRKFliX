@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 79, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 80, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -251,3 +251,7 @@ Initial 16 KiB workflow a10dafb3 produced GitHub validation failure [51761164498
 ## Revision 79 — verified TMDB request hardening and bounded ADB reconnect — 2026-12-25
 
 TMDB exact 14/14 synthetic cases SUCCESS (51764796552), independent Android credential vault candidate 633eca73 and run 51765216956 active. No product promotion. Exact 16 KiB replay 51764796509 failed before installation at adb root ("unable to connect for root: closed") after ADB transport and Android package manager readiness. Added bounded three-attempt ADB UID establishment around root/unroot, with explicit verified 0/2000 UID gates and unchanged kernel/compatibility/data-space/install/playback assertions. No 4 KiB fallback, no app source change, no new product build. Standard phone/TV emulator smoke workflows 51764796601 and 51764796456 triggered by shared boot script change completed SUCCESS; separate from current ZIP playback. RAR research 51764796499 and 51764796487 completed SUCCESS; not a product feature. Physical acceptance and exact current phone/TV ZIP playback remain open.
+
+## Revision 80 — separate local metadata binding candidate — 2026-12-25
+
+TMDB association port and file adapter on development/direct-tmdb-metadata at 4fca67f2; exact focused five-case qualification 51765732259 running. Android credential vault instrumentation APK 51765216956 assembled; actual test pending. 16 KiB exact APK replay [51765365878](https://github.com/decopa-eng/eRKVision/actions/runs/51765365878) passed source/artifact checks and synthetic fixture generation; emulator boot and compatibility gate active. No new product APK build, no current ZIP playback pass, no TMDB product promotion. See direct-tmdb-metadata.md for the precise association and integration boundaries.
