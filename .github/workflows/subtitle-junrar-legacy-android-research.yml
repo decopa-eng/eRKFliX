@@ -1,0 +1,105 @@
+name: Exact Junrar legacy compressed RAR3 Android research
+on:
+  push:
+    branches: [main]
+    paths: ['tools/SubtitleJunrarLegacyProbe.java', 'tools/SubtitleJunrarProbe.java', '.github/workflows/subtitle-junrar-legacy-android-research.yml', 'ci/boot-android-emulator.sh']
+permissions:
+  contents: read
+jobs:
+  android:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [28, 35]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact research fixture
+        run: |
+          set -euo pipefail
+          git init research
+          git -C research fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C research checkout --detach FETCH_HEAD
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Retrieve exact research dependencies and record digests
+        run: |
+          set -euo pipefail
+          mkdir -p deps evidence classes
+          base=https://repo.maven.apache.org/maven2
+          for path in com/github/junrar/junrar/8.1.2/junrar-8.1.2.jar org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar; do
+            file="${path##*/}"
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$path" -o "deps/$file"
+            curl --fail --silent --show-error --proto '=https' --max-time 30 "$base/$path.sha1" -o "deps/$file.sha1"
+            sum="$(cat "deps/$file.sha1")"
+            [[ "$sum" =~ ^[a-fA-F0-9]{40}$ ]]
+            printf '%s  %s\n' "$sum" "deps/$file" | sha1sum -c -
+          done
+          printf '%s  %s\n' '6f8204a7fa257af3fb127d0d71176bc5f55d9a572fc576d02d67bf79def19b15' deps/junrar-8.1.2.jar '7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832' deps/slf4j-api-2.0.17.jar | sha256sum -c -
+          sha256sum deps/*.jar | tee evidence/dependency-sha256.txt
+          wc -c deps/*.jar | tee evidence/jar-size.txt
+      - name: Fetch exact independent legacy compression fixture
+        run: |
+          set -euo pipefail
+          commit=27cbc7827172698143e440801fc0ba39ccb4f1f5
+          name=test_read_format_rar3_lowdist_reset.rar.uu
+          curl --fail --silent --show-error --proto '=https' --max-time 30 --max-filesize 2048 "https://raw.githubusercontent.com/libarchive/libarchive/$commit/libarchive/test/$name" -o fixture.uu
+          test "$(wc -c < fixture.uu)" = 838
+          test "$(git hash-object fixture.uu)" = 3bb7ed9cbfb9fada4f7c305364bf58306bac111a
+          python3 - <<'PY'
+          import binascii, pathlib
+          lines=pathlib.Path("fixture.uu").read_bytes().splitlines()
+          assert lines[0]==b"begin 644 test_read_format_rar3_lowdist_reset.rar" and lines[-1]==b"end"
+          body=b"".join(binascii.a2b_uu(line) for line in lines[1:-1])
+          assert body.startswith(b"Rar!\x1a\x07\x00") and 0<len(body)<1024
+          pathlib.Path("legacy.rar").write_bytes(body)
+          PY
+          printf '%s  %s\n' '45ca17d52b91a6f24c48fe5d79b04cb26052f7e1d732d8bf8e459c433540f916' legacy.rar | sha256sum -c -
+          sha256sum legacy.rar | tee evidence/legacy-fixture-sha256.txt
+      - name: Verify managed legacy compressed payload against independent oracle
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          javac --release 8 -encoding UTF-8 -cp 'deps/*' -d classes research/tools/SubtitleJunrarProbe.java research/tools/SubtitleJunrarLegacyProbe.java
+          timeout 30 java -Xmx64m -cp 'classes:deps/*' SubtitleJunrarLegacyProbe legacy.rar | tee evidence/legacy.txt
+          grep -Fx 'PASS legacy compressed RAR3 checks=3' evidence/legacy.txt
+      - name: Convert exact legacy probe and pinned dependencies to DEX
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          jar cf "$RUNNER_TEMP/legacy-probe.jar" -C classes .
+          d8="$(find "$ANDROID_HOME/build-tools" -type f -name d8 | sort -V | tail -1)"
+          platform="$(find "$ANDROID_HOME/platforms" -type f -name android.jar | sort -V | tail -1)"
+          test -x "$d8"
+          test -s "$platform"
+          "$d8" --min-api 28 --lib "$platform" --output "$RUNNER_TEMP/legacy-probe.zip" "$RUNNER_TEMP/legacy-probe.jar" deps/junrar-8.1.2.jar deps/slf4j-api-2.0.17.jar
+          test -s "$RUNNER_TEMP/legacy-probe.zip"
+          unzip -Z1 "$RUNNER_TEMP/legacy-probe.zip" | grep -Fx 'classes.dex'
+          wc -c "$RUNNER_TEMP/legacy-probe.zip" | tee evidence/dex-zip-size.txt
+      - name: Boot exact Android API image
+        run: bash research/ci/boot-android-emulator.sh "system-images;android-${{ matrix.api }};google_apis;x86_64" erkvision-junrar-legacy
+      - name: Verify legacy compressed fixture on actual Android runtime
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "${{ matrix.api }}"
+          remote=/data/local/tmp/erkvision-junrar-legacy
+          adb shell mkdir "$remote"
+          adb push "$RUNNER_TEMP/legacy-probe.zip" "$remote/probe.zip"
+          adb push legacy.rar "$remote/legacy.rar"
+          timeout 60 adb shell "CLASSPATH=$remote/probe.zip app_process /system/bin SubtitleJunrarLegacyProbe $remote/legacy.rar" | tr -d '\r' | tee evidence/android-legacy.txt
+          grep -Fx 'PASS legacy compressed RAR3 checks=3' evidence/android-legacy.txt
+      - name: Clean isolated synthetic files and stop emulator
+        if: always()
+        run: |
+          timeout 10 adb shell rm -rf /data/local/tmp/erkvision-junrar-legacy || true
+          timeout 10 adb emu kill || true
+      - name: Preserve research evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: junrar-legacy-api-${{ matrix.api }}
+          path: evidence/
+          retention-days: 3
