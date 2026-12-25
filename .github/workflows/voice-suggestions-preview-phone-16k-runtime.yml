@@ -1,4 +1,4 @@
-Voice and suggestions preview actual phone 16 KiB runtime
+name: Voice and suggestions preview actual phone 16 KiB runtime
 on:
   workflow_run:
     workflows: ['Integrated voice and suggestions debug preview']

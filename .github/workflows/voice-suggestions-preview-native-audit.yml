@@ -1,4 +1,4 @@
-Exact voice and suggestions preview native signature audit
+name: Exact voice and suggestions preview native signature audit
 on:
   workflow_run:
     workflows: ['Integrated voice and suggestions debug preview']
