@@ -437,3 +437,7 @@ F-019 [51856917997](https://github.com/decopa-eng/eRKVision/actions/runs/5185691
 ## Revision 187 — equivalent-container TrueHD failure and bounded PCM enhancement primitive
 
 F-014 [51857688422](https://github.com/decopa-eng/eRKVision/actions/runs/51857688422) failed equivalent MP4 TrueHD stereo PCM despite source byte equivalence; artifact 17877250872 independently hash-verified, timeline 12006ms, zero observed PCM/audio advance. Root cause not established. F-020 static night/centre emphasis PCM16 stereo primitive 6e026216 added, no playback/UI integration; qualification 51858615000 active. Static compression quality and actual output need further evidence; no night/dialogue feature admission. F-019 pause/seek/speed diagnostic active. No class/priority change; existing bounded APK unchanged.
+
+## Revision 188 — actual AV transition and static DSP software qualified
+
+F-019 [51858195467](https://github.com/decopa-eng/eRKVision/actions/runs/51858195467) SUCCESS, 193 raw pairs independently recomputed, 1x initial median/P95 absolute/max absolute 9.807/9.812/9.895ms; 1.5x after paused seek 22.307/32.364/32.370ms. Nonphysical clock measurement, no user delay correction. F-020 [51858615000](https://github.com/decopa-eng/eRKVision/actions/runs/51858615000) 1493 regressions and both app compile passed on 6e026216; stateful linked gain envelope successor fca91af4, 1496 target pending 51859216992. No playback integration, actual DSP quality or receiver acceptance. TrueHD stereo remains open. No evidence-class/priority change; current bounded APK unchanged.
