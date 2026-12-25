@@ -181,15 +181,27 @@ class TmdbSharedUiInstrumentedTest {
         assertNull(f.token)
     }
 
-    private fun waitForImeHidden() {
+    private fun waitForImeHidden(stage: String) {
         val automation = instrumentation.uiAutomation
         val info = automation.serviceInfo
         info.flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         automation.serviceInfo = info
-        compose.waitUntil(10_000) {
-            val windows = automation.windows
-            windows.any { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } &&
-                windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        try {
+            compose.waitUntil(10_000) {
+                val windows = automation.windows
+                windows.any { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } &&
+                    windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            }
+        } catch (failure: Throwable) {
+            // Preserve the strict oracle; collect evidence even on timeout.
+            android.util.Log.e("ErkvisionTmdbFixture", "IME not hidden at " + stage + "; windows=" +
+                automation.windows.joinToString { window ->
+                    val bounds = android.graphics.Rect()
+                    window.getBoundsInScreen(bounds)
+                    "type=" + window.type + ",bounds=" + bounds + ",active=" + window.isActive
+                })
+            runCatching { screenshot("ime-timeout-" + stage) }
+            throw failure
         }
     }
 
@@ -272,7 +284,7 @@ class TmdbSharedUiInstrumentedTest {
         compose.onNodeWithText("Dizi").performScrollTo().performClick()
         compose.onNodeWithText("TMDB’de ara").performScrollTo().performClick()
         waitText("Sentetik Dizi · 2020")
-        waitForImeHidden()
+        waitForImeHidden("search")
         if (instrumentation.targetContext.packageManager.hasSystemFeature("android.software.leanback")) {
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText("Sentetik Dizi · 2020") and isFocused()).fetchSemanticsNodes().isNotEmpty()
@@ -283,12 +295,12 @@ class TmdbSharedUiInstrumentedTest {
         compose.onNodeWithText("Arka plan görselini göster").performScrollTo().performClick()
         waitText("Afişi göster")
         compose.onNodeWithText("Afişi göster").performScrollTo()
-        waitForImeHidden()
+        waitForImeHidden("backdrop")
         screenshot("detail-backdrop")
         compose.onNodeWithText("Sentetik Sezon").performScrollTo().performClick()
         waitText("Bölüm 1 · Sentetik Bölüm")
         compose.onNodeWithText("Bölüm 1 · Sentetik Bölüm").performScrollTo().assertIsDisplayed()
-        waitForImeHidden()
+        waitForImeHidden("episodes")
         screenshot("detail-episodes")
         compose.onNodeWithText("Sentetik Öneri · 2021").performScrollTo().assertIsDisplayed()
         assertNull(f.binding)

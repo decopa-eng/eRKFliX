@@ -266,8 +266,6 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
     val chosen = verified?.details
     val found = results
     val validYear = year.isEmpty() || year.toIntOrNull()?.let { it in 1870..2100 } == true
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focusManager = LocalFocusManager.current
     val isTv = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
     val resultFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
@@ -288,12 +286,20 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.erk_tmdb_match)) },
         text = {
+            // The editor belongs to the dialog window, not the parent activity.
+            val keyboard = LocalSoftwareKeyboardController.current
+            val focusManager = LocalFocusManager.current
+            fun finishEditor(clear: Boolean = !isTv) {
+                if (clear) focusManager.clearFocus(force = true)
+                keyboard?.hide()
+            }
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.erk_tmdb_manual))
                 current?.current?.let { linked ->
                     Text(stringResource(R.string.erk_tmdb_bound))
                     TextButton(enabled = !busy, onClick = {
+                        finishEditor()
                         resetResult()
                         preview(current, null, linked)
                     }) { Text(stringResource(R.string.erk_tmdb_view_bound)) }
@@ -318,8 +324,7 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                         val query = title
                         val queryKind = kind
                         val queryYear = year.toIntOrNull()
-                        keyboard?.hide()
-                        focusManager.clearFocus(force = true)
+                        finishEditor(clear = true)
                         resetResult()
                         focusAfterSearch = true
                         perform { results = access.selections.search(selected, query, queryKind, queryYear) }
@@ -328,6 +333,7 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                 for ((index, match) in found?.matches.orEmpty().withIndex()) {
                     TextButton(enabled = !busy, onClick = {
                         val selected = current ?: return@TextButton
+                        finishEditor()
                         preview(selected, found, match.id)
                     }, modifier = Modifier.fillMaxWidth().then(
                         if (index == 0) Modifier.focusRequester(resultFocus) else Modifier
@@ -348,6 +354,7 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                             val targetExists = if (targetBackdrop) chosen.backdrop != null else chosen.match.poster != null
                             if (targetExists) {
                                 TextButton(enabled = !busy, onClick = {
+                                    finishEditor()
                                     artwork = null
                                     perform {
                                         artwork = access.artwork(verified, targetBackdrop)
@@ -368,6 +375,7 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                                 Text(stringResource(R.string.erk_tmdb_seasons), style = MaterialTheme.typography.titleMedium)
                                 for (season in seasons.take(seasonLimit)) {
                                     TextButton(enabled = !busy, onClick = {
+                                        finishEditor()
                                         selectedSeason = null
                                         episodes = emptyList()
                                         episodeLimit = 12
