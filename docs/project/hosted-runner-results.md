@@ -564,3 +564,6 @@ Revision 26: corrected POSIX lock regression host 15/15 plus independent process
 
 
 Revision 27: both corrected owner jobs of 51716822230 terminated Android runtime with exit 137; diagnostic 51717159157 still booting at inspection. Added independent bounded RAR4/5 framing research preflight and exact desktop workflow; no decoder or product changes, pending tests. Latest combined APK 51714952825 reached player/profile/original-audio policy regression step; not yet accepted.
+
+
+Revision 27 closure: [51717159157](https://github.com/decopa-eng/eRKVision/actions/runs/51717159157) SUCCESS on both API28/35, actual shell runtime 15/15, cleanup marker, exit 0; prior 137 cause not isolated. Independent host process-death verified, Android actual process-death/app context not yet tested. New standalone RAR framing preflight [51717482120](https://github.com/decopa-eng/eRKVision/actions/runs/51717482120) pending. Combined 2c8d66c5 preview now reached trusted emulator boot, success-gated pairing/TV acceptance still pending. No app source change or new APK acceptance.
