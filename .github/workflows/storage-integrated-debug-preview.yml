@@ -1,9 +1,8 @@
 name: Integrated storage continuity debug preview
 on:
-  workflow_run:
-    workflows: ["Household actual Android vault continuity qualification"]
-    types: [completed]
+  push:
     branches: [main]
+    paths: ['.github/workflows/storage-integrated-debug-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,13 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: >-
-      github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.id == 51798002458 &&
-      github.event.workflow_run.head_sha == '54d1dfa3a512d838bc7c154ec630f5ba9c2a7518' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision'))
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
