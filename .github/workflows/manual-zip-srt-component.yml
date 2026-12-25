@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           export JAVA_HOME="$JAVA_HOME_21_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon --console=plain :app:phone:compileLibreDebugKotlin :app:tv:compileDebugKotlin
+          ./gradlew --no-daemon --console=plain :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin
       - name: Assemble actual player library instrumentation
         working-directory: project/upstream/ephyra
         run: |
