@@ -178,7 +178,7 @@ class MPVPlayer(
             override fun logMessage(prefix: String, level: Int, text: String) {
                 // CE (#961): mpv's and FFmpeg's warnings and errors, for the playback log in About.
                 Timber.tag("mpv").d("${mpvLevelName(level)} $prefix: ${text.trim()}")
-                if (level <= MPVLib.MpvLogLevel.MPV_LOG_LEVEL_ERROR) {
+                if (MpvErrorRecovery.shouldCollectFailureLog(prefix, level, text)) {
                     post {
                         val message = "$prefix: ${text.trim()}"
                         when (loadState.errorLogged(message)) {
@@ -325,7 +325,7 @@ class MPVPlayer(
 
         // The wrapper sends mpv's messages from "v" up to the log observer and to logcat, and
         // verbose ones include the URLs mpv opens, with the Jellyfin token. The log observer only
-        // acts on errors, so warnings are enough.
+        // acts on errors and explicit HTTP status warnings, so warnings are enough.
         mpvLib.requestLogMessages("warn")
         // #1280: an error line has the URL too ("stream: Failed to open <URL>"), and the wrapper
         // prints what it gets to logcat itself, in a release build as well. Nothing of mpv's goes

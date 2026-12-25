@@ -2,6 +2,8 @@ package dev.jdtech.jellyfin.player.local.engine.mpv
 
 import androidx.media3.common.PlaybackException
 import dev.jdtech.mpv.MPVLib.MpvError
+import dev.jdtech.mpv.MPVLib.MpvLogLevel
+import dev.jdtech.mpv.MPVLib.MpvEndFileReason
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -314,5 +316,50 @@ class MpvErrorRecoveryTest {
         recovery.onError(0, denied)
         assertEquals(0, recovery.onPrepare(1))
         assertEquals(PlaybackException.ERROR_CODE_IO_UNSPECIFIED, recovery.loadErrorCode(null))
+    }
+
+    @Test
+    fun `only explicit HTTP status warnings enter the failure classifier`() {
+        for (scheme in listOf("http", "https")) {
+            for (status in listOf(401, 403, 404, 429, 500, 502, 504)) {
+                val line = "$scheme: HTTP error $status"
+                assertTrue(MpvErrorRecovery.shouldCollectFailureLog("ffmpeg", MpvLogLevel.MPV_LOG_LEVEL_WARN, line))
+                assertEquals(false, MpvErrorRecovery.shouldCollectFailureLog("ffmpeg", MpvLogLevel.MPV_LOG_LEVEL_INFO, line))
+            }
+        }
+        for ((prefix, line) in listOf(
+            "ffmpeg" to "http: Stream ends prematurely",
+            "ffmpeg" to "http: HTTP error unknown",
+            "ffmpeg" to "http: HTTP error 4030",
+            "ffmpeg" to "tcp: Connection refused",
+            "ffmpeg/video" to "http: HTTP error 403",
+            "stream" to "Failed to open http://host/ffmpeg: http: HTTP error 403",
+        )) {
+            assertEquals(false, MpvErrorRecovery.shouldCollectFailureLog(prefix, MpvLogLevel.MPV_LOG_LEVEL_WARN, line))
+        }
+        assertTrue(MpvErrorRecovery.shouldCollectFailureLog("ffmpeg", MpvLogLevel.MPV_LOG_LEVEL_ERROR, "tcp: Connection refused"))
+    }
+
+    @Test
+    fun `observed HTTP warning before or after generic load failure ends recovery`() {
+        val warning = "http: HTTP error 403 Forbidden"
+        for (late in listOf(false, true)) {
+            val load = MpvLoadState()
+            load.startFile()
+            recovery.onError(0, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED)
+            recovery.onPrepare(1)
+            check(MpvErrorRecovery.shouldCollectFailureLog("ffmpeg", MpvLogLevel.MPV_LOG_LEVEL_WARN, warning))
+            if (!late) load.errorLogged("ffmpeg: $warning")
+            load.errorLogged("stream: Failed to open http://host/media")
+            load.endFileReason(MpvEndFileReason.MPV_END_FILE_REASON_ERROR, MpvError.MPV_ERROR_LOADING_FAILED)
+            if (late) {
+                assertEquals(MpvLoadState.End.HOLD, load.endFile { null })
+                assertEquals(MpvLoadState.Logged.COMPLETES_FAILURE, load.errorLogged("ffmpeg: $warning"))
+            } else {
+                assertEquals(MpvLoadState.End.FAILED, load.endFile { null })
+            }
+            val f = load.failure
+            assertEquals(PlaybackException.ERROR_CODE_IO_UNSPECIFIED, recovery.loadErrorCode(f.message, f.errors, f.mpvError))
+        }
     }
 }

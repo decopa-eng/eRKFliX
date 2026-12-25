@@ -2,6 +2,7 @@ package dev.jdtech.jellyfin.player.local.engine.mpv
 
 import androidx.media3.common.PlaybackException
 import dev.jdtech.mpv.MPVLib.MpvError
+import dev.jdtech.mpv.MPVLib.MpvLogLevel
 
 /**
  * CE (#474): what [MPVPlayer.prepare] does after a playback error, and how a load that fails then
@@ -129,6 +130,17 @@ internal class MpvErrorRecovery {
 
         fun isHttpError(error: String): Boolean =
             httpBody(error)?.startsWith("HTTP error") == true
+
+        // FFmpeg 9.1 reports HTTP 403 at WARN on actual Android; do not discard it
+        // before the load/stream classifiers see it. Other warnings stay diagnostic-only.
+        private val HTTP_STATUS_WARNING = Regex("^HTTP error [45][0-9]{2}(?:\\s|$)")
+
+        fun shouldCollectFailureLog(prefix: String, level: Int, text: String): Boolean =
+            level <= MpvLogLevel.MPV_LOG_LEVEL_ERROR ||
+                (level == MpvLogLevel.MPV_LOG_LEVEL_WARN &&
+                    httpBody("$prefix: ${text.trim()}")?.let {
+                        HTTP_STATUS_WARNING.containsMatchIn(it)
+                    } == true)
 
         fun isConnectionError(error: String): Boolean {
             if (error.startsWith("ffmpeg: tcp:")) return true
