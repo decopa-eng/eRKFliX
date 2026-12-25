@@ -1,0 +1,23 @@
+name: Physical preflight harness self-test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/physical-preflight.py'
+      - '.github/workflows/physical-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch trusted exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Exercise synthetic device eligibility and privacy tests
+        run: python3 harness/tools/physical-preflight.py --self-test
