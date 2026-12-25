@@ -158,6 +158,12 @@ internal constructor(
             } else {
                 resolvePlayback.resolve(id, mediaSourceId, maxBitrate)
             }
+        // ResolvePlayback retains its general best-available fallback contract.
+        // A player item that names a version (including a bitrate/audio retry)
+        // must not silently start a different cut when that version disappears.
+        if (mediaSourceId != null && resolved?.source?.id != mediaSourceId) {
+            throw NoSuchElementException()
+        }
         val local = resolved?.takeIf { it.downloaded }
         // CE (#1215): with "Original language", the item's own; else the setting's language.
         val preferOriginal = resolvePlayback.preferOriginalAudioLanguage()

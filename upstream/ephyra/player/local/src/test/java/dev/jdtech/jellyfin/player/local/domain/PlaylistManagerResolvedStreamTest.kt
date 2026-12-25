@@ -20,6 +20,7 @@ import dev.jdtech.jellyfin.testing.asItemIdOrNull
 import dev.jdtech.jellyfin.testing.kotlinName
 import java.util.UUID
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
@@ -132,6 +133,47 @@ class PlaylistManagerResolvedStreamTest {
 
         assertEquals(listOf<Any?>(4_000_000, null), requests.map { it.last() })
         assertEquals(0, switched.streamCap)
+    }
+
+    @Test
+    fun `explicit version does not silently play another server source`() {
+        val manager = playlistManager(listOf(remote()), FakePlayerSettings())
+        val error = assertFailsWith<NoSuchElementException> {
+            runBlocking { manager.getInitialItem(episode.id, ItemKind.EPISODE, "missing".toMediaSourceId()) }
+        }
+        assertNull(error.message)
+        assertEquals(listOf<Any?>("missing"), requests.map { it[1] })
+    }
+
+    @Test
+    fun `explicit version selects the matching source rather than first available`() {
+        val other = remote().copy(id = "other".toMediaSourceId(), path = "http://server/other")
+        val item = playerItem(listOf(other, remote()), mediaSourceId = "source")
+        assertEquals("source".toMediaSourceId(), item.mediaSourceId)
+        assertEquals(REMOTE_PATH, item.mediaSourceUri)
+    }
+
+    @Test
+    fun `explicit version still prefers its finished downloaded copy`() {
+        val other = remote().copy(id = "other".toMediaSourceId(), path = "http://server/other")
+        val item = playerItem(listOf(other, remote(), download()), mediaSourceId = "source")
+        assertEquals("source".toMediaSourceId(), item.mediaSourceId)
+        assertEquals(DOWNLOAD_PATH, item.mediaSourceUri)
+        assertNull(item.streamCap)
+    }
+
+    @Test
+    fun `bitrate retry cannot silently replace a disappearing version`() {
+        val sources = mutableListOf(remote())
+        val manager = playlistManager(sources, FakePlayerSettings())
+        val first = runBlocking { manager.getInitialItem(episode.id, ItemKind.EPISODE) }!!
+        sources[0] = remote().copy(id = "other".toMediaSourceId(), path = "http://server/other")
+        val error = assertFailsWith<NoSuchElementException> {
+            runBlocking { manager.recreatePlayerItem(first, maxBitrate = 720_000) }
+        }
+        assertNull(error.message)
+        assertEquals(listOf(null, "source"), requests.map { it[1] })
+        assertEquals(REMOTE_PATH, first.mediaSourceUri)
     }
 
     private fun playerItem(
