@@ -74,10 +74,17 @@ def pick(filename):
         click("Downloads", True)
     click(filename, True)
 
+def has_tv_feature(features):
+    return "feature:android.software.leanback" in {line.strip() for line in features.splitlines()}
+
 def run():
     assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
     assert adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == "1"
-    assert adb("shell", "getprop", "ro.build.characteristics").stdout.strip().find("tv") >= 0
+    # Google TV images need not use a "tv" token in ro.build.characteristics.
+    # The same platform feature was required by the existing TV setup script.
+    features = adb("shell", "pm", "list", "features").stdout
+    assert has_tv_feature(features), "Android Leanback feature missing"
+    print("Verified Android TV Leanback feature on disposable emulator", flush=True)
     adb("shell", "pm", "clear", PACKAGE)
     tv["launch_tv"]()
     tv["enter_name"]("ZipTvSmoke")
@@ -116,6 +123,11 @@ def run():
     print("PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup", flush=True)
 
 class FocusTests(unittest.TestCase):
+    def test_exact_tv_feature(self):
+        self.assertTrue(has_tv_feature("feature:android.software.leanback\r\nfeature:android.hardware.type.television\n"))
+        self.assertFalse(has_tv_feature("feature:android.software.leanback_only\n"))
+        self.assertFalse(has_tv_feature("feature:android.hardware.touchscreen\n"))
+
     def test_app_owned_focus(self):
         root = ET.fromstring(f'<hierarchy><node package="{PACKAGE}" focused="true" enabled="true"><node package="{PACKAGE}" text="episode2.srt"/></node></hierarchy>')
         self.assertTrue(owned_focus(root, "episode2.srt"))
