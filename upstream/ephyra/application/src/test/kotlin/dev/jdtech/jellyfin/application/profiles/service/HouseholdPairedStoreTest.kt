@@ -102,4 +102,57 @@ class HouseholdPairedStoreTest {
             assertFalse(HouseholdBackup.decode(backup).viewing.single().reopenAllowed)
         }
     }
+
+    @Test fun foreignFileTypesCannotBeReadOrReplaced()=testFile{file->
+        val original=File(file.parentFile,"original.enc")
+        HouseholdPairedStore(original,disk,pair).use{it.initialize(initial,peer,listOf(binding))}
+        val before=original.readBytes()
+        Files.createSymbolicLink(file.toPath(),original.toPath())
+        HouseholdPairedStore(file,disk,pair).use{store->
+            assertFails{store.read()}
+            assertFails{store.update{it}}
+            assertFails{store.initialize(initial,peer,listOf(binding))}
+        }
+        assertTrue(Files.isSymbolicLink(file.toPath()))
+        assertContentEquals(before,original.readBytes())
+        Files.delete(file.toPath())
+        Files.createSymbolicLink(file.toPath(),File(file.parentFile,"missing.enc").toPath())
+        HouseholdPairedStore(file,disk,pair).use{store->
+            assertFails{store.initialize(initial,peer,listOf(binding))}
+        }
+        assertTrue(Files.isSymbolicLink(file.toPath()))
+        Files.delete(file.toPath())
+        assertTrue(file.mkdir())
+        HouseholdPairedStore(file,disk,pair).use{store->
+            assertFails{store.read()}
+            assertFails{store.initialize(initial,peer,listOf(binding))}
+        }
+        assertTrue(file.isDirectory)
+    }
+    @Test fun missingArchiveCannotBeRecreatedByOrdinaryWrite()=testFile{file->
+        HouseholdPairedFile(file,disk,pair).use{storage->
+            storage.initialize(byteArrayOf(42))
+            assertContentEquals(byteArrayOf(42),storage.read())
+            assertTrue(file.delete())
+            assertFails{storage.write(byteArrayOf(43))}
+            assertFalse(file.exists())
+        }
+    }
+    @Test fun authenticatedArchiveRejectsWrongKeyAndTamperingWithoutReset()=testFile{file->
+        HouseholdPairedStore(file,disk,pair).use{it.initialize(initial,peer,listOf(binding))}
+        val before=file.readBytes()
+        HouseholdPairedStore(file,ByteArray(32){99},pair).use{store->
+            assertFails{store.read()}
+            assertFails{store.update{it}}
+        }
+        assertContentEquals(before,file.readBytes())
+        val tampered=before.copyOf()
+        tampered[tampered.lastIndex]=(tampered.last().toInt() xor 1).toByte()
+        file.writeBytes(tampered)
+        HouseholdPairedStore(file,disk,pair).use{store->
+            assertFails{store.read()}
+            assertFails{store.update{it}}
+        }
+        assertContentEquals(tampered,file.readBytes())
+    }
 }
