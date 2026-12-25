@@ -11,7 +11,12 @@ import java.io.IOException
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -81,6 +86,29 @@ class AndroidZipSubtitleImportInstrumentedTest {
             clean()
             val result = requireNotNull(importer.read(uri, ManualZipSubtitleSession.Encoding.AUTO, 2000) { it[0] })
             assertEquals(FIRST, result.text)
+            clean()
+        }
+    }
+
+    @Test
+    fun actualCancellationWhileSelectingReleasesOwner() = runBlocking {
+        withArchive { uri ->
+            val entered = CompletableDeferred<Unit>()
+            val pending = async {
+                importer.read(uri, ManualZipSubtitleSession.Encoding.AUTO, 2000) {
+                    entered.complete(Unit)
+                    awaitCancellation()
+                }
+            }
+            try {
+                withTimeout(10_000) { entered.await() }
+            } finally {
+                pending.cancelAndJoin()
+            }
+            assertTrue(pending.isCancelled)
+            clean()
+            val result = requireNotNull(importer.read(uri, ManualZipSubtitleSession.Encoding.AUTO, 2000) { it[1] })
+            assertEquals(SECOND, result.text)
             clean()
         }
     }

@@ -43,8 +43,8 @@ jobs:
           matches=list(pathlib.Path('player/local/build/test-results/testDebugUnitTest').glob('TEST-*ManualZipSubtitleSessionTest.xml'))
           assert len(matches)==1, matches
           s=ET.parse(matches[0]).getroot()
-          assert int(s.attrib['tests'])==5 and all(int(s.attrib.get(k,0))==0 for k in ('failures','errors','skipped'))
-          print('PASS actual player module ZIP/SRT component tests=5')
+          assert int(s.attrib['tests'])==8 and all(int(s.attrib.get(k,0))==0 for k in ('failures','errors','skipped'))
+          print('PASS actual player module ZIP/SRT component tests=8')
           PY
       - name: Assemble actual player library instrumentation
         working-directory: project/upstream/ephyra
@@ -77,11 +77,11 @@ jobs:
           import re
           from pathlib import Path
           s=Path("../../../evidence/zip-content-uri.txt").read_text()
-          expected={"actualContentUriExplicitSelectionAndCleanup","actualContentUriDismissedSelectionAndRetry","rejectsNonContentUriBeforeSelection"}
+          expected={"actualContentUriExplicitSelectionAndCleanup","actualContentUriDismissedSelectionAndRetry","rejectsNonContentUriBeforeSelection","actualCancellationWhileSelectingReleasesOwner"}
           assert set(re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s))==expected
-          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*3
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*4
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
-          print("PASS actual Android content URI ZIP SRT checks=3")
+          print("PASS actual Android content URI ZIP SRT checks=4")
           PY
       - name: Stop disposable emulator
         if: always()
