@@ -1,0 +1,132 @@
+name: Actual ExoEngine session stereo processing and unchanged default
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/exo-session-stereo-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-exo-session-stereo-android
+  cancel-in-progress: false
+jobs:
+  telemetry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    env:
+      SOURCE_SHA: 27054293ebbd38a2cedca4550a5c6aa23d13cc4d
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Fetch exact candidate and trusted harness
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 9cc861110b4b85dad01bdb04239485053b665f22
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 9cc861110b4b85dad01bdb04239485053b665f22
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Verify exact four-path session integration delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "bdb34975712e2012fd83d501a5c14ec4217f5422"
+          git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
+          {
+            printf 'A\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoSessionStereoProcessingInstrumentedTest.kt'
+            printf 'M\t%s\n' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/PlayerEngine.kt' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/ExoEngine.kt' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/exo/StereoEnhancementAudioProcessor.kt'
+          } | LC_ALL=C sort > "$RUNNER_TEMP/expected-paths.txt"
+          diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
+      - name: Generate and independently verify deterministic stereo PCM
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mkdir -p ../../../evidence player/local/src/androidTest/assets
+          python3 - <<'PY'
+          import wave,math,struct,hashlib,json
+          from pathlib import Path
+          rate=48000
+          path=Path("player/local/src/androidTest/assets/stereo-dsp.wav")
+          data=bytearray()
+          for i in range(rate*12):
+              mid=round(19000*math.sin(2*math.pi*440*i/rate))
+              side=round(10000*math.sin(2*math.pi*880*i/rate))
+              data.extend(struct.pack("<hh",mid+side,mid-side))
+          with wave.open(str(path),"wb") as f:
+              f.setnchannels(2)
+              f.setsampwidth(2)
+              f.setframerate(rate)
+              f.writeframes(data)
+          with wave.open(str(path),"rb") as f:
+              assert (f.getnchannels(),f.getsampwidth(),f.getframerate(),f.getnframes())==(2,2,rate,576000)
+              assert f.readframes(f.getnframes())==data
+          Path("../../../evidence/fixture.json").write_text(json.dumps({"frames":576000,"rate":rate,"channels":2,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()},indent=2)+"\n")
+          PY
+      - name: Assemble exact Android instrumentation APK and compile both app compositions
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-exo-session-stereo
+      - name: Require actual ExoEngine default and two explicit PCM sessions
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          adb shell pm list instrumentation | tee ../../../evidence/instrumentation.txt
+          grep -F "instrumentation:$runner" ../../../evidence/instrumentation.txt
+          timeout 600 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.exo.ExoSessionStereoProcessingInstrumentedTest#actualEnginePreserveAndExplicitPcmSessions "$runner" | tr -d '\r' | tee ../../../evidence/runtime.txt
+          adb logcat -d -s eRKVISION.SessionDSP:I '*:S' > ../../../evidence/window.txt
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"runtime.txt").read_text()
+          t=(p/"window.txt").read_text()
+          print(t)
+          rows=[dict(mode=m,processed=v=="true",progress_ms=int(n)) for m,v,n in re.findall(r"PASS session mode=(PRESERVE_OUTPUT|PCM_NIGHT|PCM_CENTRE) processed=(true|false) progress_ms=(\d+)",t)]
+          (p/"session-processing.json").write_text(json.dumps({"rows":rows,"limits":"actual ExoEngine session config and adapter nonempty PCM processing evidence; no UI setting, physical audio, encoded output or resource proof"},indent=2)+"\n")
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualEnginePreserveAndExplicitPcmSessions"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          assert len(rows)==3 and {r["mode"] for r in rows}=={"PRESERVE_OUTPUT","PCM_NIGHT","PCM_CENTRE"}
+          assert all(r["progress_ms"]>=2000 and r["processed"]==(r["mode"]!="PRESERVE_OUTPUT") for r in rows)
+          print("PASS normal engine default and both opt-in PCM session paths")
+          PY
+      - name: Preserve crash diagnostics and stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
+          timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
+          adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log 2>/dev/null || true
+          adb emu kill || true
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exo-session-stereo-android-evidence
+          path: evidence/
+          retention-days: 3
