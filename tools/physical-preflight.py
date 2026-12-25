@@ -27,6 +27,14 @@ PREVIEWS = {
         "qualification": "51786824087",
         "signer": "afdc828cceca361e6b243197bb76f9e8f91630551561b8931182a18c23b666e8",
     },
+    "storage": {
+        "source": "4a0098b54f1ab171533813489abbf57f4eb6e66b",
+        "artifact": 17854456998,
+        "sha256": "a77fee3abe6b1d459dd4f02106165091196128adc68ba1336437a3e9239007f0",
+        "size": 574590255,
+        "qualification": "51798002458",
+        "signer": "69f77e3e683f494b0995838de9b7e34b334d34c819a33e78f495a27ca1dc1e10",
+    },
 }
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 # Exact buildSrc baseline; native translation JNI currently built for these ABIs.
@@ -72,6 +80,11 @@ def verified_manifest(path, preview):
                     ("PREVIOUS-PREVIEW-SOURCE.txt", PREVIEWS["prior"]["source"]+"\n"),
                     ("SUCCESSOR-QUALIFICATION.txt", "51784757530 voice\n51784981321 ranker\n51785917404 adapter\n51786824087 Home\n"),
                 ])
+            if preview == "storage":
+                metadata.extend([
+                    ("PREVIOUS-PREVIEW-SOURCE.txt", PREVIEWS["successor"]["source"]+"\n"),
+                    ("SUCCESSOR-QUALIFICATION.txt", "51795361621 legacy-store\n51796192131 paired-store\n51797344206 Android-storage\n51798002458 Android-vault\n"),
+                ])
             for name, expected in metadata:
                 if archive.namelist().count(name) != 1 or archive.getinfo(name).file_size > 4096:
                     raise ValueError("Invalid preview metadata")
@@ -79,7 +92,23 @@ def verified_manifest(path, preview):
                     raise ValueError("Incorrect preview metadata")
             if archive.namelist().count("SHA256SUMS.txt") != 1 or archive.getinfo("SHA256SUMS.txt").file_size > 4096:
                 raise ValueError("Invalid preview manifest")
-            return parse_manifest(archive.read("SHA256SUMS.txt").decode("utf-8"))
+            manifest = parse_manifest(archive.read("SHA256SUMS.txt").decode("utf-8"))
+            # Validate every manifest entry against actual APK bytes, not just
+            # the outer ZIP digest. Stream entries without extracting to disk.
+            for (role, abi), expected in manifest.items():
+                name = f"{role}/{role}-libre-{abi}-debug.apk"
+                if archive.namelist().count(name) != 1:
+                    raise ValueError("Missing or duplicate preview APK")
+                info = archive.getinfo(name)
+                if not 0 < info.file_size <= 256 * 1024 * 1024:
+                    raise ValueError("Unexpected preview APK size")
+                actual = hashlib.sha256()
+                with archive.open(info) as apk:
+                    for block in iter(lambda: apk.read(1024*1024), b""):
+                        actual.update(block)
+                if actual.hexdigest() != expected:
+                    raise ValueError("Preview APK digest mismatch")
+            return manifest
 
 def installed_identity(role, shell, manifest, abis, installed, user):
     result = {"status": "NOT_CHECKED", "matched_abi": None}
@@ -306,7 +335,9 @@ class PreflightTests(unittest.TestCase):
             self.assertEqual(result["preview_artifact"],PREVIEWS[preview]["artifact"])
             self.assertTrue(result["eligible_for_followup"])
         self.assertFalse(collect("tv",shell,{("tv","arm64-v8a"):"b"*64},"successor")["eligible_for_followup"])
-        self.assertNotEqual(PREVIEWS["prior"]["signer"],PREVIEWS["successor"]["signer"])
+        self.assertEqual(len(PREVIEWS),3)
+        for field in ("source","artifact","sha256","signer"):
+            self.assertEqual(len({v[field] for v in PREVIEWS.values()}),3)
         for manifest_arg, preview_arg in ((manifest,None),(None,"prior"),(manifest,"unknown")):
             with self.assertRaises(ValueError):
                 collect("tv",shell,manifest_arg,preview_arg)
