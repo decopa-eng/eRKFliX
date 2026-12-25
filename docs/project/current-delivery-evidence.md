@@ -429,3 +429,7 @@ F-050/051 [51855969516](https://github.com/decopa-eng/eRKVision/actions/runs/518
 ## Revision 185 — reproduced silent TrueHD stereo timeline
 
 F-014 isolated Matroska TrueHD stereo 51856343705 failed: decoder initialized and timeline reached 12010ms, zero observed PCM and no audio clock advancing callback. Evidence 17876700625 independently hash-verified. 15/16 bounded PCM scenarios remain. Equivalent MP4 remux diagnostic 51857688422 launched, no root cause or product decoder fix inferred. F-019 actual AV clock 51856917997 fixture and instrumentation assembly passed, runtime pending. No class/priority change or new package.
+
+## Revision 186 — actual AV clock baseline passed
+
+F-019 [51856917997](https://github.com/decopa-eng/eRKVision/actions/runs/51856917997) SUCCESS 184 paired observations in two phases; initial median -6.915ms/P95 absolute 6.924ms/max absolute 154.394ms, post-seek -2.602/5.732/5.736ms. Evidence 17876652307 independently hash-verified. Scheduled release versus reported audio clock only, no physical lip-sync or correction acceptance. New pause/seek/1.5x raw-pair test 51858195467 active. F-014 TrueHD stereo MP4 equivalent encoded/PCM source gate passed, Android pending. No feature class/priority change, latest bounded APK unchanged.
