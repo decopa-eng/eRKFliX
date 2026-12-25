@@ -145,7 +145,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
             override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
             override fun onDiscoveryStopped(serviceType: String) {
                 // Browsing stops as soon as a candidate is found; allow async resolution to finish.
-                if (!resolving.get() && !found.isCompleted) found.complete(null)
+                if (!found.isCompleted) found.complete(null)
             }
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
                 found.completeExceptionally(
@@ -285,7 +285,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
             }
             override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
             override fun onDiscoveryStopped(serviceType: String) {
-                if (!found.isCompleted) found.complete(null)
+                if (!resolving.get() && !found.isCompleted) found.complete(null)
             }
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
                 found.completeExceptionally(IllegalStateException("DNS-SD taraması başlatılamadı: $errorCode"))
