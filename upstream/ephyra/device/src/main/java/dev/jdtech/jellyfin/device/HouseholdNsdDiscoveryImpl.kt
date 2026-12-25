@@ -1,0 +1,334 @@
+package dev.jdtech.jellyfin.device
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.nsd.DiscoveryRequest
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.os.Build
+import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdNsdContract
+import java.net.Inet4Address
+import java.net.InetSocketAddress
+import java.net.Socket
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/**
+ * Android DNS-SD adapter. The picker grant is kept scoped to one selected service.
+ * Advertising is separately permission-gated and is only started by the foreground
+ * panel after its bounded sync listener has bound.
+ */
+class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
+    private val app = context.applicationContext
+    private val nsd = requireNotNull(app.getSystemService(NsdManager::class.java))
+    private val connectivity = requireNotNull(app.getSystemService(ConnectivityManager::class.java))
+
+    private data class Selected(
+        val info: AtomicReference<NsdServiceInfo>,
+        val callback: NsdManager.ServiceInfoCallback?,
+        val lost: AtomicBoolean = AtomicBoolean(false),
+    )
+
+    private val selected = ConcurrentHashMap<String, Selected>()
+    @Volatile private var discoveryListener: NsdManager.DiscoveryListener? = null
+    @Volatile private var registrationListener: NsdManager.RegistrationListener? = null
+    @Volatile private var localNetwork: Network? = null
+    @Volatile private var localAddress: String? = null
+
+    override fun hasLocalNetworkPermission(): Boolean =
+        Build.VERSION.SDK_INT < 37 ||
+            app.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+
+    override fun localIpv4(): String {
+        val endpoint = findLocalNetwork()
+        localNetwork = endpoint.first
+        localAddress = endpoint.second
+        return endpoint.second
+    }
+
+    private fun findLocalNetwork(): Pair<Network, String> {
+        val networks = listOfNotNull(connectivity.activeNetwork) + connectivity.allNetworks
+        for (network in networks.distinct()) {
+            val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
+            if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
+            val address = connectivity.getLinkProperties(network)?.privateIpv4() ?: continue
+            return network to address
+        }
+        throw IllegalStateException("Aynı yerel ağa bağlı Wi-Fi/Ethernet bulunamadı.")
+    }
+
+    private fun LinkProperties.privateIpv4(): String? =
+        linkAddresses.asSequence().map { it.address }.filterIsInstance<Inet4Address>()
+            .mapNotNull { it.hostAddress }
+            .firstOrNull(HouseholdNsdContract::isPrivateIpv4)
+
+    override suspend fun advertise(port: Int, expectedLocalIpv4: String) {
+        require(hasLocalNetworkPermission()) { "ACCESS_LOCAL_NETWORK izni gerekli." }
+        require(HouseholdNsdContract.isValidPort(port))
+        val endpoint = findLocalNetwork()
+        require(endpoint.second == expectedLocalIpv4) {
+            "Yerel ağ değişti; dinleyiciyi yeniden açın."
+        }
+        localNetwork = endpoint.first
+        localAddress = endpoint.second
+
+        withTimeout(10_000) {
+            suspendCancellableCoroutine<Unit> { continuation ->
+                val info = NsdServiceInfo().apply {
+                    serviceName = HouseholdNsdContract.SERVICE_NAME
+                    serviceType = HouseholdNsdContract.SERVICE_TYPE
+                    setPort(port)
+                    setAttribute(HouseholdNsdContract.TXT_FRIENDLY_NAME, HouseholdNsdContract.SERVICE_NAME)
+                    setAttribute(HouseholdNsdContract.TXT_PROTOCOL_VERSION, HouseholdNsdContract.PROTOCOL_VERSION)
+                    if (Build.VERSION.SDK_INT >= 33) setNetwork(endpoint.first)
+                }
+                val listener = object : NsdManager.RegistrationListener {
+                    override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
+                        registrationListener = this
+                        if (continuation.isActive) continuation.resume(Unit)
+                        else runCatching { nsd.unregisterService(this) }
+                    }
+                    override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                        if (continuation.isActive) continuation.resumeWithException(
+                            IllegalStateException("eRKVISION DNS-SD ilanı başarısız: $errorCode")
+                        )
+                    }
+                    override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) = Unit
+                    override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) = Unit
+                }
+                registrationListener = listener
+                try {
+                    nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
+                } catch (e: Exception) {
+                    registrationListener = null
+                    if (continuation.isActive) continuation.resumeWithException(e)
+                }
+                continuation.invokeOnCancellation { stopAdvertising() }
+            }
+        }
+    }
+
+    override suspend fun discover(): HouseholdPeerDiscovery.Peer? = withTimeout(45_000) {
+        if (Build.VERSION.SDK_INT >= 37) discoverWithPicker() else discoverLegacy()
+    }
+
+    private suspend fun discoverWithPicker(): HouseholdPeerDiscovery.Peer? {
+        val found = kotlinx.coroutines.CompletableDeferred<NsdServiceInfo?>()
+        val listener = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(serviceType: String) = Unit
+            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                found.complete(serviceInfo)
+                runCatching { nsd.stopServiceDiscovery(this) }
+            }
+            override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
+            override fun onDiscoveryStopped(serviceType: String) {
+                if (!found.isCompleted) found.complete(null)
+            }
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                found.completeExceptionally(
+                    SecurityException("Android NSD seçicisi başlatılamadı: $errorCode")
+                )
+            }
+            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
+        }
+        discoveryListener = listener
+        try {
+            val request = DiscoveryRequest.Builder(HouseholdNsdContract.SERVICE_TYPE)
+                .setFlags(DiscoveryRequest.FLAG_SHOW_PICKER)
+                .setDisplayNameAttribute(HouseholdNsdContract.TXT_FRIENDLY_NAME)
+                .build()
+            nsd.discoverServices(request, app.mainExecutor, listener)
+            val raw = found.await() ?: return null
+            return resolvePickerSelection(raw)
+        } finally {
+            runCatching { nsd.stopServiceDiscovery(listener) }
+            if (discoveryListener === listener) discoveryListener = null
+        }
+    }
+
+    private suspend fun resolvePickerSelection(raw: NsdServiceInfo): HouseholdPeerDiscovery.Peer =
+        suspendCancellableCoroutine { continuation ->
+            val handle = UUID.randomUUID().toString()
+            val latest = AtomicReference(raw)
+            val completed = AtomicBoolean(false)
+            val callback = object : NsdManager.ServiceInfoCallback {
+                override fun onServiceUpdated(serviceInfo: NsdServiceInfo) {
+                    latest.set(serviceInfo)
+                    selected[handle]?.info?.set(serviceInfo)
+                    if (!isCompatible(serviceInfo)) {
+                        val token = continuation.tryResumeWithException(
+                            SecurityException("Seçilen hizmet eRKVISION protokolüyle uyumlu değil.")
+                        )
+                        if (token != null) continuation.completeResume(token)
+                        return
+                    }
+                    val address = serviceInfo.privateIpv4Address()
+                    if (address == null || !HouseholdNsdContract.isValidPort(serviceInfo.port)) {
+                        val token = continuation.tryResumeWithException(
+                            IllegalStateException("Seçilen eRKVISION cihazının özel IPv4 adresi yok.")
+                        )
+                        if (token != null) continuation.completeResume(token)
+                        return
+                    }
+                    val token = continuation.tryResume(
+                        HouseholdPeerDiscovery.Peer(handle, serviceInfo.serviceName, address, serviceInfo.port)
+                    )
+                    if (token != null) {
+                        selected[handle] = Selected(latest, this)
+                        continuation.completeResume(token)
+                    }
+                }
+                override fun onServiceLost() {
+                    selected[handle]?.lost?.set(true)
+                }
+                override fun onServiceInfoCallbackRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                    val token = continuation.tryResumeWithException(
+                        SecurityException("Seçilen cihaz erişim izni vermedi veya çözümlenemedi: $errorCode")
+                    )
+                    if (token != null) continuation.completeResume(token)
+                }
+                override fun onServiceInfoCallbackUnregistered() {
+                    selected[handle]?.lost?.set(true)
+                }
+            }
+            try {
+                nsd.checkPermissionForService(raw.serviceName, raw.serviceType, app.mainExecutor) { result ->
+                    if (result != NsdManager.SERVICE_PERMISSION_GRANTED) {
+                        val token = continuation.tryResumeWithException(
+                            SecurityException("Android bu eRKVISION cihazı için NSD seçici iznini vermedi.")
+                        )
+                        if (token != null) continuation.completeResume(token)
+                    } else {
+                        selected[handle] = Selected(latest, callback)
+                        try {
+                            nsd.registerServiceInfoCallback(raw, app.mainExecutor, callback)
+                        } catch (e: Exception) {
+                            val token = continuation.tryResumeWithException(e)
+                            if (token != null) continuation.completeResume(token)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                val token = continuation.tryResumeWithException(e)
+                if (token != null) continuation.completeResume(token)
+            }
+            continuation.invokeOnCancellation {
+                if (!completed.get() && selected.remove(handle) != null) {
+                    runCatching { nsd.unregisterServiceInfoCallback(callback) }
+                }
+            }
+        }
+
+    private suspend fun discoverLegacy(): HouseholdPeerDiscovery.Peer? {
+        val found = kotlinx.coroutines.CompletableDeferred<HouseholdPeerDiscovery.Peer?>()
+        val listener = object : NsdManager.DiscoveryListener {
+            override fun onDiscoveryStarted(serviceType: String) = Unit
+            override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                if (!serviceInfo.serviceName.startsWith(HouseholdNsdContract.SERVICE_NAME, ignoreCase = true)) return
+                runCatching { nsd.stopServiceDiscovery(this) }
+                val resolve = object : NsdManager.ResolveListener {
+                    override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
+                        found.completeExceptionally(IllegalStateException("eRKVISION DNS-SD çözümleme hatası: $errorCode"))
+                    }
+                    override fun onServiceResolved(info: NsdServiceInfo) {
+                        if (!isCompatible(info)) {
+                            found.completeExceptionally(SecurityException("Keşfedilen hizmet eRKVISION protokolüyle uyumlu değil."))
+                            return
+                        }
+                        val address = info.privateIpv4Address()
+                        if (address == null || !HouseholdNsdContract.isValidPort(info.port)) {
+                            found.completeExceptionally(IllegalStateException("Keşfedilen cihazın özel IPv4 adresi yok."))
+                            return
+                        }
+                        val handle = UUID.randomUUID().toString()
+                        selected[handle] = Selected(AtomicReference(info), null)
+                        found.complete(HouseholdPeerDiscovery.Peer(handle, info.serviceName, address, info.port))
+                    }
+                }
+                try {
+                    if (Build.VERSION.SDK_INT >= 33) nsd.resolveService(serviceInfo, app.mainExecutor, resolve)
+                    else @Suppress("DEPRECATION") nsd.resolveService(serviceInfo, resolve)
+                } catch (e: Exception) {
+                    found.completeExceptionally(e)
+                }
+            }
+            override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
+            override fun onDiscoveryStopped(serviceType: String) {
+                if (!found.isCompleted) found.complete(null)
+            }
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                found.completeExceptionally(IllegalStateException("DNS-SD taraması başlatılamadı: $errorCode"))
+            }
+            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
+        }
+        discoveryListener = listener
+        return try {
+            nsd.discoverServices(HouseholdNsdContract.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+            found.await()
+        } finally {
+            runCatching { nsd.stopServiceDiscovery(listener) }
+            if (discoveryListener === listener) discoveryListener = null
+        }
+    }
+
+    override suspend fun openSocket(peer: HouseholdPeerDiscovery.Peer): Socket = withContext(Dispatchers.IO) {
+        val selectedService = selected[peer.handle] ?: error("NSD seçimi sona erdi; cihazı yeniden keşfedin.")
+        check(!selectedService.lost.get()) { "eRKVISION hizmeti ağdan ayrıldı." }
+        val info = selectedService.info.get()
+        check(isCompatible(info)) { "Seçilen NSD hizmeti artık eRKVISION uyumlu değil." }
+        val address = info.privateIpv4Address() ?: error("Seçilen cihazın güncel özel IPv4 adresi bulunamadı.")
+        val network = if (Build.VERSION.SDK_INT >= 33) info.network else null
+        if (Build.VERSION.SDK_INT >= 37) requireNotNull(network) {
+            "Android 17 seçilen hizmetin Network bilgisini vermedi; varsayılan ağa geri düşülmedi."
+        }
+        val socket = network?.socketFactory?.createSocket() ?: Socket()
+        try {
+            socket.connect(InetSocketAddress(Inet4Address.getByName(address), info.port), 3000)
+            socket.soTimeout = 5000
+            socket
+        } catch (e: Exception) {
+            runCatching { socket.close() }
+            throw e
+        }
+    }
+
+    private fun isCompatible(info: NsdServiceInfo): Boolean =
+        HouseholdNsdContract.isCompatible(info.serviceName, info.serviceType, info.attributes)
+
+    private fun NsdServiceInfo.privateIpv4Address(): String? {
+        val addresses = if (Build.VERSION.SDK_INT >= 34) hostAddresses else listOfNotNull(host)
+        return addresses.filterIsInstance<Inet4Address>().mapNotNull { it.hostAddress }
+            .firstOrNull(HouseholdNsdContract::isPrivateIpv4)
+    }
+
+    override fun stopAdvertising() {
+        registrationListener?.let { runCatching { nsd.unregisterService(it) } }
+        registrationListener = null
+        localNetwork = null
+        localAddress = null
+    }
+
+    override fun stopDiscovery() {
+        discoveryListener?.let { runCatching { nsd.stopServiceDiscovery(it) } }
+        discoveryListener = null
+        selected.entries.toList().forEach { (_, value) ->
+            value.callback?.let { callback -> runCatching { nsd.unregisterServiceInfoCallback(callback) } }
+        }
+        selected.clear()
+    }
+}
