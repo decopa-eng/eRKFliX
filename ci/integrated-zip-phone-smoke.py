@@ -9,6 +9,8 @@ import time
 import unittest
 import zipfile
 import io
+import hashlib
+import subprocess
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -70,6 +72,38 @@ def tap_owned(label):
 def stage_clean():
     result = adb("shell", "run-as", PACKAGE, "ls", "-A", STAGE_ROOT, check=False)
     return result.returncode == 0 and result.stdout.strip() == "owner.lock"
+
+def live_stage_path(listing):
+    names = listing.splitlines()
+    if len(names) != 2 or "owner.lock" not in names:
+        return None
+    stage = next(n for n in names if n != "owner.lock")
+    if not re.fullmatch(r"stage-[0-9]{1,20}", stage):
+        return None
+    return STAGE_ROOT + "/" + stage + "/archive.bin"
+
+def live_stage_matches(expected):
+    # No stage, multiple stages or an unknown file cannot satisfy this gate.
+    listing = adb("shell", "run-as", PACKAGE, "ls", "-A", STAGE_ROOT, check=False)
+    path = live_stage_path(listing.stdout) if listing.returncode == 0 else None
+    if path is None:
+        return False
+    result = adb("shell", "run-as", PACKAGE, "sha256sum", path, check=False)
+    if result.returncode:
+        return False
+    return result.stdout.split() == [hashlib.sha256(expected).hexdigest(), path]
+
+def capture_screen(name):
+    # Synthetic disposable CI only. Diagnostic image, not a pixel/cue oracle.
+    assert name in ("phone-zip-playback", "phone-zip-track", "tv-zip-playback", "tv-zip-track")
+    assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
+    evidence = Path("evidence")
+    evidence.mkdir(exist_ok=True)
+    result = subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=20, check=True)
+    data = result.stdout
+    assert 24 <= len(data) <= 32*1024*1024 and data.startswith(b"\x89PNG\r\n\x1a\n") and data[12:16] == b"IHDR"
+    assert int.from_bytes(data[16:20], "big") > 0 and int.from_bytes(data[20:24], "big") > 0
+    (evidence / (name + ".png")).write_bytes(data)
 
 def sidecars():
     result = adb("shell", "run-as", PACKAGE, "find", SIDE_ROOT, "-type", "f", check=False)
@@ -180,13 +214,16 @@ def run():
     until(lambda: own(tree(), CHOOSER) and own(tree(), "episode1.srt") and own(tree(), "episode2.srt"),
           "explicit two-entry chooser")
     assert not sidecars(), "sidecar published before selection"
+    until(lambda: live_stage_matches((fixture_dir / good).read_bytes()), "exact staged ZIP bytes before choice")
     tap_owned("episode2.srt")
     first_frame()
     until(exact_selected_text, "exact second-entry normalized UTF8 sidecar")
     until(stage_clean, "private archive stage cleaned")
+    capture_screen("phone-zip-playback")
     tap_owned("Ses ve altyazı seçimi")
     # The existing explicit-sidecar preference must select the actual text track.
     reveal_selected_external()
+    capture_screen("phone-zip-track")
     tap_owned("Tamam")
     close()
     print("PASS explicit second ZIP entry reaches selected native text track and cleans on close", flush=True)
@@ -207,9 +244,11 @@ def run():
     # Actual foreground loss during an unresolved chooser. No selected text
     # or persisted playback record may be created from this pending request.
     before = phone["snapshot"]()
+    assert before is not None, "missing persisted baseline"
     open_zip(good)
     until(lambda: own(tree(), CHOOSER) and own(tree(), "episode2.srt"), "pending ZIP selection before HOME")
-    assert not sidecars() and not stage_clean(), "expected live staged archive, no published sidecar"
+    assert not sidecars(), "unexpected published sidecar"
+    until(lambda: live_stage_matches((fixture_dir / good).read_bytes()), "exact live staged ZIP before HOME")
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     until(lambda: stage_clean() and side_root_empty(), "background cancellation releases both roots", seconds=35)
     phone["launch"]()
@@ -244,6 +283,11 @@ class Helpers(unittest.TestCase):
         root[0].set("text","Seçili: 1 · Harici altyazı · application/x-subrip")
         root[0].set("bounds","[0,0][0,0]")
         self.assertFalse(selected_external(root))
+    def test_live_stage_inventory(self):
+        self.assertEqual(live_stage_path("owner.lock\nstage-123\n"), STAGE_ROOT + "/stage-123/archive.bin")
+        for listing in ("", "owner.lock\n", "owner.lock\nstage-1\nstage-2\n",
+                        "owner.lock\nother\n", "owner.lock\nstage-../escape\n"):
+            self.assertIsNone(live_stage_path(listing))
     def test_picker_ownership(self):
         root = ET.fromstring('<hierarchy><node package="other.app" text="archive.zip" enabled="true" clickable="true" bounds="[0,0][100,40]"/><node package="com.google.android.documentsui" enabled="true" clickable="true" bounds="[0,40][100,80]"><node package="com.google.android.documentsui" text="archive.zip"/></node></hierarchy>')
         self.assertEqual(owned_target(root,"archive.zip",PICKER_PACKAGES),(50,60))

@@ -80,3 +80,6 @@ Revision 46: runtime harness audited; now requires empty playback session root r
 
 
 Revision 47: improved helper tests 4 phone + 2 TV passed in 51738490510. Separate test-only API28 branch 6a90d552 from exact 31dbc616 adds non-exported fixture provider and two actual app-context scenarios for content URI selection/private output and unavailable-source retry. 51739038562 pending; no new production code, no change to original APK source. This does not prove external URI grants/revocation or interruption of blocked reads. Branded preview 51737907762 still assembling at inspection; actual ZIP playback gates remain open.
+
+
+Revision 48: exact preview assembled phone/TV APKs and reached general regressions; overall CI pending, API28 test APK still assembling. Strengthened actual runtime precondition to require one live stage and matching original ZIP SHA256 before choice/HOME, not merely absence of clean state; require valid persisted baseline. Save synthetic playback/selected-track PNGs for visual review, not automated cue-pixel proof. Five phone plus two TV helper checks after update pending. Existing candidate unchanged; no additional application build.

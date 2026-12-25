@@ -98,13 +98,16 @@ def run():
     until(lambda: zip_ui["own"](tree(), zip_ui["CHOOSER"]), "actual TV ZIP chooser")
     until(lambda: owned_focus(tree(), "episode1.srt"), "initial TV focus on first entry without activation", seconds=15)
     assert not zip_ui["sidecars"](), "initial focus must not publish a subtitle"
+    until(lambda: zip_ui["live_stage_matches"](fixture.read_bytes()), "exact TV staged ZIP before choice")
     click("episode2.srt")
     until(lambda: zip_ui["own"](tree(), zip_ui["FIRST_FRAME"]), "actual TV first video frame", seconds=60)
     until(zip_ui["exact_selected_text"], "TV second entry exact normalized UTF8")
     until(zip_ui["stage_clean"], "TV archive stage cleanup")
+    zip_ui["capture_screen"]("tv-zip-playback")
     click("Ses ve altyazı seçimi")
     # D-pad traversal only; inspect selected track without pressing OK on it.
     explore(zip_ui["selected_external"], "actual TV selected native external track")
+    zip_ui["capture_screen"]("tv-zip-track")
     click("Tamam")
     click("Kapat ve konumu kaydet")
     until(lambda: zip_ui["own"](tree(), "Aile profilleri"), "TV returns to profile home")
