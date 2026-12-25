@@ -6,6 +6,7 @@ import os
 import re
 import runpy
 import sys
+import subprocess
 import time
 import xml.etree.ElementTree as ET
 
@@ -36,7 +37,7 @@ def tree():
     try:
         adb("shell","uiautomator","dump",path)
         return ET.fromstring(adb("exec-out","cat",path).stdout)
-    except (RuntimeError,ET.ParseError):
+    except (RuntimeError,ET.ParseError,subprocess.TimeoutExpired):
         return None
     finally:
         adb("shell","rm","-f",path,check=False)
@@ -70,21 +71,36 @@ def tap(*labels):
     adb("shell","input","tap",str(pos[0]),str(pos[1]))
 def open_dialog():
     tap("Cihaz eşitlemesi (deneysel)","Device sync (experimental)")
-    wait(lambda:own(tree(),"Eşleştirme yok","Not paired"),"visible unpaired status")
-    tap(label)
-    wait(lambda:own(tree(),"✓ "+label),"selected existing local record")
-def input_host():
-    def locate():
+    def ready():
         r=tree()
-        if r is None:return None
-        fields=[n for n in r.iter("node") if n.get("package")==package and n.get("class")=="android.widget.EditText" and n.get("enabled")=="true"]
-        # The local-only dialog has exactly IPv4, port and password fields.
-        if len(fields)!=3:return None
-        return h["center"](fields[0].get("bounds",""))
-    pos=wait(locate,"three exact pairing input fields")
-    adb("shell","input","tap",str(pos[0]),str(pos[1]))
-    adb("shell","input","text","127.0.0.1")
-    adb("shell","input","keyevent","4")
+        if own(r,"Eşleştirme yok","Not paired") and enabled_owned(r,"Tamam","Done"):
+            if own(r,"✓ "+label):return "selected"
+            if enabled_owned(r,label):return "unselected"
+        return None
+    state=wait(ready,"idle unpaired panel with original media")
+    if state=="unselected":tap(label)
+    wait(lambda:own(tree(),"✓ "+label),"selected existing local record")
+def endpoint(root):
+    # Never return the password field or any invitation text.
+    if root is None:return None
+    fields=[n for n in root.iter("node") if n.get("package")==package and n.get("class")=="android.widget.EditText" and n.get("enabled")=="true"]
+    if len(fields)!=3:return None
+    pos=h["center"](fields[0].get("bounds",""))
+    if not pos:return None
+    return fields[0].get("text",""),fields[1].get("text",""),pos
+def same_endpoint():
+    current=endpoint(tree())
+    return current is not None and current[:2]==("127.0.0.1","48721")
+def input_host():
+    host,port,pos=wait(lambda:endpoint(tree()),"three exact pairing input fields")
+    assert port=="48721","unexpected synthetic port"
+    if host!="127.0.0.1":
+        # Compose may expose placeholder/label when the field is empty.
+        # The initial panel is fresh; type once and check exact resulting value.
+        adb("shell","input","tap",str(pos[0]),str(pos[1]))
+        adb("shell","input","text","127.0.0.1")
+        adb("shell","input","keyevent","4")
+    wait(same_endpoint,"exact loopback host and port")
 def contains_invitation(root):
     # Retain exact 170-character contract, never print or persist code.
     return root is not None and any(n.get("package")==package and
@@ -118,8 +134,15 @@ def verify_private_helpers():
     assert enabled_owned(root,"Tamam")== (200,150)
     button.set("package","other.app")
     assert enabled_owned(root,"Tamam") is None
+    fields=ET.Element("hierarchy")
+    for value in ("127.0.0.1","48721","SYNTHETIC-SECRET"):
+        ET.SubElement(fields,"node",{"package":package,"class":"android.widget.EditText","text":value,"enabled":"true","bounds":"[100,100][300,200]"})
+    assert endpoint(fields)==("127.0.0.1","48721",(200,150))
+    fields[1].set("enabled","false")
+    assert endpoint(fields) is None
 verify_private_helpers()
 def start():
+    wait(same_endpoint,"exact original loopback endpoint before invitation")
     tap("İki dakikalık davet oluştur","Create two-minute invitation")
     deadline=time.monotonic()+60
     swipes=0
@@ -180,9 +203,12 @@ def closed_panel():
 wait(closed_panel,"idle pairing dialog dismissed")
 open_dialog()
 assert not invitation_present()
+wait(same_endpoint,"original loopback endpoint retained")
+assert h["snapshot"]()==saved
 print("PASS canceled invitation returns to unpaired state after dialog reopen",flush=True)
-# Reopening the same explicit loopback port proves the previous listener released.
+# A new valid offer on the same exact port proves release of the old listener.
 start()
+print("PASS same loopback listener can be reused after explicit cancellation",flush=True)
 adb("shell","input","keyevent","KEYCODE_HOME")
 time.sleep(2)
 adb("shell","am","start","-W","-n",h["ACTIVITY"],timeout=45)
