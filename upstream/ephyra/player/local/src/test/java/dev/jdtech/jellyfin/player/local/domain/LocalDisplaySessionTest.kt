@@ -1,17 +1,15 @@
 package dev.jdtech.jellyfin.player.local.domain
 
-import androidx.media3.common.Format
-import androidx.media3.common.VideoSize
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.jupiter.api.Test
 
 class LocalDisplaySessionTest {
     private fun format(w: Int, h: Int, fps: Float = 24f, pixel: Float = 1f) =
-        Format.Builder().setWidth(w).setHeight(h).setFrameRate(fps).setPixelWidthHeightRatio(pixel).build()
+        LocalSelectedVideo(LocalVideoGeometry(w,h,pixel),fps)
 
     @Test fun `local evidence requires selected geometry and actual reported size agreement`() {
-        val size = VideoSize(1920,1080)
+        val size = LocalVideoGeometry(1920,1080,1f)
         assertEquals(LocalDisplayEvidence(24f,DisplayResolution(1920,1080)),
             localDisplayEvidence(listOf(format(1920,1080)),size))
         assertEquals(LocalDisplayEvidence(24f,null),localDisplayEvidence(listOf(format(3840,2160)),size))
@@ -19,11 +17,11 @@ class LocalDisplaySessionTest {
     }
 
     @Test fun `ambiguous sizes and anamorphic or invalid evidence do not request exact resolution`() {
-        val size = VideoSize(1920,1080)
+        val size = LocalVideoGeometry(1920,1080,1f)
         assertNull(localDisplayEvidence(listOf(format(1920,1080),format(1280,720)),size).resolution)
         assertNull(localDisplayEvidence(listOf(format(1920,1080,pixel=1.2f)),size).resolution)
-        assertNull(localDisplayEvidence(listOf(format(1920,1080)),VideoSize(1920,1080,1.2f)).resolution)
-        assertNull(localDisplayEvidence(listOf(format(1920,1080)),VideoSize.UNKNOWN).resolution)
+        assertNull(localDisplayEvidence(listOf(format(1920,1080)),LocalVideoGeometry(1920,1080,1.2f)).resolution)
+        assertNull(localDisplayEvidence(listOf(format(1920,1080)),LocalVideoGeometry(0,0,1f)).resolution)
         assertNull(localDisplayEvidence(listOf(format(1920,1080),format(1920,1080,25f)),size).frameRate)
     }
 

@@ -5,7 +5,6 @@ import android.net.Uri
 import android.view.Window
 import androidx.lifecycle.Lifecycle
 import dev.jdtech.jellyfin.application.settings.port.PlayerSettings
-import dev.jdtech.jellyfin.player.local.domain.bindLocalDisplaySession
 import android.provider.OpenableColumns
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
