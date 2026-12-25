@@ -68,3 +68,6 @@ All seven exact 2c8d66c5 debug UI suites succeeded (see hosted-runner-results); 
 
 
 Revision 43: 51735270617 passed 8 unit gates but failed ambiguous TV Gradle task before source compile. Corrected exact Libre debug task in 31dbc616; 51736182351 active. Added trusted synthetic phone ZIP runtime harness and separate three-helper selftest; runtime still gated on successful candidate build. No new APK or product source changes. Actual D-pad/TV picker, background, release failure, worker isolation and physical acceptance remain open.
+
+
+Revision 44: phone harness helper 3/3 passed; exact corrected source qualification 51736182351 still running. Added TV D-pad-only targeted acceptance harness, mandatory DocumentsUI availability and owned focus, initial first-entry focus without publication, explicit second entry and native selected track/cleanup. Two synthetic helper cases pending. Runtime still requires exact successful new APK; no physical, TV picker availability, blocked I/O or actual rendering acceptance inferred.

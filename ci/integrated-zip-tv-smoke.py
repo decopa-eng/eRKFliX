@@ -1,0 +1,135 @@
+"""Synthetic TV ZIP acceptance; no coordinate taps or personal devices.
+Actual DocumentsUI availability and native track evidence are mandatory.
+"""
+import os
+from pathlib import Path
+import runpy
+import sys
+import time
+import unittest
+import xml.etree.ElementTree as ET
+
+directory = Path(__file__).parent
+zip_ui = runpy.run_path(str(directory / "integrated-zip-phone-smoke.py"))
+tv = runpy.run_path(str(directory / "tv-profile-smoke.py"))
+phone = zip_ui["phone"]
+PACKAGE = zip_ui["PACKAGE"]
+adb, tree, until, key = (tv[k] for k in ("adb", "tree", "until", "key"))
+
+def owner(package, picker):
+    return ("documentsui" in package.lower()) if picker else package == PACKAGE
+
+def owned_focus(root, label, picker=False):
+    if root is None:
+        return False
+    for node in root.iter("node"):
+        if not owner(node.get("package", ""), picker) or node.get("focused") != "true" or node.get("enabled") == "false":
+            continue
+        for child in node.iter("node"):
+            if owner(child.get("package", ""), picker) and child.get("enabled") != "false" and label in (child.get("text"), child.get("content-desc")):
+                return True
+    return False
+
+def state(root, picker):
+    return (tv["focus_signature"](root), tuple(
+        (n.get("text"), n.get("content-desc"), n.get("bounds")) for n in root.iter("node")
+        if owner(n.get("package", ""), picker) and (n.get("text") or n.get("content-desc"))))
+
+def focus(label, picker=False):
+    # Explore actual observed focus transitions, bounded by both edges and time.
+    # Do not infer direction inverses, use touch, or launch an alternative picker.
+    deadline = time.monotonic() + 90
+    root = until(tree, "TV ZIP focus hierarchy", seconds=15)
+    edges = {}
+    for _ in range(64):
+        if owned_focus(root, label, picker):
+            return
+        if time.monotonic() >= deadline:
+            break
+        before = state(root, picker)
+        direction = tv["next_direction"](before, edges)
+        if direction is None:
+            break
+        key(direction)
+        root = until(tree, "TV ZIP focus update", seconds=15)
+        edges[(before, direction)] = state(root, picker)
+    tv["dump_ui"](root, "TV ZIP target not focused: " + label)
+    raise AssertionError("D-pad target not focused: " + label)
+
+def click(label, picker=False):
+    focus(label, picker)
+    assert owned_focus(tree(), label, picker), "focus identity changed before OK"
+    key(23)
+
+def pick(filename):
+    until(phone["document_picker_visible"], "TV actual system document picker (required)", seconds=30)
+    root = until(tree, "TV document picker hierarchy")
+    if not any(owner(n.get("package", ""), True) and filename in (n.get("text"), n.get("content-desc")) for n in root.iter("node")):
+        # Navigate the stock picker by D-pad only; missing picker/roots is a blocker.
+        click("Show roots", True)
+        click("Downloads", True)
+    click(filename, True)
+
+def run():
+    assert os.environ.get("CI") == "true" and os.environ.get("ANDROID_SERIAL") == "emulator-5554"
+    assert adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == "1"
+    assert adb("shell", "getprop", "ro.build.characteristics").stdout.strip().find("tv") >= 0
+    adb("shell", "pm", "clear", PACKAGE)
+    tv["launch_tv"]()
+    tv["enter_name"]("ZipTvSmoke")
+    click("Profil ekle")
+    tv["expect_state"](lambda s: tv["names"](s) == {"ZipTvSmoke"}, "TV ZIP synthetic profile")
+    video, archive = "erkvision-zip-tv-video.mp4", "erkvision-zip-tv-good.zip"
+    remote = "/sdcard/Download/"
+    adb("shell", "mkdir", "-p", remote)
+    adb("push", os.environ["SMOKE_VIDEO"], remote + video, timeout=60)
+    fixture = Path(os.environ["RUNNER_TEMP"]) / archive
+    fixture.write_bytes(zip_ui["archive_bytes"]())
+    adb("push", str(fixture), remote + archive)
+    for name in (video, archive):
+        adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+            "-d", "file://" + remote + name, check=False)
+    click(zip_ui["ACTION"])
+    pick(video)
+    pick(archive)
+    until(lambda: zip_ui["own"](tree(), zip_ui["CHOOSER"]), "actual TV ZIP chooser")
+    until(lambda: owned_focus(tree(), "episode1.srt"), "initial TV focus on first entry without activation", seconds=15)
+    assert not zip_ui["sidecars"](), "initial focus must not publish a subtitle"
+    click("episode2.srt")
+    until(lambda: zip_ui["own"](tree(), zip_ui["FIRST_FRAME"]), "actual TV first video frame", seconds=60)
+    until(zip_ui["exact_selected_text"], "TV second entry exact normalized UTF8")
+    until(zip_ui["stage_clean"], "TV archive stage cleanup")
+    click("Ses ve altyazı seçimi")
+    until(lambda: zip_ui["selected_external"](tree()), "actual TV selected native external track")
+    click("Tamam")
+    click("Kapat ve konumu kaydet")
+    until(lambda: zip_ui["own"](tree(), "Aile profilleri"), "TV returns to profile home")
+    until(lambda: zip_ui["stage_clean"]() and not zip_ui["sidecars"](), "TV ZIP close cleanup", seconds=30)
+    print("PASS D-pad initial focus, explicit second ZIP selection, selected native text track and cleanup", flush=True)
+
+class FocusTests(unittest.TestCase):
+    def test_app_owned_focus(self):
+        root = ET.fromstring(f'<hierarchy><node package="{PACKAGE}" focused="true" enabled="true"><node package="{PACKAGE}" text="episode2.srt"/></node></hierarchy>')
+        self.assertTrue(owned_focus(root, "episode2.srt"))
+        self.assertFalse(owned_focus(root, "episode1.srt"))
+        self.assertFalse(owned_focus(root, "episode2.srt", True))
+        root[0][0].set("package", "other.app")
+        self.assertFalse(owned_focus(root, "episode2.srt"))
+        root[0][0].set("package", PACKAGE)
+        root[0].set("enabled", "false")
+        self.assertFalse(owned_focus(root, "episode2.srt"))
+    def test_picker_focus(self):
+        root = ET.fromstring('<hierarchy><node package="com.google.android.documentsui" focused="true" enabled="true" text="archive.zip"/></hierarchy>')
+        self.assertTrue(owned_focus(root, "archive.zip", True))
+        self.assertFalse(owned_focus(root, "archive.zip"))
+        root[0].set("focused", "false")
+        self.assertFalse(owned_focus(root, "archive.zip", True))
+        self.assertFalse(owned_focus(None, "archive.zip", True))
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        unittest.main(argv=[sys.argv[0]], verbosity=2)
+    elif not sys.argv[1:]:
+        run()
+    else:
+        raise SystemExit("Unexpected arguments")

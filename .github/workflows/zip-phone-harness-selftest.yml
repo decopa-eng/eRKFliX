@@ -1,8 +1,8 @@
-name: ZIP phone acceptance harness selftest
+name: ZIP phone and TV acceptance harness selftest
 on:
   push:
     branches: [main]
-    paths: ['ci/integrated-zip-phone-smoke.py', '.github/workflows/zip-phone-harness-selftest.yml', 'ci/phone-profile-smoke.py']
+    paths: ['ci/integrated-zip-phone-smoke.py', '.github/workflows/zip-phone-harness-selftest.yml', 'ci/phone-profile-smoke.py', 'ci/tv-profile-smoke.py', 'ci/integrated-zip-tv-smoke.py']
 permissions:
   contents: read
 jobs:
@@ -22,3 +22,5 @@ jobs:
           set -euo pipefail
           python3 -m py_compile harness/ci/integrated-zip-phone-smoke.py
           python3 harness/ci/integrated-zip-phone-smoke.py --self-test
+          python3 -m py_compile harness/ci/integrated-zip-tv-smoke.py
+          python3 harness/ci/integrated-zip-tv-smoke.py --self-test
