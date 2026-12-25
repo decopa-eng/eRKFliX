@@ -1,0 +1,131 @@
+name: Actual audio sink and scheduled video clock measurement
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/av-clock-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-av-clock-android
+  cancel-in-progress: false
+jobs:
+  telemetry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    env:
+      SOURCE_SHA: 16f12a2eaf11d5289831588d0eb38109b4836e0c
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Fetch exact candidate and trusted harness
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 9cc861110b4b85dad01bdb04239485053b665f22
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 9cc861110b4b85dad01bdb04239485053b665f22
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Verify exact one-path AV clock test delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "1c2d992f4e7e47998d4137040cd6edc4af616757"
+          git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
+          printf 'A\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalAvClockInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
+          diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
+      - name: Generate and verify synthetic AVC AAC timeline
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mkdir -p ../../../evidence player/local/src/androidTest/assets
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          target=player/local/src/androidTest/assets/av-clock.mp4
+          ffmpeg -nostdin -hide_banner -loglevel error -f lavfi -i 'testsrc2=size=640x360:rate=24:duration=20' -f lavfi -i 'sine=frequency=440:sample_rate=48000:duration=20' -c:v libx264 -pix_fmt yuv420p -g 24 -c:a aac -b:a 96k -movflags +faststart "$target"
+          ffprobe -v error -show_streams -show_format -of json "$target" > ../../../evidence/fixture.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          j=json.loads(Path("../../../evidence/fixture.json").read_text())
+          assert len(j["streams"])==2
+          v,a=j["streams"]
+          assert (v["codec_name"],v["width"],v["height"],v["avg_frame_rate"],int(v["nb_frames"]))==("h264",640,360,"24/1",480)
+          assert (a["codec_name"],int(a["sample_rate"]),a["channels"])==("aac",48000,1)
+          assert all(abs(float(x["start_time"]))<0.001 and abs(float(x["duration"])-20)<0.05 for x in (v,a))
+          PY
+          sha256sum "$target" > ../../../evidence/fixture.sha256
+      - name: Assemble exact Android instrumentation APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-av-clock
+      - name: Require actual paired AV clock observations before and after seek
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          adb shell pm list instrumentation | tee ../../../evidence/instrumentation.txt
+          grep -F "instrumentation:$runner" ../../../evidence/instrumentation.txt
+          timeout 600 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.LocalAvClockInstrumentedTest#actualAudioSinkAndVideoReleaseClockBeforeAndAfterSeek "$runner" | tr -d '\r' | tee ../../../evidence/runtime.txt
+          adb logcat -d -s eRKVISION.AvClock:I '*:S' > ../../../evidence/window.txt
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"runtime.txt").read_text()
+          t=(p/"window.txt").read_text()
+          print(t)
+          rows=[]
+          for row in re.findall(r"MEASURE phase=(initial|after_seek) samples=(\d+) median_us=(-?\d+) p95_abs_us=(\d+) max_abs_us=(\d+) images=(\d+) offset_us=(-?\d+) first_audio_raw_us=(-?\d+) first_video_pts_us=(\d+)",t):
+              name,*values=row
+              rows.append(dict(phase=name,**dict(zip(("samples","median_us","p95_abs_us","max_abs_us","images","offset_us","first_audio_raw_us","first_video_pts_us"),map(int,values)))))
+          (p/"av-clock.json").write_text(json.dumps({"rows":rows,"limits":"scheduled video release versus audio sink clock; coarse emulator investigation, not physical lip-sync or correction acceptance"},indent=2)+"\n")
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualAudioSinkAndVideoReleaseClockBeforeAndAfterSeek"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          assert [r["phase"] for r in rows]==["initial","after_seek"]
+          assert all(r["samples"]>=24 and r["images"]>=20 and abs(r["median_us"])<=150000 and r["p95_abs_us"]<=250000 and r["max_abs_us"]<=500000 for r in rows)
+          assert re.findall(r"PASS phase=(initial|after_seek)",t)==["initial","after_seek"]
+          print("PASS actual AV clock diagnostic before and after seek")
+          PY
+      - name: Preserve crash diagnostics and stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
+          timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
+          adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log 2>/dev/null || true
+          adb emu kill || true
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: av-clock-android-evidence
+          path: evidence/
+          retention-days: 3
