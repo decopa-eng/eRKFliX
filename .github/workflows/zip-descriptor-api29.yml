@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 65
     env:
       SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      TEST_SOURCE_SHA: 5bb236d8f30b31b2c587c0496059182048acc1d5
     steps:
       - name: Require successful exact API28 and API35 qualification
         env:
@@ -29,9 +30,16 @@ jobs:
         run: |
           set -euo pipefail
           git init project
-          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$TEST_SOURCE_SHA"
           git -C project checkout --detach FETCH_HEAD
-          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C project rev-parse HEAD)" = "$TEST_SOURCE_SHA"
+          test "$(git -C project rev-parse HEAD^)" = "$SOURCE_SHA"
+          prefix=upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/archive
+          diff -u <(printf '%s\n' "$prefix/IsolatedArchiveCompatibilityTest.kt" "$prefix/ZipHandoffCancellationTest.kt") <(git -C project diff --name-only "$SOURCE_SHA" "$TEST_SOURCE_SHA")
+          for file in IsolatedArchiveCompatibilityTest.kt ZipHandoffCancellationTest.kt; do
+            git -C project show "$SOURCE_SHA:$prefix/$file" | sed -e 's/setOf(28, 35)/setOf(28, 29, 35)/' -e 's/Actual API28\/API35 isolated prepare compatibility/Actual API28\/API29\/API35 isolated prepare compatibility/' | cmp - "project/$prefix/$file"
+          done
+          echo "Production source $SOURCE_SHA; exact test-only successor $TEST_SOURCE_SHA"
           git init preflight
           git -C preflight fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
           git -C preflight checkout --detach FETCH_HEAD
@@ -95,7 +103,7 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence
-          timeout 20 adb logcat -d -v brief -s ErkZipReject:I '*:S' | tr -d '\r' | tee evidence/api28-rejections.txt
+          timeout 20 adb logcat -d -v brief -s ErkZipReject:I '*:S' | tr -d '\r' | tee evidence/api29-rejections.txt
       - name: Stop disposable emulator
         if: always()
         run: timeout 10 adb emu kill || true
@@ -106,6 +114,6 @@ jobs:
           name: manual-zip-exact-api29-results
           path: |
             evidence/zip-content-uri.txt
-            evidence/api28-rejections.txt
+            evidence/api29-rejections.txt
           retention-days: 3
           if-no-files-found: warn
