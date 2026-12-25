@@ -1,0 +1,28 @@
+name: Subtitle archive research probe
+on:
+  push:
+    branches: [main]
+    paths: ['tools/subtitle-zip-reader-probe.py', 'tools/subtitle-policy-design-check.mjs', '.github/workflows/subtitle-archive-research.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact research revision
+        run: |
+          set -euo pipefail
+          git init research
+          git -C research fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C research checkout --detach FETCH_HEAD
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Run bounded synthetic archive reader observation and policy consistency checks
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version
+          python3 --version
+          python3 research/tools/subtitle-zip-reader-probe.py
+          node research/tools/subtitle-policy-design-check.mjs
