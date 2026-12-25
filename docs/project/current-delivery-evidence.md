@@ -449,3 +449,7 @@ F-020 exact production source blob independently compiled and measured on local 
 ## Revision 190 — DSP signal quality software qualification complete
 
 F-020 exact [51859686778](https://github.com/decopa-eng/eRKVision/actions/runs/51859686778) SUCCESS 1499 cases and both app compile, three signal quality and ten envelope cases included. CI reproduces exact local steady-state synthetic measurements. Session-fixed PCM adapter 5b527cf6 and actual test sink qualification [51860417291](https://github.com/decopa-eng/eRKVision/actions/runs/51860417291) active; no normal engine/UI integration or encoded passthrough evidence. TrueHD stereo remains open. Current bounded APK unchanged; no class/priority change.
+
+## Revision 191 — actual adapter build and TrueHD boundary investigation
+
+F-020 actual test PCM adapter [51860417291](https://github.com/decopa-eng/eRKVision/actions/runs/51860417291) instrumentation assembly SUCCESS, Android runtime pending. No normal engine/setting/UI integration or encoded passthrough claim. F-014 TrueHD stereo/5.1 diagnostic bdb34975 measures renderer buffer counters and actual sink consumption, new exact [51861003873](https://github.com/decopa-eng/eRKVision/actions/runs/51861003873) queued; prior stereo failure remains open and 15/16 bounded PCM cases retained. No class/priority change or new package.
