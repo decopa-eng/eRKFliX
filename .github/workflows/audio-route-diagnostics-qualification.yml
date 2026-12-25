@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      SOURCE_SHA: d744226716b09e2c889941629f8d216aad297e4d
+      SOURCE_SHA: 468b5f41ea4481e81e742901ef039f4335ad5a0f
     steps:
       - name: Fetch exact playback candidate
         run: |
@@ -28,15 +28,13 @@ jobs:
           key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
-      - name: Verify exact three-path audio diagnostic delta
+      - name: Verify exact one-path test runner correction
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "58ced5b1873c938252c79fc059d9a315f06a05b0"
+          test "$(git rev-parse HEAD^)" = "fb1a4413a4bf00f5635d2e1ccf6966efa52399f2"
           git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
           cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
-          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalAudioDiagnostics.kt
-          upstream/ephyra/core/src/main/res/values/strings_erkvision_household.xml
           upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalAudioDiagnosticsTest.kt
           PATHS
           diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
