@@ -3,17 +3,20 @@ package dev.jdtech.jellyfin.player.local.domain
 import android.content.res.Configuration
 import android.os.Looper
 import android.view.Window
+import androidx.annotation.OptIn
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
+import androidx.media3.common.util.UnstableApi
 import dev.jdtech.jellyfin.application.settings.port.PlayerSettings
 import timber.log.Timber
 
 internal data class LocalDisplayEvidence(val frameRate: Float?, val resolution: DisplayResolution?)
 
+@OptIn(UnstableApi::class)
 internal fun localDisplayEvidence(selected: List<Format>, size: VideoSize): LocalDisplayEvidence {
     val rate = unambiguousSelectedFrameRate(selected.map { it.frameRate })
     val resolution = exactDisplayResolution(size.width, size.height, size.pixelWidthHeightRatio)
@@ -61,6 +64,7 @@ internal class LocalDisplayLifetime(
  * Only TV's composition calls this adapter. All callbacks run on the main
  * looper. This is a preferred-mode request, never proof of actual HDMI mode.
  */
+@OptIn(UnstableApi::class)
 internal fun bindLocalDisplaySession(
     player: Player,
     window: Window,

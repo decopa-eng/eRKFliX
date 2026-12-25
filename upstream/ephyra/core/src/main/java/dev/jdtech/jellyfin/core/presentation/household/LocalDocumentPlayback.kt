@@ -102,6 +102,7 @@ internal fun LocalDocumentPlayback(
         runCatching { createPlayer(scope, timing::delayUs, timing::durationUs) }
     }
     val player = playerResult.getOrNull()
+    val displayBinding = remember(player) { AtomicReference<AutoCloseable?>(null) }
     var presentation by remember(player) { mutableStateOf(LocalPresentationSettings()) }
     var savedPresentation by remember(player) { mutableStateOf<LocalPresentationSettings?>(null) }
     var presentationSaving by remember(player) { mutableStateOf(false) }
@@ -279,7 +280,11 @@ internal fun LocalDocumentPlayback(
         DisposableEffect(player, lifecycle, renderState.canRecord, closing) {
             val display = if (renderState.canRecord && !closing && bindDisplay != null)
                 runCatching { bindDisplay(player, lifecycle) }.getOrNull() else null
-            onDispose { runCatching { display?.close() } }
+            displayBinding.set(display)
+            onDispose {
+                if (display != null && displayBinding.compareAndSet(display, null))
+                    runCatching { display.close() }
+            }
         }
         DisposableEffect(player, lifecycle) {
             val observer = LifecycleEventObserver { _, event ->
@@ -324,6 +329,8 @@ internal fun LocalDocumentPlayback(
                 archiveChoice?.answer?.complete(null)
                 player.removeListener(listener)
                 lifecycle.removeObserver(observer)
+                // Restore the mode before release, independent of Compose effect disposal order.
+                runCatching { displayBinding.getAndSet(null)?.close() }
                 var released = false
                 try {
                     player.release()
