@@ -23,3 +23,14 @@ interface LocalMetadataBindings {
     suspend fun removeProfile(profileId: String)
     suspend fun removeProfiles(profileIds: Set<String>) { profileIds.forEach { removeProfile(it) } }
 }
+
+/** Explicit device-local maintenance, separate from profile/media authority.
+ * Only a demonstrably malformed supported-format file may be reset.
+ * Healthy, absent, unsupported-version and inaccessible files are preserved.
+ */
+interface LocalMetadataBindingRecovery {
+    enum class Status { HEALTHY, CORRUPT }
+    suspend fun status(): Status
+    /** Recheck corruption under the store lock immediately before replacement. */
+    suspend fun resetCorrupt(): Boolean
+}

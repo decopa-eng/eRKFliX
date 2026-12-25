@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.database
 
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope
+import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindingRecovery
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataId
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataKind
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdMediaKey
@@ -84,6 +85,67 @@ class FileLocalMetadataBindingsTest {
             assertTrue(runCatching { store.replace(scope(), movie, tv) }.isFailure)
             assertEquals(invalid, file().readText())
         }
+    }
+
+    @Test fun confirmedCorruptResetPreservesOtherFilesAndReopens(): Unit = runBlocking {
+        val target = file()
+        val unrelated = File(folder.root, "profiles.json").apply { writeText("household-unchanged") }
+        val store = FileLocalMetadataBindings(target)
+        store.replace(scope(), null, movie)
+        val original = target.readText()
+        val row = original.substringAfter("[").substringBeforeLast("]")
+        val malformed = listOf("{", """{"version":1,"entries":[$row,$row]}""", """{"version":1,"entries":[{"id":-2}]}""")
+        for (bad in malformed) {
+            target.writeText(bad)
+            assertEquals(LocalMetadataBindingRecovery.Status.CORRUPT, store.status())
+            assertEquals(bad, target.readText())
+            assertTrue(store.resetCorrupt())
+            val reopened = FileLocalMetadataBindings(target)
+            assertEquals(LocalMetadataBindingRecovery.Status.HEALTHY, reopened.status())
+            assertNull(reopened.find(scope()))
+            assertEquals("household-unchanged", unrelated.readText())
+        }
+        store.replace(scope(), null, movie)
+        assertEquals(movie, FileLocalMetadataBindings(target).find(scope()))
+    }
+
+    @Test fun healthyAndAbsentFilesCannotBeReset(): Unit = runBlocking {
+        val target = file()
+        val store = FileLocalMetadataBindings(target)
+        assertEquals(LocalMetadataBindingRecovery.Status.HEALTHY, store.status())
+        assertFalse(store.resetCorrupt())
+        assertFalse(target.exists())
+        store.replace(scope(), null, movie)
+        val before = target.readBytes()
+        assertFalse(store.resetCorrupt())
+        assertArrayEquals(before, target.readBytes())
+    }
+
+    @Test fun unknownVersionsAndInspectionLimitsArePreserved(): Unit = runBlocking {
+        val target = file()
+        val store = FileLocalMetadataBindings(target)
+        for (content in listOf("""{"version":2,"entries":[]}""", """{"entries":[]}""",
+            "x".repeat(1048577), "[".repeat(17) + "]".repeat(17))) {
+            target.writeText(content)
+            assertTrue(runCatching { store.status() }.isFailure)
+            assertTrue(runCatching { store.resetCorrupt() }.isFailure)
+            assertEquals(content, target.readText())
+        }
+    }
+
+    @Test fun symbolicLinkAndDirectoryAreNeverReset(): Unit = runBlocking {
+        val target = file()
+        val store = FileLocalMetadataBindings(target)
+        val other = File(folder.root, "other.json").apply { writeText("{") }
+        java.nio.file.Files.createSymbolicLink(target.toPath(), other.toPath())
+        assertTrue(runCatching { store.status() }.isFailure)
+        assertTrue(runCatching { store.resetCorrupt() }.isFailure)
+        assertTrue(java.nio.file.Files.isSymbolicLink(target.toPath()))
+        assertEquals("{", other.readText())
+        java.nio.file.Files.delete(target.toPath())
+        assertTrue(target.mkdir())
+        assertTrue(runCatching { store.resetCorrupt() }.isFailure)
+        assertTrue(target.isDirectory)
     }
 
     @Test fun rejectRemoteAndPathLikeIdentity() {
