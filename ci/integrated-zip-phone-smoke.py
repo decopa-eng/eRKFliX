@@ -114,6 +114,51 @@ def tap_picker(label):
     pos = until(lambda: owned_target(tree(), label, PICKER_PACKAGES), "actual picker action " + label, seconds=40)
     adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
 
+def exact_fixture_digest(local, remote):
+    # Verify the actual bytes visible to the ordinary shell, not just adb push status.
+    # The system picker must still issue the real URI grant.
+    digest = hashlib.sha256()
+    with open(local, "rb") as stream:
+        for block in iter(lambda: stream.read(65536), b""):
+            digest.update(block)
+    result = adb("shell", "sha256sum", remote, timeout=60)
+    assert result.stdout.split() == [digest.hexdigest(), remote], "Synthetic fixture differs on device"
+    print("Verified synthetic fixture:", remote, digest.hexdigest(), flush=True)
+
+def downloads_drawer_target(root):
+    # Reuse the known system-owned drawer row helper, not the Downloads breadcrumb.
+    return phone["document_downloads_root"](root)
+
+def select_downloads_document(name):
+    until(phone["document_picker_visible"], "actual DocumentsUI picker")
+    root = until(tree, "actual DocumentsUI hierarchy")
+    if not owned_target(root, name, PICKER_PACKAGES):
+        # A remembered Downloads breadcrumb does not prove the current document
+        # listing has refreshed. Reopen the real roots drawer once and select
+        # its exact Downloads row even when the breadcrumb already says Downloads.
+        if downloads_drawer_target(root) is None:
+            tap_picker("Show roots")
+        pos = until(lambda: downloads_drawer_target(tree()), "exact system Downloads drawer row", seconds=30)
+        adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
+    try:
+        tap_picker(name)
+    except Exception:
+        # Read-only diagnostics distinguish missing fixture, inaccessible media
+        # index and a visible picker that did not enumerate the expected row.
+        # Never insert a MediaStore row or bypass the user-visible chooser.
+        remote = "/sdcard/Download/" + name
+        for args in (("ls", "-l", remote), ("sha256sum", remote),
+                     ("content", "query", "--uri", "content://media/external/file",
+                      "--projection", "_id:_display_name:mime_type:_size",
+                      "--where", "'_display_name=\""+name+"\"'")):
+            try:
+                result = adb("shell", *args, check=False, timeout=15)
+                print("Picker diagnostic:", args, result.returncode,
+                      result.stdout[:4000], result.stderr[:1000], flush=True)
+            except Exception as error:
+                print("Picker diagnostic unavailable:", type(error).__name__, flush=True)
+        raise
+
 def tap_owned(label):
     pos = until(lambda: own_target(tree(), label), "owned ZIP action " + label, seconds=40)
     adb("shell", "input", "tap", str(pos[0]), str(pos[1]))
@@ -235,20 +280,14 @@ def run():
         path.write_bytes(archive_bytes(invalid))
         adb("push", str(path), remote + name)
     for name in (video, good, bad):
-        adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+        local = os.environ["SMOKE_VIDEO"] if name == video else fixture_dir / name
+        exact_fixture_digest(local, remote + name)
+        scan = adb("shell", "am", "broadcast", "-a", "android.intent.action.MEDIA_SCANNER_SCAN_FILE",
             "-d", "file://" + remote + name, check=False)
+        print("Synthetic media scan broadcast:", name, scan.returncode, scan.stdout.strip(), flush=True)
 
     def pick(name):
-        until(phone["document_picker_visible"], "actual DocumentsUI picker")
-        if not owned_target(tree(), name, PICKER_PACKAGES):
-            # Downloads may already be the active root. Reuse only actual
-            # system picker controls, not an unrelated app's visible label.
-            root = until(tree, "actual DocumentsUI hierarchy")
-            if not any(n.get("package") in PICKER_PACKAGES and n.get("text") == "Downloads"
-                       for n in root.iter("node")):
-                tap_picker("Show roots")
-                tap_picker("Downloads")
-        tap_picker(name)
+        select_downloads_document(name)
     def open_zip(name):
         # Reveal the exact localized action without assuming the device locale.
         for direction in ("down", "up"):
@@ -420,6 +459,18 @@ class Helpers(unittest.TestCase):
             own(root,ACTION)
         with self.assertRaises(AssertionError):
             own_target(root,ACTION)
+    def test_downloads_breadcrumb_is_not_a_drawer_target(self):
+        root = ET.fromstring('<hierarchy><node package="com.google.android.documentsui" text="Downloads" enabled="true" bounds="[0,0][100,40]"/></hierarchy>')
+        self.assertIsNone(downloads_drawer_target(root))
+        ET.SubElement(root, "node", package="com.google.android.documentsui", text="Open from", bounds="[0,0][100,50]")
+        drawer = ET.SubElement(root, "node", package="com.google.android.documentsui",
+                               enabled="true", attrib={"class":"android.widget.ListView"}, bounds="[0,50][500,900]")
+        row = ET.SubElement(drawer, "node", package="com.google.android.documentsui", text="Downloads",
+                            enabled="true", bounds="[96,231][468,260]")
+        self.assertEqual(downloads_drawer_target(root), (282,245))
+        row.set("package", "other.app")
+        self.assertIsNone(downloads_drawer_target(root))
+
     def test_picker_ownership(self):
         root = ET.fromstring('<hierarchy><node package="other.app" text="archive.zip" enabled="true" clickable="true" bounds="[0,0][100,40]"/><node package="com.google.android.documentsui" enabled="true" clickable="true" bounds="[0,40][100,80]"><node package="com.google.android.documentsui" text="archive.zip"/></node></hierarchy>')
         self.assertEqual(owned_target(root,"archive.zip",PICKER_PACKAGES),(50,60))
