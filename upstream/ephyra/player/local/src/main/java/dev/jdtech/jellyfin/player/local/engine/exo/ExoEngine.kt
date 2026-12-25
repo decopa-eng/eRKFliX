@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.video.VideoRendererEventListener
 import dev.jdtech.jellyfin.domain.playback.model.PlayerEngineId
 import dev.jdtech.jellyfin.domain.playback.port.DeviceCodecs
 import dev.jdtech.jellyfin.player.local.engine.EngineDefaults
+import dev.jdtech.jellyfin.player.local.engine.LocalVideoTelemetry
 import dev.jdtech.jellyfin.player.local.engine.EnginePlayer
 import dev.jdtech.jellyfin.player.local.engine.PlayerEngine
 import dev.jdtech.jellyfin.player.local.engine.PlayerEngineConfig
@@ -139,6 +140,9 @@ constructor(
                 )
                 .setPauseAtEndOfMediaItems(true)
                 .build()
+        // One observer at the common engine boundary, for both Jellyfin and
+        // local documents. Never selects a codec, track or display mode.
+        player.addAnalyticsListener(LocalVideoTelemetry())
         val tunnelingFallback =
             TunnelingFallback(
                 tunnelingEnabled = { trackSelector.parameters.tunnelingEnabled },

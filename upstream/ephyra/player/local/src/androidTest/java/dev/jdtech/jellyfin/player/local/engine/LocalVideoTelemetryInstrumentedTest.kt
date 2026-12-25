@@ -34,9 +34,11 @@ class LocalVideoTelemetryInstrumentedTest {
         val context = instrumentation.targetContext
         val file = File(context.cacheDir, "ci-video-" + UUID.randomUUID() + ".mp4")
         val rows = CopyOnWriteArrayList<String>()
+        val videoEvidence = CopyOnWriteArrayList<String>()
         val tree = object : Timber.Tree() {
             override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
                 if (tag == "eRKVISION.Video") rows.add(message)
+                if (tag == "eRKVISION.VideoEvidence") videoEvidence.add(message)
             }
         }
         val drain = HandlerThread("ci-video-drain").apply { start() }
@@ -101,6 +103,12 @@ class LocalVideoTelemetryInstrumentedTest {
             val max = r.getValue("max_consecutive_dropped").toInt()
             assertTrue(rendered > 0 && LocalRendererCounts.from(rendered,dropped,skipped,max) != null)
             assertTrue("ImageReader received real output", images.get() > 0)
+            assertTrue(videoEvidence.any { it == "decoder_input size=640x360" })
+            assertTrue(videoEvidence.any { it == "reported_video_size size=640x360" })
+            assertTrue(videoEvidence.any { it == "first_frame_observed" })
+            assertTrue(videoEvidence.any { it.startsWith("decoder_initialized name=") &&
+                it.substringAfter("name=") != "unknown" && safeDecoderName(it.substringAfter("name=")) != null })
+            android.util.Log.i("eRKVISION.VideoFixture", "PASS independent decoder input and reported size 640x360 plus first frame")
             assertTrue(s.getValue("first_observed_buffer_to_frame_ms").let { it == "unknown" || it.toLong() >= 0 })
             assertTrue(s.getValue("post_frame_buffer_events").toLong() >= 0)
             assertTrue(s.getValue("post_frame_buffer_ms").toLong() >= 0)

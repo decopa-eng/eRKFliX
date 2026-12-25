@@ -78,4 +78,11 @@ class LocalVideoTelemetryTest {
         t.firstFrame(20)
         assertEquals(LocalBufferSnapshot(10,null,null), t.finish(30))
     }
+
+    @Test fun `decoder and reported geometry is bounded and unknown stays unknown`() {
+        for ((w,h) in listOf(640 to 360,1280 to 720,1920 to 1080,2560 to 1440,3840 to 2160))
+            assertEquals("${w}x${h}",videoDimensionsEvidence(w,h))
+        for ((w,h) in listOf(0 to 720,1280 to 0,-1 to 1080,1920 to -1,32769 to 720,720 to Int.MAX_VALUE))
+            assertNull(videoDimensionsEvidence(w,h))
+    }
 }

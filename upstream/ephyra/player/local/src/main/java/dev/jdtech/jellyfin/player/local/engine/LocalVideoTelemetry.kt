@@ -1,13 +1,16 @@
 package dev.jdtech.jellyfin.player.local.engine
 
 import android.os.SystemClock
+import androidx.media3.common.Format
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderCounters
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import timber.log.Timber
 
-/** One observation per local player. No polling, media identifier, URI or exception text. */
+/** One observation per ExoPlayer. No polling, media identifier, URI or exception text. */
 @UnstableApi
 internal class LocalVideoTelemetry : AnalyticsListener {
     private val timing = LocalBufferObservation()
@@ -28,6 +31,23 @@ internal class LocalVideoTelemetry : AnalyticsListener {
     ) {
         decoder = safeDecoderName(decoderName)
         initialized = (initialized + 1).coerceAtMost(Int.MAX_VALUE.toLong())
+        if (!released) Timber.tag("eRKVISION.VideoEvidence").i("decoder_initialized name=%s", decoder ?: "unknown")
+    }
+
+    // These are separate callback observations, not a claim that a frame of
+    // this exact size reached a physical display. No source metadata used.
+    override fun onVideoInputFormatChanged(
+        eventTime: AnalyticsListener.EventTime,
+        format: Format,
+        decoderReuseEvaluation: DecoderReuseEvaluation?,
+    ) {
+        if (!released) Timber.tag("eRKVISION.VideoEvidence").i(
+            "decoder_input size=%s", videoDimensionsEvidence(format.width, format.height) ?: "unknown")
+    }
+
+    override fun onVideoSizeChanged(eventTime: AnalyticsListener.EventTime, videoSize: VideoSize) {
+        if (!released) Timber.tag("eRKVISION.VideoEvidence").i(
+            "reported_video_size size=%s", videoDimensionsEvidence(videoSize.width, videoSize.height) ?: "unknown")
     }
 
     override fun onVideoDisabled(eventTime: AnalyticsListener.EventTime, decoderCounters: DecoderCounters) {
@@ -59,7 +79,10 @@ internal class LocalVideoTelemetry : AnalyticsListener {
     }
 
     override fun onRenderedFirstFrame(eventTime: AnalyticsListener.EventTime, output: Any, renderTimeMs: Long) {
-        if (!released) timing.firstFrame(SystemClock.elapsedRealtime())
+        if (!released) {
+            timing.firstFrame(SystemClock.elapsedRealtime())
+            Timber.tag("eRKVISION.VideoEvidence").i("first_frame_observed")
+        }
     }
 
     override fun onPlayerReleased(eventTime: AnalyticsListener.EventTime) {
@@ -73,6 +96,10 @@ internal class LocalVideoTelemetry : AnalyticsListener {
         )
     }
 }
+
+/** Unknown or malformed geometry must not appear as a known decoded size. */
+internal fun videoDimensionsEvidence(width: Int, height: Int): String? =
+    if (width in 1..32768 && height in 1..32768) "${width}x${height}" else null
 
 internal fun safeDecoderName(value: String): String? =
     value.takeIf { it.length in 1..128 && it.all { c -> c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in "._-" } }

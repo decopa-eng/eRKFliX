@@ -7,7 +7,6 @@ import androidx.lifecycle.Lifecycle
 import dev.jdtech.jellyfin.application.settings.port.PlayerSettings
 import android.provider.OpenableColumns
 import androidx.media3.common.Player
-import androidx.media3.exoplayer.ExoPlayer
 import dev.jdtech.jellyfin.domain.playback.model.PlayerEngineId
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
 import dev.jdtech.jellyfin.player.local.archive.AndroidZipSubtitleImport
@@ -112,8 +111,7 @@ class LocalDocumentPlayerFactory @Inject constructor(
                 scope = scope,
             ),
         ).player
-        // This observer never changes tracks, codec priority, buffer targets or playback.
-        if (player is ExoPlayer) player.addAnalyticsListener(LocalVideoTelemetry())
+        // The common ExoEngine owns the sole video telemetry observer.
         return player
     }
 }
