@@ -317,6 +317,7 @@ class HouseholdDuplexDeliveryTest {
                         // Server intentionally sends no initial nonce: client waits in blocking read.
                         delay(100)
                         withTimeout(2000L){sending.cancelAndJoin()}
+                        assertFailsWith<CancellationException> { sending.await() }
                         assertEquals(-1,withContext(Dispatchers.IO){stalled.getInputStream().read()})
                     }
                 }

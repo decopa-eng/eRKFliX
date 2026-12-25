@@ -11,6 +11,8 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -174,7 +176,19 @@ class HouseholdDuplexDelivery(private val store:HouseholdPairedStore,
                     }
                 }
                 try {
-                    lock.withLock { withContext(io) { operation(connected) } }
+                    lock.withLock {
+                        withContext(io) {
+                            try {
+                                operation(connected)
+                            } catch (failure: java.io.IOException) {
+                                // Closing a socket to interrupt blocking I/O can surface a
+                                // SocketException. Preserve cancellation, not a child failure.
+                                // Active operations still propagate real transport errors.
+                                currentCoroutineContext().ensureActive()
+                                throw failure
+                            }
+                        }
+                    }
                 } finally {
                     closer.cancel()
                 }
