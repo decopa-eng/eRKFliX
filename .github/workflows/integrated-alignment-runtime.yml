@@ -1,20 +1,20 @@
 name: Integrated alignment UI acceptance
 on:
   workflow_run:
-    workflows: ['Experimental architecture-corrected integrated preview']
+    workflows: ['Experimental duplex-enabled integrated preview']
     types: [completed]
-    branches: [development/integrated-architecture-fix]
+    branches: [development/household-duplex-app-integration]
 permissions:
   contents: read
   actions: read
 jobs:
   runtime:
-    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '45190397c8d2d8186338b5a0a949c7c10541dd70'
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51704483168 && github.event.workflow_run.head_sha == 'c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
-      SOURCE_SHA: 45190397c8d2d8186338b5a0a949c7c10541dd70
+      SOURCE_SHA: c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b
       ANDROID_SERIAL: emulator-5554
     steps:
       - name: Fetch exact harness
@@ -34,10 +34,10 @@ jobs:
           import json, os
           r=json.load(open(os.environ["RUNNER_TEMP"]+"/preview.json"))
           assert r["head_sha"]==os.environ["SOURCE_SHA"]
-          assert r["head_branch"]=="development/integrated-architecture-fix" and r["conclusion"]=="success"
+          assert r["head_branch"]=="development/household-duplex-app-integration" and r["conclusion"]=="success"
           assert r["head_repository"]["full_name"]=="decopa-eng/eRKVision"
           PY
-          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-integrated-preview --dir preview-apks
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-duplex-integrated-preview --dir preview-apks
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           matches=()

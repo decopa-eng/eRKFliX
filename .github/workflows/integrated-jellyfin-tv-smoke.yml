@@ -1,22 +1,22 @@
 name: Integrated jellyfin-tv-smoke regression
 on:
   workflow_run:
-    workflows: ['Experimental architecture-corrected integrated preview']
+    workflows: ['Experimental duplex-enabled integrated preview']
     types: [completed]
-    branches: [development/integrated-architecture-fix]
+    branches: [development/household-duplex-app-integration]
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: integrated-jellyfin-tv-smoke-4519039
+  group: integrated-jellyfin-tv-smoke-c4cc325
   cancel-in-progress: false
 jobs:
   tv:
-    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == '45190397c8d2d8186338b5a0a949c7c10541dd70'
+    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51704483168 && github.event.workflow_run.head_sha == 'c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      SOURCE_SHA: 45190397c8d2d8186338b5a0a949c7c10541dd70
+      SOURCE_SHA: c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b
       SOURCE_RUN: ${{ github.event.workflow_run.id }}
       EPHYRA_TEST_SERVER_NAME: erkvision-contract-jellyfin
       EPHYRA_TEST_SERVER_PORT: '8096'
@@ -71,12 +71,12 @@ jobs:
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           gh api "repos/decopa-eng/eRKVision/actions/runs/$SOURCE_RUN" |
             jq -e --arg sha "$SOURCE_SHA" '
-              .name == "Experimental architecture-corrected integrated preview" and
+              .name == "Experimental duplex-enabled integrated preview" and
               .head_repository.full_name == "decopa-eng/eRKVision" and
-              .head_branch == "development/integrated-architecture-fix" and .event == "push" and
+              .head_branch == "development/household-duplex-app-integration" and .event == "push" and
               .head_sha == $sha and .status == "completed" and .conclusion == "success"
             ' > /dev/null
-          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-integrated-preview --dir preview-apks
+          gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-duplex-integrated-preview --dir preview-apks
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           test -x "$aapt"
