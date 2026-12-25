@@ -18,14 +18,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.PictureInPictureModeChangedInfo
 import androidx.core.util.Consumer
 
-/** Android's standard PiP aspect range is 1:2.39 through 2.39:1. */
-internal fun localPipRatio(width: Int, height: Int): Pair<Int, Int>? {
-    if (width <= 0 || height <= 0) return null
-    val ratio = width.toDouble() / height.toDouble()
+/** Android's standard PiP aspect range is 1:2.39 through 2.39:1.
+ * VideoSize dimensions alone are not display geometry for non-square pixels.
+ * Keep exact square-pixel ratios; otherwise approximate the display aspect
+ * with a bounded rational, without changing source dimensions or rendering.
+ */
+internal fun localPipRatio(width: Int, height: Int, pixelRatio: Float = 1f): Pair<Int, Int>? {
+    if (width <= 0 || height <= 0 || !pixelRatio.isFinite() || pixelRatio <= 0f) return null
+    val ratio = width.toDouble() * pixelRatio.toDouble() / height.toDouble()
     return when {
-        ratio > 2.39 -> 239 to 100
-        ratio < 1.0 / 2.39 -> 100 to 239
-        else -> width to height
+        ratio >= 2.39 -> 239 to 100
+        ratio <= 100.0 / 239.0 -> 100 to 239
+        pixelRatio == 1f -> width to height
+        else -> Math.round(ratio * 100_000).toInt().coerceIn(41_842, 239_000) to 100_000
     }
 }
 
@@ -57,9 +62,9 @@ internal class LocalPipController(
         if (active) failed = false
     }
 
-    fun enter(width: Int, height: Int) {
+    fun enter(width: Int, height: Int, pixelRatio: Float) {
         if (!available || active || Build.VERSION.SDK_INT < 26 || activity == null) return
-        val ratio = localPipRatio(width, height) ?: return
+        val ratio = localPipRatio(width, height, pixelRatio) ?: return
         failed = try {
             !enterApi26(activity, ratio)
         } catch (_: IllegalArgumentException) {

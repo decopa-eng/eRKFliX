@@ -448,11 +448,12 @@ internal fun LocalDocumentPlayback(
                 Button(onClick = onClose) { Text(stringResource(R.string.erk_local_exit_without_save)) }
             }
             if (player != null) {
-                if (pip.available && renderState.canRecord && videoSize.width > 0 && videoSize.height > 0) {
+                if (pip.available && renderState.canRecord &&
+                    localPipRatio(videoSize.width, videoSize.height, videoSize.pixelWidthHeightRatio) != null) {
                     androidx.compose.material3.TextButton(
                         enabled = !closing && renderState.canRecord && !saveFailed && !favoriteBusy && !grantBusy && !presentationSaving &&
                             player.playerError == null && player.playbackState != Player.STATE_ENDED,
-                        onClick = { pip.enter(videoSize.width, videoSize.height) },
+                        onClick = { pip.enter(videoSize.width, videoSize.height, videoSize.pixelWidthHeightRatio) },
                     ) { Text(stringResource(R.string.erk_local_pip)) }
                     if (pip.failed) Text(stringResource(R.string.erk_local_pip_failed), Modifier.padding(8.dp))
                 }
