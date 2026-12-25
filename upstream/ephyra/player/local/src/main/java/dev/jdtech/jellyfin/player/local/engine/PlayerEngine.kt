@@ -8,6 +8,13 @@ import kotlinx.coroutines.CoroutineScope
 import okhttp3.OkHttpClient
 
 /**
+ * Session-scoped, mutually exclusive output intent. PRESERVE_OUTPUT leaves the engine's
+ * existing output policy untouched; it does not certify encoded passthrough.
+ * PCM modes are explicit opt-ins for eligible decoded stereo, not a downmix request.
+ */
+enum class SessionAudioProcessing { PRESERVE_OUTPUT, PCM_NIGHT, PCM_CENTRE }
+
+/**
  * What an engine needs from the player session that builds it (#764). The engine reads its own
  * settings from `AppPreferences`; this holds the rest.
  *
@@ -24,11 +31,16 @@ data class PlayerEngineConfig(
     val itemDurationUs: () -> Long,
     val subtitleDelayUsFor: (mediaId: String) -> Long,
     val scope: CoroutineScope,
+    val audioProcessing: SessionAudioProcessing = SessionAudioProcessing.PRESERVE_OUTPUT,
 )
 
 /** A running engine. [player] is what the rest of the player uses. */
 interface EnginePlayer {
     val player: Player
+
+    /** Evidence of processed nonempty stereo PCM since the processor's last flush/reset.
+     * Not evidence of physical sound, current route, or original encoded output. */
+    val stereoPcmProcessedSinceFlush: Boolean get() = false
 
     /** Shifts subtitles by [delayMs] (positive = later, negative = earlier). */
     fun setSubtitleDelayMs(delayMs: Int)

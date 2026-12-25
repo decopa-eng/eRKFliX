@@ -9,7 +9,7 @@ import java.nio.ByteOrder
 
 /**
  * Session-fixed adapter for explicitly admitted decoded stereo PCM16.
- * Deliberately not registered in the default renderer factory. A new processor
+ * Registered only for an explicit PCM session choice, never the default path. A new processor
  * must be constructed for policy or mode changes; an encoded output request
  * must never install an active processor.
  */
@@ -20,6 +20,8 @@ internal class StereoEnhancementAudioProcessor(
 ) : BaseAudioProcessor() {
     private var dsp: StereoPcmEnhancement? = null
     private val scratch = ShortArray(2048)
+    @Volatile var processedSinceFlush = false
+        private set
 
     private fun mode(format: AudioProcessor.AudioFormat): StereoEnhancement =
         admittedStereoEnhancement(requested,
@@ -31,11 +33,12 @@ internal class StereoEnhancementAudioProcessor(
         else inputAudioFormat
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
+        processedSinceFlush = false
         dsp = if (mode(inputAudioFormat) == StereoEnhancement.OFF) null
         else StereoPcmEnhancement(inputAudioFormat.sampleRate)
     }
 
-    override fun onReset() { dsp = null }
+    override fun onReset() { dsp = null; processedSinceFlush = false }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         val processor = checkNotNull(dsp) { "Inactive stereo enhancement" }
@@ -52,5 +55,6 @@ internal class StereoEnhancementAudioProcessor(
             for (i in 0 until count) output.putShort(scratch[i])
         }
         output.flip()
+        processedSinceFlush = true
     }
 }

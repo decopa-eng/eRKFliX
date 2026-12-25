@@ -12,6 +12,8 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
@@ -23,6 +25,7 @@ import dev.jdtech.jellyfin.player.local.engine.LocalVideoTelemetry
 import dev.jdtech.jellyfin.player.local.engine.EnginePlayer
 import dev.jdtech.jellyfin.player.local.engine.PlayerEngine
 import dev.jdtech.jellyfin.player.local.engine.PlayerEngineConfig
+import dev.jdtech.jellyfin.player.local.engine.SessionAudioProcessing
 import dev.jdtech.jellyfin.settings.domain.AppPreferences
 import javax.inject.Inject
 
@@ -38,6 +41,15 @@ constructor(
 
     override fun create(config: PlayerEngineConfig): EnginePlayer {
         val trackSelector = EngineDefaults.trackSelector(application, appPreferences)
+        val enhancement = when (config.audioProcessing) {
+            SessionAudioProcessing.PRESERVE_OUTPUT -> null
+            SessionAudioProcessing.PCM_NIGHT -> StereoEnhancementAudioProcessor(StereoEnhancement.NIGHT, false)
+            SessionAudioProcessing.PCM_CENTRE -> StereoEnhancementAudioProcessor(StereoEnhancement.CENTRE_EMPHASIS, false)
+        }
+        if (enhancement != null) {
+            // PCM processing must not compete with hardware-tunneled playback.
+            trackSelector.setParameters(trackSelector.buildUponParameters().setTunnelingEnabled(false))
+        }
         val audioDecoderFallback =
             AudioDecoderFallback(
                 build = Build.FINGERPRINT,
@@ -56,6 +68,22 @@ constructor(
         // handles, and what a broken one fails on, see AudioDecoderFallback.
         val renderersFactory =
             object : DefaultRenderersFactory(application) {
+                    override fun buildAudioSink(
+                        context: Context,
+                        enableFloatOutput: Boolean,
+                        enableAudioOutputPlaybackParams: Boolean,
+                    ): AudioSink? {
+                        // Preserve the exact upstream sink for every existing caller.
+                        val processor = enhancement ?: return super.buildAudioSink(
+                            context, enableFloatOutput, enableAudioOutputPlaybackParams,
+                        )
+                        return DefaultAudioSink.Builder(context)
+                            .setEnableFloatOutput(enableFloatOutput)
+                            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                            .setAudioProcessors(arrayOf(processor))
+                            .build()
+                    }
+
                     override fun buildTextRenderers(
                         context: Context,
                         output: TextOutput,
@@ -145,14 +173,14 @@ constructor(
         player.addAnalyticsListener(LocalVideoTelemetry())
         val tunnelingFallback =
             TunnelingFallback(
-                tunnelingEnabled = { trackSelector.parameters.tunnelingEnabled },
+                tunnelingEnabled = { enhancement == null && trackSelector.parameters.tunnelingEnabled },
                 setTunnelingEnabled = { enabled ->
                     trackSelector.setParameters(
-                        trackSelector.buildUponParameters().setTunnelingEnabled(enabled),
+                        trackSelector.buildUponParameters().setTunnelingEnabled(enabled && enhancement == null),
                     )
                 },
             )
-        return ExoEnginePlayer(player, audioDecoderFallback, tunnelingFallback)
+        return ExoEnginePlayer(player, audioDecoderFallback, tunnelingFallback, enhancement)
     }
 
     /**
@@ -171,7 +199,10 @@ private class ExoEnginePlayer(
     override val player: Player,
     private val audioDecoderFallback: AudioDecoderFallback,
     private val tunnelingFallback: TunnelingFallback,
+    private val enhancement: StereoEnhancementAudioProcessor?,
 ) : EnginePlayer {
+    override val stereoPcmProcessedSinceFlush: Boolean get() = enhancement?.processedSinceFlush == true
+
     init {
         player.addListener(
             object : Player.Listener {
