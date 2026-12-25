@@ -1,0 +1,82 @@
+name: Local render failure state qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/local-render-state-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: e20ad5a6099a40b0bb04a29dcdca29acbb768f1a
+    steps:
+      - name: Fetch exact playback candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Verify exact three-path render state delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "bce40720bbbeb70fd3b81a343b521886f3f6567b"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt
+          upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalRenderState.kt
+          upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalRenderStateTest.kt
+          PATHS
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
+      - name: Execute full core and architecture regressions
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          mkdir -p ../../../evidence
+          ./gradlew --no-daemon --console=plain :core:testDebugUnitTest :architecture:test | tee ../../../evidence/render.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases=[c for p in Path("core/build/test-results/testDebugUnitTest").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+          assert cases and all(not c.findall("failure") and not c.findall("error") for c in cases)
+          expected={"LocalRenderStateTest":{"firstFrameEnablesRecordOnlyAfterRender","timeoutCannotBeReversedByLateFrame",
+              "playerErrorBeforeOrAfterFirstFrameDisablesRecording","firstFailureReasonIsPreservedAcrossRepeatedEvents",
+              "newSelectionStartsWithIndependentAwaitingState"},
+              "LocalDecoderErrorTest":{"capabilityAndUnsupportedCodesHaveSpecificExplanation",
+              "decoderExecutionFailureDoesNotClaimUnsupportedFormat","unrelatedOrUnknownErrorsRetainExistingGenericExplanation"}}
+          for name,required in expected.items():
+              selected=[c for c in cases if c.get("classname","").endswith("."+name)]
+              assert len(selected)==len(required) and {c.get("name","").removesuffix("()") for c in selected}==required
+              assert all(not c.findall("skipped") for c in selected)
+              print("PASS",name,len(selected))
+          arch=[c for p in Path("architecture/build/test-results/test").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+          assert len(arch)>=75 and all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in arch)
+          print("PASS core total",len(cases),"skipped",sum(bool(c.findall("skipped")) for c in cases),"architecture",len(arch))
+          PY
+          git diff --exit-code -- docs/architecture
+      - name: Preserve exact core and architecture evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: local-render-state-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/core/build/test-results/testDebugUnitTest/
+            project/upstream/ephyra/architecture/build/test-results/test/
+          retention-days: 3
+          if-no-files-found: warn
