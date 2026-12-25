@@ -2,6 +2,9 @@ import java.io.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.zip.CRC32;
+import java.nio.ByteBuffer;
+import java.nio.charset.*;
+import java.text.Normalizer;
 
 /** Research-only RAR framing preflight, before invoking any decoder.
  * Deliberately narrow RAR4/5 subset: main, ordinary file headers, end.
@@ -35,7 +38,58 @@ public final class SubtitleRarPreflightProbe {
         final int family,files;final long headerBytes;
         Result(int f,int n,long h){family=f;files=n;headerBytes=h;}
     }
-    static Result scan(File input)throws IOException{
+    static final class EntryPolicy {
+        final Set<String> names=new HashSet<>();
+        long total;
+        void entry(long packed,long decoded,long attr,long host,long method,byte[] raw,boolean utf8)throws IOException{
+            need(host==1&&attr<=0xffff&&(attr&0xf000)==0x8000,"regular Unix file");
+            need(decoded>0&&decoded<=4L*1024*1024&&decoded<=packed*200&&decoded<=64L*1024*1024-total,"decoded budget");
+            need(method!=0||packed==decoded,"STORE extent");
+            need(raw.length>0&&raw.length<=512,"name extent");
+            if(!utf8)for(byte v:raw)need((v&255)>=32&&(v&255)<=126,"legacy name");
+            String name=StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(raw)).toString();
+            need(Normalizer.isNormalized(name,Normalizer.Form.NFC),"name normalization");
+            for(int i=0;i<name.length();){
+                int cp=name.codePointAt(i),type=Character.getType(cp);
+                need(type!=Character.CONTROL&&type!=Character.FORMAT&&type!=Character.SURROGATE&&
+                    type!=Character.PRIVATE_USE&&type!=Character.UNASSIGNED&&type!=Character.LINE_SEPARATOR&&
+                    type!=Character.PARAGRAPH_SEPARATOR&&(cp&0xffff)!=0xfffe&&(cp&0xffff)!=0xffff,"name character");
+                i+=Character.charCount(cp);
+            }
+            need(!name.contains("\\")&&!name.contains(":")&&!name.startsWith("/"),"path");
+            String[] parts=name.split("/",-1);
+            need(parts.length<=8,"path depth");
+            for(String part:parts)need(!part.isEmpty()&&!part.equals(".")&&!part.equals("..")&&!part.endsWith(".")&&!part.endsWith(" "),"path segment");
+            String key=Normalizer.normalize(name.toLowerCase(Locale.ROOT),Normalizer.Form.NFC);
+            need(key.endsWith(".srt"),"SRT-only subset");
+            for(String other:names)need(!key.equals(other)&&!key.startsWith(other+"/")&&!other.startsWith(key+"/"),"name collision");
+            names.add(key);total+=decoded;
+        }
+        void rar4(byte[] h,long packed)throws IOException{
+            int version=h[24]&255,method=h[25]&255;
+            need(version==29&&method>=0x30&&method<=0x35,"legacy method/version");
+            entry(packed,u32(h,11),u32(h,28),(h[15]&255)==3?1:0,method-0x30,Arrays.copyOfRange(h,32,h.length),false);
+        }
+        void rar5(Cursor v,long packed)throws IOException{
+            long flags=v.vint();
+            need(flags==4||flags==6,"file CRC/size flags");
+            long decoded=v.vint(),attr=v.vint();
+            if((flags&2)!=0){need(v.pos<=v.b.length-4,"mtime extent");v.pos+=4;}
+            need(v.pos<=v.b.length-4,"data CRC extent");v.pos+=4;
+            long comp=v.vint();
+            // Version 0 only, no solid, no reserved/RAR7-specific bits.
+            long method=(comp>>>7)&7,dict=(comp>>>10)&31;
+            need((comp&~0x7f80L)==0&&method<=5,"compression flags");
+            need(dict<=7,"dictionary budget");
+            long host=v.vint(),length=v.vint();
+            need(length>0&&length<=512&&length==v.b.length-v.pos,"name extent");
+            entry(packed,decoded,attr,host,method,Arrays.copyOfRange(v.b,v.pos,v.b.length),true);
+        }
+    }
+    static Result scan(File input)throws IOException{return scan(input,false);}
+    static Result scan(File input,boolean strict)throws IOException{
+        EntryPolicy policy=strict?new EntryPolicy():null;
         try(RandomAccessFile f=new RandomAccessFile(input,"r")){
             long end=f.length(),budget=0;int blocks=0,files=0,family;
             need(end>=14&&end<=MAX_ARCHIVE,"archive length");
@@ -61,6 +115,7 @@ public final class SubtitleRarPreflightProbe {
                         data=u32(header,7);int names=u16(header,26);
                         need(names>0&&names<=512&&size==32+names,"file metadata");
                         need(data>0&&data<=MAX_ARCHIVE,"packed size");
+                        if(policy!=null)policy.rar4(header,data);
                         files++;
                     }else if(type==0x7b){
                         need(blocks>1&&files>0&&flags==0x4000&&size==7&&f.getFilePointer()==end,"end policy");
@@ -89,7 +144,9 @@ public final class SubtitleRarPreflightProbe {
                         // Data only; no extras, encryption, continuation or service blocks.
                         need(blocks>1&&flags==2,"file flags");
                         data=v.vint();need(data>0&&data<=MAX_ARCHIVE,"packed size");
-                        need(v.pos<body.length,"file metadata");files++;
+                        need(v.pos<body.length,"file metadata");
+                        if(policy!=null)policy.rar5(v,data);
+                        files++;
                     }else if(type==5){
                         need(blocks>1&&files>0&&flags==0&&v.vint()==0&&v.pos==body.length&&f.getFilePointer()==end,"end policy");
                         return new Result(family,files,budget);
@@ -167,6 +224,62 @@ public final class SubtitleRarPreflightProbe {
             return 8;
         }finally{Files.delete(f.toPath());}
     }
+    static byte[] file5(long packed,long decoded,long attr,long flags,long comp,long host,byte[] name)throws IOException{
+        ByteArrayOutputStream b=new ByteArrayOutputStream();
+        for(long x:new long[]{2,2,packed,flags,decoded,attr})vint(b,x);
+        if((flags&2)!=0)b.write(new byte[4]);
+        if((flags&4)!=0)b.write(new byte[4]);
+        vint(b,comp);vint(b,host);vint(b,name.length);b.write(name);return b.toByteArray();
+    }
+    static byte[] synthetic5(byte[]... bodies)throws IOException{
+        ByteArrayOutputStream out=new ByteArrayOutputStream();out.write(new byte[]{82,97,114,33,26,7,1,0});
+        frame5(out,new byte[]{1,0,0});
+        for(byte[] body:bodies){frame5(out,body);out.write(new byte[32]);}
+        frame5(out,new byte[]{5,0,0});return out.toByteArray();
+    }
+    static void strictExpect(File f,byte[] bytes,String reason)throws Exception{
+        Files.write(f.toPath(),bytes);
+        if(reason==null){scan(f,true);return;}
+        try{scan(f,true);}catch(IOException e){need(reason.equals(e.getMessage()),"wrong rejection: "+e.getMessage());return;}
+        throw new AssertionError("unexpected metadata acceptance: "+reason);
+    }
+    static byte[] utf(String name){return name.getBytes(StandardCharsets.UTF_8);}
+    static void metadata(File root)throws Exception{
+        int checks=0;
+        for(int family:new int[]{4,5}){
+            need(scan(new File(root,family+"-valid.rar"),true).files==1,"strict valid");checks++;
+            // Header CRC is valid even when declared data CRC is wrong.
+            need(scan(new File(root,family+"-bad-crc.rar"),true).files==1,"CRC deferred to decoder");checks++;
+            for(String label:new String[]{"traversal","symlink"}){
+                boolean rejected=false;
+                try{scan(new File(root,family+"-"+label+".rar"),true);}catch(IOException e){rejected=true;}
+                need(rejected,"strict reject "+label);checks++;
+            }
+        }
+        File f=File.createTempFile("rar-metadata-", ".bin",root);
+        try{
+            byte[] ok=file5(32,64,0100644,4,3L<<7,1,utf("Türkçe/test.srt"));
+            strictExpect(f,synthetic5(ok),null);checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,6,(3L<<7)|(7L<<10),1,utf("test.srt"))),null);checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,(3L<<7)|(8L<<10),1,utf("test.srt"))),"dictionary budget");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,(3L<<7)|64,1,utf("test.srt"))),"compression flags");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,(3L<<7)|1,1,utf("test.srt"))),"compression flags");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,6L<<7,1,utf("test.srt"))),"compression flags");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,0,3L<<7,1,utf("test.srt"))),"file CRC/size flags");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,12,3L<<7,1,utf("test.srt"))),"file CRC/size flags");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,3L<<7,0,utf("test.srt"))),"regular Unix file");checks++;
+            strictExpect(f,synthetic5(file5(32,6401,0100644,4,3L<<7,1,utf("test.srt"))),"decoded budget");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,0,1,utf("test.srt"))),"STORE extent");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,3L<<7,1,utf("test.exe"))),"SRT-only subset");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,3L<<7,1,utf("a/../test.srt"))),"path segment");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,3L<<7,1,utf("a\u202etest.srt"))),"name character");checks++;
+            strictExpect(f,synthetic5(file5(32,64,0100644,4,3L<<7,1,utf("e\u0301.srt"))),"name normalization");checks++;
+            strictExpect(f,synthetic5(ok,file5(32,64,0100644,4,3L<<7,1,utf("TÜRKÇE/TEST.SRT"))),"name collision");checks++;
+            strictExpect(f,synthetic5(ok,file5(32,64,0100644,4,3L<<7,1,utf("Türkçe/test.srt/next.srt"))),"name collision");checks++;
+            strictExpect(f,synthetic5(ok,file5(32,64,0100644,4,3L<<7,1,utf("next.srt"))),null);checks++;
+        }finally{Files.delete(f.toPath());}
+        System.out.println("PASS RAR entry metadata checks="+checks);
+    }
     public static void main(String[] args)throws Exception{
         File root=new File(args[0]);int checks=0;
         for(int v:new int[]{4,5}){
@@ -194,5 +307,6 @@ public final class SubtitleRarPreflightProbe {
         }
         System.out.println("PASS RAR framing research checks="+checks);
         budgets(root);
+        metadata(root);
     }
 }

@@ -28,7 +28,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           total=sum(Path(f"fixtures/{v}-valid.rar").stat().st_size for v in (4,5))+20
-          assert Path("evidence/framing.txt").read_text().splitlines()==[f"PASS RAR framing research checks={total}","PASS RAR framing budget checks=8"]
+          assert Path("evidence/framing.txt").read_text().splitlines()==[f"PASS RAR framing research checks={total}","PASS RAR framing budget checks=8","PASS RAR entry metadata checks=26"]
           PY
       - name: Preserve evidence
         if: always()
