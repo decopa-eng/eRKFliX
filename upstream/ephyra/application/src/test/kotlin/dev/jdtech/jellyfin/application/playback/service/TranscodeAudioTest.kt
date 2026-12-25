@@ -303,7 +303,7 @@ class TranscodeAudioTest {
             assertSame(original, chosen.stream)
             assertEquals(ENGLISH, chosen.audioStreamIndex)
         }
-        assertEquals(List(invalid.size) { DUTCH }, requests)
+        assertEquals(List<Int?>(invalid.size) { DUTCH }, requests)
     }
 
     @Test
