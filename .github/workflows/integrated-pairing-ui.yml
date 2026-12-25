@@ -2,7 +2,7 @@ name: Integrated pairing UI acceptance
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/integrated-pairing-ui.yml']
+    paths: ['.github/workflows/integrated-pairing-ui.yml', 'ci/integrated-pairing-ui.py']
   workflow_run:
     workflows: ['Experimental duplex-enabled integrated preview']
     types: [completed]

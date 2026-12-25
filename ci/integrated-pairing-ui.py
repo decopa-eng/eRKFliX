@@ -76,18 +76,81 @@ def input_host():
     adb("shell","input","tap",str(pos[0]),str(pos[1]))
     adb("shell","input","text","127.0.0.1")
     adb("shell","input","keyevent","4")
+def contains_invitation(root):
+    # Retain exact 170-character contract, never print or persist code.
+    return root is not None and any(n.get("package")==package and
+        re.fullmatch(r"[A-Za-z0-9_-]{170}",n.get("text","")) for n in root.iter("node"))
 def invitation_present():
-    r=tree()
-    return r is not None and any(n.get("package")==package and re.fullmatch(r"[A-Za-z0-9_-]{170}",n.get("text","")) for n in r.iter("node"))
+    return contains_invitation(tree())
+def scroll_target(root):
+    if root is None:return None
+    candidates=[]
+    for n in root.iter("node"):
+        if n.get("package")!=package or n.get("scrollable")!="true" or n.get("enabled")!="true":continue
+        m=re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",n.get("bounds",""))
+        if not m:continue
+        x1,y1,x2,y2=map(int,m.groups())
+        if x2-x1>=120 and y2-y1>=160:
+            candidates.append(((x2-x1)*(y2-y1),(x1,y1,x2,y2)))
+    return max(candidates)[1] if candidates else None
+def verify_private_helpers():
+    root=ET.Element("hierarchy")
+    ET.SubElement(root,"node",{"package":"other.app","text":"A"*170,"scrollable":"true","enabled":"true","bounds":"[0,0][1080,1920]"})
+    assert not contains_invitation(root) and scroll_target(root) is None
+    node=ET.SubElement(root,"node",{"package":package,"text":"B"*169,"scrollable":"true","enabled":"true","bounds":"[200,400][900,1000]"})
+    assert not contains_invitation(root) and scroll_target(root)==(200,400,900,1000)
+    node.set("text","B"*170)
+    assert contains_invitation(root)
+    node.set("text","B"*171)
+    assert not contains_invitation(root)
+verify_private_helpers()
 def start():
     tap("İki dakikalık davet oluştur","Create two-minute invitation")
-    wait(invitation_present,"actual synthetic invitation generated")
+    deadline=time.monotonic()+60
+    swipes=0
+    seen_busy=seen_notice=seen_failure=False
+    while time.monotonic()<deadline:
+        r=tree()
+        if contains_invitation(r):return
+        busy=own(r,"İşlemi iptal et","Cancel operation")
+        failed=own(r,"İşlem tamamlanamadı. Yerel kayıt korunur; iki cihazın durumunu kontrol edin.",
+                   "Operation not completed. Local data is retained; check both devices.")
+        notice=own(r,"Gizli davet. Yalnızca fiziksel olarak güvendiğiniz cihazla paylaşın; ekran görüntüsü veya bulut kaydı almayın.",
+                   "Secret invitation. Share only with a physically trusted device. Do not capture or upload it.")
+        seen_busy|=busy;seen_notice|=notice;seen_failure|=failed
+        if failed:break
+        # QR canvas and code are below the offer button in a scrollable
+        # Compose dialog. Only scroll the app-owned enabled panel during offer.
+        bounds=scroll_target(r) if busy else None
+        if bounds and swipes<6:
+            x1,y1,x2,y2=bounds
+            x=(x1+x2)//2
+            adb("shell","input","swipe",str(x),str(y1+(y2-y1)*4//5),
+                str(x),str(y1+(y2-y1)//5),"350")
+            swipes+=1
+        time.sleep(.5)
+    # Boolean diagnostics only, never text, screenshots, XML, or secret.
+    print("Invitation diagnostic: busy=%s notice=%s failure=%s scrolls=%d" %
+          (seen_busy,seen_notice,seen_failure,swipes),flush=True)
+    raise AssertionError("actual synthetic invitation generated")
 open_dialog()
 input_host()
 start()
 print("PASS actual profile pairing dialog creates invitation from selected media",flush=True)
 tap("İşlemi iptal et","Cancel operation")
-wait(lambda:not invitation_present() and own(tree(),"Eşleştirme yok","Not paired"),"invitation cleared after cancel")
+# Cancellation must remove the active offer; scroll back only in the identified
+# app-owned panel to reveal the initial controls, then require unpaired state.
+def cancelled_panel():
+    r=tree()
+    if contains_invitation(r) or own(r,"İşlemi iptal et","Cancel operation"):return False
+    if own(r,"Eşleştirme yok","Not paired"):return True
+    bounds=scroll_target(r)
+    if bounds:
+        x1,y1,x2,y2=bounds;x=(x1+x2)//2
+        adb("shell","input","swipe",str(x),str(y1+(y2-y1)//5),
+            str(x),str(y1+(y2-y1)*4//5),"350")
+    return False
+wait(cancelled_panel,"invitation cleared after cancel")
 # Reopening the same explicit loopback port proves the previous listener released.
 start()
 adb("shell","input","keyevent","KEYCODE_HOME")
