@@ -114,7 +114,7 @@ jobs:
           files = glob.glob("project/upstream/ephyra/application/build/test-results/test/TEST-*.HouseholdDuplexDeliveryTest.xml")
           assert len(files) == 1, files
           cases = ET.parse(files[0]).getroot().findall("testcase")
-          assert len(cases) == 8 and len({c.attrib["name"] for c in cases}) == 8
+          assert len(cases) == 9 and len({c.attrib["name"] for c in cases}) == 9
           assert all(c.find(tag) is None for c in cases for tag in ("failure", "error", "skipped"))
-          print("PASS eight authenticated duplex, migration, role-election and DNS-SD contract cases")
+          print("PASS nine authenticated duplex, migration, role-election, foreground and DNS-SD contract cases")
           PY

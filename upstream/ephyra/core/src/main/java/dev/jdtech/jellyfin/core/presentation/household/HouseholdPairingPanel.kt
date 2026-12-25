@@ -35,12 +35,15 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Experimental explicit foreground pairing, not automatic background sync. */
 @Composable
 internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:HouseholdProfiles,
     parentBusy:Boolean,qrScanner:(@Composable (Boolean,(String)->Unit)->Unit)?,
-    peerDiscovery:HouseholdPeerDiscovery?=null,onRefresh:()->Unit) {
+    peerDiscovery:HouseholdPeerDiscovery?=null,discoveryMutex:Mutex?=null,
+    onManualPairingOpen:(Boolean)->Unit={},onRefresh:()->Unit) {
     var open by remember {mutableStateOf(false)}
     var status by remember {mutableStateOf<HouseholdPairingControls.Status?>(null)}
     var busy by remember {mutableStateOf(false)}
@@ -57,25 +60,33 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
     var selected by remember(snapshot.activeId){mutableStateOf<HouseholdViewingState?>(null)}
     var discoveredPeer by remember { mutableStateOf<HouseholdPeerDiscovery.Peer?>(null) }
     var automaticRole by remember { mutableStateOf<HouseholdPairingControls.AutomaticRole?>(null) }
+    var enablingAutomatic by remember { mutableStateOf(false) }
+    val automaticEnabled = peerDiscovery?.automaticEnabled?.collectAsState()?.value ?: false
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val profile=snapshot.profiles.firstOrNull{it.id==snapshot.activeId&&it.pin==null}
     val records=snapshot.viewing.filter{it.profileId==profile?.id&&it.media.provider=="local-document"}
-    fun cancel(){scanning=false;offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation="";discoveredPeer=null;peerDiscovery?.stopDiscovery();peerDiscovery?.stopAdvertising()}
+    fun cancel(){scanning=false;offer?.close();offer=null;job?.cancel();job=null;displayCode="";invitation="";
+        if(discoveredPeer!=null){peerDiscovery?.stopDiscovery();discoveredPeer=null}
+    }
+    fun closePanel(){cancel();open=false;onManualPairingOpen(false)}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     DisposableEffect(controls,lifecycle){
         val observer=LifecycleEventObserver{_,event->
             if(event==Lifecycle.Event.ON_PAUSE)scanning=false
-            if(event==Lifecycle.Event.ON_STOP){cancel();open=false;peerDiscovery?.stopDiscovery();peerDiscovery?.stopAdvertising()}
+            if(event==Lifecycle.Event.ON_STOP){closePanel()}
         }
         lifecycle.addObserver(observer)
-        onDispose{lifecycle.removeObserver(observer);cancel();peerDiscovery?.stopDiscovery();peerDiscovery?.stopAdvertising()}
+        onDispose{lifecycle.removeObserver(observer);closePanel()}
     }
     fun run(action:suspend()->Unit){
         if(busy)return
         busy=true;failed=false;delivered=null
         job=scope.launch {
-            try{action();status=controls.status();onRefresh()}
+            try{
+                if(discoveryMutex!=null) discoveryMutex.withLock { action() } else action()
+                status=controls.status();onRefresh()
+            }
             catch(e:TimeoutCancellationException){failed=true;status=runCatching{controls.status()}.getOrNull()}
             catch(e:CancellationException){throw e}
             catch(_:Exception){failed=true;status=runCatching{controls.status()}.getOrNull()}
@@ -98,14 +109,17 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
         }
     }
     val localPermissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
-        if(granted) announceAndWait() else failed=true
+        if(enablingAutomatic){
+            enablingAutomatic=false
+            if(granted && open) peerDiscovery?.setAutomaticEnabled(true) else failed=true
+        }else if(granted && open) announceAndWait() else failed=true
     }
     LaunchedEffect(open,status?.state,peerDiscovery){
         automaticRole=if(open&&status?.state==HouseholdPairingControls.State.ACTIVE) runCatching{controls.automaticRole()}.getOrNull() else null
     }
-    TextButton(enabled=!parentBusy,onClick={open=true;run{status=controls.status()}}){Text(stringResource(R.string.erk_pair_open))}
+    TextButton(enabled=!parentBusy,onClick={onManualPairingOpen(true);open=true;run{status=controls.status()}}){Text(stringResource(R.string.erk_pair_open))}
     if(!open)return
-    AlertDialog(onDismissRequest={if(!busy){open=false;cancel()}},
+    AlertDialog(onDismissRequest={if(!busy){closePanel()}},
         title={Text(stringResource(R.string.erk_pair_open))},
         properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),
         text={Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -147,6 +161,19 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                 HouseholdPairingControls.State.ACTIVE -> {
                     Text(stringResource(R.string.erk_pair_active,status?.pending ?: 0))
                     Text(stringResource(R.string.erk_nsd_security_note))
+                    if(peerDiscovery!=null && automaticRole!=null){
+                        Text(stringResource(R.string.erk_auto_sync_notice))
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                            Text(stringResource(R.string.erk_auto_sync_enable))
+                            Switch(checked=automaticEnabled,enabled=!busy,onCheckedChange={ enable ->
+                                if(!enable) peerDiscovery.setAutomaticEnabled(false)
+                                else if(automaticRole==HouseholdPairingControls.AutomaticRole.ACCEPTOR && !peerDiscovery.hasLocalNetworkPermission()){
+                                    enablingAutomatic=true
+                                    localPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                                }else peerDiscovery.setAutomaticEnabled(true)
+                            })
+                        }
+                    }
                     when(automaticRole){
                         HouseholdPairingControls.AutomaticRole.INITIATOR -> {
                             Text(stringResource(R.string.erk_nsd_role_initiator))
@@ -201,14 +228,14 @@ internal fun HouseholdPairingPanel(controls:HouseholdPairingControls,snapshot:Ho
                     delivered?.let{Text(stringResource(R.string.erk_pair_delivered,it))}
                     if(confirmRevoke){
                         Text(stringResource(R.string.erk_pair_revoke_notice))
-                        Button(enabled=!busy,onClick={confirmRevoke=false;run{controls.revoke()}}){Text(stringResource(R.string.erk_pair_revoke_confirm))}
+                        Button(enabled=!busy,onClick={confirmRevoke=false;run{peerDiscovery?.setAutomaticEnabled(false);controls.revoke()}}){Text(stringResource(R.string.erk_pair_revoke_confirm))}
                     }else TextButton(enabled=!busy,onClick={confirmRevoke=true}){Text(stringResource(R.string.erk_pair_revoke))}
                 }
                 HouseholdPairingControls.State.REVOKED -> Text(stringResource(R.string.erk_pair_revoked))
                 null -> if(!busy)Text(stringResource(R.string.erk_pair_unknown))
             }
         }},
-        confirmButton={TextButton(enabled=!busy,onClick={open=false;cancel()}){Text(stringResource(R.string.erk_pair_done))}},
+        confirmButton={TextButton(enabled=!busy,onClick={closePanel()}){Text(stringResource(R.string.erk_pair_done))}},
         dismissButton={if(busy)TextButton(onClick={cancel()}){Text(stringResource(R.string.erk_pair_cancel))}})
 }
 @Composable private fun PairingQr(code:String){

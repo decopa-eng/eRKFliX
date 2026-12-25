@@ -51,6 +51,7 @@ import dev.jdtech.jellyfin.domain.profiles.model.HouseholdProfiles
 import dev.jdtech.jellyfin.domain.profiles.model.HouseholdViewingState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 
 @Composable
 internal fun HouseholdHome(
@@ -59,6 +60,9 @@ internal fun HouseholdHome(
     pairingControls: dev.jdtech.jellyfin.application.profiles.port.HouseholdPairingControls? = null,
     qrScanner: (@Composable (Boolean, (String)->Unit)->Unit)? = null,
     peerDiscovery: HouseholdPeerDiscovery? = null,
+    discoveryMutex: Mutex? = null,
+    onManualPairingOpen: (Boolean) -> Unit = {},
+    syncRefreshGeneration: Long = 0L,
     pickerError: Boolean,
     onOpenLocalFile: (String) -> Unit,
     onOpenLocalWithSubtitle: (String, Boolean) -> Unit,
@@ -66,6 +70,7 @@ internal fun HouseholdHome(
     voiceSearchPermissions: RuntimePermissions? = null,
     onReopenLocalFile: (HouseholdViewingState) -> Unit,
 ) {
+    var refreshedGeneration by remember(service) { mutableStateOf(syncRefreshGeneration) }
     var state by remember(service) { mutableStateOf<HouseholdProfiles?>(null) }
     var busy by remember(service) { mutableStateOf(true) }
     var failed by remember(service) { mutableStateOf(false) }
@@ -122,6 +127,12 @@ internal fun HouseholdHome(
         }
     }
 
+    LaunchedEffect(syncRefreshGeneration, busy) {
+        if (!busy && refreshedGeneration != syncRefreshGeneration) {
+            refreshedGeneration = syncRefreshGeneration
+            execute { service.snapshot() }
+        }
+    }
     Surface(Modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -141,7 +152,7 @@ internal fun HouseholdHome(
             }
             state?.let { snapshot ->
                 HouseholdBackupControls(service, snapshot, busy, ::execute)
-                if(pairingControls!=null) HouseholdPairingPanel(pairingControls,snapshot,busy,qrScanner,peerDiscovery){execute{service.snapshot()}}
+                if(pairingControls!=null) HouseholdPairingPanel(pairingControls,snapshot,busy,qrScanner,peerDiscovery,discoveryMutex,onManualPairingOpen){execute{service.snapshot()}}
                 for (profile in snapshot.profiles) {
                     val active = snapshot.activeId == profile.id
                     Button(

@@ -12,6 +12,7 @@ interface HouseholdPairingControls {
         val code:String
         suspend fun awaitConfirmed()
     }
+    val localChangeGeneration:kotlinx.coroutines.flow.StateFlow<Long>
     suspend fun status():Status
     /** Stable role for future foreground discovery; null when not paired. */
     suspend fun automaticRole():AutomaticRole?

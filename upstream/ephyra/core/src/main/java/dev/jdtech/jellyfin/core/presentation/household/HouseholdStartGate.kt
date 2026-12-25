@@ -14,6 +14,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.jdtech.jellyfin.application.profiles.service.HouseholdForegroundSync
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -123,6 +131,23 @@ fun HouseholdStartGate(
             pickerError = true
         }
     }
+    // One foreground owner for automatic and explicit discovery; suspend before manual operations.
+    var manualPairingOpen by remember { mutableStateOf(false) }
+    var syncRefreshGeneration by remember { mutableStateOf(0L) }
+    val discoveryMutex = remember { Mutex() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (pairingControls != null && peerDiscovery != null) {
+        val enabled by peerDiscovery.automaticEnabled.collectAsState()
+        LaunchedEffect(pairingControls, peerDiscovery, enabled, manualPairingOpen, lifecycle) {
+            if (enabled && !manualPairingOpen) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                discoveryMutex.withLock {
+                    HouseholdForegroundSync(pairingControls, peerDiscovery).runForeground {
+                        if (it.received > 0) syncRefreshGeneration++
+                    }
+                }
+            }
+        }
+    }
     val local = selection
     if (local != null) {
         ErkHouseholdTheme {
@@ -137,6 +162,9 @@ fun HouseholdStartGate(
                 pairingControls = pairingControls,
                 qrScanner = qrScanner,
                 peerDiscovery = peerDiscovery,
+                discoveryMutex = discoveryMutex,
+                onManualPairingOpen = { manualPairingOpen = it },
+                syncRefreshGeneration = syncRefreshGeneration,
                 onOpenServer = { serverMode = true },
                 pickerError = pickerError,
                 documentAccess = access,

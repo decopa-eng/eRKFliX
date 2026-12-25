@@ -22,6 +22,7 @@ class HouseholdPairingController(
     private val io:CoroutineDispatcher=Dispatchers.IO,
     private val clocks:HouseholdClocks=HouseholdClocks(),
 ):HouseholdPairingControls {
+    override val localChangeGeneration get()=store.localChangeGeneration
     private val operations=Mutex()
     private var outstanding:LocalOffer?=null
     private fun id()=Uuid.random().toString()

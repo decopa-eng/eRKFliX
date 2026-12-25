@@ -39,6 +39,13 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
     private val nsd = requireNotNull(app.getSystemService(NsdManager::class.java))
     private val connectivity = requireNotNull(app.getSystemService(ConnectivityManager::class.java))
     private val wifi = app.getSystemService(WifiManager::class.java)
+    private val preferences = app.getSharedPreferences("household-auto-sync", Context.MODE_PRIVATE)
+    private val enabled = kotlinx.coroutines.flow.MutableStateFlow(preferences.getBoolean("enabled", false))
+    override val automaticEnabled: kotlinx.coroutines.flow.StateFlow<Boolean> = enabled
+    override fun setAutomaticEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean("enabled", enabled).apply()
+        this.enabled.value = enabled
+    }
 
     private data class Selected(
         val info: AtomicReference<NsdServiceInfo>,
@@ -140,11 +147,15 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         }
     }
 
-    override suspend fun discover(): HouseholdPeerDiscovery.Peer? {
+    override suspend fun discover(): HouseholdPeerDiscovery.Peer? = discoverInternal(true)
+
+    override suspend fun discoverApproved(): HouseholdPeerDiscovery.Peer? = discoverInternal(false)
+
+    private suspend fun discoverInternal(showPicker: Boolean): HouseholdPeerDiscovery.Peer? {
         stopDiscovery()
         return try {
-            withTimeout(45_000) {
-                if (Build.VERSION.SDK_INT >= 37) discoverWithPicker() else discoverLegacy()
+            withTimeout(if (showPicker) 45_000L else 8_000L) {
+                if (Build.VERSION.SDK_INT >= 37) discoverWithPicker(showPicker) else discoverLegacy()
             }
         } catch (e: Throwable) {
             stopDiscovery()
@@ -152,7 +163,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         }
     }
 
-    private suspend fun discoverWithPicker(): HouseholdPeerDiscovery.Peer? {
+    private suspend fun discoverWithPicker(showPicker: Boolean): HouseholdPeerDiscovery.Peer? {
         val found = kotlinx.coroutines.CompletableDeferred<NsdServiceInfo?>()
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) = Unit
@@ -176,7 +187,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         discoveryListener = listener
         try {
             val request = DiscoveryRequest.Builder(HouseholdNsdContract.SERVICE_TYPE)
-                .setFlags(DiscoveryRequest.FLAG_SHOW_PICKER)
+                .setFlags(if (showPicker) DiscoveryRequest.FLAG_SHOW_PICKER else DiscoveryRequest.FLAG_USER_APPROVED_ONLY)
                 .setDisplayNameAttribute(HouseholdNsdContract.TXT_FRIENDLY_NAME)
                 .build()
             nsd.discoverServices(request, app.mainExecutor, listener)

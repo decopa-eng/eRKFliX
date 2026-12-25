@@ -237,6 +237,31 @@ class HouseholdDuplexDeliveryTest {
         }
     }
 
+    @Test fun foregroundSyncRespectsDisabledAndUnpairedStateWithoutDiscovery()=runBlocking {
+        val dir=Files.createTempDirectory("household-foreground-disabled").toFile()
+        try {
+            val state=HouseholdProfiles(profiles=listOf(HouseholdProfile(a,"A")),activeId=a)
+            val store=HouseholdMigratingStore(DuplexLegacyStore(state),{DuplexTestVault()},dir)
+            val enabled=kotlinx.coroutines.flow.MutableStateFlow(false)
+            val discovery=object:dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery {
+                override val automaticEnabled=enabled
+                override fun setAutomaticEnabled(enabledValue:Boolean){enabled.value=enabledValue}
+                override fun hasLocalNetworkPermission()=error("unexpected permission check")
+                override fun localIpv4():String=error("unexpected address")
+                override suspend fun advertise(port:Int,expectedLocalIpv4:String):Unit=error("unexpected advertise")
+                override suspend fun discover():dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery.Peer?=error("unexpected picker")
+                override suspend fun discoverApproved():dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery.Peer?=error("unexpected discovery")
+                override suspend fun openSocket(peer:dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery.Peer):java.net.Socket=error("unexpected socket")
+                override fun stopAdvertising()=Unit
+                override fun stopDiscovery()=Unit
+            }
+            val coordinator=HouseholdForegroundSync(HouseholdPairingController(store),discovery)
+            assertNull(coordinator.runWindow())
+            discovery.setAutomaticEnabled(true)
+            assertNull(coordinator.runWindow())
+        }finally{dir.deleteRecursively()}
+    }
+
     @Test fun nsdContractAcceptsOnlyVersionedEkrvisionPrivateLanServices() {
         fun attrs(name: String = "eRKVISION", version: String = "1") = mapOf(
             HouseholdNsdContract.TXT_FRIENDLY_NAME to name.encodeToByteArray(),

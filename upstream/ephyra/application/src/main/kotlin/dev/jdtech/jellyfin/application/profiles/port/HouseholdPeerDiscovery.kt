@@ -15,6 +15,9 @@ interface HouseholdPeerDiscovery {
         val port: Int,
     )
 
+    /** Installation-local opt-in; defaults to false and contains no peer address or key. */
+    val automaticEnabled: kotlinx.coroutines.flow.StateFlow<Boolean>
+    fun setAutomaticEnabled(enabled: Boolean)
     fun hasLocalNetworkPermission(): Boolean
     /** Current private IPv4 of the active household Wi-Fi/Ethernet network. */
     fun localIpv4(): String
@@ -22,6 +25,8 @@ interface HouseholdPeerDiscovery {
     suspend fun advertise(port: Int, expectedLocalIpv4: String)
     /** API 37+ displays the system picker; older Android uses DNS-SD browse/resolve. */
     suspend fun discover(): Peer?
+    /** Never displays a picker; Android 37+ only uses previously approved services. */
+    suspend fun discoverApproved(): Peer?
     /** Opens a socket on the exact Network attached to the picker-approved service. */
     suspend fun openSocket(peer: Peer): Socket
     fun stopAdvertising()
