@@ -8,7 +8,7 @@ jobs:
   component:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/manual-zip-srt-integration'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 65
     steps:
       - name: Fetch exact candidate source
         run: |
@@ -46,11 +46,53 @@ jobs:
           assert int(s.attrib['tests'])==5 and all(int(s.attrib.get(k,0))==0 for k in ('failures','errors','skipped'))
           print('PASS actual player module ZIP/SRT component tests=5')
           PY
+      - name: Assemble actual player library instrumentation
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot pinned disposable Android API35
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 50986e5f52bb5bf27ea9e980333eb462a756e294
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "50986e5f52bb5bf27ea9e980333eb462a756e294"
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-zip-srt-app
+      - name: Verify actual content resolver and private application cache
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          mkdir -p ../../../evidence
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 180 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.archive.AndroidZipSubtitleImportInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/zip-content-uri.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("../../../evidence/zip-content-uri.txt").read_text()
+          expected={"actualContentUriExplicitSelectionAndCleanup","actualContentUriDismissedSelectionAndRetry","rejectsNonContentUriBeforeSelection"}
+          assert set(re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s))==expected
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*3
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          print("PASS actual Android content URI ZIP SRT checks=3")
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: timeout 10 adb emu kill || true
       - name: Preserve exact test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: manual-zip-srt-component-results
-          path: project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/TEST-*.xml
+          path: |
+            project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/TEST-*.xml
+            evidence/zip-content-uri.txt
           retention-days: 3
           if-no-files-found: warn
