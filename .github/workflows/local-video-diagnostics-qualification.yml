@@ -12,13 +12,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      SOURCE_SHA: 8808d896f73806d937aeb790b78c584d05f7beca
+      SOURCE_SHA: 3e829830c541c47bec9a166d24fd678692bf3e28
     steps:
       - name: Fetch exact playback candidate
         run: |
           set -euo pipefail
           git init project
-          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project fetch --depth=3 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           git -C project checkout --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
       - name: Restore existing Gradle dependency cache
@@ -28,12 +28,14 @@ jobs:
           key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
-      - name: Verify exact three-path diagnostics delta
+      - name: Verify exact two-commit three-path diagnostics delta
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "64fa8b0e9b6bedd1cdd820abbfa62f49b6bfe5c9"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          test "$(git rev-parse HEAD^)" = "8808d896f73806d937aeb790b78c584d05f7beca"
+          test "$(git rev-parse HEAD^^)" = "64fa8b0e9b6bedd1cdd820abbfa62f49b6bfe5c9"
+          test "$(git diff --name-only HEAD^ HEAD)" = "upstream/ephyra/core/src/test/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoDiagnosticsTest.kt"
+          git diff --name-only HEAD^^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
           cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
           upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalVideoDiagnostics.kt
           upstream/ephyra/core/src/main/res/values/strings_erkvision_household.xml
@@ -73,7 +75,7 @@ jobs:
           print("PASS Core total",len(cases),"architecture",len(arch))
           PY
           git diff --exit-code -- docs/architecture
-      - name: Preserve exact geometry regression evidence
+      - name: Preserve exact diagnostics regression evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
