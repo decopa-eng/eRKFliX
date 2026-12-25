@@ -3,6 +3,7 @@ package dev.jdtech.jellyfin.domain.catalog.rule
 import dev.jdtech.jellyfin.domain.common.model.ItemId
 import dev.jdtech.jellyfin.domain.common.model.ServerId
 import dev.jdtech.jellyfin.domain.common.model.UserId
+import java.text.Normalizer
 
 /** Account identity is explicit: an item ID or user name alone is not a scope. */
 data class SuggestionAccount(val serverId: ServerId, val userId: UserId) {
@@ -32,7 +33,9 @@ object PersonalSuggestionRanker {
 
     private fun normalized(genres: List<String>): Set<String> = genres.asSequence()
         .take(MAX_GENRES)
-        .map { it.trim().lowercase().replace('\u0131', 'i').replace("\u0307", "") }
+        .filter { it.length <= 320 && it.none { c -> c.isISOControl() || Character.getType(c) == Character.FORMAT.toInt() } }
+        .map { Normalizer.normalize(it.trim(), Normalizer.Form.NFC).lowercase()
+            .replace('\u0131', 'i').replace("\u0307", "") }
         .filter { it.isNotEmpty() && it.length <= 80 }
         .toSet()
 
@@ -48,11 +51,15 @@ object PersonalSuggestionRanker {
         // Each item contributes at most once; duplicate metadata must not amplify a taste.
         val own = evidence.filter { it.account == account && it.itemId.value.isNotBlank() }
         for (records in own.groupBy { it.itemId }.values) {
-            val representative = records.first()
             val weight = (if (records.any { it.favorite }) 3 else 0) +
                 (if (records.any { it.watched }) 1 else 0)
             if (weight == 0) continue
-            for (genre in normalized(representative.genres)) {
+            // Contradictory metadata must not depend on the order of server rows.
+            // Empty/invalid rows do not invent preferences. Only genres shared
+            // by every nonempty valid record contribute once per item.
+            val sets = records.map { normalized(it.genres) }.filter { it.isNotEmpty() }
+            val agreed = sets.reduceOrNull { left, right -> left intersect right }.orEmpty()
+            for (genre in agreed) {
                 weights[genre] = (weights[genre] ?: 0) + weight
             }
         }

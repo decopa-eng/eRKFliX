@@ -70,4 +70,43 @@ class PersonalSuggestionRankerTest {
             rank(List(201) { favorite })
         }
     }
+
+    @Test
+    fun contradictoryDuplicateGenresAreOrderIndependent() {
+        val conflict = favorite.copy(genres = listOf("Comedy"))
+        assertEquals(candidates.map { it.itemId }, rank(listOf(favorite, conflict)))
+        assertEquals(rank(listOf(favorite, conflict)), rank(listOf(conflict, favorite)))
+        val overlap = favorite.copy(genres = listOf("Comedy", "Sci-fi"))
+        assertEquals(rank(listOf(favorite)), rank(listOf(overlap, favorite)))
+        assertEquals(rank(listOf(favorite)), rank(listOf(favorite, overlap)))
+    }
+
+    @Test
+    fun missingDuplicateMetadataCannotEraseValidGenre() {
+        val missing = favorite.copy(genres = emptyList())
+        assertEquals(rank(listOf(favorite)), rank(listOf(missing, favorite)))
+        assertEquals(rank(listOf(favorite)), rank(listOf(favorite, missing)))
+    }
+
+    @Test
+    fun unicodeCanonicalGenreFormsMatchAndControlValuesAreRejected() {
+        val items = listOf(
+            SuggestionCandidate(account, "neutral".toItemId(), listOf("Drama")),
+            SuggestionCandidate(account, "target".toItemId(), listOf("Bilim Kurgu Öykü")),
+        )
+        val result = PersonalSuggestionRanker.rank(account,
+            listOf(favorite.copy(genres = listOf("Bilim Kurgu O\u0308yku\u0308"))), items)
+        assertEquals(items.reversed().map { it.itemId }, result)
+        assertEquals(candidates.map { it.itemId }, rank(listOf(
+            favorite.copy(genres = listOf("\u202eSci-fi", "Sci-fi\u0000", " ".repeat(321)+"Sci-fi")))))
+    }
+
+    @Test
+    fun metadataAndCandidateLimitsDoNotInventNewContent() {
+        val oversized = List(32) { "" } + "Sci-fi"
+        assertEquals(candidates.map { it.itemId }, rank(listOf(favorite.copy(genres = oversized))))
+        val ranked = rank(listOf(favorite, watched))
+        assertEquals(candidates.map { it.itemId }.toSet(), ranked.toSet())
+        assertEquals(candidates.size, ranked.size)
+    }
 }
