@@ -1,0 +1,21 @@
+package dev.decopa.erkvision.fixture;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+
+/** Fixed test recipient, fixed document, shell DUMP-protected manifest receiver. */
+public final class GrantControlReceiver extends BroadcastReceiver {
+    @Override public void onReceive(Context context,Intent intent){
+        Uri uri=DocumentsContract.buildDocumentUri(FixtureDocumentsProvider.AUTHORITY,FixtureDocumentsProvider.DOC);
+        String recipient="dev.jdtech.jellyfin.player.local.test";
+        int mode=Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        if("dev.decopa.erkvision.fixture.GRANT".equals(intent.getAction())){
+            context.grantUriPermission(recipient,uri,mode);
+        }else if("dev.decopa.erkvision.fixture.REVOKE".equals(intent.getAction())){
+            context.revokeUriPermission(recipient,uri,mode);
+        }else{setResultCode(0);return;}
+        setResultCode(1);
+    }
+}
