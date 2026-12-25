@@ -39,8 +39,20 @@ class FileLocalMetadataBindings(
 
     private fun load(): Map<LocalMetadataScope, MetadataId> {
         if (Files.notExists(file.toPath())) return emptyMap()
-        val bytes = file.inputStream().use { it.readNBytes(MAX_BYTES + 1) }
-        check(bytes.size <= MAX_BYTES) { "Metadata binding storage limit exceeded" }
+        // Avoid InputStream.readNBytes(int), unavailable on older Android releases.
+        val bytes = file.inputStream().use { input ->
+            val output = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                check(read > 0 && read <= MAX_BYTES - output.size()) {
+                    "Metadata binding storage limit exceeded"
+                }
+                output.write(buffer, 0, read)
+            }
+            output.toByteArray()
+        }
         val snapshot = Json.decodeFromString<Snapshot>(bytes.decodeToString(throwOnInvalidSequence = true))
         check(snapshot.version == 1 && snapshot.entries.size <= MAX_ENTRIES)
         val entries = snapshot.entries.associate { it.scope() to it.metadata() }
