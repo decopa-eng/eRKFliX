@@ -1,5 +1,8 @@
 name: Integrated phone-emulator-smoke regression
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/integrated-phone-emulator-smoke.yml']
   workflow_run:
     workflows: ['Experimental duplex-enabled integrated preview']
     types: [completed]
@@ -12,12 +15,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   profiles:
-    if: github.repository == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51704483168 && github.event.workflow_run.head_sha == 'c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b'
+    if: github.repository == 'decopa-eng/eRKVision' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.id == 51704483168 && github.event.workflow_run.head_sha == 'c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b'))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       ANDROID_SERIAL: emulator-5554
-      SOURCE_RUN: ${{ github.event.workflow_run.id }}
+      SOURCE_RUN: '51704483168'
       SOURCE_SHA: c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b
     steps:
       - name: Fetch trusted test harness from default branch

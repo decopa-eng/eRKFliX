@@ -1,183 +1,50 @@
-// Research-only model; not production behavior or security implementation.
-function decide(x) {
-  // Research-only decision model, not production parser/ranker.
-  if (x.network && (!x.operatorApproved || !x.userOptIn)) return "BLOCK_NETWORK";
-  if (x.denied || x.rateLimited) return "STOP_PROVIDER";
-  if (x.unsafe || x.invalid || x.unsupported) return "REJECT";
-  if (x.identity === "mismatch" || x.episode === "mismatch" || x.language === "mismatch") return "REJECT";
-  if (x.staleSession || x.profileLocked) return "DISCARD";
-  if (x.identity !== "exact" || x.episode === "unknown" || x.language !== "tr" || x.ambiguous || x.partial || x.encodingAmbiguous) return "REVIEW";
-  if (!x.timingVerified || !x.releaseVerified) return "REVIEW";
-  if (!x.userAllowsAutoAttach) return "REVIEW";
+// Research-only design consistency model. Not production authorization or archive handling.
+function decide(x){
+  // Research-only contract. No network, extraction, or playback side effects.
+  if(!x || typeof x!=="object" || !["local","provider"].includes(x.source))return "REJECT";
+  if(x.sessionCurrent!==true || x.profileAuthorized!==true)return "DISCARD";
+  if(x.source==="provider"){
+    if(x.operatorApproved!==true || x.contentPermitted!==true || x.userOptIn!==true || x.originApproved!==true)return "BLOCK_NETWORK";
+    if(x.providerStatus!=="ready")return "STOP_PROVIDER";
+  }
+  if(x.archiveSafe!==true || x.formatValid!==true || x.integrityVerified!==true || x.contentPermitted!==true)return "REJECT";
+  if(!["movie","episode"].includes(x.mediaType))return "REVIEW";
+  if(x.identity==="mismatch" || x.episode==="mismatch" || x.language==="mismatch")return "REJECT";
+  if(x.identity!=="exact" || x.language!=="tr" || x.completeness!=="full")return "REVIEW";
+  if(x.mediaType==="movie"?x.episode!=="not_applicable":x.episode!=="exact")return "REVIEW";
+  if(x.unambiguous!==true || x.encodingVerified!==true || x.releaseVerified!==true || x.timingVerified!==true)return "REVIEW";
+  if(x.userAllowsAutoAttach!==true || x.playbackCanAttach!==true)return "REVIEW";
   return "ELIGIBLE_AUTO_ATTACH";
 }
-const base={"network":false,"identity":"exact","episode":"exact","language":"tr","releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true};
-const rows=[
-  [
-    "exact verified local",
-    {},
-    "ELIGIBLE_AUTO_ATTACH"
-  ],
-  [
-    "operator unknown",
-    {
-      "network": true,
-      "userOptIn": true
-    },
-    "BLOCK_NETWORK"
-  ],
-  [
-    "user opt-out",
-    {
-      "network": true,
-      "operatorApproved": true
-    },
-    "BLOCK_NETWORK"
-  ],
-  [
-    "approved network",
-    {
-      "network": true,
-      "operatorApproved": true,
-      "userOptIn": true
-    },
-    "ELIGIBLE_AUTO_ATTACH"
-  ],
-  [
-    "denial",
-    {
-      "network": true,
-      "operatorApproved": true,
-      "userOptIn": true,
-      "denied": true
-    },
-    "STOP_PROVIDER"
-  ],
-  [
-    "rate limit",
-    {
-      "network": true,
-      "operatorApproved": true,
-      "userOptIn": true,
-      "rateLimited": true
-    },
-    "STOP_PROVIDER"
-  ],
-  [
-    "wrong film",
-    {
-      "identity": "mismatch"
-    },
-    "REJECT"
-  ],
-  [
-    "wrong episode",
-    {
-      "episode": "mismatch"
-    },
-    "REJECT"
-  ],
-  [
-    "unknown episode",
-    {
-      "episode": "unknown"
-    },
-    "REVIEW"
-  ],
-  [
-    "unknown local title",
-    {
-      "identity": "unknown"
-    },
-    "REVIEW"
-  ],
-  [
-    "forced only",
-    {
-      "partial": true
-    },
-    "REVIEW"
-  ],
-  [
-    "wrong language",
-    {
-      "language": "mismatch"
-    },
-    "REJECT"
-  ],
-  [
-    "uncertain encoding",
-    {
-      "encodingAmbiguous": true
-    },
-    "REVIEW"
-  ],
-  [
-    "two candidates",
-    {
-      "ambiguous": true
-    },
-    "REVIEW"
-  ],
-  [
-    "FPS only",
-    {
-      "timingVerified": false
-    },
-    "REVIEW"
-  ],
-  [
-    "release uncertain",
-    {
-      "releaseVerified": false
-    },
-    "REVIEW"
-  ],
-  [
-    "unsafe archive",
-    {
-      "unsafe": true
-    },
-    "REJECT"
-  ],
-  [
-    "invalid CRC",
-    {
-      "invalid": true
-    },
-    "REJECT"
-  ],
-  [
-    "unsupported RAR",
-    {
-      "unsupported": true
-    },
-    "REJECT"
-  ],
-  [
-    "stale playback",
-    {
-      "staleSession": true
-    },
-    "DISCARD"
-  ],
-  [
-    "locked profile",
-    {
-      "profileLocked": true
-    },
-    "DISCARD"
-  ],
-  [
-    "manual selection mode",
-    {
-      "userAllowsAutoAttach": false
-    },
-    "REVIEW"
-  ]
-];
-for (const [name,patch,expected] of rows) {
- const actual=decide({...base,...patch});
- if(actual!==expected) throw new Error(name+": "+actual+" != "+expected);
+const base={"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true};
+const provider={"source":"provider","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true,"operatorApproved":true,"userOptIn":true,"originApproved":true,"providerStatus":"ready"};
+const named=[["local full",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"ELIGIBLE_AUTO_ATTACH"],["authorized provider",{"source":"provider","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true,"operatorApproved":true,"userOptIn":true,"originApproved":true,"providerStatus":"ready"},"ELIGIBLE_AUTO_ATTACH"],["movie",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"movie","identity":"exact","episode":"not_applicable","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"ELIGIBLE_AUTO_ATTACH"],["wrong film",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"mismatch","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REJECT"],["wrong episode",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"mismatch","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REJECT"],["wrong language",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"mismatch","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REJECT"],["movie episode conflict",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"movie","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REVIEW"],["episode not applicable",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"not_applicable","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REVIEW"],["forced",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"forced","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REVIEW"],["SDH preference unknown",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"unknown","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REVIEW"],["provider denied",{"source":"provider","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true,"operatorApproved":true,"userOptIn":true,"originApproved":true,"providerStatus":"denied"},"STOP_PROVIDER"],["provider rate limited",{"source":"provider","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true,"operatorApproved":true,"userOptIn":true,"originApproved":true,"providerStatus":"rate_limited"},"STOP_PROVIDER"],["provider status missing",{"source":"provider","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true,"operatorApproved":true,"userOptIn":true,"originApproved":true},"STOP_PROVIDER"],["unsafe origin",{"source":"provider","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true,"operatorApproved":true,"userOptIn":true,"originApproved":false,"providerStatus":"ready"},"BLOCK_NETWORK"],["no rights",{"source":"provider","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":false,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true,"operatorApproved":true,"userOptIn":true,"originApproved":true,"providerStatus":"ready"},"BLOCK_NETWORK"],["no local rights",{"source":"local","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":false,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REJECT"],["bad source",{"source":"other","sessionCurrent":true,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"REJECT"],["null",null,"REJECT"],["late result",{"source":"local","sessionCurrent":false,"profileAuthorized":true,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"DISCARD"],["locked profile",{"source":"local","sessionCurrent":true,"profileAuthorized":false,"contentPermitted":true,"archiveSafe":true,"formatValid":true,"integrityVerified":true,"mediaType":"episode","identity":"exact","episode":"exact","language":"tr","completeness":"full","unambiguous":true,"encodingVerified":true,"releaseVerified":true,"timingVerified":true,"userAllowsAutoAttach":true,"playbackCanAttach":true},"DISCARD"]];
+const requiredLocal=["sessionCurrent","profileAuthorized","contentPermitted","archiveSafe","formatValid","integrityVerified","mediaType","identity","episode","language","completeness","unambiguous","encodingVerified","releaseVerified","timingVerified","userAllowsAutoAttach","playbackCanAttach"];
+const requiredProvider=["operatorApproved","userOptIn","originApproved","providerStatus"];
+function verify(){
+ let count=0;
+ function check(name,x,want){let got=decide(x);if(got!==want)throw Error(name+": "+got+" != "+want);count++;}
+ for(const [n,x,w] of named)check(n,x,w);
+ // Every required positive input omitted, false, null, or wrong type must not auto attach.
+ for(const [label,fixture,keys] of [["local",base,requiredLocal],["provider",provider,[...requiredLocal,...requiredProvider]]]){
+   for(const k of keys) for(const bad of [undefined,null,false,0,"false",[],{}]){
+     const x={...fixture,[k]:bad};
+     if(decide(x)==="ELIGIBLE_AUTO_ATTACH")throw Error(label+" admitted invalid "+k);
+     count++;
+   }
+ }
+ // Exhaustive combinations of safety/session, network authorization and review flags.
+ const flags=["sessionCurrent","profileAuthorized","contentPermitted","archiveSafe","formatValid","integrityVerified","operatorApproved","userOptIn","originApproved","unambiguous","encodingVerified","releaseVerified","timingVerified","userAllowsAutoAttach","playbackCanAttach"];
+ let admitted=0;
+ for(let mask=0;mask<2**flags.length;mask++){
+   const x={...provider};
+   flags.forEach((k,i)=>x[k]=Boolean(mask&(1<<i)));
+   const actual=decide(x);
+   const all=mask===2**flags.length-1;
+   if((actual==="ELIGIBLE_AUTO_ATTACH")!==all)throw Error("bad combination "+mask);
+   admitted+=Number(actual==="ELIGIBLE_AUTO_ATTACH");count++;
+ }
+ return {count,admitted,combinationCount:2**flags.length};
 }
-console.log("PASS "+rows.length+" synthetic policy cases (design only)");
+const result=verify();
+console.log(JSON.stringify(result));
