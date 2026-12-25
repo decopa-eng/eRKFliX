@@ -1,0 +1,187 @@
+name: Actual native mpv HTTP recovery qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mpv-http-recovery-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-mpv-http-recovery-android
+  cancel-in-progress: false
+jobs:
+  telemetry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    env:
+      SOURCE_SHA: 7d81d62d6474bd0eaa903255ed163ad6a1f48994
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact candidate and trusted harness
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 9cc861110b4b85dad01bdb04239485053b665f22
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 9cc861110b4b85dad01bdb04239485053b665f22
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Verify exact one-path native test delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "4cea5c8d103d4224e70cf953bc80628e43a5db30"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
+          upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/MpvHttpRecoveryInstrumentedTest.kt
+          PATHS
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
+      - name: Generate bounded synthetic PCM and isolated HTTP fault server
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 - <<'PY'
+          import wave,struct,math,os
+          from pathlib import Path
+          p=Path(os.environ["RUNNER_TEMP"])/"native-recovery.wav"
+          with wave.open(str(p),"wb") as w:
+              w.setnchannels(1)
+              w.setsampwidth(2)
+              w.setframerate(16000)
+              w.writeframes(b"".join(struct.pack("<h",int(4000*math.sin(2*math.pi*440*i/16000))) for i in range(16*16000)))
+          with wave.open(str(p),"rb") as w:
+              assert (w.getnchannels(),w.getsampwidth(),w.getframerate(),w.getnframes())==(1,2,16000,256000)
+          PY
+          sha256sum "$RUNNER_TEMP/native-recovery.wav" > evidence/fixture.sha256
+          cat > "$RUNNER_TEMP/native-recovery-server.py" <<'PY'
+          import os,re,subprocess
+          from pathlib import Path
+          from http.server import HTTPServer,BaseHTTPRequestHandler
+          data=(Path(os.environ["RUNNER_TEMP"])/"native-recovery.wav").read_bytes()
+          phase="initial"
+          denied=False
+          class Handler(BaseHTTPRequestHandler):
+              def reply(self,status,body=b"",headers=()):
+                  self.send_response(status)
+                  self.send_header("Content-Length",str(len(body)))
+                  self.send_header("Connection","close")
+                  for name,value in headers: self.send_header(name,value)
+                  self.end_headers()
+                  try: self.wfile.write(body)
+                  except (BrokenPipeError,ConnectionResetError): pass
+              def do_GET(self):
+                  global phase,denied
+                  if self.path=="/enable-denial" and phase=="initial":
+                      subprocess.run(["adb","reverse","tcp:18766","tcp:18765"],check=True,timeout=10)
+                      phase="deny"
+                      self.reply(200)
+                  elif self.path=="/allow" and phase=="deny" and denied:
+                      phase="allow"
+                      self.reply(200)
+                  elif self.path=="/media.wav" and phase=="deny":
+                      denied=True
+                      self.reply(403)
+                  elif self.path=="/media.wav" and phase=="allow":
+                      value=self.headers.get("Range")
+                      if value:
+                          m=re.fullmatch(r"bytes=(\d+)-(\d*)",value)
+                          if not m:
+                              self.reply(416); return
+                          start=int(m[1]); end=min(int(m[2]) if m[2] else len(data)-1,len(data)-1)
+                          if not 0<=start<=end:
+                              self.reply(416); return
+                          self.reply(206,data[start:end+1],[("Content-Type","audio/wav"),("Accept-Ranges","bytes"),("Content-Range",f"bytes {start}-{end}/{len(data)}")])
+                      else:
+                          self.reply(200,data,[("Content-Type","audio/wav"),("Accept-Ranges","bytes")])
+                  else:
+                      self.reply(404)
+          HTTPServer(("127.0.0.1",18765),Handler).serve_forever()
+          PY
+          python3 -m py_compile "$RUNNER_TEMP/native-recovery-server.py"
+      - name: Assemble exact Android instrumentation APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-mpv-http-recovery
+      - name: Require actual native connection failure, explicit denial and manual recovery
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          # A dedicated host loopback server, exposed only through the disposable emulator.
+          adb reverse --remove tcp:18766 || true
+          if adb reverse --list | grep -F "tcp:18766 "; then exit 1; fi
+          python3 -u "$RUNNER_TEMP/native-recovery-server.py" > ../../../evidence/http-server.txt 2>&1 &
+          server=$!
+          trap 'adb reverse --remove tcp:18766 || true; adb reverse --remove tcp:18765 || true; kill "$server" 2>/dev/null || true' EXIT
+          python3 - <<'PY'
+          import socket,time
+          for _ in range(50):
+              try:
+                  with socket.create_connection(("127.0.0.1",18765),timeout=1): pass
+                  break
+              except OSError:
+                  time.sleep(0.2)
+          else:
+              raise SystemExit("Loopback fixture unavailable")
+          PY
+          adb reverse tcp:18765 tcp:18765
+          adb reverse --list | grep -F 'tcp:18765 tcp:18765'
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 330 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.MpvHttpRecoveryInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/runtime.txt
+          adb logcat -d -s eRKVISION.MpvHttpFixture:I '*:S' > ../../../evidence/telemetry.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"runtime.txt").read_text()
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualNativeConnectionFailureDenialAndManualRecovery"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          t=(p/"telemetry.txt").read_text()
+          for marker in ("PASS actual native connection failure","PASS actual native HTTP denial ends domain retry","PASS manual native retry preserves item and paused state then advances"):
+              assert t.count(marker)==1,marker
+          rows=re.findall(r'"GET (/[^ ]+) HTTP/1[.][01]" (\d{3}) ',(p/"http-server.txt").read_text())
+          assert rows and rows[0]==("/enable-denial","200")
+          allow=rows.index(("/allow","200"))
+          assert allow>=2 and all(row==("/media.wav","403") for row in rows[1:allow])
+          assert rows[allow+1:] and all(path=="/media.wav" and code in ("200","206") for path,code in rows[allow+1:])
+          print("PASS actual native transport fault, HTTP denial, domain stop and manual recovery")
+          PY
+      - name: Preserve crash diagnostics and stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
+          timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
+          adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
+          adb emu kill || true
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mpv-http-recovery-android-evidence
+          path: evidence/
+          retention-days: 3
