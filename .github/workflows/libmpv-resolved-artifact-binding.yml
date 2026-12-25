@@ -42,6 +42,9 @@ jobs:
           mkdir -p ../../../evidence
           cat > "$RUNNER_TEMP/bind-libmpv.gradle" <<'GROOVY'
           gradle.projectsEvaluated {
+              // Init scripts also run for buildSrc and included builds. Register only
+              // in the intended Android root; explicit task paths fail if absent.
+              if (gradle.rootProject.name != 'findroid' || gradle.parent != null) return
               [':app:phone', ':app:tv'].each { path ->
                   def p = gradle.rootProject.project(path)
                   p.tasks.register('verifyExactLibmpvArtifact') {
@@ -69,7 +72,7 @@ jobs:
               }
           }
           GROOVY
-          ./gradlew --no-daemon --console=plain -I "$RUNNER_TEMP/bind-libmpv.gradle" :app:phone:verifyExactLibmpvArtifact :app:tv:verifyExactLibmpvArtifact | tee ../../../evidence/resolved.txt
+          ./gradlew --no-daemon --no-configuration-cache --console=plain -I "$RUNNER_TEMP/bind-libmpv.gradle" :app:phone:verifyExactLibmpvArtifact :app:tv:verifyExactLibmpvArtifact | tee ../../../evidence/resolved.txt
           for role in phone tv; do
             test "$(grep -Fc "PASS resolved :app:$role io.github.midasvo:libmpv:1.5.1 bytes=53145373 sha256=2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da" ../../../evidence/resolved.txt)" -eq 1
           done
