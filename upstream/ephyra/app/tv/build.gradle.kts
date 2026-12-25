@@ -182,6 +182,7 @@ dependencies {
     implementation(projects.data)
     // CE (#965): the adapters over the device (codec probe, connectivity).
     implementation(projects.device)
+    implementation(projects.metadata.tmdb)
     implementation(projects.domain)
     implementation(projects.http)
     implementation(projects.setup)

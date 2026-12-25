@@ -70,6 +70,13 @@ class DataDependencyTest {
         )
     }
 
+    @Test
+    fun `R9 only the apps depend on the TMDB adapter`() {
+        val dependents = dependentsOf(ProjectTree.moduleBuildFiles.mapValues { it.value.readText() },
+            BuildFileDependencies.markerOf("metadata/tmdb"))
+        assertEquals(APP_MODULES, dependents)
+    }
+
     /** The rule reads what it is meant to, however a dependency is written. */
     @Test
     fun `R9 counts every production configuration and no test one`() {
