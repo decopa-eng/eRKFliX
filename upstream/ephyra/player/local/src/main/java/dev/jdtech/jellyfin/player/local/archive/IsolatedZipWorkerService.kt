@@ -30,7 +30,7 @@ import java.util.function.BooleanSupplier
  * descriptors and a bounded operation. No URI, app-private path, provider
  * credentials, profile, network access or large Binder payloads.
  *
- * NOT YET connected to AndroidZipSubtitleImport. The host must own staging,
+ * Connected through IsolatedZipImport. The host must own staging,
  * validate output, hold leases, confirm Binder death on abort, and implement
  * cancellation of provider descriptor acquisition separately.
  */
@@ -178,8 +178,8 @@ class IsolatedZipWorkerService : Service() {
                 ParcelFileDescriptor.AutoCloseOutputStream(task.output).use { output ->
                     val sourceStat = Os.fstat(input.fd)
                     val destinationStat = Os.fstat(output.fd)
-                    val sourceFlags = Os.fcntlInt(input.fd, OsConstants.F_GETFL, 0)
-                    val destinationFlags = Os.fcntlInt(output.fd, OsConstants.F_GETFL, 0)
+                    val sourceFlags = ZipDescriptorAccess.flags(task.input)
+                    val destinationFlags = ZipDescriptorAccess.flags(task.output)
                     require(sourceFlags and OsConstants.O_ACCMODE == OsConstants.O_RDONLY)
                     require(destinationFlags and OsConstants.O_ACCMODE == OsConstants.O_WRONLY)
                     require(OsConstants.S_ISREG(destinationStat.st_mode) && destinationStat.st_size == 0L)

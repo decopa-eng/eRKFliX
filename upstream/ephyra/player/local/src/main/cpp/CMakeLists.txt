@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(erkvision_zip_fd LANGUAGES C)
+add_library(erkvision_zip_fd SHARED zip_fd.c)
+target_compile_features(erkvision_zip_fd PRIVATE c_std_11)
+target_compile_options(erkvision_zip_fd PRIVATE -Wall -Wextra -Werror)
+target_link_options(erkvision_zip_fd PRIVATE "-Wl,-z,relro,-z,now" "-Wl,-z,max-page-size=16384")

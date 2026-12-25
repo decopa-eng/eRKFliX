@@ -12,6 +12,14 @@ android {
     compileSdk = Versions.COMPILE_SDK
     compileSdkMinor = Versions.COMPILE_SDK_MINOR
     buildToolsVersion = Versions.BUILD_TOOLS
+    // Keep a minimal public-NDK F_GETFL adapter for Android API 28/29.
+    ndkVersion = "27.2.12479018"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     defaultConfig {
         minSdk = Versions.MIN_SDK
