@@ -43,10 +43,13 @@ jobs:
           for api, tag, abi in re.findall(r'system-images;android-(\d+);(android-tv|google-tv);(x86_64|x86)(?=\s|\|)', catalog):
               if 28 <= int(api) <= 37:
                   candidates.append((abi == "x86_64", int(api), tag, abi))
+          # The Android 36 google-tv image reached the app ZIP action but no
+          # stock DocumentsUI appeared. Try a distinct official TV image once.
+          candidates = [c for c in candidates if c[1:] != (36, "google-tv", "x86_64")]
           if not candidates:
               print("TV catalog lines:", *[s for s in catalog.splitlines() if "android-tv" in s or "google-tv" in s], sep="\n")
-              raise SystemExit("No compatible Android TV image in SDK catalog")
-          _, api, tag, abi = max(candidates)
+              raise SystemExit("No distinct compatible official TV image; picker remains blocked")
+          _, api, tag, abi = max(candidates, key=lambda c: (c[0], c[2]=="android-tv", c[1]))
           image = f"system-images;android-{api};{tag};{abi}"
           print("Selected:", image)
           with open(os.environ["GITHUB_ENV"], "a") as out:
@@ -108,6 +111,18 @@ jobs:
             adb shell wm size 1080x1920
             adb shell wm density 240
           fi
+      - name: Require actual Android document picker capability
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          for mime in 'video/*' 'application/zip'; do
+            output="$(adb shell cmd package resolve-activity --brief -a android.intent.action.OPEN_DOCUMENT -c android.intent.category.OPENABLE -t "$mime" | tr -d '\r')"
+            printf '%s\n%s\n' "$mime" "$output" | tee -a evidence/picker-resolution.txt
+            grep -Eq '^com\.(android|google\.android)\.documentsui/[^[:space:]]+$' <<< "$output" || {
+              echo "No verified stock DocumentsUI handler for $mime; TV picker acceptance blocked" >&2
+              exit 1
+            }
+          done
       - name: Execute mandatory actual ZIP playback scenarios
         run: |
           set -euo pipefail
