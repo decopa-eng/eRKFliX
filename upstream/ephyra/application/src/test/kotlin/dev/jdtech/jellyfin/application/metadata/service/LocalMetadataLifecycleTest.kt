@@ -77,12 +77,16 @@ class LocalMetadataLifecycleTest {
         val f = Fixture()
         f.bindings.values[f.first] = f.movie
         f.bindings.values[f.second] = f.movie
-        val imported = HouseholdProfiles(profiles = listOf(HouseholdProfile("one", "Restored")),
+        val unrelated = LocalMetadataScope("three", f.media)
+        f.bindings.values[unrelated] = f.movie
+        val imported = HouseholdProfiles(
+            profiles = listOf(HouseholdProfile("one", "Restored"), HouseholdProfile("two", "Second")),
             activeId = "one", viewing = listOf(HouseholdViewingState("one", f.media, 12)))
         f.service.restoreEmptyHousehold(HouseholdBackup.encode(imported))
-        assertEquals(listOf(setOf("one")), f.bindings.removed)
+        assertEquals(listOf(setOf("one", "two")), f.bindings.removed)
         assertNull(f.bindings.find(f.first))
-        assertEquals(f.movie, f.bindings.find(f.second))
+        assertNull(f.bindings.find(f.second))
+        assertEquals(f.movie, f.bindings.find(unrelated))
         assertEquals(imported, f.service.snapshot())
     }
 
