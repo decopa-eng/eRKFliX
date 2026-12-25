@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 88, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 89, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -295,3 +295,7 @@ Exact 51769338183 completed FAILURE after successful Gradle test task and 75 arc
 ## Revision 88 — dual-app compilation success and expanded TMDB detail candidate — 2026-12-25
 
 Exact 51770358023 SUCCESS: 75 architecture, 479 application, 27 metadata adapter and both app Kotlin compile tasks. Exact profile lifecycle successor 51771013851 mandatory regression and six named persistence checks SUCCESS, compilation active. Distinct TMDB component passes now 52. Guarded TV season/episode read-only capability, explicit backdrop toggle and read-only recommendation presentation in c6cdf76d / ca21f10c; exact 51771662094 active, four new targeted scenarios pending. Current attribution/live activation remains closed. No packaged APK, UI screenshot, actual D-pad acceptance, new 16 KiB replay or physical release; previous ZIP runtime and physical blockers unchanged.
+
+## Revision 89 — full expanded UI compilation pass and guarded recovery candidate — 2026-12-25
+
+Exact 51771013851 and 51771662094 completed SUCCESS; latter 75 architecture, 487 application, 27 metadata adapter and both app Kotlin compile tasks, preceding six file persistence cases passed. Distinct component passes 56. Metadata-only corrupt-file recovery candidate 3675d58d611804af8df8c5552c11e0fe4c8cc013, seven new targeted tests, exact qualification 51772713461 in_progress. Explicit destructive confirmation, valid/unknown-format files preserved, expected profile authority and opt-in shutdown, no token or household deletion. No claim of new seven-case success, live API, UI runtime acceptance, product APK or 16 KiB replay. Previous ZIP runtime and physical blockers unchanged.
