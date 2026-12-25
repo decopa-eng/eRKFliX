@@ -12,13 +12,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     env:
-      SOURCE_SHA: 1d9c79c55f1be87ae026250f192b9b9ab3829028
+      SOURCE_SHA: d3c7a998f28de9d343ec636c2abab874cebefffa
     steps:
       - name: Fetch exact playback candidate
         run: |
           set -euo pipefail
           git init project
-          git -C project fetch --depth=3 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project fetch --depth=4 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           git -C project checkout --detach FETCH_HEAD
           test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
       - name: Restore existing Gradle dependency cache
@@ -28,18 +28,20 @@ jobs:
           key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-
-      - name: Verify exact two-commit six-path local display delta
+      - name: Verify exact three-commit seven-path local display delta
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "30b23980121039d36485876e085303f0c680fe54"
-          test "$(git rev-parse HEAD^^)" = "53c9dfe61e7aa77536c3ddf0a36580db03c1a24c"
-          git diff --name-only HEAD^^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          test "$(git rev-parse HEAD^)" = "1d9c79c55f1be87ae026250f192b9b9ab3829028"
+          test "$(git rev-parse HEAD^^)" = "30b23980121039d36485876e085303f0c680fe54"
+          test "$(git rev-parse HEAD^^^)" = "53c9dfe61e7aa77536c3ddf0a36580db03c1a24c"
+          git diff --name-only HEAD^^^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
           cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
           upstream/ephyra/app/tv/src/main/java/dev/jdtech/jellyfin/MainActivity.kt
           upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/HouseholdStartGate.kt
           upstream/ephyra/core/src/main/java/dev/jdtech/jellyfin/core/presentation/household/LocalDocumentPlayback.kt
           upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/domain/LocalDisplaySession.kt
+          upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDisplaySession.kt
           upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/LocalDocumentPlayerFactory.kt
           upstream/ephyra/player/local/src/test/java/dev/jdtech/jellyfin/player/local/domain/LocalDisplaySessionTest.kt
           PATHS
