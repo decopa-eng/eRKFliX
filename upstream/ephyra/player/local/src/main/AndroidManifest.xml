@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Not bound by any UI or production caller until worker qualification. -->
+        <service android:name="dev.jdtech.jellyfin.player.local.archive.IsolatedZipWorkerService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":erkvision_zip_worker" />
+    </application>
+</manifest>

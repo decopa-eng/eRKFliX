@@ -36,6 +36,13 @@ final class SelectedSrt {
                        long runtime,BooleanSupplier cancelled)throws Exception{
         BoundedZip32.checkCancel(cancelled);
         try(BoundedZip32.FileSource source=new BoundedZip32.FileSource(staged)){
+            return read(source,index,expectedName,encoding,runtime,cancelled);
+        }
+    }
+    /** Descriptor-backed immutable source; ownership remains with the worker caller. */
+    static Result read(BoundedZip32.Source source,int index,String expectedName,StrictSrt.Encoding encoding,
+                       long runtime,BooleanSupplier cancelled)throws Exception{
+            BoundedZip32.checkCancel(cancelled);
             List<BoundedZip32.Entry> items=BoundedZip32.inspect(source,cancelled);
             BoundedZip32.require(index>=0&&index<items.size(),"selection");
             BoundedZip32.Entry e=items.get(index);
@@ -53,6 +60,5 @@ final class SelectedSrt {
                 source.length(); // detects length changes only, not same-size mutations
                 return new Result(e.name,normalized,cues);
             }finally{sink.clear();}
-        }
     }
 }
