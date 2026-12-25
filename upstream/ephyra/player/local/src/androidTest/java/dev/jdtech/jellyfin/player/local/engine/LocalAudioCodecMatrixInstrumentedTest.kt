@@ -16,12 +16,14 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.atomic.AtomicLong
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -88,12 +90,20 @@ class LocalAudioCodecMatrixInstrumentedTest {
         Fixture("truehd", "audio/true-hd", "mp4"),
     ), listOf(2), diagnostic = true)
 
-    private fun runMatrix(fixtures: List<Fixture>, channelCounts: List<Int> = listOf(2, 6), diagnostic: Boolean = false) {
+    @Test fun actualTrueHdDecoderBufferBoundary() = runMatrix(listOf(
+        Fixture("truehd", "audio/true-hd", "mka"),
+    ), diagnostic = true, boundaryProbe = true)
+
+    private fun runMatrix(fixtures: List<Fixture>, channelCounts: List<Int> = listOf(2, 6), diagnostic: Boolean = false, boundaryProbe: Boolean = false) {
         val failures = mutableListOf<String>()
         for (fixture in fixtures) for (channels in channelCounts) {
             val id = "${fixture.name}-$channels"
             val file = File.createTempFile("audio-matrix-", ".${fixture.extension}", inst.targetContext.cacheDir)
             var player: ExoPlayer? = null
+            val sinkCalls = AtomicLong()
+            val sinkNonemptyCalls = AtomicLong()
+            val sinkConsumedBytes = AtomicLong()
+            var counters = "queued=-1 rendered=-1 skipped_input=-1 skipped_output=-1"
             try {
                 inst.context.assets.open("audio-matrix/$id.${fixture.extension}").use { input ->
                     file.outputStream().use { input.copyTo(it) }
@@ -103,10 +113,24 @@ class LocalAudioCodecMatrixInstrumentedTest {
                 var advanced = false
                 val factory = object : DefaultRenderersFactory(inst.targetContext) {
                     override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
-                        enableAudioOutputPlaybackParams: Boolean): AudioSink =
-                        DefaultAudioSink.Builder(context)
+                        enableAudioOutputPlaybackParams: Boolean): AudioSink {
+                        val sink = DefaultAudioSink.Builder(context)
                             .setAudioProcessors(arrayOf(TeeAudioProcessor(probe)))
                             .setEnableFloatOutput(false).build()
+                        if (!boundaryProbe) return sink
+                        return object : ForwardingAudioSink(sink) {
+                            override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
+                                val before = buffer.remaining()
+                                sinkCalls.incrementAndGet()
+                                if (before > 0) sinkNonemptyCalls.incrementAndGet()
+                                try {
+                                    return super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
+                                } finally {
+                                    sinkConsumedBytes.addAndGet((before-buffer.remaining()).coerceAtLeast(0).toLong())
+                                }
+                            }
+                        }
+                    }
                 }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 main {
                     player = ExoPlayer.Builder(inst.targetContext, factory).build().apply {
@@ -150,6 +174,10 @@ class LocalAudioCodecMatrixInstrumentedTest {
                             }.map { group.getTrackFormat(it) } }
                         selected = formats.singleOrNull()
                         progress = engine.currentPosition
+                        if (boundaryProbe) engine.audioDecoderCounters?.let {
+                            it.ensureUpdated()
+                            counters = "queued=${it.queuedInputBufferCount} rendered=${it.renderedOutputBufferCount} skipped_input=${it.skippedInputBufferCount} skipped_output=${it.skippedOutputBufferCount}"
+                        }
                         val now = SystemClock.elapsedRealtime()
                         if (diagnostic && now >= nextDiagnostic) {
                             Log.i(TAG, "DIAG state=${engine.playbackState} playing=${engine.isPlaying} advanced=$advanced position=$progress decoder=$decoder selected=${selected?.sampleMimeType} pcm=${probe.snapshot()}")
@@ -183,6 +211,9 @@ class LocalAudioCodecMatrixInstrumentedTest {
                 failures.add(id)
                 Log.e(TAG, "FAIL fixture=$id type=${e.javaClass.simpleName} message=${e.message?.take(400)}", e)
             } finally {
+                if (boundaryProbe) {
+                    Log.i(TAG, "BOUNDARY fixture=$id $counters sink_calls=${sinkCalls.get()} sink_nonempty_calls=${sinkNonemptyCalls.get()} sink_consumed_bytes=${sinkConsumedBytes.get()}")
+                }
                 main { player?.release() }
                 file.delete()
             }
