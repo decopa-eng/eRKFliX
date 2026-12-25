@@ -10,6 +10,9 @@ import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
+import java.nio.file.NoSuchFileException
+import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,9 +52,14 @@ class HouseholdMigratingStore(
         fun bytes()="$pair\n$local\n$peer\n".encodeToByteArray()
     }
     private fun identity():Identity? {
-        if(Files.notExists(marker.toPath()))return null
-        require(marker.isFile && marker.length()==111L)
-        val bytes=marker.inputStream().use{input->
+        val path=marker.toPath()
+        val attrs=try {
+            Files.readAttributes(path,BasicFileAttributes::class.java,NOFOLLOW_LINKS)
+        } catch (_:NoSuchFileException) {
+            return null
+        }
+        require(attrs.isRegularFile && attrs.size()==111L){"Invalid active pairing marker"}
+        val bytes=Files.newInputStream(path,NOFOLLOW_LINKS).use{input->
             val data=ByteArray(111)
             java.io.DataInputStream(input).readFully(data)
             require(input.read()==-1)
@@ -109,7 +117,7 @@ class HouseholdMigratingStore(
         HouseholdPairedSnapshot.seed(before,peer,bindings)
         withContext(io){
             require(root.isDirectory||root.mkdirs())
-            require(Files.notExists(file(id).toPath()))
+            require(Files.notExists(file(id).toPath(),NOFOLLOW_LINKS))
             // Also finish key destruction if the prior scope was revoked by a PIN change
             // or the device stopped between committing revocation and deleting the wire key.
             if(previous!=null) vault.destroyRevoked(previous.pair)
@@ -141,6 +149,7 @@ class HouseholdMigratingStore(
         val pending=Files.createTempFile(root.toPath(),".activation-",".pending")
         try {
             FileOutputStream(pending.toFile()).use{it.write(id.bytes());it.fd.sync()}
+            check(identity()==previous){"Active pairing marker changed before publication"}
             if(previous==null) Files.move(pending,marker.toPath(),StandardCopyOption.ATOMIC_MOVE)
             else Files.move(pending,marker.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING)
             // Same directory force operation already exercised by paired snapshot commits.

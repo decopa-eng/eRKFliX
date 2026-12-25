@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.domain.profiles.model.*
 import java.io.File
+import java.nio.file.Files
+import java.io.RandomAccessFile
 import java.security.KeyStore
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -87,5 +89,73 @@ class HouseholdMigrationInstrumentedTest {
             }
             root.deleteRecursively();wire.fill(0)
         }
+    }
+
+    @Test fun invalidMarkerCannotSelectLegacyOrForeignArchive()=runBlocking {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val root=File(context.noBackupFilesDir,"ci-marker-"+UUID.randomUUID())
+        val legacy=File(root,"profiles.json")
+        val marker=File(root,"paired-active-v1")
+        val foreign=File(root,"foreign-marker")
+        val local=UUID.randomUUID().toString()
+        val state=HouseholdProfiles(profiles=listOf(HouseholdProfile(local,"Local")),activeId=local)
+        var vaultOpened=false
+        fun adapter()=HouseholdMigratingStore(FileHouseholdProfileStore(legacy),
+            {vaultOpened=true;error("Invalid marker must not open vault")},root)
+        suspend fun reject() {
+            val store=adapter()
+            assertTrue(runCatching{store.read()}.isFailure)
+            assertTrue(runCatching{store.update{HouseholdProfiles()}}.isFailure)
+            assertFalse(vaultOpened)
+        }
+        try {
+            adapter().update{state}
+            val before=legacy.readBytes()
+            val identity=List(3){UUID.randomUUID().toString()}.joinToString("\n",postfix="\n")
+            foreign.writeText(identity)
+            Files.createSymbolicLink(marker.toPath(),foreign.toPath())
+            reject()
+            assertTrue(Files.isSymbolicLink(marker.toPath()))
+            assertEquals(identity,foreign.readText())
+            Files.delete(marker.toPath())
+            Files.createSymbolicLink(marker.toPath(),File(root,"absent").toPath())
+            reject()
+            assertTrue(Files.isSymbolicLink(marker.toPath()))
+            Files.delete(marker.toPath())
+            assertTrue(marker.mkdir())
+            reject()
+            assertTrue(marker.delete())
+            marker.writeText("invalid")
+            reject()
+            assertEquals("invalid",marker.readText())
+            assertArrayEquals(before,legacy.readBytes())
+            assertTrue(marker.delete())
+            assertEquals(state,adapter().read())
+        }finally{root.deleteRecursively()}
+    }
+
+    @Test fun actualLegacySnapshotRejectsMalformedBytesAndOversizedFile()=runBlocking {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val root=File(context.noBackupFilesDir,"ci-legacy-"+UUID.randomUUID())
+        val file=File(root,"profiles.json")
+        try {
+            val store=FileHouseholdProfileStore(file)
+            val id=UUID.randomUUID().toString()
+            val state=HouseholdProfiles(profiles=listOf(HouseholdProfile(id,"ZZZZ")),activeId=id)
+            store.update{state}
+            assertEquals(state,FileHouseholdProfileStore(file).read())
+            val bytes=file.readBytes()
+            val offset=bytes.decodeToString().indexOf("ZZZZ")
+            assertTrue(offset>=0)
+            bytes[offset]=0xc0.toByte()
+            file.writeBytes(bytes)
+            assertTrue(runCatching{store.read()}.isFailure)
+            assertTrue(runCatching{store.update{HouseholdProfiles()}}.isFailure)
+            assertArrayEquals(bytes,file.readBytes())
+            RandomAccessFile(file,"rw").use{it.setLength(16L*1024*1024+1)}
+            assertTrue(runCatching{store.read()}.isFailure)
+            assertTrue(runCatching{store.update{HouseholdProfiles()}}.isFailure)
+            assertEquals(16L*1024*1024+1,file.length())
+        }finally{root.deleteRecursively()}
     }
 }
