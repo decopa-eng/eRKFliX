@@ -19,6 +19,7 @@ KNOWN_DEBUG = {
     "afdc828cceca361e6b243197bb76f9e8f91630551561b8931182a18c23b666e8",
     "69f77e3e683f494b0995838de9b7e34b334d34c819a33e78f495a27ca1dc1e10",
     "9dcd426ea89da7ebd0c88d0f99253e324edd24c0bb32751f4e15304cba235dc9",
+    "2587773759441e36641d2e2df5854d2a8de4143521083e5b0cf414cee2bff520",
 }
 ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
 HEX = r"[a-fA-F0-9]{64}"
@@ -157,7 +158,7 @@ class Tests(unittest.TestCase):
                 certificate(value)
 
     def test_every_observed_debug_signer_rejected_even_if_explicitly_selected(self):
-        self.assertEqual(len(KNOWN_DEBUG),4)
+        self.assertEqual(len(KNOWN_DEBUG),5)
         for digest in sorted(KNOWN_DEBUG):
             for value in (digest,digest.upper()):
                 with self.subTest(fingerprint=value):
