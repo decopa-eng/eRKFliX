@@ -51,7 +51,7 @@ class TmdbSessionControllerTest {
         }
     }
 
-    @Test fun savedTokenDoesNotAutomaticallyEnable() = runBlocking {
+    @Test fun savedTokenDoesNotAutomaticallyEnable(): Unit = runBlocking {
         val f = Fixture(); f.init(); f.token = "saved-token"
         assertEquals(TmdbSessionController.State.DISABLED, f.controller.state.value)
         assertFailsWith<IllegalStateException> { f.service.open(f.scope) }
@@ -62,7 +62,7 @@ class TmdbSessionControllerTest {
         assertEquals(0, f.writes)
     }
 
-    @Test fun missingAttributionPreventsProvisionAndNetworkAdmission() = runBlocking {
+    @Test fun missingAttributionPreventsProvisionAndNetworkAdmission(): Unit = runBlocking {
         val f = Fixture(); f.init(); f.attribution = false
         assertFailsWith<IllegalStateException> { f.controller.activate("synthetic") }
         assertEquals(0, f.writes)
@@ -70,7 +70,7 @@ class TmdbSessionControllerTest {
         assertFailsWith<IllegalStateException> { f.service.open(f.scope) }
     }
 
-    @Test fun rotateInvalidatesEvenIdenticalTokenAndRevokeCloses() = runBlocking {
+    @Test fun rotateInvalidatesEvenIdenticalTokenAndRevokeCloses(): Unit = runBlocking {
         val f = Fixture(); f.init()
         f.controller.activate("synthetic")
         val old = f.service.open(f.scope)
@@ -85,7 +85,7 @@ class TmdbSessionControllerTest {
         assertEquals(3, f.invalidations)
     }
 
-    @Test fun missingCredentialLeavesAllFeaturesDisabled() = runBlocking {
+    @Test fun missingCredentialLeavesAllFeaturesDisabled(): Unit = runBlocking {
         val f = Fixture(); f.init()
         assertFailsWith<IllegalStateException> { f.controller.activate() }
         assertEquals(TmdbSessionController.State.DISABLED, f.controller.state.value)
@@ -93,7 +93,7 @@ class TmdbSessionControllerTest {
         assertFailsWith<IllegalStateException> { f.service.open(f.scope) }
     }
 
-    @Test fun cleanupFailureStillRevokesAndRequiresExplicitRecovery() = runBlocking {
+    @Test fun cleanupFailureStillRevokesAndRequiresExplicitRecovery(): Unit = runBlocking {
         val f = Fixture(); f.init(); f.controller.activate("synthetic")
         f.failArtwork = true
         assertFailsWith<IllegalStateException> { f.controller.revoke() }

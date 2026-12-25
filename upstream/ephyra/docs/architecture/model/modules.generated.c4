@@ -100,6 +100,7 @@ model {
     appPhone -> domain
     appPhone -> downloads
     appPhone -> http
+    appPhone -> metadataTmdb
     appPhone -> modesFilm
     appPhone -> playerCast
     appPhone -> playerCore
@@ -114,6 +115,7 @@ model {
     appTv -> device
     appTv -> domain
     appTv -> http
+    appTv -> metadataTmdb
     appTv -> modesFilm
     appTv -> playerCore
     appTv -> playerLocal

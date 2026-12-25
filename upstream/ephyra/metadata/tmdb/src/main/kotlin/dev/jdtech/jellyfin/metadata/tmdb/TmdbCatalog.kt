@@ -3,6 +3,8 @@ package dev.jdtech.jellyfin.metadata.tmdb
 import dev.jdtech.jellyfin.domain.metadata.model.*
 import dev.jdtech.jellyfin.domain.metadata.port.MetadataCatalog
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.*
@@ -61,12 +63,12 @@ class TmdbCatalog(
         }
     }
 
-    private suspend fun <T> operation(block: suspend (Session) -> T): T {
+    private suspend fun <T> operation(block: suspend (Session) -> T): T = withContext(Dispatchers.IO) {
         val session = session()
         val result = block(session)
         currentCoroutineContext().ensureActive()
         synchronized(lock) { requireCurrent(session) }
-        return result
+        result
     }
 
     private fun url(vararg path: String): HttpUrl.Builder =
