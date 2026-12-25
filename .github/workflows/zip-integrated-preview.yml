@@ -20,7 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      SOURCE_SHA: 0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9
+      COMPONENT_SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
       QUALIFICATION_RUN: '51754967870'
     steps:
       - name: Require exact successful candidate qualification
@@ -28,7 +29,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$SOURCE_SHA" '.name == "ZIP API28 and API35 descriptor compatibility qualification" and .head_sha == $sha and .head_branch == "qualification/manual-zip-api28-diagnostics" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$COMPONENT_SOURCE_SHA" '.name == "ZIP API28 and API35 descriptor compatibility qualification" and .head_sha == $sha and .head_branch == "qualification/manual-zip-api28-diagnostics" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
           gh api "repos/decopa-eng/eRKVision/actions/runs/51750098807" | jq -e '.name == "Isolated ZIP external document acquisition qualification" and .head_sha == "9d6e120ee50711a14e8844e1ba5980fd14652e63" and .head_branch == "qualification/manual-zip-isolated-document-acquisition" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
           gh api "repos/decopa-eng/eRKVision/actions/runs/51749872491" | jq -e '.name == "Manual ZIP SRT combined isolation and recovery qualification" and .head_sha == "9f67568259ef0bc6f1ebb1c79d64815a822da740" and .head_branch == "development/manual-zip-combined" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
           gh api "repos/decopa-eng/eRKVision/actions/runs/51756709988" | jq -e '.name == "ZIP exact descriptor API29 and APK ABI qualification" and .path == ".github/workflows/zip-descriptor-api29.yml" and .head_sha == "4f7784548f348e84f627a4e4184ef1865e69e8f3" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
@@ -39,9 +40,28 @@ jobs:
           set -euo pipefail
           git init project
           cd project
-          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse HEAD^)" = "$COMPONENT_SOURCE_SHA"
+          diff -u <(printf '%s\n' upstream/ephyra/app/{phone,tv}/src/main/java/dev/jdtech/jellyfin/BaseApplication.kt) <(git diff --name-only "$COMPONENT_SOURCE_SHA" "$SOURCE_SHA")
+          python3 - <<'PY'
+          import pathlib, subprocess, os
+          baseline = os.environ["COMPONENT_SOURCE_SHA"]
+          for target in ("phone", "tv"):
+              path = f"upstream/ephyra/app/{target}/src/main/java/dev/jdtech/jellyfin/BaseApplication.kt"
+              old = subprocess.check_output(["git","show",f"{baseline}:{path}"], text=True)
+              expected = old.replace("import android.app.Application\n", "import android.app.Application\nimport android.os.Process\n").replace(
+                  "    override fun onCreate() {\n        super.onCreate()",
+                  "    override fun onCreate() {\n"
+                  "        // Hilt's generated superclass injects application-wide dependencies\n"
+                  "        // before returning. Isolated archive workers have no app preferences,\n"
+                  "        // database, network or background-work authority. Application.onCreate\n"
+                  "        // is otherwise a no-op; skip the Hilt path only in an OS-isolated process.\n"
+                  "        if (Process.isIsolated()) return\n        super.onCreate()")
+              assert pathlib.Path(path).read_text() == expected, path
+          print("PASS exact isolated startup guards; component source unchanged")
+          PY
           test "$(git hash-object assets/branding/erkvision_beyond_the_screen.png)" = 8f6631bd2db6bdfcf16d40109b7ef60d6b5ddb4a
           test "$(git hash-object assets/branding/platinum_e_orbit_app_icon.png)" = d080f0ac28dd840a83332a6d845845ec9b91aec8
           test "$(git hash-object upstream/ephyra/core/src/main/res/drawable-nodpi/erkvision_adaptive_foreground.png)" = 30305f06697dc2b768dd701d05e0103b6bc4b97f
@@ -339,6 +359,7 @@ jobs:
             echo "$target: $count branded debug APK(s); package, default label, native ABI and alignment verified" >> "$GITHUB_STEP_SUMMARY"
           done
           printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
+          printf '%s\n' "$COMPONENT_SOURCE_SHA" > preview-apks/COMPONENT-SOURCE.txt
           printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51756709988 4f7784548f348e84f627a4e4184ef1865e69e8f3 5bb236d8f30b31b2c587c0496059182048acc1d5' > preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
       - name: Preserve native packaging evidence
