@@ -1,0 +1,34 @@
+name: Subtitle RAR reader research
+on:
+  push:
+    branches: [main]
+    paths: ['tools/subtitle-rar-reader-probe.py', '.github/workflows/subtitle-rar-research.yml']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Fetch exact synthetic probe
+        run: |
+          set -euo pipefail
+          git init research
+          git -C research fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C research checkout --detach FETCH_HEAD
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Observe installed native reader with bounded process
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          python3 --version
+          dpkg-query -W 'libarchive*' || true
+          (ulimit -v 262144; timeout 30 python3 research/tools/subtitle-rar-reader-probe.py) | tee evidence/rar.txt
+          grep -Fx 'PASS positive/truncation gates=4 observations=10' evidence/rar.txt
+      - name: Preserve synthetic evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: rar-reader-research
+          path: evidence/
+          retention-days: 3
