@@ -65,6 +65,7 @@ class LocalAudioCodecMatrixInstrumentedTest {
 
         data class Snapshot(val rate: Int, val channels: Int, val encoding: Int, val frames: Long, val minimumActive: Long)
         @Synchronized fun snapshot() = Snapshot(rate, channels, encoding, frames, active.minOrNull() ?: 0)
+        @Synchronized fun resetObservation() { frames = 0; active.fill(0) }
     }
 
     @Test fun actualStereoAndMultichannelAudioMatrix() = runMatrix(listOf(
@@ -94,7 +95,11 @@ class LocalAudioCodecMatrixInstrumentedTest {
         Fixture("truehd", "audio/true-hd", "mka"),
     ), diagnostic = true, boundaryProbe = true)
 
-    private fun runMatrix(fixtures: List<Fixture>, channelCounts: List<Int> = listOf(2, 6), diagnostic: Boolean = false, boundaryProbe: Boolean = false) {
+    @Test fun actualTrueHdCandidateInitialAndPostSeek() = runMatrix(listOf(
+        Fixture("truehd", "audio/true-hd", "mka"),
+    ), diagnostic = true, boundaryProbe = true, seekProbe = true)
+
+    private fun runMatrix(fixtures: List<Fixture>, channelCounts: List<Int> = listOf(2, 6), diagnostic: Boolean = false, boundaryProbe: Boolean = false, seekProbe: Boolean = false) {
         val failures = mutableListOf<String>()
         for (fixture in fixtures) for (channels in channelCounts) {
             val id = "${fixture.name}-$channels"
@@ -207,6 +212,51 @@ class LocalAudioCodecMatrixInstrumentedTest {
                 check(name.matches(Regex("[A-Za-z0-9._-]{1,128}")))
                 check(fixture.name == "pcm" || decoder != null)
                 Log.i(TAG, "PASS fixture=$id mime=${format.sampleMimeType} source_channels=$channels pcm_channels=${pcm.channels} rate=${pcm.rate} frames=${pcm.frames} min_active=${pcm.minimumActive} progress_ms=$progress decoder=$name")
+                if (seekProbe) {
+                    check(name.startsWith("ffmpegLavc60.3.100-truehd"))
+                    check(pcm.channels == channels)
+                    main {
+                        engine.pause()
+                        advanced = false
+                        engine.seekTo(7_000)
+                    }
+                    val readyDeadline = SystemClock.elapsedRealtime() + 15_000
+                    var ready = false
+                    while (SystemClock.elapsedRealtime() < readyDeadline) {
+                        main {
+                            check(engine.playerError == null)
+                            ready = !engine.playWhenReady && engine.playbackState == Player.STATE_READY &&
+                                kotlin.math.abs(engine.currentPosition - 7_000) <= 250
+                        }
+                        if (ready) break
+                        Thread.sleep(50)
+                    }
+                    check(ready) { "seek did not settle: $id" }
+                    main {
+                        probe.resetObservation()
+                        advanced = false
+                        engine.play()
+                    }
+                    val resumeDeadline = SystemClock.elapsedRealtime() + 20_000
+                    var resumed = false
+                    while (SystemClock.elapsedRealtime() < resumeDeadline) {
+                        main {
+                            check(engine.playerError == null)
+                            progress = engine.currentPosition
+                            resumed = engine.isPlaying && engine.playbackState == Player.STATE_READY &&
+                                engine.currentMediaItem?.mediaId == id && advanced &&
+                                progress >= 9_000 && probe.snapshot().frames >= 48_000
+                        }
+                        if (resumed) break
+                        Thread.sleep(50)
+                    }
+                    check(resumed) { "no fresh PCM and clock after seek: $id ${probe.snapshot()}" }
+                    val post = probe.snapshot()
+                    check(post.rate == 48000 && post.channels == channels &&
+                        post.encoding == C.ENCODING_PCM_16BIT &&
+                        post.frames >= 48_000 && post.minimumActive >= 1_000)
+                    Log.i(TAG, "PASS seek fixture=$id pcm_channels=${post.channels} rate=${post.rate} frames=${post.frames} min_active=${post.minimumActive} progress_ms=$progress")
+                }
             } catch (e: Exception) {
                 failures.add(id)
                 Log.e(TAG, "FAIL fixture=$id type=${e.javaClass.simpleName} message=${e.message?.take(400)}", e)
