@@ -1,0 +1,152 @@
+name: Actual TrueHD decoder and audio sink boundary diagnosis
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-decoder-boundary-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-truehd-decoder-boundary-android
+  cancel-in-progress: false
+jobs:
+  telemetry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    env:
+      SOURCE_SHA: bdb34975712e2012fd83d501a5c14ec4217f5422
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Fetch exact candidate and trusted harness
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 9cc861110b4b85dad01bdb04239485053b665f22
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 9cc861110b4b85dad01bdb04239485053b665f22
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Verify exact one-path decoder boundary diagnostic delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "5b527cf6fa29cfee584814e750980dd054946814"
+          git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
+          printf 'M\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalAudioCodecMatrixInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
+          diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
+      - name: Generate and independently verify stereo and 5.1 TrueHD stimuli
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mkdir -p ../../../evidence player/local/src/androidTest/assets/audio-matrix
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 - <<'PY'
+          import json,subprocess,hashlib,array,sys
+          from pathlib import Path
+          root=Path("player/local/src/androidTest/assets/audio-matrix")
+          codecs={
+              "truehd":("truehd","mka",["-strict","experimental"]),
+          }
+          rows=[]
+          for name,(encoder,extension,options) in codecs.items():
+              for channels in (2,6):
+                  layout="stereo" if channels==2 else "5.1"
+                  # Distinct stable synthetic tones, all channels non-silent.
+                  tones="|".join(f"0.08*sin(2*PI*{60 if channels==6 and i==3 else 220+55*i}*t)" for i in range(channels))
+                  path=root/f"{name}-{channels}.{extension}"
+                  subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-f","lavfi","-i",f"aevalsrc={tones}:s=48000:d=12:c={layout}","-c:a",encoder,*options,"-y",str(path)],check=True)
+                  result=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(path)]))
+                  assert len(result["streams"])==1
+                  stream=result["streams"][0]
+                  assert stream["codec_name"]==name
+                  assert stream["codec_type"]=="audio" and stream["channels"]==channels and int(stream["sample_rate"])==48000
+                  assert abs(float(result["format"]["duration"])-12)<0.2
+                  # Independent host decoder proves fixture activity before Android runs.
+                  raw=subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(path),"-f","s16le","-acodec","pcm_s16le","-"])
+                  pcm=array.array("h",raw)
+                  if sys.byteorder!="little": pcm.byteswap()
+                  assert len(pcm)%channels==0 and len(pcm)//channels>=480000
+                  active=[sum(abs(v)>100 for v in pcm[i::channels]) for i in range(channels)]
+                  assert all(n>=48000 for n in active),(path.name,active)
+                  rows.append(dict(name=path.name,codec=stream["codec_name"],channels=channels,rate=48000,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),host_pcm_active=active,probe=result))
+          assert len(rows)==2
+          Path("../../../evidence/audio-fixtures.json").write_text(json.dumps(rows,indent=2)+"\n")
+          print("PASS two actual TrueHD source fixtures")
+          PY
+      - name: Assemble exact Android instrumentation APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-truehd-decoder-boundary
+      - name: Preserve decoder and sink boundary evidence before strict PCM acceptance
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          adb shell pm list instrumentation | tee ../../../evidence/instrumentation.txt
+          grep -F "instrumentation:$runner" ../../../evidence/instrumentation.txt
+          timeout 600 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.engine.LocalAudioCodecMatrixInstrumentedTest#actualTrueHdDecoderBufferBoundary "$runner" | tr -d '\r' | tee ../../../evidence/runtime.txt
+          adb logcat -d -s eRKVISION.AudioMatrix:I '*:S' > ../../../evidence/window.txt
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"runtime.txt").read_text()
+          t=(p/"window.txt").read_text()
+          print(t)
+          rows=[]
+          for fixture,*values in re.findall(r"BOUNDARY fixture=(truehd-[26]) queued=(-?\d+) rendered=(-?\d+) skipped_input=(-?\d+) skipped_output=(-?\d+) sink_calls=(\d+) sink_nonempty_calls=(\d+) sink_consumed_bytes=(\d+)",t):
+              rows.append(dict(fixture=fixture,**dict(zip(("queued","rendered","skipped_input","skipped_output","sink_calls","sink_nonempty_calls","sink_consumed_bytes"),map(int,values)))))
+          (p/"decoder-boundary.json").write_text(json.dumps({"rows":rows,"limits":"renderer counters and sink consumption, not individual native decoder output or physical receiver observation"},indent=2)+"\n")
+          assert len(rows)==2 and {r["fixture"] for r in rows}=={"truehd-2","truehd-6"}
+          assert all(r["queued"]>=0 and r["rendered"]>=0 and r["skipped_input"]>=0 and r["skipped_output"]>=0 and r["sink_calls"]>=r["sink_nonempty_calls"] for r in rows)
+          control=next(r for r in rows if r["fixture"]=="truehd-6")
+          assert control["queued"]>0 and control["rendered"]>0 and control["sink_consumed_bytes"]>0
+          print("PASS diagnostic boundary records and positive 5.1 control")
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualTrueHdDecoderBufferBoundary"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          assert len(re.findall(r"PASS fixture=truehd-[26] ",t))==2 and "FAIL fixture=" not in t
+          print("PASS both TrueHD actual PCM scenarios")
+          PY
+      - name: Preserve crash diagnostics and stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
+          timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
+          adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log 2>/dev/null || true
+          adb emu kill || true
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-decoder-boundary-android-evidence
+          path: evidence/
+          retention-days: 3
