@@ -49,6 +49,7 @@ jobs:
           assert body.startswith(b"Rar!\x1a\x07\x00") and 0<len(body)<1024
           pathlib.Path("legacy.rar").write_bytes(body)
           PY
+          printf '%s  %s\n' '45ca17d52b91a6f24c48fe5d79b04cb26052f7e1d732d8bf8e459c433540f916' legacy.rar | sha256sum -c -
           sha256sum legacy.rar | tee evidence/legacy-fixture-sha256.txt
       - name: Verify managed legacy compressed payload against independent oracle
         run: |
@@ -57,7 +58,7 @@ jobs:
           export PATH="$JAVA_HOME/bin:$PATH"
           javac --release 8 -encoding UTF-8 -cp 'deps/*' -d classes research/tools/SubtitleJunrarProbe.java research/tools/SubtitleJunrarLegacyProbe.java
           timeout 30 java -Xmx64m -cp 'classes:deps/*' SubtitleJunrarLegacyProbe legacy.rar | tee evidence/legacy.txt
-          grep -Fx 'PASS legacy compressed RAR3 checks=2' evidence/legacy.txt
+          grep -Fx 'PASS legacy compressed RAR3 checks=3' evidence/legacy.txt
       - name: Preserve research evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
