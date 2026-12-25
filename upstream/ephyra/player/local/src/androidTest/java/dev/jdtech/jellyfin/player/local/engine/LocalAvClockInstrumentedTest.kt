@@ -12,6 +12,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
@@ -32,13 +33,17 @@ import org.junit.runner.RunWith
 @OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
 class LocalAvClockInstrumentedTest {
-    private data class Clock(val rawUs: Long, val streamOffsetUs: Long, val sampledNs: Long)
+    private data class Clock(val rawUs: Long, val streamOffsetUs: Long, val sampledNs: Long, val speed: Float)
     private data class Pairing(val ptsUs: Long, val clock: Clock, val releaseNs: Long) {
         val ageUs get() = (releaseNs - clock.sampledNs) / 1000
-        val skewUs get() = ptsUs - (clock.rawUs - clock.streamOffsetUs + ageUs)
+        val skewUs get() = ptsUs - (clock.rawUs - clock.streamOffsetUs + (ageUs * clock.speed.toDouble()).toLong())
     }
 
-    @Test fun actualAudioSinkAndVideoReleaseClockBeforeAndAfterSeek() {
+    @Test fun actualAudioSinkAndVideoReleaseClockBeforeAndAfterSeek() = runClockMeasurement(false)
+
+    @Test fun actualClockAfterPauseSeekAndSpeedChange() = runClockMeasurement(true)
+
+    private fun runClockMeasurement(speedChange: Boolean) {
         val inst = InstrumentationRegistry.getInstrumentation()
         val context = inst.targetContext
         val file = File.createTempFile("av-clock-", ".mp4", context.cacheDir)
@@ -50,6 +55,7 @@ class LocalAvClockInstrumentedTest {
         val lock = Any()
         var player: ExoPlayer? = null
         var audioAdvancing = false
+        var audioAdvanceEvents = 0
         try {
             inst.context.assets.open("av-clock.mp4").use { input ->
                 file.outputStream().use { input.copyTo(it) }
@@ -73,7 +79,7 @@ class LocalAvClockInstrumentedTest {
                             val after = System.nanoTime()
                             if (position != AudioSink.CURRENT_POSITION_NOT_SET &&
                                 streamOffsetUs != C.TIME_UNSET && after - before <= 2_000_000L) {
-                                clock.set(Clock(position, streamOffsetUs, before + (after-before)/2))
+                                clock.set(Clock(position, streamOffsetUs, before + (after-before)/2, super.getPlaybackParameters().speed))
                             } else clock.set(null)
                             return position
                         }
@@ -87,7 +93,7 @@ class LocalAvClockInstrumentedTest {
                 player = ExoPlayer.Builder(context, factory).build().apply {
                     addAnalyticsListener(object : AnalyticsListener {
                         override fun onAudioPositionAdvancing(eventTime: AnalyticsListener.EventTime,
-                            playoutStartSystemTimeMs: Long) { audioAdvancing = true }
+                            playoutStartSystemTimeMs: Long) { audioAdvancing = true; audioAdvanceEvents++ }
                     })
                     setVideoFrameMetadataListener { pts, release, _, _ ->
                         val sample = clock.get()
@@ -105,7 +111,7 @@ class LocalAvClockInstrumentedTest {
                 }
             }
             val engine = requireNotNull(player)
-            fun measure(label: String, startUs: Long, endUs: Long) {
+            fun measure(label: String, startUs: Long, endUs: Long, speed: Float = 1f) {
                 val baseline = images.get()
                 val deadline = SystemClock.elapsedRealtime() + 30_000
                 var complete = false
@@ -114,13 +120,13 @@ class LocalAvClockInstrumentedTest {
                         check(engine.playerError == null) { "player error ${engine.playerError?.errorCodeName}" }
                         check(engine.playbackState != Player.STATE_ENDED)
                         complete = engine.isPlaying && audioAdvancing &&
-                            engine.currentPosition >= endUs/1000 && images.get()-baseline >= 20
+                            engine.currentPosition >= endUs/1000 && engine.playbackParameters.speed == speed && images.get()-baseline >= 20
                     }
                     if (complete) break
                     Thread.sleep(50)
                 }
                 check(complete) { "no actual audio/video playback progress: $label" }
-                val samples = synchronized(lock) { pairs.filter { it.ptsUs in startUs..endUs }.toList() }
+                val samples = synchronized(lock) { pairs.filter { it.ptsUs in startUs..endUs && it.clock.speed == speed }.toList() }
                 check(samples.size >= 24) { "insufficient comparable clock samples: $label count=${samples.size}" }
                 val skew = samples.map { it.skewUs }.sorted()
                 val absolute = skew.map { abs(it) }.sorted()
@@ -128,6 +134,11 @@ class LocalAvClockInstrumentedTest {
                 val p95 = absolute[(absolute.size*95+99)/100-1]
                 val maximum = absolute.last()
                 Log.i(TAG, "MEASURE phase=$label samples=${samples.size} median_us=$median p95_abs_us=$p95 max_abs_us=$maximum images=${images.get()-baseline} offset_us=${samples.first().clock.streamOffsetUs} first_audio_raw_us=${samples.first().clock.rawUs} first_video_pts_us=${samples.first().ptsUs}")
+                if (speedChange) {
+                    samples.forEachIndexed { index, pair ->
+                        Log.i(TAG, "PAIR phase=$label index=$index pts_us=${pair.ptsUs} audio_raw_us=${pair.clock.rawUs} offset_us=${pair.clock.streamOffsetUs} sample_ns=${pair.clock.sampledNs} release_ns=${pair.releaseNs} speed=${pair.clock.speed} skew_us=${pair.skewUs}")
+                    }
+                }
                 // Predeclared coarse emulator investigation bounds, not physical lip-sync tolerances.
                 check(abs(median) <= 150_000 && p95 <= 250_000 && maximum <= 500_000) {
                     "clock relation outside diagnostic bounds: $label"
@@ -135,10 +146,39 @@ class LocalAvClockInstrumentedTest {
                 Log.i(TAG, "PASS phase=$label")
             }
             measure("initial", 2_000_000, 6_000_000)
-            inst.runOnMainSync {
-                engine.seekTo(10_000)
+            if (speedChange) {
+                var pausedAt = 0L
+                inst.runOnMainSync { engine.pause(); pausedAt = engine.currentPosition }
+                Thread.sleep(500)
+                inst.runOnMainSync {
+                    check(!engine.isPlaying && abs(engine.currentPosition-pausedAt) <= 250)
+                    clock.set(null)
+                    synchronized(lock) { pairs.clear() }
+                    audioAdvancing = false
+                    engine.seekTo(10_000)
+                    engine.playbackParameters = PlaybackParameters(1.5f)
+                }
+                val deadline = SystemClock.elapsedRealtime() + 15_000
+                var ready = false
+                while (SystemClock.elapsedRealtime() < deadline) {
+                    inst.runOnMainSync {
+                        check(engine.playerError == null)
+                        ready = engine.playbackState == Player.STATE_READY && !engine.playWhenReady &&
+                            abs(engine.currentPosition-10_000) <= 250 && engine.playbackParameters.speed == 1.5f
+                    }
+                    if (ready) break
+                    Thread.sleep(50)
+                }
+                check(ready) { "paused seek/speed transition not ready" }
+                inst.runOnMainSync {
+                    Log.i(TAG, "TRANSITION paused_seek_ready position_ms=${engine.currentPosition} speed=${engine.playbackParameters.speed} audio_events=$audioAdvanceEvents")
+                    engine.play()
+                }
+                measure("after_speed_seek", 12_000_000, 16_000_000, 1.5f)
+            } else {
+                inst.runOnMainSync { engine.seekTo(10_000) }
+                measure("after_seek", 12_000_000, 16_000_000)
             }
-            measure("after_seek", 12_000_000, 16_000_000)
         } finally {
             inst.runOnMainSync { player?.release() }
             sink.setOnImageAvailableListener(null, null)
