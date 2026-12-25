@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 87, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 88, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -291,3 +291,7 @@ Exact 51769338183 completed FAILURE after successful Gradle test task and 75 arc
 ## Revision 87 — complete session test gate and explicit profile lifecycle candidate — 2026-12-25
 
 51770358023 mandatory architecture/application/metadata regression step SUCCESS (>=75/479/27 and all five named session cases), both app compilation still active. 47 distinct component case passes, not whole-product acceptance. Exact successor 05acd66d adds pre-publication device-local metadata purge for deletion and identity reuse, shared singleton binding storage, batch cleanup and five new targeted cases; qualification 51771013851 queued. Cross-file failure ordering and availability trade-off explicitly documented in direct-tmdb-metadata.md; no cross-store atomic rollback claim. UI runtime, approved TMDB attribution, live credential and product acceptance remain open. No new product APK or 16 KiB replay; prior ZIP runtime and physical gates unchanged.
+
+## Revision 88 — dual-app compilation success and expanded TMDB detail candidate — 2026-12-25
+
+Exact 51770358023 SUCCESS: 75 architecture, 479 application, 27 metadata adapter and both app Kotlin compile tasks. Exact profile lifecycle successor 51771013851 mandatory regression and six named persistence checks SUCCESS, compilation active. Distinct TMDB component passes now 52. Guarded TV season/episode read-only capability, explicit backdrop toggle and read-only recommendation presentation in c6cdf76d / ca21f10c; exact 51771662094 active, four new targeted scenarios pending. Current attribution/live activation remains closed. No packaged APK, UI screenshot, actual D-pad acceptance, new 16 KiB replay or physical release; previous ZIP runtime and physical blockers unchanged.
