@@ -2,7 +2,7 @@ name: Subtitle archive research probe
 on:
   push:
     branches: [main]
-    paths: ['tools/subtitle-zip-reader-probe.py', 'tools/subtitle-policy-design-check.mjs', '.github/workflows/subtitle-archive-research.yml']
+    paths: ['tools/subtitle-zip-reader-probe.py', 'tools/subtitle-zip32-preflight-prototype.mjs', 'tools/subtitle-policy-design-check.mjs', '.github/workflows/subtitle-archive-research.yml']
 permissions:
   contents: read
 jobs:
@@ -26,3 +26,5 @@ jobs:
           python3 --version
           python3 research/tools/subtitle-zip-reader-probe.py
           node research/tools/subtitle-policy-design-check.mjs
+
+          node research/tools/subtitle-zip32-preflight-prototype.mjs
