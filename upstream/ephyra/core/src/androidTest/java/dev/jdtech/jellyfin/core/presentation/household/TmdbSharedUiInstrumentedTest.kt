@@ -3,6 +3,8 @@ package dev.jdtech.jellyfin.core.presentation.household
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.KeyEvent
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -158,6 +160,39 @@ class TmdbSharedUiInstrumentedTest {
         assertNull(f.token)
     }
 
+    @Test fun closedGateTouchSettingsCannotExposeToken(): Unit {
+        val f = Fixture()
+        runBlocking { f.init() }
+        compose.setContent {
+            ErkHouseholdTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        TmdbSettingsPanel(f.access, enabled = true, profileId = "fixture")
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("TMDB ayarları ve kaynak bildirimi").performTouchInput { click() }
+        waitText("TMDB erişimi kapalı")
+        compose.onNodeWithText("API Read Access Token").assertDoesNotExist()
+        compose.onNodeWithText("TMDB erişimine izin ver").assertDoesNotExist()
+        screenshot("closed-settings")
+        assertEquals(0, f.requests)
+        assertNull(f.token)
+    }
+
+    private fun waitForImeHidden() {
+        val automation = instrumentation.uiAutomation
+        val info = automation.serviceInfo
+        info.flags = info.flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+        automation.serviceInfo = info
+        compose.waitUntil(10_000) {
+            val windows = automation.windows
+            windows.any { it.type == AccessibilityWindowInfo.TYPE_APPLICATION } &&
+                windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        }
+    }
+
     @Test fun recoveryRequiresConfirmationAndPreservesHousehold(): Unit {
         val f = Fixture()
         runBlocking { f.init() }
@@ -237,15 +272,18 @@ class TmdbSharedUiInstrumentedTest {
         compose.onNodeWithText("Dizi").performScrollTo().performClick()
         compose.onNodeWithText("TMDB’de ara").performScrollTo().performClick()
         waitText("Sentetik Dizi · 2020")
+        waitForImeHidden()
         compose.onNodeWithText("Sentetik Dizi · 2020").performScrollTo().performClick()
         waitText("Arka plan görselini göster")
         compose.onNodeWithText("Arka plan görselini göster").performScrollTo().performClick()
         waitText("Afişi göster")
         compose.onNodeWithText("Afişi göster").performScrollTo()
+        waitForImeHidden()
         screenshot("detail-backdrop")
         compose.onNodeWithText("Sentetik Sezon").performScrollTo().performClick()
         waitText("Bölüm 1 · Sentetik Bölüm")
         compose.onNodeWithText("Bölüm 1 · Sentetik Bölüm").performScrollTo().assertIsDisplayed()
+        waitForImeHidden()
         screenshot("detail-episodes")
         compose.onNodeWithText("Sentetik Öneri · 2021").performScrollTo().assertIsDisplayed()
         assertNull(f.binding)

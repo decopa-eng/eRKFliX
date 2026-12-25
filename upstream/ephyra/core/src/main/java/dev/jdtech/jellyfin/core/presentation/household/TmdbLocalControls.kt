@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
 import android.graphics.Bitmap
+import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,6 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -260,6 +266,23 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
     val chosen = verified?.details
     val found = results
     val validYear = year.isEmpty() || year.toIntOrNull()?.let { it in 1870..2100 } == true
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    val isTv = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION
+    val resultFocus = remember { FocusRequester() }
+    val searchFocus = remember { FocusRequester() }
+    var focusAfterSearch by remember(record) { mutableStateOf(false) }
+    LaunchedEffect(busy, focusAfterSearch, found) {
+        if (!busy && focusAfterSearch) {
+            focusAfterSearch = false
+            if (isTv) {
+                // Restore the real actionable D-pad target after the editor closes.
+                androidx.compose.runtime.withFrameNanos { }
+                if (found?.matches?.isNotEmpty() == true) resultFocus.requestFocus()
+                else searchFocus.requestFocus()
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.erk_tmdb_match)) },
@@ -288,20 +311,26 @@ internal fun TmdbSelectionDialog(access: TmdbUiAccess, record: LocalMetadataScop
                     TextButton(enabled = !busy && kind != MetadataKind.TV, onClick = { kind = MetadataKind.TV; resetResult() }) { Text(stringResource(R.string.erk_tmdb_tv)) }
                 }
                 Button(enabled = !busy && current != null && title.isNotBlank() && validYear,
+                    modifier = Modifier.focusRequester(searchFocus),
                     onClick = {
                         val selected = current ?: return@Button
                         val query = title
                         val queryKind = kind
                         val queryYear = year.toIntOrNull()
+                        keyboard?.hide()
+                        focusManager.clearFocus(force = true)
                         resetResult()
+                        focusAfterSearch = true
                         perform { results = access.selections.search(selected, query, queryKind, queryYear) }
                     }) { Text(stringResource(R.string.erk_tmdb_search)) }
                 if (found != null && found.matches.isEmpty()) Text(stringResource(R.string.erk_records_no_match))
-                for (match in found?.matches.orEmpty()) {
+                for ((index, match) in found?.matches.orEmpty().withIndex()) {
                     TextButton(enabled = !busy, onClick = {
                         val selected = current ?: return@TextButton
                         preview(selected, found, match.id)
-                    }, modifier = Modifier.fillMaxWidth()) {
+                    }, modifier = Modifier.fillMaxWidth().then(
+                        if (index == 0) Modifier.focusRequester(resultFocus) else Modifier
+                    )) {
                         Text(listOfNotNull(match.title, match.year?.toString()).joinToString(" · "))
                     }
                 }
