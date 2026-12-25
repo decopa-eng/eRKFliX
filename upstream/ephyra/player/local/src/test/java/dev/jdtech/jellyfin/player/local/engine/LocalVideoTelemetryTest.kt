@@ -60,4 +60,22 @@ class LocalVideoTelemetryTest {
         t.observe(700,true)
         assertEquals(end,t.finish(900))
     }
+
+    @Test fun `startup buffering still present at first frame is not a post frame stall`() {
+        val t = LocalBufferObservation()
+        t.observe(10,true)
+        t.firstFrame(20)
+        t.observe(21,true)
+        t.observe(30,false)
+        t.observe(40,true)
+        t.observe(60,false)
+        assertEquals(LocalBufferSnapshot(10,1,20), t.finish(70))
+    }
+
+    @Test fun `unobserved transition out of startup is not a measured zero`() {
+        val t = LocalBufferObservation()
+        t.observe(10,true)
+        t.firstFrame(20)
+        assertEquals(LocalBufferSnapshot(10,null,null), t.finish(30))
+    }
 }

@@ -102,6 +102,8 @@ internal class LocalBufferObservation {
     private var firstBuffer: Long? = null
     private var frame: Long? = null
     private var active: Long? = null
+    private var lastBuffering = false
+    private var postFrameArmed = false
     private var count = 0L
     private var total = 0L
     private var finished: LocalBufferSnapshot? = null
@@ -120,11 +122,15 @@ internal class LocalBufferObservation {
         if (!accept(now)) return
         if (frame == null && isBuffering && firstBuffer == null) firstBuffer = now
         if (frame != null) {
-            if (isBuffering && active == null) {
+            if (!isBuffering) {
+                postFrameArmed = true
+                closeInterval(now)
+            } else if (postFrameArmed && active == null) {
                 count++
                 active = now
-            } else if (!isBuffering) closeInterval(now)
+            }
         }
+        lastBuffering = isBuffering
     }
 
     fun firstFrame(now: Long) {
@@ -132,6 +138,7 @@ internal class LocalBufferObservation {
         frame = now
         // A first-frame callback can precede the READY callback in the same
         // queue. Do not count that startup state as a post-frame stall.
+        postFrameArmed = !lastBuffering
     }
 
     private fun closeInterval(now: Long) {
@@ -143,7 +150,8 @@ internal class LocalBufferObservation {
         finished?.let { return it }
         if (accept(now)) closeInterval(now)
         val result = if (!valid || frame == null) LocalBufferSnapshot(null, null, null)
-        else LocalBufferSnapshot(firstBuffer?.let { frame!! - it }, count, total)
+        else LocalBufferSnapshot(firstBuffer?.let { frame!! - it },
+            count.takeIf { postFrameArmed }, total.takeIf { postFrameArmed })
         finished = result
         return result
     }
