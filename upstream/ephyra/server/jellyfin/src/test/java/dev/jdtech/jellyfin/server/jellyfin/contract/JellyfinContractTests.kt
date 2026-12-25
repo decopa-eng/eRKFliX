@@ -262,19 +262,27 @@ class JellyfinLiveAudioSelectionTest {
         val requests = mutableListOf<Pair<dev.jdtech.jellyfin.domain.common.model.MediaSourceId?, Int?>>()
         // Only the port is bridged: all requests below go through the real adapter and SDK
         // to the disposable server, via the existing ID/token translating contract proxy.
-        val media = dev.jdtech.jellyfin.testing.fakeRole<dev.jdtech.jellyfin.application.playback.port.PlaybackMedia> { _, method, args ->
-            check(method.name.startsWith("getPlaybackSources"))
-            val sourceId = args[2] as dev.jdtech.jellyfin.domain.common.model.MediaSourceId?
-            val audioIndex = args[3] as Int?
-            requests += sourceId to audioIndex
-            playback.sources(dev.jdtech.jellyfin.domain.playback.port.PlaybackRequest(
-                itemId = args[0] as dev.jdtech.jellyfin.domain.common.model.ItemId,
-                target = args[1] as dev.jdtech.jellyfin.domain.playback.model.PlaybackTarget,
-                mediaSourceId = sourceId,
-                audioStreamIndex = audioIndex,
-                maxBitrate = args[4] as Int?,
-                includePath = true,
-            ))
+        val unused = dev.jdtech.jellyfin.testing.fakeRole<dev.jdtech.jellyfin.application.playback.port.PlaybackMedia> { _, _, _ ->
+            error("Unexpected playback port method")
+        }
+        val media = object : dev.jdtech.jellyfin.application.playback.port.PlaybackMedia by unused {
+            override suspend fun getPlaybackSources(
+                itemId: dev.jdtech.jellyfin.domain.common.model.ItemId,
+                target: dev.jdtech.jellyfin.domain.playback.model.PlaybackTarget,
+                mediaSourceId: dev.jdtech.jellyfin.domain.common.model.MediaSourceId?,
+                audioStreamIndex: Int?,
+                maxBitrate: Int?,
+            ): List<dev.jdtech.jellyfin.domain.catalog.model.ItemSource> {
+                requests += mediaSourceId to audioStreamIndex
+                return playback.sources(dev.jdtech.jellyfin.domain.playback.port.PlaybackRequest(
+                    itemId = itemId,
+                    target = target,
+                    mediaSourceId = mediaSourceId,
+                    audioStreamIndex = audioStreamIndex,
+                    maxBitrate = maxBitrate,
+                    includePath = true,
+                ))
+            }
         }
         val resolve = dev.jdtech.jellyfin.application.playback.service.ResolvePlayback(
             media, settings, dev.jdtech.jellyfin.testing.FakeNetworkConnectivity(), qualityPerNetwork = true,
