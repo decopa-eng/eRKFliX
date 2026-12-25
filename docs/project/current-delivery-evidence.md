@@ -445,3 +445,7 @@ F-019 [51858195467](https://github.com/decopa-eng/eRKVision/actions/runs/5185819
 ## Revision 189 — deterministic DSP signal quality evidence
 
 F-020 exact production source blob independently compiled and measured on local Kotlin JVM: settled 997Hz residual ratio static 0.1420746711 versus envelope 0.0000472280, centre/side gains -0.000258/-6.020600dB, quiet/silence exact. Synthetic steady-state only, not standardized THD+N, listening or actual playback acceptance. New three named quality cases in 66799e67, 1499 target [51859686778](https://github.com/decopa-eng/eRKVision/actions/runs/51859686778) active; 1496 envelope regression step passed but app compile still active [51859216992](https://github.com/decopa-eng/eRKVision/actions/runs/51859216992). No output integration/default change or evidence-class promotion. Current bounded APK unchanged.
+
+## Revision 190 — DSP signal quality software qualification complete
+
+F-020 exact [51859686778](https://github.com/decopa-eng/eRKVision/actions/runs/51859686778) SUCCESS 1499 cases and both app compile, three signal quality and ten envelope cases included. CI reproduces exact local steady-state synthetic measurements. Session-fixed PCM adapter 5b527cf6 and actual test sink qualification [51860417291](https://github.com/decopa-eng/eRKVision/actions/runs/51860417291) active; no normal engine/UI integration or encoded passthrough evidence. TrueHD stereo remains open. Current bounded APK unchanged; no class/priority change.
