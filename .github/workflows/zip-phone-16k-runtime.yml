@@ -153,7 +153,30 @@ jobs:
           available="$(adb shell df -k /data | tr -d '\r' | awk 'NR==2 {print $4}')"
           [[ "$available" =~ ^[0-9]+$ ]]
           test "$available" -ge 1048576
-          adb install "$(cat "$RUNNER_TEMP/erkvision-apk")"
+          apk="$(cat "$RUNNER_TEMP/erkvision-apk")"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$apk" > evidence/apk-badging.txt
+          grep -E "^launchable-activity: name='dev.jdtech.jellyfin.MainActivity'" evidence/apk-badging.txt
+          adb install "$apk"
+          package=com.decopa.erkvision.debug
+          component="$package/dev.jdtech.jellyfin.MainActivity"
+          adb shell pm path --user 0 "$package" | tee evidence/package-path.txt
+          adb shell dumpsys package "$package" > evidence/package-state.txt
+          resolved=false
+          for attempt in 1 2 3; do
+            adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$package" | tr -d '\r' | tee -a evidence/launcher-resolution.txt
+            if grep -Fxq "$component" evidence/launcher-resolution.txt || grep -Fxq "$package/.MainActivity" evidence/launcher-resolution.txt; then
+              resolved=true
+              break
+            fi
+            sleep 2
+          done
+          test "$resolved" = true
+          # Diagnostic launch before the harness resets only this synthetic APK.
+          # Preserve stdout and stderr: the previous am start failure had empty stderr.
+          timeout 60 adb shell am start -W --user 0 -n "$component" 2>&1 | tee evidence/launcher-start.txt
+          grep -Fx 'Status: ok' evidence/launcher-start.txt
+          adb shell am force-stop --user 0 "$package"
           timeout 1200 python3 harness/ci/integrated-zip-phone-smoke.py | tee evidence/zip-runtime.txt
           grep -Fx 'PASS explicit second ZIP entry reaches selected native text track and cleans on close' evidence/zip-runtime.txt
           grep -Fx 'PASS explicit ZIP skip renders video without a prepared sidecar' evidence/zip-runtime.txt
