@@ -17,6 +17,7 @@ PACKAGE = "com.decopa.erkvision"
 KNOWN_DEBUG = {
     "b059eab4a29fc26576b53137570b69979ea1819bf6a08312184c1c1bb2bc62ac",
     "afdc828cceca361e6b243197bb76f9e8f91630551561b8931182a18c23b666e8",
+    "69f77e3e683f494b0995838de9b7e34b334d34c819a33e78f495a27ca1dc1e10",
 }
 ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
 HEX = r"[a-fA-F0-9]{64}"
@@ -150,10 +151,22 @@ class Tests(unittest.TestCase):
         report=self.report()
         for value in (report.replace("Verifies","FAIL"),report.replace("true","false"),
                       report.replace("signers: 1","signers: 2"),
-                      report+"V3 Signer: certificate SHA-256 digest: "+"b"*64+"\n",
-                      self.report(next(iter(KNOWN_DEBUG)))):
+                      report+"V3 Signer: certificate SHA-256 digest: "+"b"*64+"\n"):
             with self.assertRaises(ValueError):
                 certificate(value)
+
+    def test_every_observed_debug_signer_rejected_even_if_explicitly_selected(self):
+        self.assertEqual(len(KNOWN_DEBUG),3)
+        for digest in sorted(KNOWN_DEBUG):
+            for value in (digest,digest.upper()):
+                with self.subTest(fingerprint=value):
+                    with self.assertRaisesRegex(ValueError,"Known ephemeral debug signer"):
+                        fingerprint(value)
+                    with self.assertRaisesRegex(ValueError,"Known ephemeral debug signer"):
+                        certificate(self.report(value))
+                    with self.assertRaisesRegex(ValueError,"Known ephemeral debug signer"):
+                        check_pair(self.item(100,"a",digest),self.item(200,"b",digest),value,"phone","x86_64")
+
     def test_package_debug_instrumentation_and_abi(self):
         badging=self.badging()
         for b,m in ((self.badging(package=PACKAGE+".debug"),"E: manifest"),
