@@ -41,7 +41,7 @@ class ZipHandoffCancellationTest {
     }
 
     private suspend fun scenario(cancelJob: Boolean) {
-        assertTrue(Build.VERSION.SDK_INT in setOf(28, 35))
+        assertTrue(Build.VERSION.SDK_INT in setOf(28, 29, 35))
         assertEquals("dev.jdtech.jellyfin.player.local.test", context.packageName)
         val info = requireNotNull(context.packageManager.resolveContentProvider(uri.authority!!, 0))
         assertEquals(context.packageName, info.packageName)

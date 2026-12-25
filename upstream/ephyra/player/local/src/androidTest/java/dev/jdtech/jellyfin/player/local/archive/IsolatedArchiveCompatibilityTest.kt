@@ -15,7 +15,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Actual API28/API35 isolated prepare compatibility, not an external SAF grant test. */
+/** Actual API28/API29/API35 isolated prepare compatibility, not an external SAF grant test. */
 @RunWith(AndroidJUnit4::class)
 class IsolatedArchiveCompatibilityTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -25,7 +25,7 @@ class IsolatedArchiveCompatibilityTest {
     private val stage = File(context.cacheDir, "erkvision-manual-zip-v1")
 
     private fun verifyEnvironment() {
-        assertTrue(Build.VERSION.SDK_INT in setOf(28, 35))
+        assertTrue(Build.VERSION.SDK_INT in setOf(28, 29, 35))
         assertEquals("dev.jdtech.jellyfin.player.local.test", context.packageName)
         val info = requireNotNull(context.packageManager.resolveContentProvider(uri.authority!!, 0))
         assertEquals(context.packageName, info.packageName)
