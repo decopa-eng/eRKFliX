@@ -1,0 +1,139 @@
+name: Exact video preview UHD product telemetry
+on:
+  workflow_run:
+    workflows: ["Integrated video engine debug preview"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: erkvision-video-preview-uhd-51814425847
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: >-
+      github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.id == 51814425847 &&
+      github.event.workflow_run.head_sha == '7ac644fd43665580dfc7ecc4bc7cc509b89280d0' &&
+      github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' &&
+      github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact diagnostic harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/uhd-product-telemetry.py
+      - name: Verify exact integrated artifact and all APK hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/decopa-eng/eRKVision/actions/runs/51814425847 | jq -e '.head_sha=="7ac644fd43665580dfc7ecc4bc7cc509b89280d0" and .path==".github/workflows/video-integrated-debug-preview.yml" and .head_repository.full_name=="decopa-eng/eRKVision" and .head_branch=="main" and .conclusion=="success" and .status=="completed"' >/dev/null
+          gh run download 51814425847 --repo decopa-eng/eRKVision --name erkvision-video-debug-preview --dir preview-apks
+          diff -u <(printf '%s\n%s\n' '9227e097c3a9cbeef35051b1d95a60c2e4940844' '51813630906') preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u <(printf '%s\n' '4a0098b54f1ab171533813489abbf57f4eb6e66b') preview-apks/PREVIOUS-PREVIEW-SOURCE.txt
+          python3 - <<'PY'
+          import hashlib, os, re, shutil
+          from pathlib import Path
+          root=Path("preview-apks")
+          declared={}
+          for line in (root/"SHA256SUMS.txt").read_text().splitlines():
+              m=re.fullmatch(r"([0-9a-f]{64})  \./((?:phone|tv)/[A-Za-z0-9._-]+\.apk)",line)
+              assert m and m[2] not in declared
+              declared[m[2]]=m[1]
+          expected={f"{role}/{role}-libre-{abi}-debug.apk" for role in ("phone","tv") for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64")}
+          assert set(declared)==expected=={p.relative_to(root).as_posix() for p in root.rglob("*.apk")}
+          for name,digest in declared.items():
+              p=root/name
+              assert p.is_file() and not p.is_symlink()
+              with p.open("rb") as f:
+                  assert hashlib.file_digest(f,"sha256").hexdigest()==digest
+          shutil.copyfile(root/"phone/phone-libre-x86_64-debug.apk",Path(os.environ["RUNNER_TEMP"])/"phone.apk")
+          print("PASS exact video candidate and all eight APK byte hashes")
+          PY
+          mkdir -p evidence
+          cp preview-apks/SHA256SUMS.txt evidence/
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          "$aapt" dump badging "$RUNNER_TEMP/phone.apk" > evidence/package.txt
+          grep -q "^package: name='com.decopa.erkvision.debug'" evidence/package.txt
+          grep -q "^native-code: 'x86_64'" evidence/package.txt
+          "$(dirname "$aapt")/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/phone.apk" > evidence/signature.txt
+      - name: Prepare bounded synthetic encoding tools
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          encoders="$(ffmpeg -hide_banner -encoders)"
+          grep -w libx264 <<< "$encoders"
+          grep -w libx265 <<< "$encoders"
+      - name: Boot exclusive API35 x86_64 emulator and install exact APK
+        run: |
+          set -euo pipefail
+          ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-video-uhd-product
+          # GITHUB_PATH is applied to later steps, not this parent shell.
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test "$(command -v adb)" = "$ANDROID_HOME/platform-tools/adb"
+          adb version
+          test "$CI" = true
+          test "$ANDROID_SERIAL" = emulator-5554
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          deadline=$((SECONDS + 180))
+          state=""
+          while (( SECONDS < deadline )); do
+            state="$(timeout 10 adb shell am get-started-user-state 0 2>/dev/null | tr -d '\r' || true)"
+            if [[ "$state" == RUNNING_UNLOCKED ]]; then break; fi
+            sleep 3
+          done
+          test "$state" = RUNNING_UNLOCKED
+          adb shell wm size 1080x1920
+          adb shell wm density 240
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          test "$(adb shell am get-current-user | tr -d '\r')" = 0
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          timeout 180 adb install "$RUNNER_TEMP/phone.apk" | tee evidence/install.txt
+          grep -Fx Success evidence/install.txt
+          installed="$(adb shell pm path --user 0 com.decopa.erkvision.debug | tr -d '\r')"
+          [[ "$installed" =~ ^package:/data/app/[A-Za-z0-9_./+=~-]+/base\.apk$ ]]
+          path="${installed#package:}"
+          expected="$(sha256sum "$RUNNER_TEMP/phone.apk" | cut -d' ' -f1)"
+          actual="$(adb shell sha256sum "$path" | tr -d '\r' | cut -d' ' -f1)"
+          test "$expected" = "$actual"
+          printf '%s\n' "installed_apk_sha256=$actual" | tee evidence/installed-identity.txt
+      - name: Measure both UHD SDR cases on actual product
+        run: |
+          set -euo pipefail
+          python3 harness/ci/uhd-product-telemetry.py | tee evidence/diagnostic.txt
+      - name: Preserve diagnostics even on failure
+        if: always()
+        run: |
+          mkdir -p evidence
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log; fi
+          timeout 20 adb logcat -d -b crash > evidence/crash.txt 2>&1 || true
+          timeout 15 adb emu kill || true
+      - name: Upload synthetic diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: video-preview-uhd-product-telemetry-evidence
+          path: evidence/
+          retention-days: 3
+          if-no-files-found: warn
