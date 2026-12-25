@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +32,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import dev.jdtech.jellyfin.core.R
+import kotlinx.coroutines.delay
 
 internal data class AdvertisedDigitalOutput(val type: Int, val encodings: List<Int>)
 
@@ -59,11 +61,45 @@ private fun advertisedOutputs(manager: AudioManager?): List<AdvertisedDigitalOut
         }
     }.getOrNull()
 
-private fun selectedAudioFormat(tracks: Tracks): Format? {
-    val group = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_AUDIO && it.isSelected }
-        ?: return null
-    val index = (0 until group.length).firstOrNull { group.isTrackSelected(it) } ?: return null
-    return group.getTrackFormat(index)
+@OptIn(UnstableApi::class)
+internal fun selectedAudioFormat(tracks: Tracks): Format? {
+    var selected: Format? = null
+    for (group in tracks.groups) {
+        if (group.type != C.TRACK_TYPE_AUDIO) continue
+        for (index in 0 until group.length) {
+            if (!group.isTrackSelected(index)) continue
+            // A selection set is not proof of which representation is being rendered.
+            if (selected != null || !group.isTrackSupported(index)) return null
+            selected = group.getTrackFormat(index)
+        }
+    }
+    return selected
+}
+
+internal fun anticipatedRouteLabels(types: List<Int>?): List<String>? =
+    types?.takeIf { it.isNotEmpty() }?.distinct()?.sorted()?.map { type ->
+        digitalOutputLabel(type) ?: when (type) {
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Dahili hoparlör"
+            AudioDeviceInfo.TYPE_BUILTIN_EARPIECE -> "Ahize"
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Kablolu kulaklık"
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth"
+            AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_USB_ACCESSORY -> "USB"
+            else -> "Bilinmeyen tür ($type)"
+        }
+    }?.distinct()
+
+private fun movieAttributes() = android.media.AudioAttributes.Builder()
+    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build()
+
+private fun anticipatedRoutes(manager: AudioManager?): List<String>? {
+    if (Build.VERSION.SDK_INT < 33 || manager == null) return null
+    // Android predicts the route for these attributes; it is not the player's AudioTrack.
+    return anticipatedRouteLabels(runCatching {
+        manager.getAudioDevicesForAttributes(movieAttributes()).map { it.type }
+    }.getOrNull())
 }
 
 private fun selectedAudioDescription(format: Format?): String? {
@@ -114,9 +150,7 @@ private fun queryDirectBitstream(manager: AudioManager?, format: Format?): Direc
         AudioManager.getDirectPlaybackSupport(
             AudioFormat.Builder().setEncoding(encoding).setSampleRate(format.sampleRate)
                 .setChannelMask(channelMask).build(),
-            android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MOVIE).build(),
+            movieAttributes(),
         )
     }.getOrNull())
 }
@@ -140,6 +174,19 @@ internal fun LocalAudioDiagnostics(player: Player) {
     var outputs by remember(manager) { mutableStateOf(advertisedOutputs(manager)) }
     var selected by remember(player) { mutableStateOf(selectedAudioFormat(player.currentTracks)) }
     var direct by remember(manager, player) { mutableStateOf(queryDirectBitstream(manager, selected)) }
+    var routes by remember(manager) { mutableStateOf(anticipatedRoutes(manager)) }
+
+    // Device-add/remove callbacks alone miss switches between already connected devices.
+    // Only refresh while this diagnostic panel is composed; never force a route.
+    LaunchedEffect(manager, player) {
+        if (Build.VERSION.SDK_INT >= 33 && manager != null) {
+            while (true) {
+                delay(2000)
+                routes = anticipatedRoutes(manager)
+                direct = queryDirectBitstream(manager, selected)
+            }
+        }
+    }
 
     DisposableEffect(manager, player) {
         val listener = object : Player.Listener {
@@ -151,11 +198,13 @@ internal fun LocalAudioDiagnostics(player: Player) {
         val callback = object : AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
                 outputs = advertisedOutputs(manager)
+                routes = anticipatedRoutes(manager)
                 direct = queryDirectBitstream(manager, selected)
             }
 
             override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
                 outputs = advertisedOutputs(manager)
+                routes = anticipatedRoutes(manager)
                 direct = queryDirectBitstream(manager, selected)
             }
         }
@@ -164,6 +213,7 @@ internal fun LocalAudioDiagnostics(player: Player) {
             manager.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))
         }.isSuccess
         outputs = advertisedOutputs(manager)
+        routes = anticipatedRoutes(manager)
         selected = selectedAudioFormat(player.currentTracks)
         direct = queryDirectBitstream(manager, selected)
         onDispose {
@@ -174,8 +224,11 @@ internal fun LocalAudioDiagnostics(player: Player) {
 
     Column(Modifier.padding(horizontal = 8.dp)) {
         Text(stringResource(R.string.erk_audio_selected, selectedAudioDescription(selected) ?: stringResource(R.string.erk_audio_unknown)))
+        Text(stringResource(R.string.erk_audio_anticipated_route, routes?.joinToString(", ") ?: stringResource(R.string.erk_audio_unknown)))
         val available = outputs
-        if (available.isNullOrEmpty()) {
+        if (available == null) {
+            Text(stringResource(R.string.erk_audio_inventory_unknown))
+        } else if (available.isEmpty()) {
             Text(stringResource(R.string.erk_audio_no_hdmi))
         } else {
             for (output in available) {

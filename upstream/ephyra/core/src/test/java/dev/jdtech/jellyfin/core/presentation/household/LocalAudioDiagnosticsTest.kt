@@ -3,10 +3,17 @@ package dev.jdtech.jellyfin.core.presentation.household
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+@OptIn(UnstableApi::class)
 class LocalAudioDiagnosticsTest {
     @Test
     fun losslessCodecLabelsDoNotInventObjectAudioEvidence() {
@@ -52,5 +59,45 @@ class LocalAudioDiagnosticsTest {
         assertEquals("eARC", digitalOutputLabel(AudioDeviceInfo.TYPE_HDMI_EARC))
         assertNull(digitalOutputLabel(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP))
         assertNull(digitalOutputLabel(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER))
+    }
+
+    private fun audio(mime: String) = Format.Builder().setSampleMimeType(mime)
+        .setChannelCount(6).setSampleRate(48000).build()
+
+    private fun group(id: String, formats: List<Format>, selected: BooleanArray,
+        support: IntArray = IntArray(formats.size) { C.FORMAT_HANDLED }) =
+        Tracks.Group(TrackGroup(id, *formats.toTypedArray()), false, support, selected)
+
+    @Test
+    fun selectedAudioMustBeUniqueAndSupported() {
+        val ac3 = audio("audio/ac3")
+        val eac3 = audio("audio/eac3")
+        val first = group("a", listOf(ac3), booleanArrayOf(true))
+        val other = group("b", listOf(eac3), booleanArrayOf(false))
+        assertEquals(ac3, selectedAudioFormat(Tracks(listOf(first, other))))
+        assertNull(selectedAudioFormat(Tracks(listOf(other))))
+        assertNull(selectedAudioFormat(Tracks(listOf(first,
+            group("b", listOf(eac3), booleanArrayOf(true))))))
+        assertNull(selectedAudioFormat(Tracks(listOf(
+            group("adaptive", listOf(ac3, eac3), booleanArrayOf(true, true))))))
+        assertNull(selectedAudioFormat(Tracks(listOf(
+            group("unsupported", listOf(ac3), booleanArrayOf(true), intArrayOf(C.FORMAT_UNSUPPORTED_SUBTYPE))))))
+    }
+
+    @Test
+    fun anticipatedRouteNeverGuessesFromEmptyOrFailedQuery() {
+        assertNull(anticipatedRouteLabels(null))
+        assertNull(anticipatedRouteLabels(emptyList()))
+        assertEquals(listOf("eARC"), anticipatedRouteLabels(listOf(AudioDeviceInfo.TYPE_HDMI_EARC)))
+        assertEquals(listOf("Dahili hoparlör"), anticipatedRouteLabels(listOf(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)))
+    }
+
+    @Test
+    fun anticipatedRoutesRetainMixedOutputsWithoutPromotingHdmi() {
+        val types = listOf(AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_HDMI_ARC, AudioDeviceInfo.TYPE_USB_HEADSET, 9999)
+        val labels = anticipatedRouteLabels(types)
+        assertEquals(setOf("ARC", "Bluetooth", "USB", "Bilinmeyen tür (9999)"), labels?.toSet())
+        assertEquals(labels, anticipatedRouteLabels(types.reversed()))
     }
 }

@@ -30,7 +30,9 @@
     <string name="erk_audio_hide" translatable="false">Ses tanılamasını kapat</string>
     <string name="erk_audio_unknown" translatable="false">Bilinmiyor</string>
     <string name="erk_audio_selected" translatable="false">Seçili ses parçası: %1$s</string>
-    <string name="erk_audio_no_hdmi" translatable="false">Android HDMI/ARC/eARC çıkışı bildirmiyor veya bilgi alınamadı.</string>
+    <string name="erk_audio_no_hdmi" translatable="false">Android bağlı HDMI/ARC/eARC çıkışı bildirmiyor.</string>
+    <string name="erk_audio_inventory_unknown" translatable="false">Bağlı dijital çıkış bilgisi alınamadı.</string>
+    <string name="erk_audio_anticipated_route" translatable="false">Android öngörülen medya rotası (aktif çıkış kanıtı değil): %1$s</string>
     <string name="erk_audio_advertised" translatable="false">%1$s bildirilen kodlamalar: %2$s</string>
     <string name="erk_audio_not_verified" translatable="false">Bildirilen cihaz yetenekleri aktif ses rotası veya AVR bitstream kanıtı değildir. TrueHD Atmos ve DTS:X nesne bilgisi doğrulanmadı.</string>
     <string name="erk_records_show" translatable="false">Video kayıtlarını göster</string>
