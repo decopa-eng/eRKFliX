@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 84, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 85, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -278,4 +278,8 @@ TMDB transport 51766927711 SUCCESS 7/7. Total distinct prior/current component c
 
 Exact 51767688266 SUCCESS 74 architecture + 27 TMDB adapter cases. Generated docs verified and committed in 1798244a. Actual Android decoder 51767522918 instrumentation 3/3 passed, workflow failure due only to verifier stale filename; downloaded artifact 17841756545 validated independently and verifier corrected. 36 distinct prior component cases executed successfully; no product admission. New shared guarded local selection candidate fc66272e, exact 51768440613 active (six new use cases + full application and architecture regression without regenerated docs). UI composition, opt-in orchestration, real live access and product acceptance remain open.
 
-No new product APK build or 16 KiB replay this revision; prior package service Broken pipe is unresolved, no runtime pass inferred. 
+No new product APK build or 16 KiB replay this revision; prior package service Broken pipe is unresolved, no runtime pass inferred.
+
+## Revision 85 — guarded selection acceptance and closed-gate composition — 2026-12-25
+
+Exact 51768440613 SUCCESS 74 architecture / 474 application / 6 guarded selection (included in application count); no generated-doc mutation. Distinct TMDB component successes now 42. Session controller and identical phone/TV composition root candidate ea5e772a, qualification 51769338183 active, no release admission. Official attribution asset access blocked; activation closed, no live token or UI wiring. No additional 16 KiB replay or product APK build; previous package-service Broken pipe and phone/TV picker/physical gates remain unresolved.
