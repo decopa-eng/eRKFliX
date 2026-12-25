@@ -93,8 +93,8 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
                     serviceName = HouseholdNsdContract.SERVICE_NAME
                     serviceType = HouseholdNsdContract.SERVICE_TYPE
                     setPort(port)
-                    setAttribute(HouseholdNsdContract.TXT_FRIENDLY_NAME, HouseholdNsdContract.SERVICE_NAME)
-                    setAttribute(HouseholdNsdContract.TXT_PROTOCOL_VERSION, HouseholdNsdContract.PROTOCOL_VERSION)
+                    setAttribute(HouseholdNsdContract.TXT_FRIENDLY_NAME, HouseholdNsdContract.SERVICE_NAME.encodeToByteArray())
+                    setAttribute(HouseholdNsdContract.TXT_PROTOCOL_VERSION, HouseholdNsdContract.PROTOCOL_VERSION.encodeToByteArray())
                     if (Build.VERSION.SDK_INT >= 33) setNetwork(endpoint.first)
                 }
                 val listener = object : NsdManager.RegistrationListener {
