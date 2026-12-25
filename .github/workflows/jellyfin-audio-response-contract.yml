@@ -1,0 +1,68 @@
+name: Actual Jellyfin HLS audio response contract
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/jellyfin-audio-response-contract.yml','ci/jellyfin-audio-response-contract.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_SHA: 2724dacb378ff8540d4c297d6e196047eb785345
+      EPHYRA_TEST_SERVER_NAME: erkvision-audio-contract
+      EPHYRA_TEST_SERVER_PORT: '8096'
+      EPHYRA_TEST_SERVER_IMAGE: jellyfin/jellyfin:12.4
+    steps:
+      - name: Fetch exact source and reviewed harness
+        run: |
+          set -euo pipefail
+          for dir in harness project; do git init "$dir"; done
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "EPHYRA_TEST_SERVER_DIR=$RUNNER_TEMP/erkvision-audio-contract" >> "$GITHUB_ENV"
+          python3 -m py_compile harness/ci/jellyfin-audio-response-contract.py
+      - name: Start isolated synthetic Jellyfin on loopback
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          cp -a project/upstream/ephyra/tools/test-server fixture
+          python3 harness/ci/prepare-jellyfin-contract-fixture.py fixture
+          bash -n fixture/setup.sh
+          docker pull "$EPHYRA_TEST_SERVER_IMAGE"
+          digest="$(docker image inspect "$EPHYRA_TEST_SERVER_IMAGE" --format '{{index .RepoDigests 0}}')"
+          [[ "$digest" =~ ^jellyfin/jellyfin@sha256:[0-9a-f]{64}$ ]]
+          printf '%s\n' "$digest" > evidence/server-image.txt
+          export EPHYRA_TEST_SERVER_IMAGE="$digest"
+          bash fixture/setup.sh up
+          test "$(docker inspect -f '{{range (index .HostConfig.PortBindings "8096/tcp")}}{{.HostIp}}:{{.HostPort}}{{end}}' "$EPHYRA_TEST_SERVER_NAME")" = '127.0.0.1:8096'
+      - name: Verify actual HLS audio payload and response metadata
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 harness/ci/jellyfin-audio-response-contract.py | tee evidence/contract.txt
+          grep -Fxq 'PASS real Jellyfin HLS requested audio and current response guard for both tracks' evidence/contract.txt
+      - name: Remove disposable server
+        if: always()
+        run: |
+          if docker container inspect "$EPHYRA_TEST_SERVER_NAME" >/dev/null 2>&1; then
+            docker rm -f "$EPHYRA_TEST_SERVER_NAME"
+          fi
+          test ! "$(docker ps -a --filter "name=^/$EPHYRA_TEST_SERVER_NAME$" --format '{{.Names}}')"
+      - name: Preserve sanitized evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: jellyfin-audio-response-contract
+          path: evidence/
+          retention-days: 7
