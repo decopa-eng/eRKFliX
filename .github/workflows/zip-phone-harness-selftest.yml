@@ -1,0 +1,24 @@
+name: ZIP phone acceptance harness selftest
+on:
+  push:
+    branches: [main]
+    paths: ['ci/integrated-zip-phone-smoke.py', '.github/workflows/zip-phone-harness-selftest.yml', 'ci/phone-profile-smoke.py']
+permissions:
+  contents: read
+jobs:
+  selftest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact trusted harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Check fixture and ownership helpers
+        run: |
+          set -euo pipefail
+          python3 -m py_compile harness/ci/integrated-zip-phone-smoke.py
+          python3 harness/ci/integrated-zip-phone-smoke.py --self-test
