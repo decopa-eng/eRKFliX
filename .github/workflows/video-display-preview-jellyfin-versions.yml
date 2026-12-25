@@ -1,9 +1,9 @@
 name: Video display preview actual Jellyfin version phone UI
 on:
-  workflow_run:
-    workflows: ['Exact video display preview native signature audit']
-    types: [completed]
+  push:
     branches: [main]
+    paths: ['.github/workflows/video-display-preview-jellyfin-versions.yml']
+  workflow_dispatch:
 permissions:
   contents: read
   actions: read
@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   phone:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success'
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
@@ -23,8 +23,8 @@ jobs:
       EPHYRA_TEST_SERVER_IMAGE: jellyfin/jellyfin:12.4
       ANDROID_SERIAL: emulator-5554
       ERKVISION_REQUIRE_DECODER_EVIDENCE: '1'
-      AUDIT_RUN: ${{ github.event.workflow_run.id }}
-      AUDIT_SHA: ${{ github.event.workflow_run.head_sha }}
+      AUDIT_RUN: '51842402030'
+      AUDIT_SHA: 742e5abc272f53d20c0f11abe3465235a1d33d10
     steps:
       - name: Fetch exact harness and accepted product
         shell: bash
@@ -38,6 +38,7 @@ jobs:
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
           # Exact previously reviewed UI and decoder harness bytes, not mutable main behavior.
           test "$(git -C harness hash-object ci/jellyfin-decoder-evidence.py)" = 0d0228935a5202a5e54da3e981e8da9200e62ab9
+          test "$(git -C harness hash-object ci/verify-debug-apk-signers.py)" = 4cd8400de7009782ebac4e0079c7a81143cbf264
           test "$(git -C harness hash-object ci/jellyfin-version-phone-smoke.py)" = e5130cc0a429d20c978b315a6d0c090e982cb688
           test "$(git -C harness hash-object ci/jellyfin-version-tv-smoke.py)" = b667c8d763ae77810f9c0f936c827b554fc439e9
           test "$(git -C harness hash-object ci/jellyfin-phone-smoke.py)" = 0254a452a41fbd49e038554a332b3eabdc09c56e
@@ -62,8 +63,11 @@ jobs:
           diff -u <(printf '%s\n%s\n' "$SOURCE_RUN" '08f26688c3993ef3e554391ef0f0b90b74b0aae1') audit-evidence/PREVIEW-RUN.txt
           test "$(wc -l < audit-evidence/DEBUG-CERT-SHA256.txt)" -eq 1
           grep -Ex '[0-9a-f]{64}' audit-evidence/DEBUG-CERT-SHA256.txt
+          echo "PASS exact independent audit identity and certificate record"
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-video-display-debug-preview --dir preview-apks
           diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" '51839284012') preview-apks/SOURCE-QUALIFICATION.txt
+          diff -u audit-evidence/SHA256SUMS.txt preview-apks/SHA256SUMS.txt
+          echo "PASS audit and preview manifest identity"
           python3 - <<'PY'
           import hashlib,re
           from pathlib import Path
@@ -75,21 +79,31 @@ jobs:
               declared[m[2]]=m[1]
           expected={f"{role}/{role}-libre-{abi}-debug.apk" for role in ("phone","tv") for abi in ("arm64-v8a","armeabi-v7a","x86","x86_64")}
           assert set(declared)==expected=={p.relative_to(root).as_posix() for p in root.rglob("*.apk")}
-          for name,digest in declared.items():
+          for name,digest in sorted(declared.items()):
               p=root/name
               assert p.is_file() and not p.is_symlink()
               with p.open("rb") as f:
-                  assert hashlib.file_digest(f,"sha256").hexdigest()==digest
+                  assert hashlib.file_digest(f,"sha256").hexdigest()==digest, name
+              print("PASS exact APK SHA256",name)
           PY
           apk=preview-apks/phone/phone-libre-x86_64-debug.apk
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/package.txt"
           grep -q "^package: name='com.decopa.erkvision.debug'" "$RUNNER_TEMP/package.txt"
           grep -q "^native-code:.*'x86_64'" "$RUNNER_TEMP/package.txt"
-          "$(dirname "$aapt")/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/cert.txt"
-          diff -u audit-evidence/SHA256SUMS.txt preview-apks/SHA256SUMS.txt
-          actual_cert="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/cert.txt")"
-          test "$actual_cert" = "$(cat audit-evidence/DEBUG-CERT-SHA256.txt)"
+          echo "PASS exact selected package and ABI"
+          mkdir -p evidence
+          "$(dirname "$aapt")/apksigner" verify --verbose --print-certs "$apk" | tee evidence/selected-apk-signature.txt
+          python3 harness/ci/verify-debug-apk-signers.py --self-test
+          python3 - <<'PY'
+          from pathlib import Path
+          import runpy
+          signer=runpy.run_path("harness/ci/verify-debug-apk-signers.py")["signer"]
+          actual=signer(Path("evidence/selected-apk-signature.txt").read_text())
+          expected=Path("audit-evidence/DEBUG-CERT-SHA256.txt").read_text().strip()
+          assert actual==expected,"Selected APK signer differs from independent audit"
+          print("PASS selected APK signer matches exact independent audit",actual)
+          PY
           printf '%s\n' "$apk" > "$RUNNER_TEMP/erkvision-apk"
       - name: Prepare and start isolated synthetic Jellyfin
         shell: bash
