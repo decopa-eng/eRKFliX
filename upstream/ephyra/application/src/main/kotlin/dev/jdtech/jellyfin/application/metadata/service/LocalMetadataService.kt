@@ -4,6 +4,7 @@ import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataBindings
 import dev.jdtech.jellyfin.application.metadata.port.LocalMetadataScope
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdProfileService
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataDetails
+import dev.jdtech.jellyfin.domain.metadata.model.MetadataEpisode
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataId
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataKind
 import dev.jdtech.jellyfin.domain.metadata.model.MetadataMatch
@@ -46,6 +47,16 @@ class LocalMetadataService(
         val matches: List<MetadataMatch>,
     )
 
+    /** Read-only capability issued only after a verified detail response.
+     * Season authority is captured separately from display data. It never
+     * grants permission to bind a recommendation or start playback.
+     */
+    class Preview internal constructor(
+        internal val selection: Selection,
+        val details: MetadataDetails,
+        internal val admittedSeasons: Set<Int>,
+    )
+
     suspend fun open(scope: LocalMetadataScope): Selection = gate.withLock {
         val consent = checkNotNull(optIn) { "Metadata disabled" }
         profiles.withActiveLocalMetadataRecord(scope.profileId, scope.media) { session ->
@@ -80,6 +91,26 @@ class LocalMetadataService(
         check(result.match.id == id) { "Unexpected metadata identity" }
         currentCoroutineContext().ensureActive()
         return guarded(selection) { result }
+    }
+
+    suspend fun preview(selection: Selection, results: Results?, id: MetadataId): Preview {
+        val info = details(selection, results, id)
+        return guarded(selection) {
+            Preview(selection, info, info.seasons.map { it.number }.filter { it in 0..1000 }.toSet())
+        }
+    }
+
+    suspend fun verify(preview: Preview) = verify(preview.selection)
+
+    /** Only seasons actually returned for an admitted TV identity can be queried. */
+    suspend fun episodes(preview: Preview, season: Int): List<MetadataEpisode> {
+        val id = preview.details.match.id
+        require(id.kind == MetadataKind.TV && season in preview.admittedSeasons)
+        verify(preview)
+        val rows = catalog.episodes(id, season).filter { it.number > 0 }
+            .distinctBy { it.number }.take(100).sortedBy { it.number }
+        currentCoroutineContext().ensureActive()
+        return guarded(preview.selection) { rows.toList() }
     }
 
     /** Explicit user choice only, limited to the exact search result set. */

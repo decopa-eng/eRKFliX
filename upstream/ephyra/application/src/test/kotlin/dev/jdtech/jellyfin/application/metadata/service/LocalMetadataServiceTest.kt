@@ -37,6 +37,12 @@ class LocalMetadataServiceTest {
         val bindings = Bindings()
         val movie = MetadataMatch(MetadataId(MetadataKind.MOVIE, 42), "Film", null, 2020, null)
         val other = MetadataMatch(MetadataId(MetadataKind.MOVIE, 43), "Other", null, 2020, null)
+        val series = MetadataMatch(MetadataId(MetadataKind.TV, 44), "Series", null, 2020, null)
+        var episodeRequests = 0
+        var episodeResponse: suspend () -> List<MetadataEpisode> = {
+            listOf(MetadataEpisode(2, "Second", null, null), MetadataEpisode(1, "First", null, null),
+                MetadataEpisode(1, "Duplicate", null, null), MetadataEpisode(0, "Invalid", null, null))
+        }
         var requests = 0
         var response: suspend () -> List<MetadataMatch> = { listOf(movie, other) }
         val catalog = object : MetadataCatalog {
@@ -46,9 +52,15 @@ class LocalMetadataServiceTest {
             }
             override suspend fun details(id: MetadataId): MetadataDetails {
                 requests++
-                return MetadataDetails(movie, "Description", null, 7.0, emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+                val match = if (id == series.id) series else movie
+                return MetadataDetails(match, "Description", null, 7.0, emptyList(), emptyList(), emptyList(),
+                    listOf(other), if (id == series.id) listOf(MetadataSeason(0, "Specials", null), MetadataSeason(1, "Season 1", null)) else emptyList())
             }
-            override suspend fun episodes(series: MetadataId, season: Int) = emptyList<MetadataEpisode>()
+            override suspend fun episodes(series: MetadataId, season: Int): List<MetadataEpisode> {
+                check(series == this@Fixture.series.id && season in 0..1)
+                episodeRequests++
+                return episodeResponse()
+            }
         }
         val service = LocalMetadataService(profiles, bindings, catalog)
         suspend fun init() {
@@ -59,6 +71,61 @@ class LocalMetadataServiceTest {
         }
         suspend fun search(selection: LocalMetadataService.Selection) =
             service.search(selection, "Film", MetadataKind.MOVIE, 2020)
+    }
+
+    private suspend fun Fixture.seriesPreview(): LocalMetadataService.Preview {
+        response = { listOf(series) }
+        val selection = service.open(scope)
+        val results = service.search(selection, "Series", MetadataKind.TV, null)
+        return service.preview(selection, results, series.id)
+    }
+
+    @Test fun admittedSeasonEpisodesAreOrderedAndDeduplicated(): Unit = runBlocking {
+        val f = Fixture(); f.init(); f.service.enable()
+        val preview = f.seriesPreview()
+        val rows = f.service.episodes(preview, 1)
+        assertEquals(listOf(1, 2), rows.map { it.number })
+        assertEquals(1, f.episodeRequests)
+        assertNull(f.bindings.find(f.scope))
+    }
+
+    @Test fun unknownSeasonAndMovieCannotTriggerEpisodeRequest(): Unit = runBlocking {
+        val f = Fixture(); f.init(); f.service.enable()
+        val preview = f.seriesPreview()
+        assertFailsWith<IllegalArgumentException> { f.service.episodes(preview, 99) }
+        f.response = { listOf(f.movie) }
+        val selection = f.service.open(f.scope)
+        val results = f.search(selection)
+        val moviePreview = f.service.preview(selection, results, f.movie.id)
+        assertFailsWith<IllegalArgumentException> { f.service.episodes(moviePreview, 0) }
+        assertFailsWith<IllegalArgumentException> { f.service.confirm(results, f.other.id) }
+        assertEquals(0, f.episodeRequests)
+        assertNull(f.bindings.find(f.scope))
+    }
+
+    @Test fun oldPreviewCannotQueryAfterConsentRotation(): Unit = runBlocking {
+        val f = Fixture(); f.init(); f.service.enable()
+        val preview = f.seriesPreview()
+        f.service.disable(); f.service.enable()
+        assertFailsWith<IllegalStateException> { f.service.episodes(preview, 0) }
+        assertEquals(0, f.episodeRequests)
+    }
+
+    @Test fun profileSwitchDuringEpisodesRejectsReturnedRows(): Unit = runBlocking {
+        val f = Fixture(); f.init(); f.service.enable()
+        val preview = f.seriesPreview()
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        f.episodeResponse = { started.complete(Unit); release.await(); listOf(MetadataEpisode(1, "First", null, null)) }
+        supervisorScope {
+            val task = async(start = CoroutineStart.UNDISPATCHED) { f.service.episodes(preview, 1) }
+            try {
+                withTimeout(5000) { started.await() }
+                f.profiles.select("2")
+            } finally { release.complete(Unit) }
+            assertFailsWith<IllegalArgumentException> { task.await() }
+        }
+        assertNull(f.bindings.find(f.scope))
     }
 
     @Test fun disabledUnknownAndInactiveRecordsDoNotQuery() = runBlocking {
