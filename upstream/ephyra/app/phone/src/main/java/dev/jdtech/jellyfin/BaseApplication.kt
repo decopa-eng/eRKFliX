@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin
 
 import android.app.Application
+import android.os.Process
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.hilt.work.HiltWorkerFactory
@@ -77,6 +78,11 @@ class BaseApplication : Application(), Configuration.Provider, SingletonImageLoa
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     override fun onCreate() {
+        // Hilt's generated superclass injects application-wide dependencies
+        // before returning. Isolated archive workers have no app preferences,
+        // database, network or background-work authority. Application.onCreate
+        // is otherwise a no-op; skip the Hilt path only in an OS-isolated process.
+        if (Process.isIsolated()) return
         super.onCreate()
 
         if (BuildConfig.DEBUG) {
