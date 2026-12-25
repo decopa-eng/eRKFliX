@@ -21,3 +21,7 @@ Exact [51784136909](https://github.com/decopa-eng/eRKVision/actions/runs/5178413
 ## Revision 104 — exact six JVM cases passed
 
 Corrected [51784757530](https://github.com/decopa-eng/eRKVision/actions/runs/51784757530), job 160092215199, passed exact five voice tests and existing viewing-list regression, including four newly distinct voice cases. Both app compile gate success. Actual provider/microphone and physical Turkish recognition remain open. No new package.
+
+## Revision 106 — combined packaging gate
+
+The exact 5/5 voice cases, 1/1 viewing-list regression and both app compile tasks remain accepted from 51784757530. Combined source 49d3c38e includes the voice changes unchanged, with ten changed paths beyond prior packaged dcc5af3d. Integrated preview 51787450718 active and requires the five voice cases again on combined source, alongside recommendation, Home and existing regression gates. No new product APK or physical microphone/Turkish provider acceptance yet.
