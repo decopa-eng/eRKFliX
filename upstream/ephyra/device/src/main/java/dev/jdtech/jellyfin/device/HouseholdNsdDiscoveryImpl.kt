@@ -70,6 +70,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         val networks = listOfNotNull(connectivity.activeNetwork) + connectivity.allNetworks
         for (network in networks.distinct()) {
             val capabilities = connectivity.getNetworkCapabilities(network) ?: continue
+            if (capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue
             if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
                 !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
             val address = connectivity.getLinkProperties(network)?.privateIpv4() ?: continue
@@ -92,8 +93,12 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         }
         localNetwork = endpoint.first
         localAddress = endpoint.second
+        stopAdvertising()
+        localNetwork = endpoint.first
+        localAddress = endpoint.second
         advertisementMulticastLease = acquireMulticastLease(endpoint.first)
 
+        try {
         withTimeout(10_000) {
             suspendCancellableCoroutine<Unit> { continuation ->
                 val info = NsdServiceInfo().apply {
@@ -106,8 +111,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
                 }
                 val listener = object : NsdManager.RegistrationListener {
                     override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
-                        registrationListener = this
-                        if (continuation.isActive) continuation.resume(Unit)
+                        if (registrationListener === this && continuation.isActive) continuation.resume(Unit)
                         else runCatching { nsd.unregisterService(this) }
                     }
                     override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
@@ -125,13 +129,27 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
                     registrationListener = null
                     if (continuation.isActive) continuation.resumeWithException(e)
                 }
-                continuation.invokeOnCancellation { stopAdvertising() }
+                continuation.invokeOnCancellation {
+                    if (registrationListener === listener) stopAdvertising()
+                }
             }
+        }
+        } catch (e: Throwable) {
+            stopAdvertising()
+            throw e
         }
     }
 
-    override suspend fun discover(): HouseholdPeerDiscovery.Peer? = withTimeout(45_000) {
-        if (Build.VERSION.SDK_INT >= 37) discoverWithPicker() else discoverLegacy()
+    override suspend fun discover(): HouseholdPeerDiscovery.Peer? {
+        stopDiscovery()
+        return try {
+            withTimeout(45_000) {
+                if (Build.VERSION.SDK_INT >= 37) discoverWithPicker() else discoverLegacy()
+            }
+        } catch (e: Throwable) {
+            stopDiscovery()
+            throw e
+        }
     }
 
     private suspend fun discoverWithPicker(): HouseholdPeerDiscovery.Peer? {
@@ -139,6 +157,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) = Unit
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                if (discoveryListener !== this) return
                 found.complete(serviceInfo)
                 runCatching { nsd.stopServiceDiscovery(this) }
             }
@@ -254,14 +273,17 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) = Unit
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                if (discoveryListener !== this || !found.isActive) return
                 if (!serviceInfo.serviceName.startsWith(HouseholdNsdContract.SERVICE_NAME, ignoreCase = true)) return
                 if (!resolving.compareAndSet(false, true)) return
                 runCatching { nsd.stopServiceDiscovery(this) }
+                val listenerForResolve = this
                 val resolve = object : NsdManager.ResolveListener {
                     override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
                         found.completeExceptionally(IllegalStateException("eRKVISION DNS-SD çözümleme hatası: $errorCode"))
                     }
                     override fun onServiceResolved(info: NsdServiceInfo) {
+                        if (discoveryListener !== listenerForResolve || !found.isActive) return
                         if (!isCompatible(info)) {
                             found.completeExceptionally(SecurityException("Keşfedilen hizmet eRKVISION protokolüyle uyumlu değil."))
                             return
@@ -271,7 +293,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
                             found.completeExceptionally(IllegalStateException("Keşfedilen cihazın özel IPv4 adresi yok."))
                             return
                         }
-                        val handle = UUID.randomUUID().toString()
+                        val handle = Uuid.random().toString()
                         selected[handle] = Selected(AtomicReference(info), null)
                         found.complete(HouseholdPeerDiscovery.Peer(handle, info.serviceName, address, info.port))
                     }
@@ -294,7 +316,11 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         }
         discoveryListener = listener
         return try {
-            nsd.discoverServices(HouseholdNsdContract.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+            if (Build.VERSION.SDK_INT >= 33) {
+                nsd.discoverServices(HouseholdNsdContract.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, network, app.mainExecutor, listener)
+            } else {
+                nsd.discoverServices(HouseholdNsdContract.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+            }
             found.await()
         } finally {
             runCatching { nsd.stopServiceDiscovery(listener) }
@@ -335,7 +361,14 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         if (Build.VERSION.SDK_INT >= 37) requireNotNull(network) {
             "Android 17 seçilen hizmetin Network bilgisini vermedi; varsayılan ağa geri düşülmedi."
         }
-        val socket = network?.socketFactory?.createSocket() ?: Socket()
+        require(HouseholdNsdContract.isValidPort(info.port)) { "Geçersiz NSD bağlantı noktası." }
+        val lan = network ?: findLocalNetwork().first
+        val caps = connectivity.getNetworkCapabilities(lan) ?: error("Seçilen ağ artık bağlı değil.")
+        require(!caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) &&
+            (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) {
+            "Yalnızca yerel Wi-Fi/Ethernet bağlantısı kullanılabilir."
+        }
+        val socket = lan.socketFactory.createSocket()
         try {
             socket.connect(InetSocketAddress(Inet4Address.getByName(address), info.port), 3000)
             socket.soTimeout = 5000
