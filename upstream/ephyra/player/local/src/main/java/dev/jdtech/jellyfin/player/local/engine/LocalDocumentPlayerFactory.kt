@@ -2,6 +2,10 @@ package dev.jdtech.jellyfin.player.local.engine
 
 import android.app.Application
 import android.net.Uri
+import android.view.Window
+import androidx.lifecycle.Lifecycle
+import dev.jdtech.jellyfin.application.settings.port.PlayerSettings
+import dev.jdtech.jellyfin.player.local.domain.bindLocalDisplaySession
 import android.provider.OpenableColumns
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -26,6 +30,7 @@ import okhttp3.OkHttpClient
 class LocalDocumentPlayerFactory @Inject constructor(
     private val engines: Map<PlayerEngineId, @JvmSuppressWildcards PlayerEngine>,
     private val application: Application,
+    private val settings: PlayerSettings,
 ) {
     /** Caller owns a unique, private session cache directory and its cleanup. */
     suspend fun importSubtitle(uri: Uri, root: File, preferTurkishLegacy: Boolean): ExternalSubtitle? = withContext(Dispatchers.IO) {
@@ -89,6 +94,10 @@ class LocalDocumentPlayerFactory @Inject constructor(
         tracks: androidx.media3.common.Tracks,positionMs: Long,durationMs: Long):
         dev.jdtech.jellyfin.player.core.domain.models.LocalSubtitleProposal? =
         LocalSubtitleAnalysis.propose(application,uri,subtitle,tracks,positionMs,durationMs)
+
+    /** The TV composition owns this binding and closes it before player release. */
+    fun bindDisplay(player: Player, window: Window, lifecycle: Lifecycle): AutoCloseable =
+        bindLocalDisplaySession(player, window, lifecycle, settings)
 
     fun create(scope: CoroutineScope, subtitleDelayUs: () -> Long, durationUs: () -> Long): Player {
         // A local preview does not follow HTTP media references or carry server credentials.

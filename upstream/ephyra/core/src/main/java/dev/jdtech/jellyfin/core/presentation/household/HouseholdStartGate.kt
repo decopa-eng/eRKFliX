@@ -63,6 +63,7 @@ fun HouseholdStartGate(
     voiceSearchPermissions: RuntimePermissions? = null,
     prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
     metadataUi: TmdbUiAccess? = null,
+    bindLocalDisplay: ((Player, Lifecycle) -> AutoCloseable)? = null,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
@@ -194,7 +195,7 @@ fun HouseholdStartGate(
     if (local != null) {
         ErkHouseholdTheme {
             Surface(Modifier.fillMaxSize()) {
-                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift, prepareLocalZipSubtitle = zipRoute) { selection = null }
+                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift, prepareLocalZipSubtitle = zipRoute, bindDisplay = bindLocalDisplay) { selection = null }
             }
         }
     } else if (!serverMode) {

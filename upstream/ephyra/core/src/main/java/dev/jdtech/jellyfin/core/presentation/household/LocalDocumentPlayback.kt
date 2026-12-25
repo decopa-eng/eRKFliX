@@ -85,6 +85,7 @@ internal fun LocalDocumentPlayback(
     translateLocalSubtitle: TranslateLocalSubtitle?,
     correctLocalSubtitleDrift: CorrectLocalSubtitleDrift?,
     prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
+    bindDisplay: ((Player, Lifecycle) -> AutoCloseable)? = null,
     onClose: () -> Unit,
 ) {
     val pip = rememberLocalPip(pipEnabled)
@@ -272,6 +273,14 @@ internal fun LocalDocumentPlayback(
     BackHandler(enabled = !pip.active) { close() }
 
     if (player != null) {
+        // An optional TV-only adapter is created only after the first frame.
+        // Its separate effect is removed on terminal failure/close; the adapter
+        // also observes lifecycle and player release for independent cleanup.
+        DisposableEffect(player, lifecycle, renderState.canRecord, closing) {
+            val display = if (renderState.canRecord && !closing && bindDisplay != null)
+                runCatching { bindDisplay(player, lifecycle) }.getOrNull() else null
+            onDispose { runCatching { display?.close() } }
+        }
         DisposableEffect(player, lifecycle) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_STOP) {

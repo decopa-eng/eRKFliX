@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity() {
                         pairingControls = householdPairing,
                         peerDiscovery = householdPeerDiscovery,
                         createLocalPlayer = localDocumentPlayerFactory::create,
+                        bindLocalDisplay = { player, lifecycle -> localDocumentPlayerFactory.bindDisplay(player, window, lifecycle) },
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         prepareLocalZipSubtitle = localDocumentPlayerFactory::prepareManualZipSubtitle,
                         analyzeLocalSubtitle = if (localDocumentPlayerFactory.hasSubtitleAnalysisModel()) localDocumentPlayerFactory::proposeSubtitleDelay else null,
