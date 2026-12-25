@@ -29,7 +29,7 @@ import timber.log.Timber
 @OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
 class LocalVideoTelemetryInstrumentedTest {
-    @Test fun actualRendererAndReleaseEmitBoundedTelemetry() = runBlocking {
+    @Test fun actualRendererAndReleaseEmitBoundedTelemetry(): Unit = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val file = File(context.cacheDir, "ci-video-" + UUID.randomUUID() + ".mp4")
