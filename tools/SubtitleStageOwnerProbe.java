@@ -113,6 +113,10 @@ public final class SubtitleStageOwnerProbe {
             active=SubtitlePrivateStageProbe.stage(root,input,stop);
             trace("stage ok");
         }
+        synchronized <T> T withVerifiedArchive(java.util.function.BooleanSupplier stop,SubtitlePrivateStageProbe.VerifiedReader<T> reader)throws Exception{
+            need(!closed&&lock.isValid()&&active!=null,"owner state");
+            return active.withVerifiedFile(stop,reader);
+        }
         synchronized SubtitleImportProbe.Result read(String name)throws Exception{
             need(!closed&&lock.isValid()&&active!=null,"owner state");
             trace("read begin");

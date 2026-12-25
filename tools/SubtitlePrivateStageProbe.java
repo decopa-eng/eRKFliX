@@ -25,6 +25,8 @@ public final class SubtitlePrivateStageProbe {
     static void delete(Path file,Path dir)throws IOException{
         try{Files.deleteIfExists(file);}finally{Files.deleteIfExists(dir);}
     }
+    /** Trusted synchronous research reader; must not retain the path or publish content. */
+    interface VerifiedReader<T>{T read(File file)throws Exception;}
     static final class Lease implements AutoCloseable {
         private final Path dir,file;
         private final long length;
@@ -49,11 +51,14 @@ public final class SubtitlePrivateStageProbe {
             }finally{Arrays.fill(buf,(byte)0);}
             cancel(stop);need(seen==length&&MessageDigest.isEqual(digest,md.digest()),"stage digest");
         }
-        SubtitleImportProbe.Result readZip(int index,String name,SubtitleTextProbe.Encoding enc,long runtime,BooleanSupplier stop)throws Exception{
+        <T> T withVerifiedFile(BooleanSupplier stop,VerifiedReader<T> reader)throws Exception{
             verify(stop);
-            SubtitleImportProbe.Result result=SubtitleImportProbe.read(file.toFile(),index,name,enc,runtime,stop);
+            T result=reader.read(file.toFile());
             verify(stop);cancel(stop);
             return result; // No publication or player mutation.
+        }
+        SubtitleImportProbe.Result readZip(int index,String name,SubtitleTextProbe.Encoding enc,long runtime,BooleanSupplier stop)throws Exception{
+            return withVerifiedFile(stop,f->SubtitleImportProbe.read(f,index,name,enc,runtime,stop));
         }
         @Override public void close()throws IOException{
             if(!closed){closed=true;Arrays.fill(digest,(byte)0);}
