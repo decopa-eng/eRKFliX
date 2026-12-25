@@ -1,18 +1,120 @@
 """Read-only eRKVISION physical device eligibility check. Not hardware acceptance."""
 import argparse
+import hashlib
 import json
 import re
 import subprocess
 import unittest
+import zipfile
 from pathlib import Path
 
 PACKAGE = "com.decopa.erkvision.debug"
-SOURCE = "c4cc3255cff2cc5a03fa17bf34ebd7b38f7a8c4b"
+SOURCE = "dcc5af3d2b069e1cd3938d39f0c17163d676b927"
+PREVIEW_ARTIFACT = 17845479710
+PREVIEW_ZIP_SHA256 = "1479cc08847819e0a5d4db8e1e1a887e24d22f15c386cc28977430f6b2b67186"
+PREVIEW_ZIP_BYTES = 574554239
+ABIS = ("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
 # Exact buildSrc baseline; native translation JNI currently built for these ABIs.
 MIN_SDK = {"phone": 29, "tv": 28}
 MODEL_ABIS = {"arm64-v8a", "x86_64"}
 
-def collect(role, shell):
+def parse_manifest(text):
+    expected = {f"./{role}/{role}-libre-{abi}-debug.apk": (role, abi)
+                for role in MIN_SDK for abi in ABIS}
+    result = {}
+    for line in text.splitlines():
+        row = re.fullmatch(r"([a-f0-9]{64})  (\./[^\r\n]+)", line)
+        if not row or row[2] not in expected or expected[row[2]] in result:
+            raise ValueError("Unexpected or duplicate preview manifest entry")
+        result[expected[row[2]]] = row[1]
+    if set(result) != set(expected.values()) or len(set(result.values())) != 8:
+        raise ValueError("Incomplete or ambiguous preview manifest")
+    return result
+
+def verified_manifest(path):
+    # GitHub's exact artifact digest pins the entire archive; no extraction,
+    # network request, or trust in a user-edited loose manifest.
+    if path.stat().st_size != PREVIEW_ZIP_BYTES:
+        raise ValueError("Wrong preview ZIP length")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024*1024), b""):
+            digest.update(block)
+        if digest.hexdigest() != PREVIEW_ZIP_SHA256:
+            raise ValueError("Wrong preview ZIP digest")
+        stream.seek(0)
+        with zipfile.ZipFile(stream) as archive:
+            for name, expected in (
+                ("SOURCE-QUALIFICATION.txt", SOURCE+"\n51777471601\n"),
+                ("BASELINE-SOURCE.txt", "0310c221d1ad8a3cfaa42f490851ab9ffc4f59a9\n"),
+                ("ADMISSION.txt", "TMDB activation closed; debug preview only, not release or physical device acceptance.\n"),
+            ):
+                if archive.namelist().count(name) != 1 or archive.getinfo(name).file_size > 4096:
+                    raise ValueError("Invalid preview metadata")
+                if archive.read(name).decode("utf-8") != expected:
+                    raise ValueError("Incorrect preview metadata")
+            if archive.namelist().count("SHA256SUMS.txt") != 1 or archive.getinfo("SHA256SUMS.txt").file_size > 4096:
+                raise ValueError("Invalid preview manifest")
+            return parse_manifest(archive.read("SHA256SUMS.txt").decode("utf-8"))
+
+def installed_identity(role, shell, manifest, abis, installed):
+    result = {"status": "NOT_CHECKED", "matched_abi": None}
+    if not installed:
+        result["status"] = "NOT_INSTALLED"
+        return result
+    if manifest is None:
+        return result
+    try:
+        paths = shell("pm", "path", PACKAGE).splitlines()
+        # This exact preview uses one complete ABI APK, not a set of splits.
+        if len(paths) != 1 or not re.fullmatch(r"package:/data/app/[A-Za-z0-9_./+=~-]+/base\.apk", paths[0]):
+            result["status"] = "UNSUPPORTED_PACKAGE_LAYOUT"
+            return result
+        path = paths[0][len("package:"):]
+        if ".." in path.split("/"):
+            result["status"] = "UNSUPPORTED_PACKAGE_LAYOUT"
+            return result
+        row = shell("sha256sum", path).split()
+        if len(row) != 2 or row[1] != path or not re.fullmatch(r"[a-f0-9]{64}", row[0]):
+            result["status"] = "HASH_UNAVAILABLE"
+            return result
+        matches = [abi for abi in abis if manifest.get((role,abi)) == row[0]]
+        if len(matches) == 1:
+            result.update(status="EXACT_PREVIEW_MATCH", matched_abi=matches[0])
+        else:
+            result["status"] = "MISMATCH"
+    except (OSError, subprocess.SubprocessError, ValueError):
+        result["status"] = "HASH_UNAVAILABLE"
+    return result
+
+def platform_capability(shell):
+    def query(*args):
+        try:
+            return shell(*args).strip()
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return ""
+    page = query("getconf", "PAGE_SIZE")
+    page_size = int(page) if page in ("4096", "16384", "65536") else None
+    # Constant shell argument; quotes keep the MIME wildcard literal.
+    resolver = query("cmd", "package", "resolve-activity", "--brief", "-a",
+                     "android.intent.action.OPEN_DOCUMENT", "-t", "'*/*'")
+    components = [line.strip() for line in resolver.splitlines()
+                  if re.fullmatch(r"[\w.]+/[\w.$]+", line.strip())]
+    status = "UNKNOWN_OR_UNRECOGNIZED"
+    if len(components) == 1:
+        package = components[0].split("/")[0]
+        if package in {"com.android.documentsui", "com.google.android.documentsui"}:
+            status = "SYSTEM_PICKER_CANDIDATE"
+        elif components[0] in {
+            "com.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub",
+            "com.android.tv.frameworkpackagestubs/com.android.tv.frameworkpackagestubs.Stubs$DocumentsStub",
+        }:
+            status = "KNOWN_TV_STUB"
+    elif "No activity found" in resolver:
+        status = "NO_RESOLVER"
+    return {"page_size": page_size, "document_picker": status}
+
+def collect(role, shell, manifest=None):
     def prop(key):
         return shell("getprop", key).strip()
     sdk_text = prop("ro.build.version.sdk")
@@ -42,17 +144,22 @@ def collect(role, shell):
         "debug_package_present": installed,
         "android_17_permission_gate_applicable": sdk >= 37,
     }
+    identity = installed_identity(role, shell, manifest, abis, installed)
+    capability = platform_capability(shell)
     return {
-        "schema": 1, "source_candidate": SOURCE, "role": role,
+        "schema": 2, "source_candidate": SOURCE, "preview_artifact": PREVIEW_ARTIFACT, "role": role,
+        "installed_preview_identity": identity, "platform_capability": capability,
         "manufacturer": prop("ro.product.manufacturer"),
         "model": prop("ro.product.model"), "android_release": prop("ro.build.version.release"),
         "sdk": sdk, "abis": abis, "leanback": tv,
         "debug_package_version": version, "checks": conditions,
         "eligible_for_followup": all(conditions[k] for k in (
-            "minimum_sdk", "native_translation_abi_candidate", "role_feature", "debug_package_present")),
+            "minimum_sdk", "native_translation_abi_candidate", "role_feature", "debug_package_present")) and
+            (manifest is None or identity["status"] == "EXACT_PREVIEW_MATCH"),
         "acceptance": "NOT_TESTED",
         "limitations": [
-            "Installed debug package is not proof of source SHA or matching APK digest.",
+            "Exact identity requires the original digest-pinned preview ZIP and a readable installed base APK.",
+            "A matching APK hash is not hardware acceptance. Resolver identity is only a capability candidate.",
             "ABI is only a candidate condition; actual installed APK native libraries not verified.",
             "No device serial, IP, Wi-Fi SSID, user media, account or pairing code collected.",
             "No NSD traffic, playback, HDMI, HDR, AVR, permission grant or device mutation performed."
@@ -77,9 +184,54 @@ class PreflightTests(unittest.TestCase):
             ("getprop", "ro.build.version.release"): "17",
             ("pm", "list", "features"): "feature:android.software.leanback\n" if tv else "",
             ("pm", "list", "packages", PACKAGE): "package:" + PACKAGE + "\n" if installed else "",
+            ("getconf", "PAGE_SIZE"): "16384\n",
+            ("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.OPEN_DOCUMENT", "-t", "'*/*'"): "com.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub\n",
             ("dumpsys", "package", PACKAGE): " versionName=1.0\n versionCode=1 minSdk=28\n secret=not-exported\n",
         }
         return lambda *args: values[args]
+    def test_exact_manifest_and_installed_hash(self):
+        rows = []
+        for i, (role, abi) in enumerate((r,a) for r in MIN_SDK for a in ABIS):
+            rows.append(f"{i:064x}  ./{role}/{role}-libre-{abi}-debug.apk")
+        manifest = parse_manifest("\n".join(rows))
+        self.assertEqual(len(manifest), 8)
+        for invalid in ("\n".join(rows[:-1]), "\n".join(rows+[rows[0]]),
+                        "\n".join(rows).replace("./phone/", "../phone/",1)):
+            with self.assertRaises(ValueError):
+                parse_manifest(invalid)
+        base = "/data/app/~~Fixture==/com.decopa.erkvision.debug-Fixture==/base.apk"
+        fake = self.fake()
+        def shell(*args):
+            if args == ("pm", "path", PACKAGE):
+                return "package:"+base+"\n"
+            if args == ("sha256sum", base):
+                return manifest[("tv","arm64-v8a")]+"  "+base+"\n"
+            return fake(*args)
+        result = collect("tv",shell,manifest)
+        self.assertEqual(result["installed_preview_identity"]["status"],"EXACT_PREVIEW_MATCH")
+        self.assertEqual(result["installed_preview_identity"]["matched_abi"],"arm64-v8a")
+        self.assertNotIn(base,json.dumps(result))
+        self.assertTrue(result["eligible_for_followup"])
+        self.assertFalse(collect("phone",shell,manifest)["eligible_for_followup"])
+        self.assertEqual(result["platform_capability"]["document_picker"],"KNOWN_TV_STUB")
+        self.assertEqual(result["platform_capability"]["page_size"],16384)
+    def test_hash_unavailable_or_split_is_not_accepted(self):
+        manifest = {("tv","arm64-v8a"): "a"*64}
+        def shell(*args):
+            if args[0] == "pm":
+                return "package:/data/app/a/base.apk\npackage:/data/app/a/split.apk\n"
+            raise OSError()
+        self.assertEqual(installed_identity("tv",shell,manifest,["arm64-v8a"],True)["status"],
+                         "UNSUPPORTED_PACKAGE_LAYOUT")
+        self.assertEqual(installed_identity("tv",lambda *a: (_ for _ in ()).throw(OSError()),
+                          manifest,["arm64-v8a"],True)["status"],"HASH_UNAVAILABLE")
+    def test_wrong_preview_zip_rejected_before_read(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder,"wrong.zip")
+            path.write_bytes(b"wrong")
+            with self.assertRaises(ValueError):
+                verified_manifest(path)
     def test_compatible_tv(self):
         report = collect("tv", self.fake())
         self.assertTrue(report["eligible_for_followup"])
@@ -103,6 +255,7 @@ def main():
     parser.add_argument("--role", choices=MIN_SDK)
     parser.add_argument("--serial", help="Optional explicit ADB target; never stored")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--preview-zip", type=Path, help="Original exact GitHub preview ZIP; verifies installed APK identity")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -110,9 +263,10 @@ def main():
     if not args.role or not args.output:
         parser.error("--role and --output are required for device preflight")
     try:
-        report = collect(args.role, adb_shell(args.serial))
-    except (OSError, subprocess.SubprocessError, ValueError):
-        parser.exit(2, "Preflight unavailable: verify ADB authorization and selected device. No acceptance recorded.\n")
+        manifest = verified_manifest(args.preview_zip) if args.preview_zip else None
+        report = collect(args.role, adb_shell(args.serial), manifest)
+    except (OSError, subprocess.SubprocessError, ValueError, zipfile.BadZipFile, KeyError):
+        parser.exit(2, "Preflight unavailable: check original preview ZIP, ADB authorization and selected device. No acceptance recorded.\n")
     # Exclusive creation avoids destroying a previous evidence file.
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(report, output, ensure_ascii=False, indent=2)
