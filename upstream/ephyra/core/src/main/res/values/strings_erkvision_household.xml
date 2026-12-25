@@ -68,6 +68,9 @@
     <string name="erk_avatar_sapphire" translatable="false">Safir</string>
     <string name="erk_avatar_ruby" translatable="false">Yakut</string>
     <string name="erk_tracks_open" translatable="false">Ses ve altyazı seçimi</string>
+    <string name="erk_tracks_video_open" translatable="false">Video parçası ve çözünürlük</string>
+    <string name="erk_tracks_video_auto" translatable="false">Otomatik video seçimi</string>
+    <string name="erk_tracks_video_scope" translatable="false">Yalnızca dosyada bulunan desteklenen video parçaları listelenir. Seçim bu oturuma aittir; görüntü yükseltme veya fiziksel ekran çözünürlüğü değişikliği değildir.</string>
     <string name="erk_tracks_audio" translatable="false">Ses parçaları</string>
     <string name="erk_tracks_audio_auto" translatable="false">Otomatik ses</string>
     <string name="erk_tracks_subtitles" translatable="false">Altyazı parçaları</string>

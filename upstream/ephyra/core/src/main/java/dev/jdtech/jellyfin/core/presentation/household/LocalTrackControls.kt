@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import dev.jdtech.jellyfin.core.R
@@ -65,11 +66,48 @@ private fun choices(tracks: Tracks, type: Int): List<TrackChoice> = buildList {
     }
 }
 
+/** Only actual supported local representations with known dimensions, not a bitrate preset. */
+@OptIn(UnstableApi::class)
+internal data class LocalVideoChoice(val group: Tracks.Group, val index: Int, val title: String)
+
+@OptIn(UnstableApi::class)
+internal fun localVideoChoices(tracks: Tracks): List<LocalVideoChoice> = buildList {
+    for (group in tracks.groups) {
+        if (group.type != C.TRACK_TYPE_VIDEO) continue
+        for (index in 0 until group.length) {
+            val format = group.getTrackFormat(index)
+            if (!group.isTrackSupported(index) || format.width <= 0 || format.height <= 0) continue
+            val metadata = localTrackTitle(size + 1, null, format.label, format.sampleMimeType, 0)
+            add(LocalVideoChoice(group, index, "$metadata · ${format.width} × ${format.height}"))
+        }
+    }
+}
+
+/** Revalidate a choice against current tracks before changing only the video override. */
+@OptIn(UnstableApi::class)
+internal fun localVideoSelection(
+    parameters: TrackSelectionParameters,
+    tracks: Tracks,
+    choice: LocalVideoChoice?,
+): TrackSelectionParameters? {
+    val builder = parameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+    if (choice != null) {
+        val current = localVideoChoices(tracks).filter {
+            it.group.mediaTrackGroup == choice.group.mediaTrackGroup && it.index == choice.index
+        }.singleOrNull() ?: return null
+        if (C.TRACK_TYPE_VIDEO in parameters.disabledTrackTypes) return null
+        builder.setOverrideForType(TrackSelectionOverride(current.group.mediaTrackGroup, current.index))
+    }
+    return builder.build()
+}
+
 /** Actual Media3 selection only: no external subtitle fetching or receiver-output claims. */
 @OptIn(UnstableApi::class)
 @Composable
 internal fun LocalTrackControls(player: Player, subtitleDelayMs: Long, onDelayChange: (Long) -> Unit) {
     var open by remember(player) { mutableStateOf(false) }
+    var videoOpen by remember(player) { mutableStateOf(false) }
+    var videoFailure by remember(player) { mutableStateOf(false) }
     var tracks by remember(player) { mutableStateOf(player.currentTracks) }
     var failure by remember(player) { mutableStateOf(false) }
     DisposableEffect(player) {
@@ -101,6 +139,48 @@ internal fun LocalTrackControls(player: Player, subtitleDelayMs: Long, onDelayCh
     }
     TextButton(onClick = { failure = false; open = true }) {
         Text(stringResource(R.string.erk_tracks_open))
+    }
+    val video = localVideoChoices(tracks)
+    if (video.isNotEmpty()) {
+        TextButton(onClick = { videoFailure = false; videoOpen = true }) {
+            Text(stringResource(R.string.erk_tracks_video_open))
+        }
+    }
+    if (videoOpen) {
+        fun chooseVideo(choice: LocalVideoChoice?) {
+            videoFailure = false
+            try {
+                check(player.isCommandAvailable(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS))
+                val updated = localVideoSelection(player.trackSelectionParameters, player.currentTracks, choice)
+                check(updated != null)
+                player.trackSelectionParameters = updated
+            } catch (_: Exception) {
+                videoFailure = true
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { videoOpen = false },
+            title = { Text(stringResource(R.string.erk_tracks_video_open)) },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    TextButton(onClick = { chooseVideo(null) }) {
+                        Text(stringResource(R.string.erk_tracks_video_auto))
+                    }
+                    if (video.isEmpty()) Text(stringResource(R.string.erk_tracks_none))
+                    for (choice in video) {
+                        TextButton(onClick = { chooseVideo(choice) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (choice.group.isTrackSelected(choice.index))
+                                stringResource(R.string.erk_household_selected, choice.title) else choice.title)
+                        }
+                    }
+                    if (videoFailure) Text(stringResource(R.string.erk_tracks_error), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.erk_tracks_video_scope), style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { videoOpen = false }) { Text(stringResource(R.string.erk_tracks_done)) }
+            },
+        )
     }
     if (!open) return
     val audio = choices(tracks, C.TRACK_TYPE_AUDIO)
