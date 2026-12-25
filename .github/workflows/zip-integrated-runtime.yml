@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       source_run:
-        description: Exact successful 9f675682 preview run ID
+        description: Exact successful 5808ae28 preview run ID
         required: true
         type: string
 permissions:
@@ -25,8 +25,8 @@ jobs:
     env:
       ANDROID_SERIAL: emulator-5554
       ZIP_REQUIRE_RECOVERY: '1'
-      SOURCE_SHA: 9f67568259ef0bc6f1ebb1c79d64815a822da740
-      QUALIFICATION_RUN: '51749872491'
+      SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      QUALIFICATION_RUN: '51754967870'
       SOURCE_RUN: ${{ github.event.workflow_run.id || inputs.source_run }}
     steps:
       - name: Fetch exact trusted acceptance harness
@@ -80,7 +80,7 @@ jobs:
           cmp "$RUNNER_TEMP/preview-workflow.yml" harness/.github/workflows/zip-integrated-preview.yml
           gh run download "$SOURCE_RUN" --repo decopa-eng/eRKVision --name erkvision-manual-zip-debug-preview --dir preview-apks
           diff -u <(printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN") preview-apks/SOURCE-QUALIFICATION.txt
-          diff -u <(printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51751114440 26579034aa930361054f8fa08254209b8391d384') preview-apks/ADDITIONAL-QUALIFICATION.txt
+          diff -u <(printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51755927005 d8264c016ad1dfd8284111db74ac94846005e036') preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && sha256sum --strict -c SHA256SUMS.txt)
           abi=x86_64
           if [ "${{ matrix.target }}" = tv ]; then abi="$TV_ABI"; fi

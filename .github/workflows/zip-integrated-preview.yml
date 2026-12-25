@@ -1,33 +1,35 @@
 name: Manual ZIP SRT branded debug preview
 on:
   workflow_run:
-    workflows: ['Combined ZIP API28 API35 compatibility and post-write handoff']
+    workflows: ['ZIP exact descriptor API29 and APK ABI qualification']
     types: [completed]
-    branches: [qualification/manual-zip-combined-api-handoff]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
-  group: erkvision-manual-zip-preview-9f675682
+  group: erkvision-manual-zip-preview-5808ae28
   cancel-in-progress: false
 jobs:
   build:
-    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51751114440 && github.event.workflow_run.head_sha == '26579034aa930361054f8fa08254209b8391d384' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_run' && github.event.workflow_run.id == 51755927005 && github.event.workflow_run.head_sha == 'd8264c016ad1dfd8284111db74ac94846005e036' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      SOURCE_SHA: 9f67568259ef0bc6f1ebb1c79d64815a822da740
-      QUALIFICATION_RUN: '51749872491'
+      SOURCE_SHA: 5808ae287869a90e190359cc594d9dfede80aecc
+      QUALIFICATION_RUN: '51754967870'
     steps:
       - name: Require exact successful candidate qualification
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$SOURCE_SHA" '.name == "Manual ZIP SRT combined isolation and recovery qualification" and .head_sha == $sha and .head_branch == "development/manual-zip-combined" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/$QUALIFICATION_RUN" | jq -e --arg sha "$SOURCE_SHA" '.name == "ZIP API28 and API35 descriptor compatibility qualification" and .head_sha == $sha and .head_branch == "qualification/manual-zip-api28-diagnostics" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
           gh api "repos/decopa-eng/eRKVision/actions/runs/51750098807" | jq -e '.name == "Isolated ZIP external document acquisition qualification" and .head_sha == "9d6e120ee50711a14e8844e1ba5980fd14652e63" and .head_branch == "qualification/manual-zip-isolated-document-acquisition" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
-          gh api "repos/decopa-eng/eRKVision/actions/runs/51751114440" | jq -e '.name == "Combined ZIP API28 API35 compatibility and post-write handoff" and .head_sha == "26579034aa930361054f8fa08254209b8391d384" and .head_branch == "qualification/manual-zip-combined-api-handoff" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51749872491" | jq -e '.name == "Manual ZIP SRT combined isolation and recovery qualification" and .head_sha == "9f67568259ef0bc6f1ebb1c79d64815a822da740" and .head_branch == "development/manual-zip-combined" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51755927005" | jq -e '.name == "ZIP exact descriptor API29 and APK ABI qualification" and .path == ".github/workflows/zip-descriptor-api29.yml" and .head_sha == "d8264c016ad1dfd8284111db74ac94846005e036" and .head_branch == "main" and .head_repository.full_name == "decopa-eng/eRKVision" and .status == "completed" and .conclusion == "success"' >/dev/null
+          gh api "repos/decopa-eng/eRKVision/actions/runs/51755927005/jobs" | jq -e '[.jobs[] | select(.name == "component (29)")] | length == 1 and all(.conclusion == "success")' >/dev/null
       - name: Fetch exact qualified source revision
         shell: bash
         run: |
@@ -108,6 +110,17 @@ jobs:
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
             erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Require exact descriptor native toolchain and preflight harness
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          test -x "$ANDROID_HOME/ndk/28.2.13676358/ndk-build"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+          git init preflight
+          git -C preflight fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C preflight checkout --detach FETCH_HEAD
+          test "$(git -C preflight rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 preflight/ci/test-check-zip-native-apk.py
       - name: Assemble branded debug phone and TV APKs
         shell: bash
         working-directory: project/upstream/ephyra
@@ -170,9 +183,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -d '' apks < <(find app/phone/build/outputs/apk -type f -name '*.apk' -print0)
-          test "${#apks[@]}" -gt 0
-          adb install -r "${apks[0]}"
+          aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
+          test -x "$aapt"
+          matches=()
+          while IFS= read -r -d '' apk; do
+            report="$("$aapt" dump badging "$apk")"
+            if grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report" &&
+               grep -q "^native-code:.*'x86_64'" <<< "$report"; then
+              matches+=("$apk")
+            fi
+          done < <(find app/phone/build/outputs/apk -type f -name '*.apk' -print0)
+          test "${#matches[@]}" -eq 1
+          adb install -r "${matches[0]}"
           adb shell wm size 1080x1920
           adb shell wm density 420
           adb shell monkey -p com.decopa.erkvision.debug 1
@@ -260,8 +282,11 @@ jobs:
           mkdir -p preview-apks/phone preview-apks/tv
           aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           test -x "$aapt"
+          zipalign="$(dirname "$aapt")/zipalign"
+          test -x "$zipalign"
           for target in phone tv; do
             count=0
+            declare -A seen=()
             while IFS= read -r -d '' apk; do
               report="$("$aapt" dump badging "$apk")"
               grep -q "^package: name='com.decopa.erkvision.debug'" <<< "$report"
@@ -269,14 +294,25 @@ jobs:
               grep -q "^application-label:'eRKVISION Debug'" <<< "$report"
               unzip -p "$apk" assets/erkvision/translation/model.tflite | sha256sum | grep -F "6bab379f1f20f8ba927a1494603dcaca25e1882d5f83c2efecfb71060d7ac723"
               unzip -p "$apk" assets/erkvision/silero_vad_16k_op15.onnx | sha256sum | grep -F "59892301a48e373121ff29ef512598b4e5ff7ebba1a461e05d490fb3c21b354b"
+              native="$(grep '^native-code:' <<< "$report")"
+              if [[ "$native" =~ ^native-code:[[:space:]]\'(armeabi-v7a|arm64-v8a|x86|x86_64)\'[[:space:]]*$ ]]; then
+                abi="${BASH_REMATCH[1]}"
+              else
+                echo "Unexpected APK ABI split: $native" >&2
+                exit 1
+              fi
+              test -z "${seen[$abi]:-}"
+              seen[$abi]=1
+              python3 preflight/ci/check-zip-native-apk.py "$apk" --library liberkvision_archive_fd.so --abi "$abi"
+              "$zipalign" -c -P 16 4 "$apk"
               cp "$apk" "preview-apks/$target/"
               count=$((count + 1))
             done < <(find "project/upstream/ephyra/app/$target/build/outputs/apk" -type f -name '*.apk' -print0)
-            test "$count" -gt 0
-            echo "$target: $count branded debug APK(s); package and default label verified" >> "$GITHUB_STEP_SUMMARY"
+            test "$count" -eq 4
+            echo "$target: $count branded debug APK(s); package, default label, native ABI and alignment verified" >> "$GITHUB_STEP_SUMMARY"
           done
           printf '%s\n%s\n' "$SOURCE_SHA" "$QUALIFICATION_RUN" > preview-apks/SOURCE-QUALIFICATION.txt
-          printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51751114440 26579034aa930361054f8fa08254209b8391d384' > preview-apks/ADDITIONAL-QUALIFICATION.txt
+          printf '%s\n' '51750098807 9d6e120ee50711a14e8844e1ba5980fd14652e63' '51749872491 9f67568259ef0bc6f1ebb1c79d64815a822da740' '51755927005 d8264c016ad1dfd8284111db74ac94846005e036' > preview-apks/ADDITIONAL-QUALIFICATION.txt
           (cd preview-apks && find . -name '*.apk' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
       - name: Upload short-lived debug preview artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
