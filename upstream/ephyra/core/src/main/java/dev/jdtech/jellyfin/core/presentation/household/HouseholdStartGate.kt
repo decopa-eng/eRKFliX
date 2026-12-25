@@ -1,6 +1,7 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
 import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -127,6 +128,29 @@ fun HouseholdStartGate(
     }
     fun pickVideo(profileId: String, withSubtitle: Boolean, legacy: Boolean = false, zip: Boolean = false) {
         if (zip && zipRoute == null) return
+        if (zip) {
+            // Resolve the exact AndroidX contract, including its MIME extras.
+            // A known framework stub is not a usable system document picker.
+            val contract = ActivityResultContracts.OpenDocument()
+            val videoHandler = context.packageManager.resolveActivity(
+                contract.createIntent(context, arrayOf("video/*")), PackageManager.MATCH_DEFAULT_ONLY
+            )?.activityInfo
+            val zipHandler = context.packageManager.resolveActivity(
+                contract.createIntent(context, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")),
+                PackageManager.MATCH_DEFAULT_ONLY
+            )?.activityInfo
+            if (!zipDocumentHandlerAvailable(videoHandler?.packageName, videoHandler?.name) ||
+                !zipDocumentHandlerAvailable(zipHandler?.packageName, zipHandler?.name)) {
+                requestedProfile = null
+                wantsSubtitle = false
+                wantsZip = false
+                preferTurkishLegacy = false
+                subtitleProfile = null
+                subtitleVideo = null
+                pickerError = true
+                return
+            }
+        }
         wantsZip = withSubtitle && zip
         requestedProfile = profileId
         wantsSubtitle = withSubtitle

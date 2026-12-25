@@ -1,0 +1,130 @@
+name: Manual ZIP SRT combined isolation and recovery qualification
+on:
+  push:
+    branches: [development/manual-zip-combined]
+permissions:
+  contents: read
+jobs:
+  component:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/manual-zip-combined'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - name: Fetch exact candidate source
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Compile standalone production component with Java 8 target
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p classes
+          javac --release 8 -encoding UTF-8 -d classes project/upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/archive/*.java
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Require complete architecture rules including the standalone Java archive island
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :architecture:test
+      - name: Compile actual player library and run focused component and plain subtitle regressions
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest --tests '*ManualZipSubtitleSessionTest' --tests '*DeviceSubtitlesTest'
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          matches=list(pathlib.Path('player/local/build/test-results/testDebugUnitTest').glob('TEST-*ManualZipSubtitleSessionTest.xml'))
+          assert len(matches)==1, matches
+          s=ET.parse(matches[0]).getroot()
+          assert int(s.attrib['tests'])==8 and all(int(s.attrib.get(k,0))==0 for k in ('failures','errors','skipped'))
+          print('PASS actual player module ZIP/SRT component tests=8')
+          PY
+      - name: Require actual core recovery and document handler tests
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :core:testLibreDebugUnitTest --tests '*ZipPlaybackRootLeaseTest' --tests '*ZipDocumentHandlerTest'
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          for name,count in [('ZipPlaybackRootLeaseTest',4),('ZipDocumentHandlerTest',2)]:
+              files=list(pathlib.Path('core/build/test-results/testLibreDebugUnitTest').glob('TEST-*'+name+'.xml'))
+              assert len(files)==1, files
+              suite=ET.parse(files[0]).getroot()
+              assert int(suite.attrib['tests'])==count and all(int(suite.attrib.get(k,0))==0 for k in ('failures','errors','skipped'))
+          print('PASS combined core recovery and picker handler tests=6')
+          PY
+      - name: Compile phone and TV debug UI wiring
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :app:phone:compileLibreDebugKotlin :app:tv:compileLibreDebugKotlin
+      - name: Assemble actual player library instrumentation
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot pinned disposable Android API35
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 50986e5f52bb5bf27ea9e980333eb462a756e294
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "50986e5f52bb5bf27ea9e980333eb462a756e294"
+          bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-zip-srt-app
+      - name: Verify actual content resolver and private application cache
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          adb install -t "${apks[0]}"
+          mkdir -p ../../../evidence
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 420 adb shell am instrument -w -r -e class dev.jdtech.jellyfin.player.local.archive.AndroidZipSubtitleImportInstrumentedTest,dev.jdtech.jellyfin.player.local.archive.IsolatedZipWorkerInstrumentedTest,dev.jdtech.jellyfin.player.local.archive.IsolatedZipWorkerClientInstrumentedTest "$runner" | tr -d '\r' | tee ../../../evidence/zip-content-uri.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          s=Path("../../../evidence/zip-content-uri.txt").read_text()
+          expected={"actualContentUriExplicitSelectionAndCleanup","actualContentUriDismissedSelectionAndRetry","rejectsNonContentUriBeforeSelection","actualCancellationWhileSelectingReleasesOwner","actualPreparedSubtitleContractAndOriginalPreserved","staleSelectionAndDismissalNeverPrepareSidecar","isolatedCopyInventoryAndExactSelectedSubtitle","explicitCancellationKillsBlockedIsolatedReader","deadlineKillsBlockedIsolatedReader","hostCancelsBlockedReaderAndDeletesOnlyProvisionalOutput","hostRejectsOversizeAndRemovesPartialOutput","hostMeasuresCopyInventoryAndSelectedOutput"}
+          assert set(re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s))==expected
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]*12
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          print("PASS actual Android isolated preparation and worker checks=12")
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: timeout 10 adb emu kill || true
+      - name: Preserve exact test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: manual-zip-combined-results
+          path: |
+            project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/TEST-*.xml
+            project/upstream/ephyra/architecture/build/test-results/test/TEST-*.xml
+            project/upstream/ephyra/core/build/test-results/testLibreDebugUnitTest/TEST-*Zip*Test.xml
+            evidence/zip-content-uri.txt
+          retention-days: 3
+          if-no-files-found: warn
