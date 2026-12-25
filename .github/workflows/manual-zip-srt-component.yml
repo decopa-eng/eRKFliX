@@ -1,0 +1,56 @@
+name: Manual ZIP SRT component qualification
+on:
+  push:
+    branches: [development/manual-zip-srt-integration]
+permissions:
+  contents: read
+jobs:
+  component:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/development/manual-zip-srt-integration'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Fetch exact candidate source
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Compile standalone production component with Java 8 target
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p classes
+          javac --release 8 -encoding UTF-8 -d classes project/upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/archive/*.java
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Compile actual player library and run focused component and plain subtitle regressions
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :player:local:testDebugUnitTest --tests '*ManualZipSubtitleSessionTest' --tests '*DeviceSubtitlesTest'
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          matches=list(pathlib.Path('player/local/build/test-results/testDebugUnitTest').glob('TEST-*ManualZipSubtitleSessionTest.xml'))
+          assert len(matches)==1, matches
+          s=ET.parse(matches[0]).getroot()
+          assert int(s.attrib['tests'])==5 and all(int(s.attrib.get(k,0))==0 for k in ('failures','errors','skipped'))
+          print('PASS actual player module ZIP/SRT component tests=5')
+          PY
+      - name: Preserve exact test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: manual-zip-srt-component-results
+          path: project/upstream/ephyra/player/local/build/test-results/testDebugUnitTest/TEST-*.xml
+          retention-days: 3
+          if-no-files-found: warn
