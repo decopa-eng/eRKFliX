@@ -69,6 +69,10 @@ jobs:
         run: |
           set -euo pipefail
           ERKVISION_AVD_DATA_MB=4096 bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-uhd-diagnostic
+          # GITHUB_PATH is applied to later steps, not this parent shell.
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          test "$(command -v adb)" = "$ANDROID_HOME/platform-tools/adb"
+          adb version
           test "$CI" = true
           test "$ANDROID_SERIAL" = emulator-5554
           test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
@@ -87,7 +91,19 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          adb install "$RUNNER_TEMP/phone.apk"
+          test "$(adb shell am get-current-user | tr -d '\r')" = 0
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          timeout 180 adb install "$RUNNER_TEMP/phone.apk" | tee evidence/install.txt
+          grep -Fx Success evidence/install.txt
+          installed="$(adb shell pm path --user 0 com.decopa.erkvision.debug | tr -d '\r')"
+          [[ "$installed" =~ ^package:/data/app/[A-Za-z0-9_./+=~-]+/base\.apk$ ]]
+          path="${installed#package:}"
+          expected="$(sha256sum "$RUNNER_TEMP/phone.apk" | cut -d' ' -f1)"
+          actual="$(adb shell sha256sum "$path" | tr -d '\r' | cut -d' ' -f1)"
+          test "$expected" = "$actual"
+          printf '%s\n' "installed_apk_sha256=$actual" | tee evidence/installed-identity.txt
       - name: Measure six controlled decoder cases and retain actual failure evidence
         run: |
           set -euo pipefail
@@ -96,6 +112,7 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log; fi
           timeout 20 adb logcat -d -b crash > evidence/crash.txt 2>&1 || true
           timeout 15 adb emu kill || true
       - name: Upload synthetic diagnostic evidence
