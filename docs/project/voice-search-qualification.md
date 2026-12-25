@@ -17,3 +17,7 @@ Exact [51784136909](https://github.com/decopa-eng/eRKVision/actions/runs/5178413
 ## Revision 103 — variant-specific test correction
 
 Exact [51784136909](https://github.com/decopa-eng/eRKVision/actions/runs/51784136909), job 160090217568, passed source scope and permission declaration checks, failed before executing tests because the aggregate :core:testDebugUnitTest task does not accept --tests. App compile skipped; no code/test outcome inferred. Prior integrated build 51778275738 confirms actual core variant :core:testLibreDebugUnitTest. [bc528e16](https://github.com/decopa-eng/eRKVision/commit/bc528e16e2f2dcc362b1f30fb5cf9af1f1c58f7d) changes only CI task and corresponding XML/artifact path. Exact same source e7dfe846 replay [51784757530](https://github.com/decopa-eng/eRKVision/actions/runs/51784757530), in_progress at inspection, active Execute exact voice session and normalization regression. Six mandatory named tests and both app compile gates unchanged. Actual Turkish recognition, microphone privacy lifecycle and provider behavior still require runtime evidence. No new product APK.
+
+## Revision 104 — exact six JVM cases passed
+
+Corrected [51784757530](https://github.com/decopa-eng/eRKVision/actions/runs/51784757530), job 160092215199, passed exact five voice tests and existing viewing-list regression, including four newly distinct voice cases. Both app compile gate success. Actual provider/microphone and physical Turkish recognition remain open. No new package.
