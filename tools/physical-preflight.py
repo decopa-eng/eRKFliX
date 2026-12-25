@@ -81,7 +81,7 @@ def verified_manifest(path, preview):
                 raise ValueError("Invalid preview manifest")
             return parse_manifest(archive.read("SHA256SUMS.txt").decode("utf-8"))
 
-def installed_identity(role, shell, manifest, abis, installed):
+def installed_identity(role, shell, manifest, abis, installed, user):
     result = {"status": "NOT_CHECKED", "matched_abi": None}
     if not installed:
         result["status"] = "NOT_INSTALLED"
@@ -89,7 +89,7 @@ def installed_identity(role, shell, manifest, abis, installed):
     if manifest is None:
         return result
     try:
-        paths = shell("pm", "path", PACKAGE).splitlines()
+        paths = shell("pm", "path", "--user", user, PACKAGE).splitlines()
         # This exact preview uses one complete ABI APK, not a set of splits.
         if len(paths) != 1 or not re.fullmatch(r"package:/data/app/[A-Za-z0-9_./+=~-]+/base\.apk", paths[0]):
             result["status"] = "UNSUPPORTED_PACKAGE_LAYOUT"
@@ -111,7 +111,7 @@ def installed_identity(role, shell, manifest, abis, installed):
         result["status"] = "HASH_UNAVAILABLE"
     return result
 
-def platform_capability(shell):
+def platform_capability(shell, user):
     def query(*args):
         try:
             return shell(*args).strip()
@@ -120,7 +120,7 @@ def platform_capability(shell):
     page = query("getconf", "PAGE_SIZE")
     page_size = int(page) if page in ("4096", "16384", "65536") else None
     # Constant shell argument; quotes keep the MIME wildcard literal.
-    resolver = query("cmd", "package", "resolve-activity", "--brief", "-a",
+    resolver = query("cmd", "package", "resolve-activity", "--brief", "--user", user, "-a",
                      "android.intent.action.OPEN_DOCUMENT", "-t", "'*/*'")
     components = [line.strip() for line in resolver.splitlines()
                   if re.fullmatch(r"[\w.]+/[\w.$]+", line.strip())]
@@ -138,10 +138,17 @@ def platform_capability(shell):
         status = "NO_RESOLVER"
     return {"page_size": page_size, "document_picker": status}
 
+def current_user(shell):
+    user = shell("am", "get-current-user").strip()
+    if not re.fullmatch(r"(?:0|[1-9][0-9]{0,9})", user) or int(user) > 2147483647:
+        raise ValueError("Foreground Android user unavailable")
+    return user
+
 def collect(role, shell, manifest=None, preview=None):
     if (manifest is None) != (preview is None) or (preview is not None and preview not in PREVIEWS):
         raise ValueError("Explicit verified preview identity required")
     spec = PREVIEWS.get(preview, {})
+    user = current_user(shell)
     def prop(key):
         return shell("getprop", key).strip()
     sdk_text = prop("ro.build.version.sdk")
@@ -152,7 +159,7 @@ def collect(role, shell, manifest=None, preview=None):
     if not abis:
         raise ValueError("Android ABI list unavailable")
     features = set(shell("pm", "list", "features").splitlines())
-    packages = set(shell("pm", "list", "packages", PACKAGE).splitlines())
+    packages = set(shell("pm", "list", "packages", "--user", user, PACKAGE).splitlines())
     installed = "package:" + PACKAGE in packages
     version = None
     if installed:
@@ -171,18 +178,29 @@ def collect(role, shell, manifest=None, preview=None):
         "debug_package_present": installed,
         "android_17_permission_gate_applicable": sdk >= 37,
     }
-    identity = installed_identity(role, shell, manifest, abis, installed)
-    capability = platform_capability(shell)
+    identity = installed_identity(role, shell, manifest, abis, installed, user)
+    capability = platform_capability(shell, user)
+    manufacturer = prop("ro.product.manufacturer")
+    model = prop("ro.product.model")
+    android_release = prop("ro.build.version.release")
+    stable_user = current_user(shell) == user
+    conditions["foreground_user_stable"] = stable_user
+    if not stable_user:
+        identity = {"status": "FOREGROUND_USER_CHANGED", "matched_abi": None}
+        version = None
+        capability["document_picker"] = "UNKNOWN_OR_UNRECOGNIZED"
+    conditions["installed_model_abi_candidate"] = identity["matched_abi"] in MODEL_ABIS
     return {
-        "schema": 3, "source_candidate": spec.get("source"), "preview_artifact": spec.get("artifact"), "role": role,
+        "schema": 4, "source_candidate": spec.get("source"), "preview_artifact": spec.get("artifact"), "role": role,
         "selected_preview": preview, "expected_debug_signer": spec.get("signer"),
         "installed_preview_identity": identity, "platform_capability": capability,
-        "manufacturer": prop("ro.product.manufacturer"),
-        "model": prop("ro.product.model"), "android_release": prop("ro.build.version.release"),
+        "manufacturer": manufacturer,
+        "model": model, "android_release": android_release,
         "sdk": sdk, "abis": abis, "leanback": tv,
         "debug_package_version": version, "checks": conditions,
         "eligible_for_followup": all(conditions[k] for k in (
-            "minimum_sdk", "native_translation_abi_candidate", "role_feature", "debug_package_present")) and
+            "minimum_sdk", "native_translation_abi_candidate", "installed_model_abi_candidate",
+            "role_feature", "debug_package_present", "foreground_user_stable")) and
             identity["status"] == "EXACT_PREVIEW_MATCH",
         "acceptance": "NOT_TESTED",
         "limitations": [
@@ -190,6 +208,8 @@ def collect(role, shell, manifest=None, preview=None):
             "Different preview signing identities are not interchangeable; this tool never authorizes installation or migration.",
             "Without a verified preview, capability inventory is available but exact follow-up eligibility is false.",
             "A matching APK hash is not hardware acceptance. Resolver identity is only a capability candidate.",
+            "Installed APK must match a model-capable ABI, not merely a device supporting that ABI.",
+            "Foreground user sampled before and after; no user ID retained. An intervening switch-and-return is not detectable.",
             "ABI is only a candidate condition; actual installed APK native libraries not verified.",
             "No device serial, IP, Wi-Fi SSID, user media, account or pairing code collected.",
             "No NSD traffic, playback, HDMI, HDR, AVR, permission grant or device mutation performed."
@@ -207,15 +227,16 @@ def adb_shell(serial):
 class PreflightTests(unittest.TestCase):
     def fake(self, sdk="37", abi="arm64-v8a,armeabi-v7a", tv=True, installed=True):
         values = {
+            ("am", "get-current-user"): "0\n",
             ("getprop", "ro.build.version.sdk"): sdk,
             ("getprop", "ro.product.cpu.abilist"): abi,
             ("getprop", "ro.product.manufacturer"): "Synthetic",
             ("getprop", "ro.product.model"): "Fixture",
             ("getprop", "ro.build.version.release"): "17",
             ("pm", "list", "features"): "feature:android.software.leanback\n" if tv else "",
-            ("pm", "list", "packages", PACKAGE): "package:" + PACKAGE + "\n" if installed else "",
+            ("pm", "list", "packages", "--user", "0", PACKAGE): "package:" + PACKAGE + "\n" if installed else "",
             ("getconf", "PAGE_SIZE"): "16384\n",
-            ("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.OPEN_DOCUMENT", "-t", "'*/*'"): "com.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub\n",
+            ("cmd", "package", "resolve-activity", "--brief", "--user", "0", "-a", "android.intent.action.OPEN_DOCUMENT", "-t", "'*/*'"): "com.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub\n",
             ("dumpsys", "package", PACKAGE): " versionName=1.0\n versionCode=1 minSdk=28\n secret=not-exported\n",
         }
         return lambda *args: values[args]
@@ -232,7 +253,7 @@ class PreflightTests(unittest.TestCase):
         base = "/data/app/~~Fixture==/com.decopa.erkvision.debug-Fixture==/base.apk"
         fake = self.fake()
         def shell(*args):
-            if args == ("pm", "path", PACKAGE):
+            if args == ("pm", "path", "--user", "0", PACKAGE):
                 return "package:"+base+"\n"
             if args == ("sha256sum", base):
                 return manifest[("tv","arm64-v8a")]+"  "+base+"\n"
@@ -251,10 +272,10 @@ class PreflightTests(unittest.TestCase):
             if args[0] == "pm":
                 return "package:/data/app/a/base.apk\npackage:/data/app/a/split.apk\n"
             raise OSError()
-        self.assertEqual(installed_identity("tv",shell,manifest,["arm64-v8a"],True)["status"],
+        self.assertEqual(installed_identity("tv",shell,manifest,["arm64-v8a"],True,"0")["status"],
                          "UNSUPPORTED_PACKAGE_LAYOUT")
         self.assertEqual(installed_identity("tv",lambda *a: (_ for _ in ()).throw(OSError()),
-                          manifest,["arm64-v8a"],True)["status"],"HASH_UNAVAILABLE")
+                          manifest,["arm64-v8a"],True,"0")["status"],"HASH_UNAVAILABLE")
     def test_wrong_preview_zip_rejected_before_read(self):
         import tempfile
         with tempfile.TemporaryDirectory() as folder:
@@ -274,7 +295,7 @@ class PreflightTests(unittest.TestCase):
         fake = self.fake()
         path = "/data/app/fixture/base.apk"
         def shell(*args):
-            if args == ("pm", "path", PACKAGE):
+            if args == ("pm", "path", "--user", "0", PACKAGE):
                 return "package:"+path+"\n"
             if args == ("sha256sum", path):
                 return "a"*64+"  "+path+"\n"
@@ -289,6 +310,58 @@ class PreflightTests(unittest.TestCase):
         for manifest_arg, preview_arg in ((manifest,None),(None,"prior"),(manifest,"unknown")):
             with self.assertRaises(ValueError):
                 collect("tv",shell,manifest_arg,preview_arg)
+    def test_32bit_apk_on_64bit_device_not_model_eligible(self):
+        manifest = {("phone","armeabi-v7a"): "c"*64}
+        fake = self.fake(tv=False)
+        path = "/data/app/fixture/base.apk"
+        def shell(*args):
+            if args == ("pm", "path", "--user", "0", PACKAGE):
+                return "package:"+path+"\n"
+            if args == ("sha256sum", path):
+                return "c"*64+"  "+path+"\n"
+            return fake(*args)
+        report = collect("phone",shell,manifest,"successor")
+        self.assertEqual(report["installed_preview_identity"]["status"],"EXACT_PREVIEW_MATCH")
+        self.assertTrue(report["checks"]["native_translation_abi_candidate"])
+        self.assertFalse(report["checks"]["installed_model_abi_candidate"])
+        self.assertFalse(report["eligible_for_followup"])
+
+    def test_foreground_user_scoped_and_switch_fails_closed(self):
+        fake = self.fake()
+        path = "/data/app/fixture/base.apk"
+        manifest = {("tv","arm64-v8a"): "a"*64}
+        users = iter(("73","74"))
+        calls = []
+        def shell(*args):
+            calls.append(args)
+            if args == ("am","get-current-user"):
+                return next(users)
+            if args == ("pm","path","--user","73",PACKAGE):
+                return "package:"+path+"\n"
+            if args == ("sha256sum",path):
+                return "a"*64+"  "+path+"\n"
+            if "--user" in args:
+                assert args[args.index("--user")+1]=="73"
+                args=tuple("0" if a=="73" else a for a in args)
+            return fake(*args)
+        report=collect("tv",shell,manifest,"successor")
+        self.assertFalse(report["eligible_for_followup"])
+        self.assertFalse(report["checks"]["foreground_user_stable"])
+        self.assertEqual(report["installed_preview_identity"]["status"],"FOREGROUND_USER_CHANGED")
+        self.assertIsNone(report["debug_package_version"])
+        self.assertEqual(report["platform_capability"]["document_picker"],"UNKNOWN_OR_UNRECOGNIZED")
+        self.assertEqual(sum("--user" in args for args in calls),3)
+        self.assertNotIn('"user":',json.dumps(report))
+        self.assertNotIn('"73"',json.dumps(report))
+
+    def test_invalid_foreground_user_fails_before_device_inspection(self):
+        for invalid in ("", "current", "-1", "2147483648", "0; echo unsafe"):
+            def shell(*args):
+                self.assertEqual(args,("am","get-current-user"))
+                return invalid
+            with self.assertRaises(ValueError):
+                collect("phone",shell)
+
     def test_factory_h2_sdk_rejected(self):
         report = collect("tv", self.fake(sdk="23", abi="armeabi-v7a"))
         self.assertFalse(report["checks"]["minimum_sdk"])
