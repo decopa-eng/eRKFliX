@@ -520,3 +520,8 @@ Research baseline 40a5acfd [51711706462](https://github.com/decopa-eng/eRKVision
 ## Compressed RAR5 baseline — 2026-12-25
 
 [51713565095](https://github.com/decopa-eng/eRKVision/actions/runs/51713565095) SUCCESS job 159863175525, 14 Junrar STORE + 5 compressed and 2 libarchive compressed checks. Recorded oracle SHA256 matched both engines on two 307200-byte synthetic payloads. New exact Android API28/35 qualification workflow added; runtime outcome not yet known, no APK or product dependency change. Current c4cc3255 application evidence and two unresolved UI acceptance gates unchanged.
+
+
+## Pairing cancel focused replay — 2026-12-25
+
+Exact source c4cc3255 HouseholdPairingPanel.kt: cancel clears offer/code and cancels job; finally clears busy, confirm button erk_pair_done enabled only !busy; exact Turkish Tamam/English Done from erk_pairing.xml. Prior 51709701200 passed actual 170-char invitation then failed viewport-dependent unpaired check. Replace that check with enabled app-owned confirm, no visible code/cancel/failure, dismiss and require real home hierarchy, reopen and require actual unpaired state plus selected original record, recreate on same loopback port, background closure and unchanged archive. Strengthen tap target to app-owned enabled ancestor, add synthetic ownership/disabled tests; boolean-only cancellation diagnostics, no secret logging or screenshots. Actual idle/cleanup not proven yet; this is a targeted harness correction, not product bug fix. Previous failure remains. Android Junrar 51713852504 in progress, prior desktop 19+2 successful. No app change. TV favorite re-add still open.

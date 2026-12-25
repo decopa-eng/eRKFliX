@@ -49,14 +49,23 @@ def wait(fn,description,seconds=40):
     raise AssertionError(description)
 def own(root,*labels):
     return root is not None and any(n.get("package")==package and n.get("text") in labels and h["center"](n.get("bounds","")) for n in root.iter("node"))
+def enabled_owned(root,*labels):
+    if root is None:return None
+    parents={child:parent for parent in root.iter() for child in parent}
+    for node in root.iter("node"):
+        if node.get("package")!=package or node.get("text") not in labels:continue
+        current=node
+        while current is not None and current.tag=="node":
+            if current.get("package")!=package or current.get("enabled")!="true":break
+            if current.get("clickable")=="true":
+                pos=h["center"](current.get("bounds",""))
+                if pos:return pos
+            current=parents.get(current)
+    return None
 def tap(*labels):
     def locate():
         r=tree()
-        if r is None:return None
-        for label in labels:
-            if own(r,label):
-                pos=h["find_target"](r,label)
-                if pos:return pos
+        return enabled_owned(r,*labels)
     pos=wait(locate,"enabled app-owned pairing action")
     adb("shell","input","tap",str(pos[0]),str(pos[1]))
 def open_dialog():
@@ -103,6 +112,12 @@ def verify_private_helpers():
     assert contains_invitation(root)
     node.set("text","B"*171)
     assert not contains_invitation(root)
+    button=ET.SubElement(root,"node",{"package":package,"enabled":"false","clickable":"true","bounds":"[100,100][300,200]","text":"Tamam"})
+    assert enabled_owned(root,"Tamam") is None
+    button.set("enabled","true")
+    assert enabled_owned(root,"Tamam")== (200,150)
+    button.set("package","other.app")
+    assert enabled_owned(root,"Tamam") is None
 verify_private_helpers()
 def start():
     tap("İki dakikalık davet oluştur","Create two-minute invitation")
@@ -138,26 +153,41 @@ input_host()
 start()
 print("PASS actual profile pairing dialog creates invitation from selected media",flush=True)
 tap("İşlemi iptal et","Cancel operation")
-# Cancellation must remove the active offer; scroll back only in the identified
-# app-owned panel to reveal the initial controls, then require unpaired state.
+# The app's exact AlertDialog confirm action is enabled only when !busy.
+# Verify completion independent of the scroll viewport, then reopen from home
+# and assert the actual unpaired state before testing listener reuse.
 def cancelled_panel():
+    deadline=time.monotonic()+40
+    last=(False,False,False,False)
+    while time.monotonic()<deadline:
+        r=tree()
+        if r is not None:
+            secret=contains_invitation(r)
+            busy=own(r,"İşlemi iptal et","Cancel operation")
+            done=enabled_owned(r,"Tamam","Done") is not None
+            failed=own(r,"İşlem tamamlanamadı. Yerel kayıt korunur; iki cihazın durumunu kontrol edin.",
+                       "Operation not completed. Local data is retained; check both devices.")
+            last=(secret,busy,done,failed)
+            if not secret and not busy and done and not failed:return
+        time.sleep(.5)
+    print("Cancel diagnostic: visible_code=%s busy=%s enabled_done=%s visible_failure=%s"%last,flush=True)
+    raise AssertionError("invitation cancellation reaches idle dialog")
+cancelled_panel()
+tap("Tamam","Done")
+def closed_panel():
     r=tree()
-    if contains_invitation(r) or own(r,"İşlemi iptal et","Cancel operation"):return False
-    if own(r,"Eşleştirme yok","Not paired"):return True
-    bounds=scroll_target(r)
-    if bounds:
-        x1,y1,x2,y2=bounds;x=(x1+x2)//2
-        adb("shell","input","swipe",str(x),str(y1+(y2-y1)//5),
-            str(x),str(y1+(y2-y1)*4//5),"350")
-    return False
-wait(cancelled_panel,"invitation cleared after cancel")
+    return r is not None and own(r,"Aile profilleri") and not contains_invitation(r) and not own(r,"Tamam","Done","İşlemi iptal et","Cancel operation")
+wait(closed_panel,"idle pairing dialog dismissed")
+open_dialog()
+assert not invitation_present()
+print("PASS canceled invitation returns to unpaired state after dialog reopen",flush=True)
 # Reopening the same explicit loopback port proves the previous listener released.
 start()
 adb("shell","input","keyevent","KEYCODE_HOME")
 time.sleep(2)
 adb("shell","am","start","-W","-n",h["ACTIVITY"],timeout=45)
 wait(lambda:own(tree(),"Aile profilleri"),"return after background cancellation")
-wait(lambda:not invitation_present(),"secret absent after background")
+wait(closed_panel,"secret and dialog absent after background")
 assert h["snapshot"]()==saved
 assert adb("shell","run-as",package,"test","!","-e","no_backup/household/paired-active-v1",check=False).returncode==0
 print("PASS canceled foreground invitation preserves original local archive",flush=True)
