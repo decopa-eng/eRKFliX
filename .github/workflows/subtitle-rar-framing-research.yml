@@ -1,0 +1,39 @@
+name: Subtitle bounded RAR framing research
+on:
+  push:
+    branches: [main]
+    paths: ['tools/SubtitleRarPreflightProbe.java', 'tools/subtitle-rar-fixtures.py', 'tools/subtitle-rar-reader-probe.py', '.github/workflows/subtitle-rar-framing-research.yml']
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact research revision
+        run: |
+          set -euo pipefail
+          git init research
+          git -C research fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C research checkout --detach FETCH_HEAD
+          test "$(git -C research rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify bounded framing without a decoder
+        run: |
+          set -euo pipefail
+          mkdir -p classes evidence
+          python3 research/tools/subtitle-rar-fixtures.py fixtures
+          javac --release 8 -d classes research/tools/SubtitleRarPreflightProbe.java
+          timeout 30 java -Xmx64m -cp classes SubtitleRarPreflightProbe fixtures | tee evidence/framing.txt
+          grep -Ex 'PASS RAR framing research checks=[0-9]+' evidence/framing.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          total=sum(Path(f"fixtures/{v}-valid.rar").stat().st_size for v in (4,5))+20
+          assert Path("evidence/framing.txt").read_text().strip()==f"PASS RAR framing research checks={total}"
+          PY
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: subtitle-rar-framing-research
+          path: evidence/
+          retention-days: 3

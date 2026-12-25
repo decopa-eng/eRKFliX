@@ -561,3 +561,6 @@ Revision 25: independent local Linux/OpenJDK lock lifetime experiment reproduced
 
 
 Revision 26: corrected POSIX lock regression host 15/15 plus independent process contention after rejected duplicate and killed-owner recovery passed in 51716822230 API35 job; Android still killed (137). Added direct File usable-space compatibility path and phase/exit/memory/log diagnostics, no weakened acceptance. Prior both Android 137 results retained. Combined preview 51714952825 still in progress at inspection. No app source changes.
+
+
+Revision 27: both corrected owner jobs of 51716822230 terminated Android runtime with exit 137; diagnostic 51717159157 still booting at inspection. Added independent bounded RAR4/5 framing research preflight and exact desktop workflow; no decoder or product changes, pending tests. Latest combined APK 51714952825 reached player/profile/original-audio policy regression step; not yet accepted.
