@@ -1,0 +1,73 @@
+name: Home account cache and late suggestion qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/home-account-cache-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  home:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    env:
+      SOURCE_SHA: 49d3c38e30b25dd83a9a74590f0f065f6a48bdb9
+    steps:
+      - name: Fetch exact Home candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Verify exact isolated Home changes
+        working-directory: project
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 2c5b3c35dc927bee9e80761db7996ebba33ed9d7
+          git diff --name-only FETCH_HEAD HEAD | LC_ALL=C sort > "$RUNNER_TEMP/changed.txt"
+          cat > "$RUNNER_TEMP/expected.txt" <<'PATHS'
+          upstream/ephyra/modes/film/src/main/java/dev/jdtech/jellyfin/film/presentation/home/HomeState.kt
+          upstream/ephyra/modes/film/src/main/java/dev/jdtech/jellyfin/film/presentation/home/HomeViewModel.kt
+          upstream/ephyra/modes/film/src/test/java/dev/jdtech/jellyfin/film/presentation/home/HomeViewModelUserSwitchTest.kt
+          PATHS
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/changed.txt"
+      - name: Execute Home regression and require both new account isolation cases
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          mkdir -p ../../../evidence
+          ./gradlew --no-daemon --console=plain :modes:film:testDebugUnitTest --tests '*presentation.home.*' | tee ../../../evidence/home.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          cases = [c for p in Path("modes/film/build/test-results/testDebugUnitTest").glob("TEST-*.xml") for c in ET.parse(p).getroot().findall("testcase")]
+          assert cases and all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+          selected = [c for c in cases if c.get("classname","").endswith(".HomeViewModelUserSwitchTest")]
+          names = {c.get("name").removesuffix("()") for c in selected}
+          assert len(selected)==14 and len(names)==14
+          assert {"late suggestion rows cannot appear under the replacement account",
+                  "cache snapshot cannot be relabeled for another account or server"} <= names
+          print("PASS Home account isolation cases",len(selected),"all Home cases",len(cases))
+          PY
+      - name: Preserve Home regression evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: home-account-cache-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/modes/film/build/test-results/testDebugUnitTest/
+          retention-days: 3
+          if-no-files-found: warn
