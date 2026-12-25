@@ -1,0 +1,81 @@
+name: TMDB complete architecture and regenerated documentation qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tmdb-architecture-qualification.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  metadata:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SOURCE_SHA: d77a9dd4f55b6c79ce029cf5ed846f7e5b80e1de
+    steps:
+      - name: Fetch exact metadata candidate
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Restore existing Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-tmdb-contract-v1-${{ runner.os }}-${{ hashFiles('project/upstream/ephyra/**/build.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-
+      - name: Generate architecture documentation from actual module graph
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          EPHYRA_WRITE_GENERATED=1 ./gradlew --no-daemon --console=plain :architecture:test --rerun --tests '*GeneratedDocsTest*'
+          git diff --check
+          git diff --name-only | sort > ../../../generated-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          changed = set(Path("../../../generated-paths.txt").read_text().splitlines())
+          allowed = {"upstream/ephyra/docs/architecture/modules.md",
+                     "upstream/ephyra/docs/architecture/model/modules.generated.c4",
+                     "upstream/ephyra/docs/architecture/rules.md"}
+          assert changed and changed <= allowed, changed
+          PY
+          mkdir -p ../../../evidence
+          git diff --binary > ../../../evidence/generated-architecture.patch
+          cp docs/architecture/modules.md ../../../evidence/modules.md
+          cp docs/architecture/model/modules.generated.c4 ../../../evidence/modules.generated.c4
+          cp docs/architecture/rules.md ../../../evidence/rules.md
+      - name: Run all architecture rules without regeneration and exact TMDB adapter regression
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --console=plain :architecture:test :metadata:tmdb:test --rerun
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for module in ("architecture", "metadata/tmdb"):
+              cases = []
+              for path in Path(module, "build/test-results/test").glob("TEST-*.xml"):
+                  cases.extend(ET.parse(path).getroot().findall("testcase"))
+              assert len(cases) >= (73 if module == "architecture" else 27), (module, len(cases))
+              assert all(not c.findall("failure") and not c.findall("error") and not c.findall("skipped") for c in cases)
+              print(f"PASS {module} cases={len(cases)}")
+          PY
+      - name: Preserve exact generated documentation and test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tmdb-architecture-qualification-evidence
+          path: |
+            evidence/
+            project/upstream/ephyra/architecture/build/test-results/test/
+            project/upstream/ephyra/metadata/tmdb/build/test-results/test/
+          retention-days: 3
+          if-no-files-found: warn
