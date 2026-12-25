@@ -5,4 +5,6 @@
          WorkManager (docs/audit/static-checks.md); the module that asks declares it. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
 </manifest>

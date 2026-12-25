@@ -10,7 +10,9 @@ import android.net.NetworkCapabilities
 import android.net.nsd.DiscoveryRequest
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.ext.SdkExtensions
 import dev.jdtech.jellyfin.application.profiles.port.HouseholdPeerDiscovery
 import dev.jdtech.jellyfin.application.profiles.service.HouseholdNsdContract
 import java.net.Inet4Address
@@ -36,6 +38,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
     private val app = context.applicationContext
     private val nsd = requireNotNull(app.getSystemService(NsdManager::class.java))
     private val connectivity = requireNotNull(app.getSystemService(ConnectivityManager::class.java))
+    private val wifi = app.getSystemService(WifiManager::class.java)
 
     private data class Selected(
         val info: AtomicReference<NsdServiceInfo>,
@@ -48,6 +51,9 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
     @Volatile private var registrationListener: NsdManager.RegistrationListener? = null
     @Volatile private var localNetwork: Network? = null
     @Volatile private var localAddress: String? = null
+    private var multicastLock: WifiManager.MulticastLock? = null
+    private var multicastLeaseCount = 0
+    @Volatile private var advertisementMulticastLease = false
 
     override fun hasLocalNetworkPermission(): Boolean =
         Build.VERSION.SDK_INT < 37 ||
@@ -86,6 +92,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         }
         localNetwork = endpoint.first
         localAddress = endpoint.second
+        advertisementMulticastLease = acquireMulticastLease(endpoint.first)
 
         withTimeout(10_000) {
             suspendCancellableCoroutine<Unit> { continuation ->
@@ -240,6 +247,8 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
     }
 
     private suspend fun discoverLegacy(): HouseholdPeerDiscovery.Peer? {
+        val network = findLocalNetwork().first
+        val multicastLease = acquireMulticastLease(network)
         val found = kotlinx.coroutines.CompletableDeferred<HouseholdPeerDiscovery.Peer?>()
         val resolving = AtomicBoolean(false)
         val listener = object : NsdManager.DiscoveryListener {
@@ -290,6 +299,7 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
         } finally {
             runCatching { nsd.stopServiceDiscovery(listener) }
             if (discoveryListener === listener) discoveryListener = null
+            if (multicastLease) releaseMulticastLease()
         }
     }
 
@@ -323,11 +333,45 @@ class HouseholdNsdDiscoveryImpl(context: Context) : HouseholdPeerDiscovery {
             .firstOrNull(HouseholdNsdContract::isPrivateIpv4)
     }
 
+
+    /**
+     * Android 13 T extension 7+ manages foreground multicast reception itself.
+     * Earlier Wi-Fi devices need a short-lived multicast lock for DNS-SD.
+     */
+    @Synchronized
+    private fun acquireMulticastLease(network: Network): Boolean {
+        val capabilities = connectivity.getNetworkCapabilities(network) ?: return false
+        if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) return false
+        val managedBySystem = Build.VERSION.SDK_INT >= 33 &&
+            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) >= 7
+        if (managedBySystem) return false
+        val manager = wifi ?: return false
+        val lock = multicastLock ?: manager.createMulticastLock("eRKVISION:household-nsd").apply {
+            setReferenceCounted(false)
+        }.also { multicastLock = it }
+        if (multicastLeaseCount == 0 && !lock.isHeld) lock.acquire()
+        multicastLeaseCount++
+        return true
+    }
+
+    @Synchronized
+    private fun releaseMulticastLease() {
+        if (multicastLeaseCount <= 0) return
+        multicastLeaseCount--
+        if (multicastLeaseCount == 0) {
+            multicastLock?.let { lock -> if (lock.isHeld) lock.release() }
+        }
+    }
+
     override fun stopAdvertising() {
         registrationListener?.let { runCatching { nsd.unregisterService(it) } }
         registrationListener = null
         localNetwork = null
         localAddress = null
+        if (advertisementMulticastLease) {
+            advertisementMulticastLease = false
+            releaseMulticastLease()
+        }
     }
 
     override fun stopDiscovery() {
