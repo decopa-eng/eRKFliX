@@ -1,6 +1,6 @@
 # Manual ZIP/SRT — current acceptance checkpoint
 
-Revision 86, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
+Revision 87, 2026-12-25. This is a scope-specific current status, not release or overall project completion. This header supersedes historical checkpoints below. Historical evidence remains intact.
 
 ## Current candidate and published reference
 
@@ -287,3 +287,7 @@ Exact 51768440613 SUCCESS 74 architecture / 474 application / 6 guarded selectio
 ## Revision 86 — shared TMDB UI candidate and test-discovery defect corrected — 2026-12-25
 
 Exact 51769338183 completed FAILURE after successful Gradle test task and 75 architecture checks because 477 application cases were reported instead of 479; three of five new session cases ran and passed. Downloaded evidence 17841064425 identified missing tests. Explicit Unit correction and exact generated docs in 56c217f8; shared phone/TV settings, manual metadata matching, details and guarded poster preview in 2f994174 / 969067cf. Candidate exact successor 51770358023 launched with full mandatory test count and both app compile tasks. Activation remains closed pending approved attribution, UI runtime, profile lifecycle and live API evidence. No APK rebuild or 16 KiB replay; previous ZIP runtime/physical blockers unchanged.
+
+## Revision 87 — complete session test gate and explicit profile lifecycle candidate — 2026-12-25
+
+51770358023 mandatory architecture/application/metadata regression step SUCCESS (>=75/479/27 and all five named session cases), both app compilation still active. 47 distinct component case passes, not whole-product acceptance. Exact successor 05acd66d adds pre-publication device-local metadata purge for deletion and identity reuse, shared singleton binding storage, batch cleanup and five new targeted cases; qualification 51771013851 queued. Cross-file failure ordering and availability trade-off explicitly documented in direct-tmdb-metadata.md; no cross-store atomic rollback claim. UI runtime, approved TMDB attribution, live credential and product acceptance remain open. No new product APK or 16 KiB replay; prior ZIP runtime and physical gates unchanged.
