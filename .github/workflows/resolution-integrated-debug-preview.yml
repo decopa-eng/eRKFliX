@@ -1,9 +1,8 @@
 name: Integrated resolution and source identity debug preview
 on:
-  workflow_run:
-    workflows: ["Actual Jellyfin source version qualification"]
-    types: [completed]
+  push:
     branches: [main]
+    paths: ['.github/workflows/resolution-integrated-debug-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,13 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    if: >-
-      github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.id == 51825432667 &&
-      github.event.workflow_run.head_sha == '829f31c6ae735392e6a25cb173e50ae1d9cbb9a4' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_repository.full_name == 'decopa-eng/eRKVision'))
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
