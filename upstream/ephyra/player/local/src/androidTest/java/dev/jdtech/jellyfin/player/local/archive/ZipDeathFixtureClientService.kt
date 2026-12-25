@@ -50,10 +50,15 @@ class ZipDeathFixtureClientService : Service() {
             require(message.arg1 == 1 && message.sendingUid == message.arg2)
             require(message.sendingUid != Process.myUid())
             val event = Message.obtain(null, 102, Process.myPid(), message.arg2)
-            event.data = Bundle().apply {
-                putBinder("worker", requireNotNull(worker))
+            // Observer retains an independent writer descriptor across our
+            // death: otherwise the worker could see ordinary EOF instead.
+            ParcelFileDescriptor.dup(requireNotNull(pipe)[1].fileDescriptor).use { writer ->
+                event.data = Bundle().apply {
+                    putBinder("worker", requireNotNull(worker))
+                    putParcelable("writer", writer)
+                }
+                requireNotNull(observer).send(event)
             }
-            requireNotNull(observer).send(event)
         } else {
             requireNotNull(observer).send(Message.obtain(null, 103, message.what, message.arg1))
         }

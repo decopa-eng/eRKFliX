@@ -9,6 +9,7 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Message
 import android.os.Messenger
+import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -28,10 +29,13 @@ class ZipClientDeathInstrumentedTest {
         val root = File(context.cacheDir, "erkvision-manual-zip-v1")
         assertFalse(root.exists())
         val thread = HandlerThread("zip-ci-death-observer").apply { start() }
-        data class Event(val what: Int, val hostPid: Int, val workerUid: Int, val binder: IBinder?)
+        data class Event(val what: Int, val hostPid: Int, val workerUid: Int, val binder: IBinder?,
+                         val writer: ParcelFileDescriptor?)
         val events = LinkedBlockingQueue<Event>()
         val reply = Messenger(Handler(thread.looper) { m ->
-            events.add(Event(m.what,m.arg1,m.arg2,m.data.getBinder("worker")))
+            @Suppress("DEPRECATION")
+            val writer = m.data.getParcelable<ParcelFileDescriptor>("writer")
+            events.add(Event(m.what,m.arg1,m.arg2,m.data.getBinder("worker"),writer))
             true
         })
         val connected = CountDownLatch(1)
@@ -47,7 +51,17 @@ class ZipClientDeathInstrumentedTest {
             }
             override fun onServiceDisconnected(name: ComponentName) {}
         }
+        val observerWorker = java.util.concurrent.atomic.AtomicReference<IBinder>()
+        val observerReady = CountDownLatch(1)
+        val workerConnection = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+                if (observerWorker.compareAndSet(null,binder)) observerReady.countDown()
+            }
+            override fun onServiceDisconnected(name: ComponentName) {}
+        }
         var bound = false
+        var workerBound = false
+        var writer: ParcelFileDescriptor? = null
         try {
             bound = context.bindService(Intent(context, ZipDeathFixtureClientService::class.java),
                 connection, Context.BIND_AUTO_CREATE)
@@ -56,11 +70,20 @@ class ZipClientDeathInstrumentedTest {
             val host = Messenger(requireNotNull(hostRef.get()))
             host.send(Message.obtain(null,100).apply { replyTo = reply })
             val event = requireNotNull(events.poll(15,TimeUnit.SECONDS))
+            val started = SystemClock.elapsedRealtime()
             assertEquals(102,event.what)
+            writer = requireNotNull(event.writer)
             assertNotEquals(Process.myPid(),event.hostPid)
             assertNotEquals(Process.myUid(),event.workerUid)
             val worker = requireNotNull(event.binder)
             worker.linkToDeath({workerDied.countDown()},0)
+            // Keep the service bound independently of the dying request
+            // owner; ordinary last-client unbind cannot explain death.
+            workerBound = context.bindService(Intent(context, IsolatedZipWorkerService::class.java),
+                workerConnection, Context.BIND_AUTO_CREATE)
+            assertTrue(workerBound)
+            assertTrue(observerReady.await(5,TimeUnit.SECONDS))
+            assertEquals(worker,observerWorker.get())
             val names = requireNotNull(root.list()).toSet()
             assertEquals(2,names.size)
             assertTrue("owner.lock" in names)
@@ -79,7 +102,9 @@ class ZipClientDeathInstrumentedTest {
             assertTrue("No actual host Binder death",hostDied.await(5,TimeUnit.SECONDS))
             assertTrue("No actual worker Binder death",workerDied.await(5,TimeUnit.SECONDS))
             assertTrue("Worker did not die promptly",SystemClock.elapsedRealtime()-start<5_000)
+            assertTrue("Cannot distinguish watchdog from owner death",SystemClock.elapsedRealtime()-started<10_000)
             assertFalse(worker.isBinderAlive)
+            assertTrue(requireNotNull(writer).fileDescriptor.valid())
             assertTrue(out.exists())
             assertEquals(0L,out.length())
             assertNull(events.poll(100,TimeUnit.MILLISECONDS))
@@ -91,7 +116,9 @@ class ZipClientDeathInstrumentedTest {
                 assertFalse(stage.exists())
             }
         } finally {
+            if(workerBound) context.unbindService(workerConnection)
             if(bound) context.unbindService(connection)
+            writer?.close()
             thread.quitSafely()
         }
     }
