@@ -8,6 +8,11 @@ public final class SubtitleInflateProbe {
     static final int CHUNK = 32768, MAX_OUTPUT = 4 * 1024 * 1024, MAX_INPUT = 16 * 1024 * 1024;
     static long verify(InputStream source, long packed, long expected, long crc, BooleanSupplier cancelled)
             throws IOException, DataFormatException {
+        return verify(source,packed,expected,crc,cancelled,null);
+    }
+    // Sink must be private and unpublished until this method and all downstream checks succeed.
+    static long verify(InputStream source, long packed, long expected, long crc, BooleanSupplier cancelled, OutputStream privateSink)
+            throws IOException, DataFormatException {
         if (packed < 1 || packed > MAX_INPUT || expected < 0 || expected > MAX_OUTPUT ||
                 expected > packed * 200 || crc < 0 || crc > 0xffffffffL) throw new IOException("limits");
         Inflater decoder = new Inflater(true);
@@ -29,6 +34,7 @@ public final class SubtitleInflateProbe {
                     decoded += n;
                     if (decoded > expected) throw new IOException("output limit");
                     checksum.update(out, 0, n);
+                    if(privateSink!=null)privateSink.write(out,0,n);
                 } else if (!decoder.finished() && !decoder.needsInput()) {
                     throw new IOException("no progress or dictionary");
                 }

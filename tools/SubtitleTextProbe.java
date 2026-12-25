@@ -47,6 +47,8 @@ public final class SubtitleTextProbe {
                 int size=0;boolean content=false;
                 while((line=lines.readLine())!=null&&!line.trim().isEmpty()){
                     size+=line.length()+1;need(size<=MAX_TEXT,"cue text limit");content=true;
+                    // A timing line within dialogue can indicate a missing block separator.
+                    need(!TIMING.matcher(line).matches(),"missing cue separator");
                     // This strict subset preserves plain dialogue only. Styled/markup input is unsupported.
                     need(line.indexOf('<')<0&&line.indexOf('>')<0&&line.indexOf('{')<0&&line.indexOf('}')<0,"unsupported styled text");
                 }

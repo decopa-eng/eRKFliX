@@ -212,14 +212,18 @@ public final class SubtitleZip32Probe {
     private static long verifySelected(Source source,int selected,BooleanSupplier cancelled) throws Exception {
         List<Entry> list=inspect(source,cancelled);
         require(selected>=0&&selected<list.size(),"selection");
-        Entry e=list.get(selected);
+        return verifyEntry(source,list.get(selected),cancelled,null);
+    }
+    // Entry must originate from inspect() on the same exclusively owned source.
+    static long verifyEntry(Source source,Entry e,BooleanSupplier cancelled,OutputStream privateSink) throws Exception {
         require(!e.name.endsWith("/"),"directory not selectable");
         InputStream stream=extent(source,e,cancelled);
-        if(e.method==8)return SubtitleInflateProbe.verify(stream,e.packed,e.size,e.crc,cancelled);
+        if(e.method==8)return SubtitleInflateProbe.verify(stream,e.packed,e.size,e.crc,cancelled,privateSink);
         CRC32 crc=new CRC32();byte[] buffer=new byte[32768];long count=0;int n;
         while((n=stream.read(buffer))!=-1){
             if(cancelled.getAsBoolean())throw new InterruptedIOException("cancelled");
             count+=n;require(count<=e.size,"output limit");crc.update(buffer,0,n);
+            if(privateSink!=null)privateSink.write(buffer,0,n);
         }
         if(cancelled.getAsBoolean())throw new InterruptedIOException("cancelled");
         require(count==e.size&&crc.getValue()==e.crc,"payload integrity");
