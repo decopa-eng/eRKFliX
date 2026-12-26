@@ -589,3 +589,7 @@ F-014 [51889271802](https://github.com/decopa-eng/eRKVision/actions/runs/5188927
 ## Revision 225 — hardened four-hash rebuild and distinct source staging
 
 F-014 [51889807609](https://github.com/decopa-eng/eRKVision/actions/runs/51889807609) exact four hardened native hashes reproduced and isolated AAR prepared, APK assembly active; no actual 16KiB runtime result. [51890324708](https://github.com/decopa-eng/eRKVision/actions/runs/51890324708) separate hardened source material staging active, 14688 archive member target; original source/combined patch and two equivalent application paths verified by planned gate. No archive result or hardened relink acceptance inferred. Prior evidence retained; no package/class change.
+
+## Revision 226 — hardened source material accepted and combined rebuild gate
+
+F-014 [51890324708](https://github.com/decopa-eng/eRKVision/actions/runs/51890324708) SUCCESS 14688 archive members, artifact 17888504062, inner SHA256 e0bf963f27d7a4c66bdabca28a44e9e8105d171fc93a983f2ea20e4207f8d82f; logs and metadata inspected, no separate large archive download. [51890845435](https://github.com/decopa-eng/eRKVision/actions/runs/51890845435) combined exact archive-derived rebuild/relink and linked-scope gate active, four new outputs and twelve prior static archive hashes required, four changed JNI objects captured and same-build relink checked. [51889807609](https://github.com/decopa-eng/eRKVision/actions/runs/51889807609) APK assembly and actual 16KiB boot passed, PCM active; runtime acceptance pending. No package/class change.
