@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "classification": "bounded isolated hardened JNI acceptance; security admission OPEN",
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "media": "7cc1056f840ce226598d3b990d4a6f7cd17e2831",
+  "patch_sha256": "1ce8adea204a4baf8568413062013bb4ac9ea9f5537fa57fa5a479bcbbfe8ae1",
+  "source_sha256": "a70b4fc7542d6a5aadf2bc3e831922e3d863b3a6885a7e8484e7316cd54d78a8",
+  "android": {
+    "run": 51883442304,
+    "job": 160407972978,
+    "artifact": 17886529094,
+    "artifact_sha256": "5dfc8d22d405a6a6cec55fd15c05c2dc220c57bf2fc178536b5c1fc2d4841bd2",
+    "candidate_native_sha256": "8e8961b44023cc76947d9a2826d8225e5456b2076cddce7e07f2c0a42bdbac9a",
+    "candidate_aar_sha256": "67a42414d656d68e1b60f47c20de15e46c1710e2c53808b7954b67ceb09307f0",
+    "matrix": 16,
+    "truehd_phases": 4,
+    "boundary": 8,
+    "crash_buffer_empty": true,
+    "limits": "API35 x86_64 isolated native test APK, not actual physical device or 16KiB hardened runtime"
+  },
+  "host": {
+    "run": 51884142730,
+    "job": 160410269942,
+    "artifact": 17886248627,
+    "artifact_sha256": "3e03e41bb23bc4d858005970dd576801b470ac72e22892bb6bda8474ee58abfe",
+    "boundary": 6,
+    "pcm": 5,
+    "pcm_samples": 800,
+    "asan": true,
+    "ubsan": true,
+    "check_jni": true,
+    "leak_detection": false,
+    "limits": "Linux host Java contract model, separate instrumented native binary"
+  },
+  "verification": "Both archives independently SHA256 verified; patch bytes identical; actual reports inspected."
+}
