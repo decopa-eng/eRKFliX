@@ -1,0 +1,26 @@
+name: FFmpeg 6.1.7 selected advisory source and scope verification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-advisory-review.yml','ci/verify-truehd-ffmpeg617-advisory-review.py','docs/project/evidence/truehd-ffmpeg617-advisory-review.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  advisory:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Bind exact reviewed harness and candidate source
+        run: |
+          set -euo pipefail
+          git init audit
+          git -C audit fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C audit checkout --detach FETCH_HEAD
+          test "$(git -C audit rev-parse HEAD)" = "$GITHUB_SHA"
+          git init source
+          git -C source fetch --depth=1 --no-tags https://github.com/FFmpeg/FFmpeg.git 64f08760e20e4b48b5278f1cc1f8829f3c198f5c
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = 64f08760e20e4b48b5278f1cc1f8829f3c198f5c
+          python3 audit/ci/verify-truehd-ffmpeg617-advisory-review.py source

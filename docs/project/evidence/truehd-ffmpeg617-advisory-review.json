@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "review_date": "2026-12-26",
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "scope_record": "docs/project/evidence/truehd-ffmpeg617-configure-scope.json",
+  "security_admission": "OPEN",
+  "coverage": "Six selected published advisories; not exhaustive, no linked binary exclusion or exploitability conclusion; does not cover stock or libmpv FFmpeg, Android platform, Media3 or JNI generally.",
+  "source_blobs": {
+    "libavcodec/mpegaudiodec_template.c": "d4ae765f2f4e173ffd128ca6b71c98b5d25f254e",
+    "libavcodec/mpegaudiodec_fixed.c": "b5b6822a19b4f2ac21f7918a1ea8c3eaa916a88c",
+    "libavcodec/Makefile": "477dcc016b19f5fe017147df6e950951f45c46ab",
+    "libavcodec/dcadec.c": "1fee49cf4df47b53d29131a43a0620a702752b95"
+  },
+  "rows": [
+    {
+      "id": "CVE-2026-125072",
+      "component": "MPEG audio decoder shared template",
+      "status": "FIX_PRESENT_IN_PINNED_SOURCE",
+      "source": "https://osv.dev/vulnerability/CVE-2026-125072",
+      "fix": "https://github.com/FFmpeg/FFmpeg/commit/0b007e0634de5b4424b9993c95a6c1c50de0115b",
+      "basis": "Published MP3ADU path is disabled but ordinary MP3 uses the shared template; exact candidate mp_decode_frame already checks init_get_bits8 return before bit reads. Source fix verified, not exploit reproduction."
+    },
+    {
+      "id": "CVE-2026-154766",
+      "component": "DCA encoder",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://www.vulncheck.io/advisories/ffmpeg-before-5.1.11-6.1.7-7.1.6-8.0.4-8.1.4-9.0.3-heap-oob-read-via-dca-encoder",
+      "basis": "Advisory also lists 6.1.7 as fixed boundary. DCA decoding is enabled, encoding disabled; Makefile maps encoder object separately."
+    },
+    {
+      "id": "CVE-2026-154743",
+      "component": "DCA decoder coded channel order",
+      "status": "VERSION_RANGE_EXCLUDES_CANDIDATE",
+      "source": "https://nvd.nist.gov/vuln/detail/CVE-2026-154743",
+      "basis": "Published affected range 9.0 before 9.0.2. Pinned 6.1.7 has a separate coded-order branch; no general DTS decoder safety conclusion."
+    },
+    {
+      "id": "CVE-2026-125221",
+      "component": "FLAC parser",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://osv.dev/vulnerability/CVE-2026-125221",
+      "basis": "FLAC decoder enabled but FLAC parser not in exact enabled parsers; Makefile maps flac_parser.o to CONFIG_FLAC_PARSER. Binary exclusion pending."
+    },
+    {
+      "id": "CVE-2026-125225",
+      "component": "AAC ADTS-to-ASC bitstream filter",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://osv.dev/vulnerability/CVE-2026-125225",
+      "basis": "AAC decoder enabled, all bitstream filters disabled, explicit Makefile mapping. Binary exclusion pending."
+    },
+    {
+      "id": "CVE-2026-125214",
+      "component": "Blu-ray PCM decoder",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://access.redhat.com/security/cve/cve-2026-125214",
+      "basis": "PCM Blu-ray decoder absent, only pcm_alaw/pcm_mulaw enabled among PCM decoders; four target ABIs little-endian. Binary exclusion pending."
+    }
+  ],
+  "remaining": [
+    "Complete current advisory inventory including shared avcodec/avutil/swresample code and enabled decoders/parsers",
+    "Prove actual linked objects and relevant symbols for each excluded component",
+    "Review JNI packet size and buffer contracts, malformed-input regression under sanitizers",
+    "Separate product dependencies and final APK admission"
+  ]
+}
