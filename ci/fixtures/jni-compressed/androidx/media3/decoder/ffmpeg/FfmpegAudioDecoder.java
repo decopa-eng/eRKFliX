@@ -78,6 +78,9 @@ public final class FfmpegAudioDecoder {
         d.sequence(root,"eac3-stereo","eac3",2,1536);
         d.sequence(root,"eac3-surround","eac3",6,1536);
         d.sequence(root,"mp3-stereo","mp3",2,1152);
+        d.sequence(root,"aac-stereo","aac",2,1024);
+        d.sequence(root,"flac-stereo","flac",2,1024);
+        d.sequence(root,"dts-stereo","dca",2,512);
         System.out.println("PASS compressed corpus completed");
     }
 }

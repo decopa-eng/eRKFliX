@@ -35,7 +35,7 @@ jobs:
           ffmpeg -version > evidence/fixture-provisioning.txt
           ffprobe -version >> evidence/fixture-provisioning.txt
           ffmpeg -hide_banner -encoders > evidence/fixture-encoders.txt
-          for codec in ac3 eac3 libmp3lame; do
+          for codec in ac3 eac3 libmp3lame aac flac dca; do
             grep -E "^[[:space:]]*A[^[:space:]]*[[:space:]]+$codec[[:space:]]" evidence/fixture-encoders.txt
           done
       - name: Generate and verify synthetic corpus before native build

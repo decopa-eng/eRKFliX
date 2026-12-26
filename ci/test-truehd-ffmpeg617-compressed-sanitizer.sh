@@ -37,13 +37,14 @@ import hashlib,json,sys
 from pathlib import Path
 corpus=Path(sys.argv[1])
 rows=json.loads(Path("evidence/compressed-fixtures.json").read_text())
-assert [r["name"] for r in rows]==["ac3-stereo","ac3-surround","eac3-stereo","eac3-surround","mp3-stereo"]
+assert [r["name"] for r in rows]==["ac3-stereo","ac3-surround","eac3-stereo","eac3-surround","mp3-stereo","aac-stereo","flac-stereo","dts-stereo"]
 for row in rows:
     assert [p["index"] for p in row["packets"]]==list(range(6))
     for packet in row["packets"]:
         data=(corpus/f'{row["name"]}-{packet["index"]}.bin').read_bytes()
-        assert len(data)==packet["bytes"] and hashlib.sha256(data).hexdigest()==packet["sha256"]
-print("PASS all 30 fixture packet identities before native build")
+        assert 8<=len(data)<=4096 and len(data)==packet["bytes"] and hashlib.sha256(data).hexdigest()==packet["sha256"]
+        assert packet["samples"]==row["samples_per_frame"]
+print("PASS all 48 fixture packet identities and sample durations before native build")
 PY
 "$cc" --version > evidence/toolchain.txt
 java -version >> evidence/toolchain.txt 2>&1
@@ -78,7 +79,7 @@ import re,json
 p=Path("evidence")
 s=(p/"host-runtime.txt").read_text()
 assert not re.search(r"AddressSanitizer|UndefinedBehaviorSanitizer|runtime error:|WARNING in native method",s)
-expected=["ac3-stereo","ac3-surround","eac3-stereo","eac3-surround","mp3-stereo"]
+expected=["ac3-stereo","ac3-surround","eac3-stereo","eac3-surround","mp3-stereo","aac-stereo","flac-stereo","dts-stereo"]
 rows=re.findall(r"(?m)^PASS compressed (\S+) valid=(\d+) truncated=(\d+) recovery=(\d+)$",s)
 assert rows==[(x,"6","2","2") for x in expected],rows
 assert s.count("PASS compressed corpus completed")==1
