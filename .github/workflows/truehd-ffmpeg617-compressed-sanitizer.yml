@@ -22,6 +22,26 @@ jobs:
           test "$(git -C harness hash-object ci/harden-truehd-ffmpeg617-jni.py)" = 702a7f8389c7c8a260804b20c61e0b3dc01d2ed2
           bash -n harness/ci/test-truehd-ffmpeg617-compressed-sanitizer.sh
           python3 -m py_compile harness/ci/generate-ffmpeg617-compressed-fixtures.py
+      - name: Provision and verify synthetic fixture encoder tools
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          mkdir -p evidence
+          command -v ffmpeg
+          command -v ffprobe
+          ffmpeg -version > evidence/fixture-provisioning.txt
+          ffprobe -version >> evidence/fixture-provisioning.txt
+          ffmpeg -hide_banner -encoders > evidence/fixture-encoders.txt
+          for codec in ac3 eac3 libmp3lame; do
+            grep -E "^[[:space:]]*A[^[:space:]]*[[:space:]]+$codec[[:space:]]" evidence/fixture-encoders.txt
+          done
+      - name: Generate and verify synthetic corpus before native build
+        run: |
+          set -euo pipefail
+          python3 harness/ci/generate-ffmpeg617-compressed-fixtures.py "$RUNNER_TEMP/ffmpeg617-compressed-sanitizer/corpus" evidence
       - name: Build actual JNI and FFmpeg with host sanitizers and run bounded tests
         run: bash harness/ci/test-truehd-ffmpeg617-compressed-sanitizer.sh
       - name: Preserve evidence

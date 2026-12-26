@@ -4,8 +4,13 @@ import hashlib,json,subprocess,sys
 from pathlib import Path
 out,evidence=map(Path,sys.argv[1:])
 out.mkdir(parents=True,exist_ok=True)
+evidence.mkdir(parents=True,exist_ok=True)
 def run(args):
-    return subprocess.run(args,check=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+    result=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if result.returncode:
+        sys.stderr.write(result.stderr.decode(errors="replace"))
+        raise subprocess.CalledProcessError(result.returncode,args)
+    return result.stdout
 def sha(b): return hashlib.sha256(b).hexdigest()
 cases=[("ac3-stereo","ac3","ac3",2,192,1536),("ac3-surround","ac3","ac3",6,448,1536),("eac3-stereo","eac3","eac3",2,192,1536),("eac3-surround","eac3","eac3",6,448,1536),("mp3-stereo","libmp3lame","mp3",2,192,1152)]
 rows=[]

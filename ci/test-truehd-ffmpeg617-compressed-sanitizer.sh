@@ -31,7 +31,20 @@ git -C "$work/media" diff > evidence/host-jni.patch
 echo "a70b4fc7542d6a5aadf2bc3e831922e3d863b3a6885a7e8484e7316cd54d78a8  $jni" | sha256sum -c -
 echo "1ce8adea204a4baf8568413062013bb4ac9ea9f5537fa57fa5a479bcbbfe8ae1  evidence/host-jni.patch" | sha256sum -c -
 sha256sum "$jni" > evidence/host-jni-source.sha256
-python3 harness/ci/generate-ffmpeg617-compressed-fixtures.py "$work/corpus" evidence
+# The separately qualified corpus must be present and bound to its manifest.
+python3 - "$work/corpus" <<'PY'
+import hashlib,json,sys
+from pathlib import Path
+corpus=Path(sys.argv[1])
+rows=json.loads(Path("evidence/compressed-fixtures.json").read_text())
+assert [r["name"] for r in rows]==["ac3-stereo","ac3-surround","eac3-stereo","eac3-surround","mp3-stereo"]
+for row in rows:
+    assert [p["index"] for p in row["packets"]]==list(range(6))
+    for packet in row["packets"]:
+        data=(corpus/f'{row["name"]}-{packet["index"]}.bin').read_bytes()
+        assert len(data)==packet["bytes"] and hashlib.sha256(data).hexdigest()==packet["sha256"]
+print("PASS all 30 fixture packet identities before native build")
+PY
 "$cc" --version > evidence/toolchain.txt
 java -version >> evidence/toolchain.txt 2>&1
 flags="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all"
