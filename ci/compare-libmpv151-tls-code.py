@@ -125,10 +125,66 @@ def memory_width(ins):
     m=re.findall(r"\b(BYTE|WORD|DWORD|QWORD|XMMWORD|YMMWORD|ZMMWORD) PTR \[",ins)
     require(len(m)==1,"memory operand width: "+ins)
     return sizes[m[0]]
+def prove_got_spill(instructions,got_add,access,reg):
+    # Bounded intra-function CFG and direct frame-slot writes. Assumes ABI-conforming
+    # input pointers do not alias private callee stack storage; no arbitrary memory-alias proof.
+    nodes={x["address"]:x for x in instructions}
+    require(len(nodes)==len(instructions),"duplicate instruction addresses")
+    ordered=sorted(nodes)
+    for a,b in zip(ordered,ordered[1:]):
+        require(a+len(nodes[a]["raw"])==b,"instruction coverage gap")
+    successors={a:set() for a in ordered}
+    for a in ordered:
+        ins=nodes[a]["text"];mn=ins.split()[0];fall=a+len(nodes[a]["raw"])
+        if mn.startswith("ret"):continue
+        if mn.startswith("j"):
+            m=re.match(r"j\w+\s+([0-9a-f]+)\b",ins)
+            require(m and int(m[1],16) in nodes,"indirect or out-of-range branch")
+            successors[a].add(int(m[1],16))
+            if mn in {"jmp","jmpq"}:continue
+        require(fall in nodes,"fallthrough outside candidate")
+        successors[a].add(fall)
+    def reachable(start,graph,blocked=None):
+        seen=set();pending=[start]
+        while pending:
+            a=pending.pop()
+            if a==blocked or a in seen:continue
+            seen.add(a);pending.extend(graph[a]-seen)
+        return seen
+    reverse={a:set() for a in ordered}
+    for a,targets in successors.items():
+        for b in targets:reverse[b].add(a)
+    store=got_add["address"]+len(got_add["raw"])
+    require(store in nodes,"spill store")
+    pattern=r"mov\s+DWORD PTR \[esp\+(0x[0-9a-f]+)\],"+re.escape(reg)
+    m=re.fullmatch(pattern,nodes[store]["text"]);require(m,"GOT spill store")
+    slot=int(m[1],16)
+    at=access["address"];k=ordered.index(at);require(k>0,"reload predecessor")
+    load=ordered[k-1]
+    m=re.fullmatch(r"mov\s+(\w+),DWORD PTR \[esp\+(0x[0-9a-f]+)\]",nodes[load]["text"])
+    require(m and int(m[2],16)==slot and re.search(r"\["+re.escape(m[1])+r"(?:[+-]|\])",access["text"]),"GOT reload and access register")
+    require(reverse[at]=={load},"access can bypass reload")
+    require(reverse[store]=={got_add["address"]},"spill store can bypass GOT initialization")
+    require(load in reachable(ordered[0],successors) and load not in reachable(ordered[0],successors,store),"spill does not dominate reload")
+    relevant=reachable(store,successors)&reachable(load,reverse)
+    require(store in relevant and load in relevant,"missing path")
+    widths={"BYTE":1,"WORD":2,"DWORD":4,"QWORD":8,"XMMWORD":16,"YMMWORD":32,"ZMMWORD":64}
+    for a in sorted(relevant-{store,load}):
+        ins=nodes[a]["text"];mn=ins.split()[0];args=ins[len(mn):].strip();dest=args.split(",",1)[0]
+        require(not mn.startswith(("call","push","pop","ret","enter","leave","xchg","stos","movs ")),"stack or implicit write on path: "+ins)
+        require(dest not in {"esp","sp","spl"},"stack pointer write: "+ins)
+        if "[esp" in dest:
+            # Non-writing flag checks are permitted. Other direct writes require a known disjoint extent.
+            if mn in {"cmp","test"}:continue
+            mm=re.fullmatch(r"(BYTE|WORD|DWORD|QWORD|XMMWORD|YMMWORD|ZMMWORD) PTR \[esp(?:\+(0x[0-9a-f]+))?\]",dest)
+            require(mm,"unbounded direct stack write: "+ins)
+            off=int(mm[2],16) if mm[2] else 0
+            require(off+widths[mm[1]]<=slot or slot+4<=off,"overlapping GOT spill write")
+    return dict(spill_offset=slot,store_offset=store-ordered[0],reload_offset=load-ordered[0],reload_register=m[1],relevant_instruction_count=len(relevant),scope="direct CFG dominance, fixed ESP, disjoint explicit frame-slot writes; assumes ABI-conforming nonaliasing caller pointers")
 def relocation_semantics(obj,symbol,f,abi,hit,records):
     start,size,idx=symbol;target=int(hit,16)
     ref_ins=instruction_map(obj,start,size);actual_ins=instruction_map(f,target,size)
-    syms=all_symbols(obj);results=[];got=None;got_reg=None
+    syms=all_symbols(obj);results=[];got=None;got_reg=None;got_add=None
     for record in records:
         off=record["offset"];kind=record["type"];p=start+off;q=target+off
         row=dict(offset=off,type=kind,status="OPEN")
@@ -154,14 +210,26 @@ def relocation_semantics(obj,symbol,f,abi,hit,records):
                 call=actual_ins[j-1]
                 require(call["raw"][0]==0xe8 and len(call["raw"])==5 and signed32(call["raw"][1:])==0 and call["address"]+5==pop[0]["address"],"PIC call-next")
                 require(pop[0]["address"]+new==base,"PIC runtime GOT arithmetic")
-                got=base;got_reg=reg
+                got=base;got_reg=reg;got_add=ai
                 row.update(status="GOT_BASE_AND_PIC_SEQUENCE_MATCH",target=hex(got),base_register=got_reg)
             elif kind in {"R_386_GOTOFF","R_X86_64_PC32"}:
                 require(index in syms,"reference relocation symbol")
                 value,section,name=syms[index];width=memory_width(ri["text"])
                 require(width==memory_width(ai["text"]),"operand width")
                 if kind=="R_386_GOTOFF":
-                    require(got is not None and re.search(r"\["+re.escape(got_reg)+r"(?:[+-]|\])",ai["text"]),"GOTOFF without established GOT register")
+                    require(got is not None,"GOTOFF without established GOT base")
+                    if not re.search(r"\["+re.escape(got_reg)+r"(?:[+-]|\])",ai["text"]):
+                        proof=prove_got_spill(actual_ins,got_add,ai,got_reg)
+                        row["register_spill_proof"]=proof
+                        # Mutate only the analyzed instruction representation, never the publisher ELF.
+                        for label,offset,modified in (
+                            ("overlap",proof["store_offset"],"mov DWORD PTR [esp+0x18],eax"),
+                            ("wrong_reload",proof["reload_offset"],"mov edi,DWORD PTR [esp+0x18]")):
+                            bad=[{**x,"text":modified} if x["address"]==target+offset else x for x in actual_ins]
+                            try:prove_got_spill(bad,got_add,ai,got_reg)
+                            except ValueError:continue
+                            raise RuntimeError("bad spill accepted: "+label)
+                        row["spill_negative_cases"]=2
                     source_target=value+old;actual_target=got+new
                 else:
                     require(abi=="x86_64" and "[rip" in ri["text"] and "[rip" in ai["text"],"PC32 RIP memory operand")
@@ -176,7 +244,7 @@ def relocation_semantics(obj,symbol,f,abi,hit,records):
             else:raise ValueError("unhandled relocation "+kind)
         except ValueError as exc:
             row["reason"]=str(exc)
-            if kind=="R_386_GOTOFF" and got is not None and "GOTOFF without established" in str(exc):
+            if kind=="R_386_GOTOFF" and got is not None and "register_spill_proof" not in row:
                 # Conditional constant check, explicitly not a proof of register reaching definition.
                 try:
                     width=memory_width(ri["text"])
