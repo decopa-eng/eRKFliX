@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "run": 51901672166,
+  "job": 160466340346,
+  "commit": "51de2d5cbdc034bb50f4d68dc4c9831fedb4da92",
+  "manifest_blob": "e70e186c2a6eeddac19cf6f2a3e1e589fefad282",
+  "security_admission": "OPEN",
+  "network_scope": "after exact Git acquisition, isolated network namespace, only lo",
+  "archive_identity_checks": 10,
+  "receipts": [
+    {
+      "name": "triage",
+      "commit": "4ec42192aa4a5f41c4c3923de152015583861f8e",
+      "script": "ci/triage-truehd-ffmpeg617-advisories.py",
+      "blob": "3f8c9eb7787698ea558f27e9e4f62c6e31a509a9",
+      "artifact": 17892906692,
+      "receipt": "triage.json",
+      "inputs": [
+        17892737110
+      ],
+      "sha256": "52e477edca769af3b8e8ddd7256ccb68ce8c987f16a036e35df6c4527a7ba80c"
+    },
+    {
+      "name": "remaining",
+      "commit": "c85fc22e43d4e330234ead30bea40febcb5972cb",
+      "script": "ci/recover-truehd-ffmpeg617-advisory-remaining.py",
+      "blob": "1ea2cce532bcf7115c78fbd199a4c69e4dd69bd2",
+      "artifact": 17892992169,
+      "receipt": "remaining.json",
+      "inputs": [
+        17892906692
+      ],
+      "sha256": "7cf9e38939c7b51737e053b58fa8bd56f3147be93542c11200a97f244bdb8462"
+    },
+    {
+      "name": "linked-replay",
+      "commit": "1a0c594d251a9b1249114afe9ceea22f6e00e4d0",
+      "script": "ci/replay-truehd-ffmpeg617-advisory-linked-scope.py",
+      "blob": "25bc5f725165fe89dcfafd13c8940acdc36d6e79",
+      "artifact": 17892745630,
+      "receipt": "advisory-linked-scope.json",
+      "inputs": [
+        17890327044
+      ],
+      "sha256": "2f544b04a0b579ac400dde3551555ff81f5a7d0a3f8cced54f96ccf227cfb86a"
+    },
+    {
+      "name": "batch01",
+      "commit": "f36c7fcde1dd5b2e25c6252c3b1e1252e4852fe1",
+      "script": "ci/verify-truehd-ffmpeg617-advisory-member-batch01.py",
+      "blob": "38ceaaee36e7fd8e353e628c4d5378b086b8ae8d",
+      "artifact": 17892687902,
+      "receipt": "member-review.json",
+      "inputs": [
+        17892906692,
+        17890327044
+      ],
+      "sha256": "d9a3ed07fbf139e5cf6b8ab2929d44461af7ce60be69b058035c5d58792898f1"
+    },
+    {
+      "name": "batch02",
+      "commit": "cb54b903b5f719f809bfcc5733476f863f7418ef",
+      "script": "ci/verify-truehd-ffmpeg617-advisory-member-batch02.py",
+      "blob": "68543a8151889b922e04308df04c16f50aeb73ea",
+      "artifact": 17892967688,
+      "receipt": "member-review.json",
+      "inputs": [
+        17892906692,
+        17890327044
+      ],
+      "sha256": "9b2e103e484b832fd10563d0fe2edb564effbdddb627baa31529fbfe1ba55c96"
+    },
+    {
+      "name": "batch03",
+      "commit": "c3e6f204cad3010356a7beb8ecaa53b97e32ed1d",
+      "script": "ci/verify-truehd-ffmpeg617-advisory-member-batch03.py",
+      "blob": "1e7627f01b28d123b87db63b267e8148c383c2fe",
+      "artifact": 17892688955,
+      "receipt": "member-review.json",
+      "inputs": [
+        17892906692,
+        17890327044
+      ],
+      "sha256": "2cae3c3ba4235c9dc939e8bd0ecb7ff7b8e5e09907a8594497bad26c1d9d7454"
+    },
+    {
+      "name": "batch04",
+      "commit": "7eacce7d72f85a1b255b6d7a23a5399be3c2932e",
+      "script": "ci/verify-truehd-ffmpeg617-advisory-member-batch04.py",
+      "blob": "d29d40aea5f1fb50e34f4a1456056ab5d71e193c",
+      "artifact": 17892887676,
+      "receipt": "member-review.json",
+      "inputs": [
+        17892906692,
+        17890327044
+      ],
+      "sha256": "532a3abbc9302c17a6a4a39f0ad27d4772aa1f004a70317e0fb7bb04b2a32a9b"
+    },
+    {
+      "name": "batch05",
+      "commit": "090cf381aeadd3e4da29804e0c7f779e16afb814",
+      "script": "ci/verify-truehd-ffmpeg617-advisory-member-batch05.py",
+      "blob": "777a15746312441d837608bc6d703a32a9eada1c",
+      "artifact": 17893945204,
+      "receipt": "member-review.json",
+      "inputs": [
+        17892906692,
+        17890327044
+      ],
+      "sha256": "330a67294efb496c67ed3ed1e9349e1cbe26dd90dcb84c89ba543f6d059b9a40"
+    }
+  ],
+  "ledger_records": 230,
+  "prior_selected_outside_union": 3,
+  "replayed_member_negatives": 1260,
+  "replayed_additional_linked_negatives": 112,
+  "new_negative_checks": 12,
+  "artifact": {
+    "id": 17893538600,
+    "bytes": 88563,
+    "sha256": "1e5aaf82dacedf330469c4c5cbef6ae42b4f3cb67397c4d94e38088d0a0eb12b",
+    "expires": "2027-01-02T05:15:41Z"
+  },
+  "limits": "Normalized receipt from actual successful CI logs and artifact metadata; output archive not separately downloaded. No new CVE applicability, native build, source distribution or general security clearance."
+}
