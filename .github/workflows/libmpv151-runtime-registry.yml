@@ -1,0 +1,82 @@
+name: libmpv exact runtime registry and dependency configuration
+on:
+  push:
+    branches: [main]
+    paths: ['ci/check-libmpv151-configuration.py','ci/libmpv151-filter-probe.c','.github/workflows/libmpv151-runtime-registry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Bind harness and exact public assets
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/check-libmpv151-configuration.py
+          base=https://github.com/midasvo/libmpv-android/releases/download/v1.5.1
+          for f in libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "$base/$f" -o "$f"
+          done
+      - name: Verify source configuration and dynamic export leads
+        run: |
+          set -euo pipefail
+          mkdir evidence libs
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/check-libmpv151-configuration.py libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar evidence libs
+      - name: Build only standalone diagnostic probe
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358'
+          "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android23-clang" -Wall -Wextra -Werror -O2 harness/ci/libmpv151-filter-probe.c -ldl -o libs/x86_64/filter-probe
+          (cd libs/x86_64 && sha256sum *.so filter-probe) > evidence/probe-inputs.sha256
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh 'system-images;android-35;google_apis;x86_64' erkvision-libmpv-registry
+      - name: Verify exact device-side bytes and actual registry
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          adb shell mkdir -p /data/local/tmp/erkvision-registry
+          adb push libs/x86_64/. /data/local/tmp/erkvision-registry/
+          adb shell 'cd /data/local/tmp/erkvision-registry && sha256sum *.so filter-probe' | tr -d '\r' > evidence/device-inputs.sha256
+          diff -u evidence/probe-inputs.sha256 evidence/device-inputs.sha256
+          adb shell 'cd /data/local/tmp/erkvision-registry && chmod 700 filter-probe && LD_LIBRARY_PATH=. ./filter-probe' | tr -d '\r' | tee evidence/registry.txt
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          p=Path("evidence"); s=(p/"registry.txt").read_text()
+          r=json.loads(Path("harness/docs/project/evidence/libmpv151-source-scope-receipt.json").read_text())
+          expected={n for x in r["rows"] for n in x.get("names",[])}
+          lookups=re.findall(r"(?m)^LOOKUP (\w+) (PRESENT|ABSENT)$",s)
+          registered=re.findall(r"(?m)^REGISTERED (\w+)$",s)
+          assert len(expected)==28 and len(lookups)==28 and {n for n,_ in lookups}==expected
+          assert registered and len(registered)==len(set(registered))
+          assert all((n in registered)==(state=="PRESENT") for n,state in lookups)
+          assert f"PASS registry {len(registered)} entries and 28 named lookups" in s
+          result=dict(abi="x86_64",api=35,registered=registered,lookups=dict(lookups),security_admission="OPEN",limits="Exact publisher libraries in standalone Android shell, not application integration or other ABI coverage.")
+          (p/"runtime-registry.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("RUNTIME_REGISTRY "+json.dumps(result,separators=(",",":")))
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 25 adb logcat -d -b crash > evidence/crash.txt 2>&1 || true
+          adb emu kill || true
+      - name: Preserve text evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv151-runtime-registry
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn

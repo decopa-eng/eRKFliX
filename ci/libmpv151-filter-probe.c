@@ -1,0 +1,32 @@
+#include <dlfcn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+/* Public AVFilter begins with const char *name; checked against exact source. */
+struct filter_prefix { const char *name; };
+typedef const struct filter_prefix *(*iterate_fn)(void **);
+typedef const struct filter_prefix *(*lookup_fn)(const char *);
+typedef unsigned (*version_fn)(void);
+int main(void) {
+    void *h = dlopen("libavfilter.so", RTLD_NOW | RTLD_LOCAL);
+    if (!h) { fprintf(stderr,"dlopen: %s\n",dlerror()); return 2; }
+    iterate_fn iterate = (iterate_fn)dlsym(h,"av_filter_iterate");
+    lookup_fn lookup = (lookup_fn)dlsym(h,"avfilter_get_by_name");
+    version_fn version = (version_fn)dlsym(h,"avfilter_version");
+    if (!iterate || !lookup || !version) return 3;
+    printf("VERSION %u\n",version());
+    void *opaque = NULL;
+    unsigned count=0;
+    const struct filter_prefix *f;
+    while ((f=iterate(&opaque))) {
+        if (!f->name || !*f->name || ++count>10000 || lookup(f->name)!=f) return 4;
+        printf("REGISTERED %s\n",f->name);
+    }
+    if (!count || lookup("erkvision_nonexistent_filter_254")) return 5;
+    const char *names[]={"tremolo","drawgraph","adrawgraph","v360","ladspa","flanger","vibrato","stereo3d","mcompand","drawvg","vaguedenoiser","showfreqs","headphone","drawtext","qrencode","aecho","hflip","showvolume","removelogo","waveform","smartblur","removegrain","swapuv","dctdnoiz","histogram","thistogram","movie","amovie"};
+    for (unsigned i=0;i<sizeof(names)/sizeof(names[0]);i++)
+        printf("LOOKUP %s %s\n",names[i],lookup(names[i])?"PRESENT":"ABSENT");
+    printf("PASS registry %u entries and 28 named lookups\n",count);
+    dlclose(h);
+    return 0;
+}
