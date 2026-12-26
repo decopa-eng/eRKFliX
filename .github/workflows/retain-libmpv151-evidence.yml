@@ -1,0 +1,33 @@
+name: Retain exact libmpv provenance evidence
+on:
+  push:
+    branches: [main]
+    paths: ['ci/retain-libmpv151-evidence.py','.github/workflows/retain-libmpv151-evidence.yml','docs/project/evidence/libmpv151-retained/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retain:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Acquire exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/retain-libmpv151-evidence.py
+      - name: Verify repository copy or acquire original evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if test -f harness/docs/project/evidence/libmpv151-retained/17872348128.zip; then
+            sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/retain-libmpv151-evidence.py
+          else
+            python3 harness/ci/retain-libmpv151-evidence.py --acquire
+          fi
