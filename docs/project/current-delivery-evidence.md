@@ -493,3 +493,7 @@ F-014 [51867207166](https://github.com/decopa-eng/eRKVision/actions/runs/5186720
 ## Revision 201 — explicit local audio picker compatibility and actual UI gate
 
 F-020 [cb9a6dc1](https://github.com/decopa-eng/eRKVision/commit/cb9a6dc1ceb876466cad923e68abe2164f64253d) applies known TV DocumentsStub rejection to audio previews and protects pending route ownership against server/reopen actions. Sixth unit case (32 handler combinations). Actual phone/TV source-bound build and UI qualification [51870249799](https://github.com/decopa-eng/eRKVision/actions/runs/51870249799) active; 1505 regression target, cancellation/default and two explicit session checks, TV D-pad stub rejection scoped separately. No UI runtime accepted yet. Native exact 16KiB evidence retained; source/relink/security and production package remain open. No class/priority change or new distribution.
+
+## Revision 202 — exact native source material staging
+
+F-014 runtime evidence archive reverified; exact runtime patch SHA256 e2db546f preserved. Three pinned upstream trees, Git blob/license identities, patch, qualified recipe and configure metadata staging [51870808431](https://github.com/decopa-eng/eRKVision/actions/runs/51870808431) active. Source material only, not complete corresponding source/relink/security admission. F-020 actual phone/TV UI gate 51870249799 still active, prior 1504 regression and exact 16KiB evidence retained. No product/package or class change.
