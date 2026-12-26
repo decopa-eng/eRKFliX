@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "security_admission": "OPEN",
+  "archives": [
+    {
+      "artifact": 17898300127,
+      "path": "libmpv151-retained/17898300127.zip",
+      "git_blob": "5994caf949cf31feea812af02074cc0e1c70bdd5",
+      "bytes": 17654,
+      "sha256": "3d44e3a510046e4e0089f2ea0b64c4c5d3e85bbd560ac076d597b29df060f704",
+      "entries": 3,
+      "acquisition": {
+        "run": 51912145344,
+        "job": 160499665733,
+        "commit": "99e6e29d70cc2d0c6e8a05a6da0b7a10efd01cf3",
+        "chunks": 12
+      },
+      "retained_commit": "16cb8b1b259a4d7ef23c49685c4e44ef296573e6",
+      "repository_verification": {
+        "run": 51912205283,
+        "job": 160499856239
+      },
+      "negative_cases": 5
+    },
+    {
+      "artifact": 17898008225,
+      "path": "libmpv151-retained/17898008225.zip",
+      "git_blob": "5d06a1912e1cf73b863985cc2d9cf9bfe408f95e",
+      "bytes": 25419,
+      "sha256": "5ab4fa26f862d1d26b0993d697978c6e99a94c3d93b837e41a65ae74dec9bbba",
+      "entries": 4,
+      "acquisition": {
+        "run": 51912584169,
+        "job": 160501070862,
+        "commit": "dd6bf4372e418740d7a635949f0fd28fbe45b36c",
+        "chunks": 17
+      },
+      "retained_commit": "2adab10e7ddcf7095b731efffe23d73caa3b1e28",
+      "repository_verification": {
+        "run": 51912648504,
+        "job": 160501260269
+      },
+      "negative_cases": 2
+    }
+  ],
+  "cryptographic_replay": {
+    "run": 51912433268,
+    "job": 160500598863,
+    "commit": "7df2cba72b3aae795a246386768080500da7074a",
+    "network_interfaces": [
+      "lo"
+    ],
+    "verified_subjects": 2,
+    "negative_cases": 3,
+    "repository_id": "1457164377",
+    "trusted_root_sha256": "b751601b8a079b8cbacff365715fa4f4dd769f90aed105cf517debc3903fcd91",
+    "bundle_sha256": "4e042c60f9908499a861fe4492744f88aafb0436144bb6f52c0a2b1aeaa3f411",
+    "verification_output_sha256": "6b0766659f93492442940850bf215a0983da9deffedeb4970556155a7a3e41e3"
+  },
+  "limits": "Exact seven original JSON/JSONL entries across two ZIPs; archive replay not cryptographic replay. Cryptographic replay independently tested with a freshly acquired root snapshot, then retained; replay using the Git-retained root copy not separately executed. Source/AAR bytes still acquired from publisher. Offline verification cannot establish subsequent trust-root revocation; no security, license, distribution or product clearance."
+}
