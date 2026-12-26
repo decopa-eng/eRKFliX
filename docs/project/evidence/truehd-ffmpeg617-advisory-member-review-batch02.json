@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "security_admission": "OPEN",
+  "source_triage_run": 51898554024,
+  "source_linked_run": 51891987551,
+  "rows": [
+    {
+      "id": "CVE-2026-125174",
+      "path": "libavcodec/hap.c",
+      "member": "hap.o",
+      "expected_mapping": "HAP_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125188",
+      "path": "libavcodec/proresenc_anatoliy.c",
+      "member": "proresenc_anatoliy.o",
+      "expected_mapping": "PRORES_AW_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125190",
+      "path": "libavcodec/mvcdec.c",
+      "member": "mvcdec.o",
+      "expected_mapping": "MVC2_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125200",
+      "path": "libavcodec/libx265.c",
+      "member": "libx265.o",
+      "expected_mapping": "LIBX265_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125202",
+      "path": "libavcodec/vaapi_hevc.c",
+      "member": "vaapi_hevc.o",
+      "expected_mapping": "HEVC_VAAPI_HWACCEL",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125210",
+      "path": "libavcodec/libaribcaption.c",
+      "member": "libaribcaption.o",
+      "expected_mapping": "LIBARIBCAPTION_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125211",
+      "path": "libavcodec/libaribcaption.c",
+      "member": "libaribcaption.o",
+      "expected_mapping": "LIBARIBCAPTION_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125212",
+      "path": "libavcodec/videotoolboxenc.c",
+      "member": "videotoolboxenc.o",
+      "expected_mapping": "H264_VIDEOTOOLBOX_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125213",
+      "path": "libavcodec/psd.c",
+      "member": "psd.o",
+      "expected_mapping": "PSD_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125216",
+      "path": "libavcodec/dpxenc.c",
+      "member": "dpxenc.o",
+      "expected_mapping": "DPX_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125218",
+      "path": "libavcodec/pngenc.c",
+      "member": "pngenc.o",
+      "expected_mapping": "APNG_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125219",
+      "path": "libavcodec/vdpau_hevc.c",
+      "member": "vdpau_hevc.o",
+      "expected_mapping": "HEVC_VDPAU_HWACCEL",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125222",
+      "path": "libavcodec/hapdec.c",
+      "member": "hapdec.o",
+      "expected_mapping": "HAP_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125229",
+      "path": "libavcodec/huffyuvenc.c",
+      "member": "huffyuvenc.o",
+      "expected_mapping": "HUFFYUV_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125233",
+      "path": "libavcodec/dvbsubenc.c",
+      "member": "dvbsubenc.o",
+      "expected_mapping": "DVBSUB_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125243",
+      "path": "libavcodec/jpeglsdec.c",
+      "member": "jpeglsdec.o",
+      "expected_mapping": "JPEGLS_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125245",
+      "path": "libavcodec/mjpegdec.c",
+      "member": "mjpegdec.o",
+      "expected_mapping": "MJPEG_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125250",
+      "path": "libavcodec/gif.c",
+      "member": "gif.o",
+      "expected_mapping": "GIF_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125255",
+      "path": "libavcodec/mjpegdec.c",
+      "member": "mjpegdec.o",
+      "expected_mapping": "MJPEG_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125260",
+      "path": "libavcodec/exrenc.c",
+      "member": "exrenc.o",
+      "expected_mapping": "EXR_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125261",
+      "path": "libavcodec/sgienc.c",
+      "member": "sgienc.o",
+      "expected_mapping": "SGI_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125264",
+      "path": "libavcodec/jpegxl_parser.c",
+      "member": "jpegxl_parser.o",
+      "expected_mapping": "JPEGXL_PARSER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125266",
+      "path": "libavcodec/sanm.c",
+      "member": "sanm.o",
+      "expected_mapping": "SANM_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125267",
+      "path": "libavcodec/apac.c",
+      "member": "apac.o",
+      "expected_mapping": "APAC_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125268",
+      "path": "libavcodec/cfhd.c",
+      "member": "cfhd.o",
+      "expected_mapping": "CFHD_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-137909",
+      "path": "libavcodec/xsubenc.c",
+      "member": "xsubenc.o",
+      "expected_mapping": "XSUB_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-137910",
+      "path": "libavcodec/pcxenc.c",
+      "member": "pcxenc.o",
+      "expected_mapping": "PCX_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-137911",
+      "path": "libavcodec/xwdenc.c",
+      "member": "xwdenc.o",
+      "expected_mapping": "XWD_ENCODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-30997",
+      "path": "libavcodec/av1dec.c",
+      "member": "av1dec.o",
+      "expected_mapping": "AV1_DECODER",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    }
+  ],
+  "shared": [
+    {
+      "id": "CVE-2023-50008",
+      "status": "FIX_PRESENT_IN_PINNED_SOURCE",
+      "path": "libavfilter/vf_colorcorrect.c",
+      "blob": "babd8e8b725049f3e28ebb70083d2276c0c4e1ca",
+      "fix": "5f87a68cf70dafeab2fb89b42e41a4c29053b89b",
+      "basis": "Upstream fix frees both histogram buffers in uninit; pinned source contains both frees."
+    },
+    {
+      "id": "CVE-2025-25468",
+      "status": "AFFECTED_FIX_PATH_ABSENT_IN_PINNED_SOURCE",
+      "path": "libavformat/iamf_parse.c",
+      "fix": "d5873be583ada9e1fb887e2fe8dcfd4b12e0efcd",
+      "basis": "NVD cited fix changes IAMF param_parse, not generic mem.c. Exact candidate lacks this file and IAMF libavutil implementation. No general allocator clearance."
+    },
+    {
+      "id": "CVE-2025-25469",
+      "status": "AFFECTED_FIX_PATH_ABSENT_IN_PINNED_SOURCE",
+      "path": "libavformat/iamf_parse.c",
+      "fix": "d5873be583ada9e1fb887e2fe8dcfd4b12e0efcd",
+      "basis": "Same NVD cited fix in IAMF param_parse; candidate lacks that path and IAMF libavutil implementation."
+    },
+    {
+      "id": "CVE-2026-107678",
+      "status": "FIX_PRESENT_IN_PINNED_SOURCE",
+      "path": "libavutil/encryption_info.c",
+      "blob": "02ad4834eee7fff475a8cb09bc0be6a885fe1076",
+      "fix": "969c7eb091989a664cb7bf66a1f02051cc46cb52",
+      "basis": "Pinned av_encryption_init_info_free uses iterative next traversal, matching upstream fix; no blanket encryption API clearance."
+    },
+    {
+      "id": "CVE-2026-125224",
+      "status": "AFFECTED_REGISTERED_PARSER_DISABLED_AND_SYMBOL_ABSENT",
+      "path": "libavcodec/vorbis_parser.c",
+      "blob": "d2c9e647ce564a5f5d06a0e7125e43a53d16bf26",
+      "fix": "90f5e61a1da2dcc0050169af8ca593530f26071b",
+      "basis": "Fix targets registered static vorbis_parse. Older candidate contains its own retry pattern within CONFIG_VORBIS_PARSER; parser disabled across all four configs and affected defined symbols must be absent. Unconditional object/public helpers explicitly not excluded."
+    }
+  ],
+  "retained_open": []
+}
