@@ -585,3 +585,7 @@ F-014 [51883442304](https://github.com/decopa-eng/eRKVision/actions/runs/5188344
 ## Revision 224 — hardened four ABI and footprint accepted
 
 F-014 [51889271802](https://github.com/decopa-eng/eRKVision/actions/runs/51889271802) SUCCESS four hardened ELF/JNI/16KiB static contracts. Artifact 17888878456 independently SHA256 verified; aggregate stripped native +3772 bytes (+0.0640%), individual +496/+752/+1300/+1224. No RAM/CPU/APK inference. New x86_64 835730b7 differs from earlier hardened runtime 8e8961b4. [51889807609](https://github.com/decopa-eng/eRKVision/actions/runs/51889807609) exact hardened four-hash rebuild and actual 16KiB matrix/seek/JNI boundary gate active, 28 target phases, no runtime result. No package/class change.
+
+## Revision 225 — hardened four-hash rebuild and distinct source staging
+
+F-014 [51889807609](https://github.com/decopa-eng/eRKVision/actions/runs/51889807609) exact four hardened native hashes reproduced and isolated AAR prepared, APK assembly active; no actual 16KiB runtime result. [51890324708](https://github.com/decopa-eng/eRKVision/actions/runs/51890324708) separate hardened source material staging active, 14688 archive member target; original source/combined patch and two equivalent application paths verified by planned gate. No archive result or hardened relink acceptance inferred. Prior evidence retained; no package/class change.
