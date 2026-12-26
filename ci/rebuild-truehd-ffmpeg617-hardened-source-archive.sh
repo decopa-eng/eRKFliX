@@ -5,8 +5,11 @@ test "${CI:-}" = true
 test "${RUNNER_OS:-}" = Linux
 test "${RUNNER_ARCH:-}" = X64
 root="$PWD"
-mkdir -p evidence "$RUNNER_TEMP/truehd-ffmpeg617-hardened-abi-audit"
-work="$RUNNER_TEMP/truehd-ffmpeg617-hardened-abi-audit"
+# Match the previously qualified non-hardened archive build path. Debug data
+# in static archives can be path-sensitive even when stripped ELF bytes match.
+# Preserve the strict static input digest gate; this hypothesis requires CI.
+mkdir -p evidence "$RUNNER_TEMP/truehd-ffmpeg617-abi-audit"
+work="$RUNNER_TEMP/truehd-ffmpeg617-abi-audit"
 test ! -e "$work/media" && test ! -e "$work/ffmpeg"
 # Only use the verified archived source bytes. Toolchain was provisioned before entering this script.
 test -f "$RUNNER_TEMP/truehd-source-extracted/source/media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg_jni.cc"
