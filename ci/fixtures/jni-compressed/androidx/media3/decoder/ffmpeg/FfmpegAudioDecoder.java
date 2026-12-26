@@ -46,25 +46,27 @@ public final class FfmpegAudioDecoder {
         if(result>=0) for(int i=result;i<out.capacity();i++) require(out.get(i)==(byte)0x5a,"truncated tail changed");
         return 0;
     }
-    private long open(String codec, int channels) {
-        long ctx=ffmpegInitialize(codec,null,false,48000,channels);
+    private long open(String codec, int channels, byte[] extra) {
+        long ctx=ffmpegInitialize(codec,extra,false,48000,channels);
         require(ctx!=0,"initialize "+codec);
         return ctx;
     }
     private void sequence(Path root,String name,String codec,int channels,int samples) throws Exception {
         byte[][] packets=new byte[6][];
         for(int i=0;i<6;i++) packets[i]=Files.readAllBytes(root.resolve(name+"-"+i+".bin"));
-        long ctx=open(codec,channels);
+        byte[] extra="alac".equals(codec)?Files.readAllBytes(root.resolve(name+"-extra.bin")):null;
+        require(extra==null || extra.length==36,"ALAC atom size");
+        long ctx=open(codec,channels,extra);
         int nonzero=0;
         try {
             for(byte[] packet:packets) nonzero+=decode(ctx,packet,channels,samples,true);
             require(nonzero>0,"all valid output silent");
         } finally {ffmpegRelease(ctx);}
         for(int length:new int[]{packets[0].length/2,packets[0].length-1}) {
-            ctx=open(codec,channels);
+            ctx=open(codec,channels,extra);
             try {decode(ctx,Arrays.copyOf(packets[0],length),channels,samples,false);}
             finally {ffmpegRelease(ctx);}
-            ctx=open(codec,channels);
+            ctx=open(codec,channels,extra);
             try {decode(ctx,packets[0],channels,samples,true);}
             finally {ffmpegRelease(ctx);}
         }
@@ -81,6 +83,9 @@ public final class FfmpegAudioDecoder {
         d.sequence(root,"aac-stereo","aac",2,1024);
         d.sequence(root,"flac-stereo","flac",2,1024);
         d.sequence(root,"dts-stereo","dca",2,512);
+        d.sequence(root,"alac-stereo","alac",2,4096);
+        d.sequence(root,"mlp-stereo","mlp",2,40);
+        d.sequence(root,"truehd-stereo","truehd",2,40);
         System.out.println("PASS compressed corpus completed");
     }
 }
