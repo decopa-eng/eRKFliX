@@ -27,6 +27,7 @@ import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +42,8 @@ import dev.jdtech.jellyfin.core.R
 import dev.jdtech.jellyfin.player.core.domain.models.ExternalSubtitle
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * The household hub does not construct a fake media-server session.
@@ -74,6 +77,8 @@ fun HouseholdStartGate(
     val zipRoute = prepareLocalZipSubtitle?.takeIf { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
     val audioRoute = createLocalPlayerWithAudio?.takeIf { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
     var requestedAudioMode by rememberSaveable { mutableStateOf<String?>(null) }
+    val pickerScope = rememberCoroutineScope()
+    var checkingAudioResult by remember { mutableStateOf(false) }
     val resolver = context.contentResolver
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     var pickerError by remember { mutableStateOf(false) }
@@ -114,7 +119,28 @@ fun HouseholdStartGate(
             else if (!withSubtitle) {
                 try {
                     val choice = localAudioChoiceForResult(requestedAudio, audioRoute != null, false)
-                    selection = LocalDocumentSelection(profileId, uri, audioChoice = choice)
+                    if (choice == null) {
+                        selection = LocalDocumentSelection(profileId, uri)
+                    } else {
+                        checkingAudioResult = true
+                        pickerScope.launch {
+                            try {
+                                val snapshot = service.snapshot()
+                                val profile = snapshot.profiles.singleOrNull { it.id == profileId }
+                                if (localAudioResultAllowed(profileId, snapshot.activeId,
+                                        profile?.let(service::isAccessible) == true,
+                                        !serverMode && selection == null && audioRoute != null)) {
+                                    selection = LocalDocumentSelection(profileId, uri, audioChoice = choice)
+                                } else pickerError = true
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                pickerError = true
+                            } finally {
+                                checkingAudioResult = false
+                            }
+                        }
+                    }
                 } catch (_: IllegalArgumentException) {
                     pickerError = true
                 }
@@ -142,6 +168,8 @@ fun HouseholdStartGate(
         }
     }
     fun pickVideo(profileId: String, withSubtitle: Boolean, legacy: Boolean = false, zip: Boolean = false, audioChoice: LocalAudioChoice? = null) {
+        // Never overwrite an in-flight document contract's owner or audio intent.
+        if (!localPickerMayStart(requestedProfile, subtitleProfile, checkingAudioResult)) return
         requestedAudioMode = null
         if (audioChoice != null && (audioRoute == null || withSubtitle || zip)) return
         if (zip && zipRoute == null) return

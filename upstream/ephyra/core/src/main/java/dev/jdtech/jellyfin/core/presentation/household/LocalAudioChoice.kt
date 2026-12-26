@@ -10,3 +10,13 @@ internal fun localAudioChoiceForResult(requested: String?, routeAvailable: Boole
     return LocalAudioChoice.entries.singleOrNull { it.name == requested }
         ?: throw IllegalArgumentException("Invalid local audio choice")
 }
+
+internal fun localPickerMayStart(videoOwner: String?, subtitleOwner: String?, checkingAudioResult: Boolean): Boolean =
+    videoOwner == null && subtitleOwner == null && !checkingAudioResult
+
+internal fun localAudioResultAllowed(
+    requestedProfile: String,
+    activeProfile: String?,
+    accessible: Boolean,
+    localRouteCurrent: Boolean,
+): Boolean = requestedProfile == activeProfile && accessible && localRouteCurrent

@@ -345,6 +345,11 @@ internal fun LocalDocumentPlayback(
             try {
                 require(service.canAccess(selection.profileId)) { "Profile is locked" }
                 val snapshot = service.snapshot()
+                if (selection.audioChoice != null) {
+                    val profile = snapshot.profiles.singleOrNull { it.id == selection.profileId }
+                    require(localAudioResultAllowed(selection.profileId, snapshot.activeId,
+                        profile?.let(service::isAccessible) == true, true)) { "Audio preview profile changed" }
+                }
                 val profilePresentation = snapshot.profiles.single { it.id == selection.profileId }.presentation
                 presentation = profilePresentation
                 savedPresentation = profilePresentation

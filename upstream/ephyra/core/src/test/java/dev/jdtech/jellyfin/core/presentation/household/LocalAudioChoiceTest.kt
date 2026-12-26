@@ -25,4 +25,20 @@ class LocalAudioChoiceTest {
             assertThrows(IllegalArgumentException::class.java) { localAudioChoiceForResult(name,true,false) }
         }
     }
+
+    @Test fun overlappingPickerAndAuthorizationCannotReplacePendingIntent() {
+        for (video in listOf(null,"p")) for (subtitle in listOf(null,"p"))
+            for (checking in listOf(false,true)) {
+                assertEquals(video == null && subtitle == null && !checking,
+                    localPickerMayStart(video,subtitle,checking))
+            }
+    }
+
+    @Test fun audioResultRequiresCurrentAccessibleProfileAndLocalRoute() {
+        for (active in listOf(null,"p","other")) for (accessible in listOf(false,true))
+            for (current in listOf(false,true)) {
+                assertEquals(active == "p" && accessible && current,
+                    localAudioResultAllowed("p",active,accessible,current))
+            }
+    }
 }
