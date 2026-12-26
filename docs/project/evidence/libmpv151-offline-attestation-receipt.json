@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "run": 51912433268,
+  "job": 160500598863,
+  "commit": "7df2cba72b3aae795a246386768080500da7074a",
+  "artifact": {
+    "id": 17898008225,
+    "bytes": 25419,
+    "sha256": "5ab4fa26f862d1d26b0993d697978c6e99a94c3d93b837e41a65ae74dec9bbba",
+    "expires": "2027-01-02T06:59:08Z"
+  },
+  "replay": {
+    "schema": 1,
+    "security_admission": "OPEN",
+    "network_interfaces": [
+      "lo"
+    ],
+    "trusted_root_sha256": "b751601b8a079b8cbacff365715fa4f4dd769f90aed105cf517debc3903fcd91",
+    "rows": [
+      {
+        "subject": "libmpv-1.5.1-sources.tar.xz",
+        "sha256": "4480cf34c93d1bab8178e033126d6b0af73b587bf95b92b653b159b98eba43ec",
+        "repo_id": "1457164377",
+        "bundle_sha256": "4e042c60f9908499a861fe4492744f88aafb0436144bb6f52c0a2b1aeaa3f411",
+        "verification_output_sha256": "6b0766659f93492442940850bf215a0983da9deffedeb4970556155a7a3e41e3",
+        "result": "PASS"
+      },
+      {
+        "subject": "libmpv-1.5.1.aar",
+        "sha256": "2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da",
+        "repo_id": "1457164377",
+        "bundle_sha256": "4e042c60f9908499a861fe4492744f88aafb0436144bb6f52c0a2b1aeaa3f411",
+        "verification_output_sha256": "6b0766659f93492442940850bf215a0983da9deffedeb4970556155a7a3e41e3",
+        "result": "PASS"
+      }
+    ],
+    "negative_cases": 3,
+    "limits": "Offline replay from historical bundle with freshly acquired trust-root snapshot and exact subject bytes. Trust roots may rotate or be revoked; no current revocation check offline. No source-to-binary or vulnerability acceptance."
+  },
+  "security_admission": "OPEN"
+}
