@@ -34,6 +34,8 @@ def safe(name):
 require(os.environ.get("CI")=="true" and os.environ.get("RUNNER_OS")=="Linux","CI only")
 WORK.mkdir()
 OUT.mkdir(exist_ok=True)
+objects=WORK/'raw-objects'
+objects.mkdir()
 records=[]
 entries=[]
 for name,url,commit,prefix in SOURCES:
@@ -47,6 +49,11 @@ for name,url,commit,prefix in SOURCES:
     tree=git(repo,"rev-parse","HEAD^{tree}").decode().strip()
     links={}
     count=0
+    transformed=[]
+    # A checked-out file may have an intentional Git eol/filter transformation.
+    # Read canonical blob bytes via a single batch process, never archive worktree bytes.
+    batch=subprocess.Popen(["git","-C",str(repo),"cat-file","--batch"],
+        stdin=subprocess.PIPE,stdout=subprocess.PIPE)
     for row in git(repo,"ls-tree","-r","-z","HEAD").split(b"\0"):
         if not row: continue
         meta,raw=row.split(b"\t",1)
@@ -58,13 +65,32 @@ for name,url,commit,prefix in SOURCES:
             continue
         require(kind=="blob" and mode in ("100644","100755","120000"),"unexpected tree entry")
         path=repo/rel
-        data=os.readlink(path).encode() if mode=="120000" else path.read_bytes()
-        require(blob(data)==oid,"worktree bytes differ: "+name+"/"+rel)
-        entries.append((prefix+"/"+rel,mode,path,sha(data),len(data),oid))
+        batch.stdin.write(oid.encode()+b"\n")
+        batch.stdin.flush()
+        header=batch.stdout.readline().decode().strip().split()
+        require(len(header)==3 and header[:2]==[oid,"blob"],"unexpected batch header")
+        length=int(header[2])
+        data=batch.stdout.read(length)
+        require(len(data)==length and batch.stdout.read(1)==b"\n" and blob(data)==oid,"raw blob integrity failure")
+        checked=os.readlink(path).encode() if mode=="120000" else path.read_bytes()
+        if checked!=data:
+            attrs=git(repo,"check-attr","eol","filter","working-tree-encoding","--",rel).decode()
+            require(name=="ffmpeg" and rel=="tests/ref/fate/sub-scc" and
+                "eol: crlf" in attrs and checked.replace(b"\r\n",b"\n")==data,
+                "unexpected checkout transformation: "+name+"/"+rel)
+            transformed.append(dict(path=rel,attributes=attrs.strip(),raw_sha256=sha(data),checkout_sha256=sha(checked)))
+        saved=objects/oid
+        if not saved.exists():
+            saved.write_bytes(data)
+        else:
+            require(saved.read_bytes()==data,"object cache mismatch")
+        entries.append((prefix+"/"+rel,mode,saved,sha(data),len(data),oid))
         count+=1
+    batch.stdin.close()
+    require(batch.stdout.read()==b'' and batch.wait()==0,'git batch failed')
     expected_links={"media":SOURCES[1][2],"ffmpeg":SOURCES[2][2]} if name=="publisher" else {}
     require(links==expected_links,"unexpected submodule identity")
-    records.append(dict(name=name,url=url,commit=commit,tree=tree,tracked_blobs=count,gitlinks=links))
+    records.append(dict(name=name,url=url,commit=commit,tree=tree,tracked_blobs=count,gitlinks=links,checkout_transformations=transformed))
     print("PASS",name,count,"tracked blobs checked",flush=True)
 
 licenses={
@@ -108,7 +134,7 @@ archive=OUT/"truehd-native-source-material.tar.gz"
 with archive.open("wb") as raw, gzip.GzipFile(filename="",fileobj=raw,mode="wb",mtime=0) as gz, tarfile.open(fileobj=gz,mode="w|",format=tarfile.PAX_FORMAT) as tar:
     for name,mode,path,digest,size,oid in sorted(entries):
         require(name not in expected,"duplicate source path")
-        data=os.readlink(path).encode() if mode=="120000" else path.read_bytes()
+        data=path.read_bytes()
         require(sha(data)==digest and blob(data)==oid,"source changed before archive")
         info=tarfile.TarInfo(name)
         info.mode=0o755 if mode=="100755" else 0o644
