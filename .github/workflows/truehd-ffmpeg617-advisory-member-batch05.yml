@@ -20,6 +20,7 @@ jobs:
           git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 3dbd7a001fc78be2f3209b301cafaaf5fa50476a
           test "$(git -C harness hash-object ci/verify-truehd-ffmpeg617-hardened-linked-scope.py)" = 440201e46db94528ea61422513b2de1296b87740
           python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-advisory-member-batch05.py
           git init source

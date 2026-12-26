@@ -34,7 +34,9 @@ def main(triage_zip,linked_zip,source,output):
     plan=json.loads((ROOT/"docs/project/evidence/truehd-ffmpeg617-advisory-member-review-batch05.json").read_text())
     require(plan["candidate"]==CANDIDATE and plan["security_admission"]=="OPEN" and len(plan["rows"])==13,"batch identity")
     require(len({r["id"] for r in plan["rows"]})==13,"unique selected IDs")
-    ledger=json.loads((ROOT/"docs/project/evidence/truehd-ffmpeg617-advisory-discovery-ledger.json").read_text())
+    baseline="3dbd7a001fc78be2f3209b301cafaaf5fa50476a:docs/project/evidence/truehd-ffmpeg617-advisory-discovery-ledger.json"
+    require(git(ROOT,"rev-parse",baseline)=="4115d4db82c29bae2b1b1adaac167f0442141484","historical ledger identity")
+    ledger=json.loads(git(ROOT,"show",baseline))
     open_ids={r["id"] for r in ledger["rows"] if r["disposition"]=="UNTRIAGED"}
     selected=plan["rows"]+plan["excluded_libraries"]+plan["fixes"]+plan["absent_paths"]
     require(len(selected)==len({r["id"] for r in selected})==20 and {r["id"] for r in selected}==open_ids,"selected unique open IDs")
@@ -89,7 +91,12 @@ def main(triage_zip,linked_zip,source,output):
             require(row["expected_mapping"] in mappings,"expected source mapping "+key)
             for flag in mappings:
                 name,kind=flag.rsplit("_",1)
-                require(kind.lower()+"s" in scope and all(name.lower() not in b for b in scope[kind.lower()+"s"]),"enabled object mapping "+flag)
+                if kind.lower()+"s" in scope:
+                    require(all(name.lower() not in b for b in scope[kind.lower()+"s"]),"enabled object mapping "+flag)
+                else:
+                    # CBS_JPEG is an internal configure flag, not a public codec list.
+                    # Do not infer disabled state from public lists; require exact member absence below.
+                    require(flag=="CBS_JPEG" and member=="cbs_jpeg.o","unexpected internal mapping "+flag)
             check_absence(member,inventories)
             results.append(dict(id=key,path=path,member=member,source_blob=git(source,"hash-object",path),
                 mappings=sorted(set(mappings)),status="SELECTED_AFFECTED_SOURCE_MEMBER_ABSENT_4_ABIS",
