@@ -1,0 +1,50 @@
+name: libmpv publisher attestation and TLS compiler provenance
+on:
+  push:
+    branches: [main]
+    paths: ['ci/review-libmpv151-tls-provenance.py','.github/workflows/libmpv151-publisher-provenance.yml','docs/project/evidence/libmpv151-publisher-build-log-receipt.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  attestations: read
+jobs:
+  provenance:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Bind exact harness and publisher assets
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/review-libmpv151-tls-provenance.py
+          base=https://github.com/midasvo/libmpv-android/releases/download/v1.5.1
+          for f in libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "$base/$f" -o "$f"
+          done
+      - name: Inspect exact TLS recipe and ELF compiler evidence
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/review-libmpv151-tls-provenance.py libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar evidence
+      - name: Verify both signed publisher subjects with exact source and signer policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh --version
+          for f in libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar; do
+            gh attestation verify "$f" --repo midasvo/libmpv-android --signer-workflow midasvo/libmpv-android/.github/workflows/publish.yaml --source-ref refs/tags/v1.5.1 --source-digest c876346b5cc502f9acd40ae8ff372d8f68881d8f --format json > "evidence/$f.attestation.json"
+            jq -e 'type=="array" and length>0' "evidence/$f.attestation.json" >/dev/null
+            printf 'VERIFIED_SUBJECT %s %s\n' "$f" "$(sha256sum "$f" | cut -d' ' -f1)"
+          done
+      - name: Preserve text evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv151-publisher-provenance
+          path: evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn

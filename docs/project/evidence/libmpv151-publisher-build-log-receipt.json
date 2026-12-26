@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "publisher": "midasvo/libmpv-android",
+  "run": 49608280276,
+  "head": "c876346b5cc502f9acd40ae8ff372d8f68881d8f",
+  "ref": "refs/tags/v1.5.1",
+  "native": [
+    {
+      "abi": "armeabi-v7a",
+      "job": 152770444821,
+      "cache_restore": "skipped",
+      "driver": "armv7a-linux-androideabi26-clang",
+      "compiler_line": "2026-12-15T17:56:33.4843731Z C compiler for the host machine: armv7a-linux-androideabi26-clang (clang 21.0.0 \"Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)\")",
+      "mbedtls_build_lines": [
+        "2026-12-15T17:56:14.2854022Z \u001b[1;34mBuilding mbedtls...\u001b[m",
+        "2026-12-15T18:00:09.0829982Z \u001b[1;34mBuilding mbedtls...\u001b[m"
+      ],
+      "constant_time_compile_lines": [
+        "2026-12-15T17:56:20.2326673Z   CC    constant_time.c",
+        "2026-12-15T18:00:11.0816761Z   CC    constant_time.c"
+      ],
+      "rsa_compile_lines": [
+        "2026-12-15T17:56:23.2176506Z   CC    rsa.c",
+        "2026-12-15T18:00:14.3785224Z   CC    rsa.c"
+      ],
+      "cipher_compile_lines": [
+        "2026-12-15T17:56:20.0157057Z   CC    cipher.c",
+        "2026-12-15T18:00:10.7806568Z   CC    cipher.c"
+      ],
+      "full_compile_flags_logged": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "job": 152770444903,
+      "cache_restore": "skipped",
+      "driver": "aarch64-linux-android26-clang",
+      "compiler_line": "2026-12-15T17:56:35.4262537Z C compiler for the host machine: aarch64-linux-android26-clang (clang 21.0.0 \"Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)\")",
+      "mbedtls_build_lines": [
+        "2026-12-15T17:56:11.0649335Z \u001b[1;34mBuilding mbedtls...\u001b[m",
+        "2026-12-15T18:00:59.4313508Z \u001b[1;34mBuilding mbedtls...\u001b[m"
+      ],
+      "constant_time_compile_lines": [
+        "2026-12-15T17:56:18.9938212Z   CC    constant_time.c",
+        "2026-12-15T18:01:01.9838923Z   CC    constant_time.c"
+      ],
+      "rsa_compile_lines": [
+        "2026-12-15T17:56:22.4310729Z   CC    rsa.c",
+        "2026-12-15T18:01:05.7742102Z   CC    rsa.c"
+      ],
+      "cipher_compile_lines": [
+        "2026-12-15T17:56:18.6836530Z   CC    cipher.c",
+        "2026-12-15T18:01:01.6535732Z   CC    cipher.c"
+      ],
+      "full_compile_flags_logged": false
+    },
+    {
+      "abi": "x86",
+      "job": 152770444970,
+      "cache_restore": "skipped",
+      "driver": "i686-linux-android26-clang",
+      "compiler_line": "2026-12-15T17:56:44.0874683Z C compiler for the host machine: i686-linux-android26-clang (clang 21.0.0 \"Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)\")",
+      "mbedtls_build_lines": [
+        "2026-12-15T17:56:22.8274344Z \u001b[1;34mBuilding mbedtls...\u001b[m",
+        "2026-12-15T18:01:05.0929150Z \u001b[1;34mBuilding mbedtls...\u001b[m"
+      ],
+      "constant_time_compile_lines": [
+        "2026-12-15T17:56:30.8177936Z   CC    constant_time.c",
+        "2026-12-15T18:01:06.8538194Z   CC    constant_time.c"
+      ],
+      "rsa_compile_lines": [
+        "2026-12-15T17:56:32.4778435Z   CC    rsa.c",
+        "2026-12-15T18:01:08.6659293Z   CC    rsa.c"
+      ],
+      "cipher_compile_lines": [
+        "2026-12-15T17:56:30.7368413Z   CC    cipher.c",
+        "2026-12-15T18:01:06.6508618Z   CC    cipher.c"
+      ],
+      "full_compile_flags_logged": false
+    },
+    {
+      "abi": "x86_64",
+      "job": 152770445133,
+      "cache_restore": "skipped",
+      "driver": "x86_64-linux-android26-clang",
+      "compiler_line": "2026-12-15T17:56:53.2317367Z C compiler for the host machine: x86_64-linux-android26-clang (clang 21.0.0 \"Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)\")",
+      "mbedtls_build_lines": [
+        "2026-12-15T17:56:35.3636114Z \u001b[1;34mBuilding mbedtls...\u001b[m",
+        "2026-12-15T18:01:05.1230521Z \u001b[1;34mBuilding mbedtls...\u001b[m"
+      ],
+      "constant_time_compile_lines": [
+        "2026-12-15T17:56:42.1823079Z   CC    constant_time.c",
+        "2026-12-15T18:01:06.1493202Z   CC    constant_time.c"
+      ],
+      "rsa_compile_lines": [
+        "2026-12-15T17:56:43.2452916Z   CC    rsa.c",
+        "2026-12-15T18:01:07.3783092Z   CC    rsa.c"
+      ],
+      "cipher_compile_lines": [
+        "2026-12-15T17:56:42.1733427Z   CC    cipher.c",
+        "2026-12-15T18:01:06.0643325Z   CC    cipher.c"
+      ],
+      "full_compile_flags_logged": false
+    }
+  ],
+  "publish": {
+    "job": 152781293896,
+    "selected_lines": [
+      "2026-12-15T18:11:23.3997530Z   AAR_SHA256: 2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da",
+      "2026-12-15T18:11:23.4136917Z   AAR_SHA256: 2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da",
+      "2026-12-15T18:11:26.2523664Z Attestation created for 2 subjects",
+      "2026-12-15T18:11:26.2568520Z \u001b[36mAttestation signature uploaded to Rekor transparency log\u001b[39m",
+      "2026-12-15T18:11:26.2570126Z \u001b[36mAttestation uploaded to repository\u001b[39m",
+      "2026-12-15T18:11:26.3135878Z   AAR_SHA256: 2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da",
+      "2026-12-15T18:11:26.6519788Z | ndk | 30.0.16248370 |",
+      "2026-12-15T18:11:26.6667033Z   AAR_SHA256: 2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da",
+      "2026-12-15T18:11:30.9912951Z   AAR_SHA256: 2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da"
+    ]
+  },
+  "security_admission": "OPEN",
+  "limits": "Selected original public publisher log lines and run/job metadata observed through GitHub API; full logs not retained. Build logs show abbreviated CC only; exact Mbed TLS compiler argv not logged. Publisher reported provenance creation is not independent cryptographic verification."
+}
