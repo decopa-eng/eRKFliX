@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "revision": 205,
+  "classification": "bounded technical acceptance; no product release or distribution admission",
+  "native_rebuild": {
+    "run_id": 51871985366,
+    "job_id": 160371124750,
+    "workflow_sha": "05e4113fe7e1527a132b3522df91ac26b620505b",
+    "artifact_id": 17881044079,
+    "artifact_sha256": "c54d098db5da155f884d3f751197f4c25c0e713263c08219e5e9c036274c0f06",
+    "artifact_bytes": 97784,
+    "archive_sha256": "0c97e7434b3f92d2bb85f3d6fc71c1da80175545c3f36b1424eff4519cf44853",
+    "source_artifact_id": 17881811978,
+    "source_archive_members": 14529,
+    "network_isolated_native_build": true,
+    "all_four_exact_native_hashes": true,
+    "rows": [
+      {
+        "abi": "armeabi-v7a",
+        "output_sha256": "f78e69caf634cc379989f50961823ea8f27d5bc99dc06b99b97913c473673df2",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "2c72118098b1080fbd545294c9bfde79c5a6ad76426470f89b4e6a6c490951a6",
+          "libavcodec.a": "06257c877105a1f7b046d726ea64542b88e284e277edcc0eded1af14dfd91d2a",
+          "libavutil.a": "f93ea4c310c44b26e63f7e90344eca5c8653d3d07ea2771a0c0376eaed311d6e",
+          "libswresample.a": "47766b30b1c6660b184b2c3ae45a13ab47bd692365900240d22575b9a1f78d86"
+        },
+        "relink_log": "[1/1] Linking CXX shared library libffmpegJNI.so",
+        "relink_exact": true
+      },
+      {
+        "abi": "arm64-v8a",
+        "output_sha256": "21d4e84597e770c66a8d7c2e1deadde7b16177ec2b697cb0e2cd0d468ad1af00",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "3d699ed09af7324faa9d783cd7b8ac58cd15646e04874fbf8d5750ddfd129a46",
+          "libavcodec.a": "15f55fd114219f51b1b3adaa4dc338ca4395ea39e6b790ed38d62de229c0d007",
+          "libavutil.a": "75fde05f5d4d1cb2d2cdd6f6e5c13de22e973de021761f84f469adc131db2f40",
+          "libswresample.a": "9d490559929dfbcaa52c0f4b027757bd3dfa8a063ffea1e2a165050ffe6ea144"
+        },
+        "relink_log": "[1/1] Linking CXX shared library libffmpegJNI.so",
+        "relink_exact": true
+      },
+      {
+        "abi": "x86",
+        "output_sha256": "1c0c7b7b17b59ec28c57a0e1b90d9938efe8644e88dea7dda5c913a9de780bd1",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "0a2c12d447ea999cdc04da7b36e5990b88d7c5349f20f10608a37e8dedde42a1",
+          "libavcodec.a": "d00acd31541ada20021a48e228bfc195e1a98dfca3d26ad02b66d81d3971ff95",
+          "libavutil.a": "dc1ecf25d46a70e2f317cd63aa45bfe714d089fe1982b481bcaaf3c428fe677b",
+          "libswresample.a": "31ba097be03d722ea7727253f019d7225c67d2409e9d4cefe50eb9e6febc0cee"
+        },
+        "relink_log": "[1/1] Linking CXX shared library libffmpegJNI.so",
+        "relink_exact": true
+      },
+      {
+        "abi": "x86_64",
+        "output_sha256": "e12ec42be009e78b816bf41393fb6181df1180f86ff3f6ba0f09a226aa2dcda8",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "d93c522b6e26940209ec090101f9c7d49049db5cf7e220dd3413d4a7211a7024",
+          "libavcodec.a": "5d667f9d32227623d0f520c93c78eed6e4cf90d679a0608daa78cd56df13ff62",
+          "libavutil.a": "05d98692a5c5d14c8bb4ba45336c194030743dbaaef5b8cdf802920a378c8bed",
+          "libswresample.a": "73181c0a1e58a43ca92d62672f1b0af9597cfa564d8660accf7389b1b7c0f99b"
+        },
+        "relink_log": "[1/1] Linking CXX shared library libffmpegJNI.so",
+        "relink_exact": true
+      }
+    ],
+    "limit": "CI exact archive-derived build and same-input relink. No final app or portable relink object bundle published."
+  },
+  "local_ui": {
+    "run_id": 51871326027,
+    "workflow_sha": "3ea401ea5abe4b8cd13fe77dc5356a69bb3b044d",
+    "product_source": "cb9a6dc1ceb876466cad923e68abe2164f64253d",
+    "abi": "x86_64",
+    "phone": {
+      "job_id": 160368977111,
+      "artifact_id": 17881824556,
+      "artifact_sha256": "435e502a89607820a60794fd8b35a3e18deb61f82e0acd23fe14f758375df512",
+      "apk_sha256": "07fa02de3eba1ebec72874eca71cd9af463703e5272f6577d89c2b3fd7de4e1b",
+      "resolver": "com.google.android.documentsui/com.android.documentsui.picker.PickActivity",
+      "fixture_sha256": "6e7586915b7bcaa9d106865b2f75f01b7d6eabf661df7b880c50bfc79377c156",
+      "passed": [
+        "cancel_preserves_household_data",
+        "normal_session_first_frame_no_mode_request",
+        "night_session_first_frame_and_requested_label",
+        "centre_session_first_frame_and_requested_label"
+      ],
+      "crash_buffer": "empty"
+    },
+    "tv": {
+      "job_id": 160368977503,
+      "artifact_id": 17881708781,
+      "artifact_sha256": "c7d692ed3c33704a9375d4dd9718fd36f4f317e3fc0fdfddaa8179399e307516",
+      "apk_sha256": "2f66018ac290556f2c66e2b6df21f1a2b5d8e9407d504a2fa6e388f15a074963",
+      "resolver": "com.android.tv.frameworkpackagestubs/.Stubs$DocumentsStub",
+      "passed": [
+        "profile_name_input",
+        "keyboard_dismissal_preserves_hub",
+        "dpad_both_modes_reject_unusable_picker"
+      ],
+      "playback": "BLOCKED_NO_USABLE_PICKER",
+      "crash_buffer": "com.android.systemui SystemUIService InflateException before app installation; no eRKVision process crash in captured buffer",
+      "limitation": "second activation does not independently prove a fresh error; no actual playback or DSP proof on TV"
+    },
+    "limit": "UI requested labels and first frame, not actual DSP processing at installed app output; APK hashes are recorded CI identities, APK files not independently downloaded. Separate actual ExoEngine test evidence remains valid."
+  },
+  "verification": "All three evidence ZIPs downloaded and SHA256 checked in current review; actual records inspected. Durable normalized receipt, not signed attestation."
+}
