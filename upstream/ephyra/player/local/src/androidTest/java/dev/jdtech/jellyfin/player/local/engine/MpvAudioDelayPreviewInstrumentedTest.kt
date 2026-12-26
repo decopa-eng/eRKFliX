@@ -114,38 +114,32 @@ class MpvAudioDelayPreviewInstrumentedTest {
                 ready
             }
             verify("same_file_seek", -250)
+            fun requireAdvancement(stage: String, startPosition: Long) {
+                await(stage) {
+                    var advancing = false
+                    main {
+                        check(engine.playerError == null)
+                        advancing = engine.isPlaying && engine.playbackState == Player.STATE_READY &&
+                            engine.currentMediaItem?.mediaId == "first" &&
+                            engine.currentPosition >= startPosition + 500L
+                    }
+                    advancing
+                }
+            }
             var resumePosition = 0L
             main {
                 resumePosition = engine.currentPosition
                 engine.play()
             }
-            await("resumed playback") {
-                var advancing = false
-                main {
-                    check(engine.playerError == null)
-                    advancing = engine.isPlaying && engine.playbackState == Player.STATE_READY &&
-                        engine.currentMediaItem?.mediaId == "first" &&
-                        engine.currentPosition >= resumePosition + 500L
-                }
-                advancing
-            }
+            requireAdvancement("resumed playback", resumePosition)
             verify("playing_retained", -250)
-            request("first", 200)
-            verify("playing_positive", 200)
-            var changedPosition = 0L
-            main { changedPosition = engine.currentPosition }
-            await("playback after signed offset change") {
-                var advancing = false
-                main {
-                    check(engine.playerError == null)
-                    advancing = engine.isPlaying && engine.playbackState == Player.STATE_READY &&
-                        engine.currentMediaItem?.mediaId == "first" &&
-                        engine.currentPosition >= changedPosition + 500L
-                }
-                advancing
+            for ((stage, ms) in listOf("playing_positive" to 200, "playing_negative" to -250)) {
+                request("first", ms)
+                verify(stage, ms)
+                var changedPosition = 0L
+                main { changedPosition = engine.currentPosition }
+                requireAdvancement(stage, changedPosition)
             }
-            request("first", -250)
-            verify("playing_negative", -250)
             main { engine.pause() }
             Log.i(TAG, "PASS playback advanced across active offset changes")
             main {
