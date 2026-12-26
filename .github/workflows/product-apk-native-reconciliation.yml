@@ -1,0 +1,40 @@
+name: Exact historical APK native and notice reconciliation
+on:
+  push:
+    branches: [main]
+    paths: ['ci/reconcile-product-apk-native.py','.github/workflows/product-apk-native-reconciliation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inventory:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Acquire exact harness and historical successful artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/reconcile-product-apk-native.py
+          gh api repos/decopa-eng/eRKVision/actions/runs/51850194330 | jq -e '.id==51850194330 and .conclusion=="success"' >/dev/null
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17873423724 | jq -e '.id==17873423724 and .expired==false and .size_in_bytes==575479725 and .digest=="sha256:574c862d34679007a58f29ab42bc5a42eb50a20e4a767409ae99ec5d5206d445" and .workflow_run.id==51850194330' >/dev/null
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17873423724/zip > "$RUNNER_TEMP/preview.zip"
+      - name: Inventory exact APK bytes without network or installation
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/reconcile-product-apk-native.py "$RUNNER_TEMP/preview.zip" evidence/product-native.json
+      - name: Preserve text evidence only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: product-native-reconciliation
+          path: evidence/*.json
+          retention-days: 7
+          if-no-files-found: error
