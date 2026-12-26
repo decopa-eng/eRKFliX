@@ -206,3 +206,7 @@ Expanded [51904323207](https://github.com/decopa-eng/eRKVision/actions/runs/5190
 ## Revision 252 — separate libmpv/product dependency scope
 
 Original libmpv 1.5.1 evidence ZIP 17872348128 retained and independently verified [51905157873](https://github.com/decopa-eng/eRKVision/actions/runs/51905157873); 24 publisher components, 40 native identities, 30812 source inventory records, 51 notice-path candidates. Publisher FFmpeg 9.1 separate from isolated 6.1.7; no inherited CVE dispositions. [51905508121](https://github.com/decopa-eng/eRKVision/actions/runs/51905508121) SUCCESS verifies historical eight debug APKs; 80/80 libmpv native occurrences equal publisher bytes, 132 total native occurrences, 104 filename-based notice candidates. Actual full dependency graph, notice contents, trusted signature, component security and distribution remain OPEN. See execution-plan revision 252. No native substitution or APK change.
+
+## Revision 253 — libmpv separate advisory discovery
+
+[51905876189](https://github.com/decopa-eng/eRKVision/actions/runs/51905876189) SUCCESS 22 OSV and three candidate NVD CPE queries, 25 original responses, 33 candidates (30 FFmpeg 9.1, one Mbed TLS, two libxml2). Two unmapped components, all 33 candidates UNTRIAGED, zero new applicability dispositions. [51906063286](https://github.com/decopa-eng/eRKVision/actions/runs/51906063286) SUCCESS revalidates original raw ZIP from Git, two negative checks. Empty feed results not clearance; no 6.1.7 scope inheritance. All admission gates OPEN. See execution-plan revision 253.

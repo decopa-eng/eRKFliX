@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "security_admission": "OPEN",
+  "discovery_run": 51905876189,
+  "discovery_job": 160479727892,
+  "discovery_commit": "99404d331970981d6800f36e6e37920f93118a7a",
+  "archive": {
+    "artifact": 17895004259,
+    "bytes": 16655,
+    "sha256": "8c46d958911ee1592465fa605780dd6b2177d363d25da78ce945144473615acd",
+    "git_blob": "4c39c4852cef18223159d1e6ab3809f2f6f23876",
+    "path": "docs/project/evidence/libmpv151-retained/17895004259.zip"
+  },
+  "acquisition": {
+    "run": 51906016209,
+    "job": 160480183518,
+    "commit": "2d12205b5af69cea4c2b7b1984695fdbddf71b69",
+    "chunks": 11
+  },
+  "repository_verification": {
+    "run": 51906063286,
+    "job": 160480335639,
+    "commit": "69641e6e0fcce7332b584ee65f3e4873ab541588"
+  },
+  "counts": {
+    "components": 24,
+    "osv_queries": 22,
+    "nvd_queries": 3,
+    "raw_pages": 25,
+    "unique_candidate_ids": 33,
+    "component_id_pairs": 33,
+    "ffmpeg": 30,
+    "mbedtls": 1,
+    "libxml2": 2,
+    "unmapped_osv": 2,
+    "new_negative_checks": 2
+  },
+  "limits": "Exact retained raw public advisory responses and receipt reconciliation; no independent proof of upstream tag recognition, CPE dictionary coverage, complete inventory, actual code applicability, or security clearance."
+}
