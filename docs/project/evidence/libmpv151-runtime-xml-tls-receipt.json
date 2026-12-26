@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "run": 51907430335,
+  "job": 160484666368,
+  "commit": "fbe3b36e90af2c244f55444e577f7fddb18dd357",
+  "artifact": {
+    "id": 17896601040,
+    "bytes": 6221,
+    "sha256": "2c2818a4f1ca2b660e348514ce17a8dc2a34b417d6d1d65824680942a532a062"
+  },
+  "runtime": {
+    "abi": "x86_64",
+    "api": 35,
+    "registered": [
+      "abuffer",
+      "buffer",
+      "abuffersink",
+      "buffersink"
+    ],
+    "lookups": {
+      "tremolo": "ABSENT",
+      "drawgraph": "ABSENT",
+      "adrawgraph": "ABSENT",
+      "v360": "ABSENT",
+      "ladspa": "ABSENT",
+      "flanger": "ABSENT",
+      "vibrato": "ABSENT",
+      "stereo3d": "ABSENT",
+      "mcompand": "ABSENT",
+      "drawvg": "ABSENT",
+      "vaguedenoiser": "ABSENT",
+      "showfreqs": "ABSENT",
+      "headphone": "ABSENT",
+      "drawtext": "ABSENT",
+      "qrencode": "ABSENT",
+      "aecho": "ABSENT",
+      "hflip": "ABSENT",
+      "showvolume": "ABSENT",
+      "removelogo": "ABSENT",
+      "waveform": "ABSENT",
+      "smartblur": "ABSENT",
+      "removegrain": "ABSENT",
+      "swapuv": "ABSENT",
+      "dctdnoiz": "ABSENT",
+      "histogram": "ABSENT",
+      "thistogram": "ABSENT",
+      "movie": "ABSENT",
+      "amovie": "ABSENT"
+    },
+    "security_admission": "OPEN",
+    "limits": "Exact publisher libraries in standalone Android shell, not application integration or other ABI coverage.",
+    "xml_features": {
+      "OUTPUT": 0,
+      "HTML": 0,
+      "XINCLUDE": 0,
+      "PUSH": 1,
+      "READER": 1
+    },
+    "mbedtls_version": "3.6.8",
+    "mbedtls_feature_query": "NOT_EXPORTED"
+  },
+  "security_admission": "OPEN",
+  "limits": "Actual log receipt; exact x86_64 Android 35 library API results only. No timing-safety or other ABI proof."
+}

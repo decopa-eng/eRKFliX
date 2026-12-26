@@ -1,0 +1,354 @@
+{
+  "schema": 1,
+  "run": 51907827119,
+  "job": 160485950120,
+  "commit": "63405e88db82849f68bbacadb2b7c8b13aef3e3b",
+  "artifact": {
+    "id": 17896620481,
+    "bytes": 7662,
+    "sha256": "6176ae9e3138cdaec3c12bc2e72aeab07b07abad50f62fda4553cbb4a4f400d3"
+  },
+  "security_admission": "OPEN",
+  "summary": {
+    "queries": 11,
+    "tag_matches": 11,
+    "tag_unverified": 0,
+    "new_component_id_pairs": 8,
+    "raw_pages": 11,
+    "security_admission": "OPEN"
+  },
+  "rows": [
+    {
+      "name": "mbedtls",
+      "tag": "v3.6.8",
+      "commit": "82e69999f91126589a28b70dd75b69fbcabe2711",
+      "repository": "https://github.com/Mbed-TLS/mbedtls.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "82e69999f91126589a28b70dd75b69fbcabe2711",
+        "refs": {
+          "refs/tags/v3.6.8": "eea50bd0fe804a43caff1ff97318331a5dad28c0",
+          "refs/tags/v3.6.8^{}": "82e69999f91126589a28b70dd75b69fbcabe2711"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [
+        "CVE-2025-66442"
+      ],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "mbedtls-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "dav1d",
+      "tag": "1.5.5",
+      "commit": "6c7bee685677fd997a431302be4fea8ea4017606",
+      "repository": "https://code.videolan.org/videolan/dav1d.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "6c7bee685677fd997a431302be4fea8ea4017606",
+        "refs": {
+          "refs/tags/1.5.5": "0218c8dd014e7aafe0e96c62a8fcb32eb67b5ac7",
+          "refs/tags/1.5.5^{}": "6c7bee685677fd997a431302be4fea8ea4017606"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "dav1d-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "ffmpeg",
+      "tag": "n9.1",
+      "commit": "74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+      "repository": "https://github.com/FFmpeg/FFmpeg.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+        "refs": {
+          "refs/tags/n9.1": "9d106a4c5a139fac2a62c349817017191217a9d8",
+          "refs/tags/n9.1^{}": "74e4393595cf2b5857f0da925c4e0dd74ea306e5"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [
+        "CVE-2025-25468",
+        "CVE-2025-25469",
+        "CVE-2026-151018",
+        "CVE-2026-151019",
+        "CVE-2026-151020",
+        "CVE-2026-151021",
+        "CVE-2026-151022",
+        "CVE-2026-151023",
+        "CVE-2026-151024",
+        "CVE-2026-151025",
+        "CVE-2026-151026",
+        "CVE-2026-151027",
+        "CVE-2026-151028",
+        "CVE-2026-151029",
+        "CVE-2026-151030",
+        "CVE-2026-151031",
+        "CVE-2026-151032",
+        "CVE-2026-151033",
+        "CVE-2026-151034",
+        "CVE-2026-151035",
+        "CVE-2026-151036",
+        "CVE-2026-151037",
+        "CVE-2026-151038",
+        "CVE-2026-151039",
+        "CVE-2026-151040",
+        "CVE-2026-151041",
+        "CVE-2026-151042",
+        "CVE-2026-151043",
+        "CVE-2026-151044",
+        "CVE-2026-151045"
+      ],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "ffmpeg-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "freetype",
+      "tag": "VER-2-15-0",
+      "commit": "37515cf56ba3349656049edbed89ffc6f6466f2d",
+      "repository": "https://gitlab.freedesktop.org/freetype/freetype.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "37515cf56ba3349656049edbed89ffc6f6466f2d",
+        "refs": {
+          "refs/tags/VER-2-15-0": "631ee12ce7693c9ba9ea33f0235da99218045420",
+          "refs/tags/VER-2-15-0^{}": "37515cf56ba3349656049edbed89ffc6f6466f2d"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "freetype-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "fribidi",
+      "tag": "v1.0.18",
+      "commit": "15393e4937aa95bcf865d92143735746aeb654fa",
+      "repository": "https://github.com/fribidi/fribidi.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "15393e4937aa95bcf865d92143735746aeb654fa",
+        "refs": {
+          "refs/tags/v1.0.18": "53ea4b3a5e8220b47eadb833f5c8fad4bfc0bf2b",
+          "refs/tags/v1.0.18^{}": "15393e4937aa95bcf865d92143735746aeb654fa"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "fribidi-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "harfbuzz",
+      "tag": "15.2.0",
+      "commit": "ed51d202cfd0c29372d3ee056eb0dc715688a410",
+      "repository": "https://github.com/harfbuzz/harfbuzz.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "ed51d202cfd0c29372d3ee056eb0dc715688a410",
+        "refs": {
+          "refs/tags/15.2.0": "c2bc661cece7bfa8196d0e6e82902379e3ce321f",
+          "refs/tags/15.2.0^{}": "ed51d202cfd0c29372d3ee056eb0dc715688a410"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "harfbuzz-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "libxml2",
+      "tag": "v2.15.4",
+      "commit": "96498992efa48d52b0e8b83058bd88dbdaf153c1",
+      "repository": "https://gitlab.gnome.org/GNOME/libxml2.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "96498992efa48d52b0e8b83058bd88dbdaf153c1",
+        "refs": {
+          "refs/tags/v2.15.4": "9fac185ccc0b719eb647db902d5c13c3aaa96263",
+          "refs/tags/v2.15.4^{}": "96498992efa48d52b0e8b83058bd88dbdaf153c1"
+        }
+      },
+      "osv_ids": [
+        "CVE-2026-137067",
+        "CVE-2026-137068",
+        "CVE-2026-137069",
+        "CVE-2026-137072",
+        "CVE-2026-137073",
+        "CVE-2026-137075",
+        "CVE-2026-137082",
+        "CVE-2026-156182",
+        "OSV-2021-777",
+        "OSV-2024-698"
+      ],
+      "previous_ids": [
+        "OSV-2021-777",
+        "OSV-2024-698"
+      ],
+      "new_ids": [
+        "CVE-2026-137067",
+        "CVE-2026-137068",
+        "CVE-2026-137069",
+        "CVE-2026-137072",
+        "CVE-2026-137073",
+        "CVE-2026-137075",
+        "CVE-2026-137082",
+        "CVE-2026-156182"
+      ],
+      "files": [
+        {
+          "file": "libxml2-00.json",
+          "bytes": 30011,
+          "sha256": "0ac6e0a86025993adc4f6c3efc94c1fc9c2e76239701693fc01647ad8d19bb44"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "fontconfig",
+      "tag": "2.18.4",
+      "commit": "fbe1d59967aabb7b05e785c7a86704a1ece8fa6f",
+      "repository": "https://gitlab.freedesktop.org/fontconfig/fontconfig.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "fbe1d59967aabb7b05e785c7a86704a1ece8fa6f",
+        "refs": {
+          "refs/tags/2.18.4": "1e5ede8f0ab27496cbaef2b96de4cd9c6c6ea0fa",
+          "refs/tags/2.18.4^{}": "fbe1d59967aabb7b05e785c7a86704a1ece8fa6f"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "fontconfig-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "libass",
+      "tag": "0.17.5",
+      "commit": "4a05d8127f525943ebf45fdc6497c9e665947f0d",
+      "repository": "https://github.com/libass/libass.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "4a05d8127f525943ebf45fdc6497c9e665947f0d",
+        "refs": {
+          "refs/tags/0.17.5": "64ebcac709d949e6059bdacf5356c3af7848e8e5",
+          "refs/tags/0.17.5^{}": "4a05d8127f525943ebf45fdc6497c9e665947f0d"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "libass-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "libplacebo",
+      "tag": "v7.387.0",
+      "commit": "275f7dea27924cdd34ab2e6c20e448b6bc4fab65",
+      "repository": "https://code.videolan.org/videolan/libplacebo.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "275f7dea27924cdd34ab2e6c20e448b6bc4fab65",
+        "refs": {
+          "refs/tags/v7.387.0": "451d8ea5661c868562725e6500deda7fdd4e9a1e",
+          "refs/tags/v7.387.0^{}": "275f7dea27924cdd34ab2e6c20e448b6bc4fab65"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "libplacebo-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    },
+    {
+      "name": "mpv",
+      "tag": "v0.42.0",
+      "commit": "b0841e8c4d156b8403dc1876c4cbd9011eb583f3",
+      "repository": "https://github.com/mpv-player/mpv.git",
+      "tag_check": {
+        "status": "MATCH",
+        "observed": "b0841e8c4d156b8403dc1876c4cbd9011eb583f3",
+        "refs": {
+          "refs/tags/v0.42.0": "b985c3634ef056b185e3f13c7ac597b3611f5774",
+          "refs/tags/v0.42.0^{}": "b0841e8c4d156b8403dc1876c4cbd9011eb583f3"
+        }
+      },
+      "osv_ids": [],
+      "previous_ids": [],
+      "new_ids": [],
+      "files": [
+        {
+          "file": "mpv-00.json",
+          "bytes": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      ],
+      "applicability": "OPEN"
+    }
+  ],
+  "limits": "Actual successful CI logs; exact live tag match and OSV commit queries, not source-to-binary proof or security clearance."
+}
