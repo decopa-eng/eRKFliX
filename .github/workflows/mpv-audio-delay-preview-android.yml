@@ -13,7 +13,7 @@ jobs:
   telemetry:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     env:
-      SOURCE_SHA: e48211670ff05574d9b93bba61d2ac4e7007003a
+      SOURCE_SHA: 6800a89f7a6d81f3c48513ba1a828447cea3cd3b
       ANDROID_SERIAL: emulator-5554
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -37,16 +37,13 @@ jobs:
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
             erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
-      - name: Verify exact two-path adapter diagnostic delta
+      - name: Verify exact one-path native boundary correction
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "b203314182cb4130955fb8375f0e608a8ad70dfc"
+          test "$(git rev-parse HEAD^)" = "e48211670ff05574d9b93bba61d2ac4e7007003a"
           git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
-          {
-            printf 'A\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/MpvAudioDelayPreviewInstrumentedTest.kt'
-            printf 'M\t%s\n' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/mpv/MPVPlayer.kt'
-          } | LC_ALL=C sort > "$RUNNER_TEMP/expected-paths.txt"
+          printf 'M\t%s\n' 'upstream/ephyra/player/local/src/main/java/dev/jdtech/jellyfin/player/local/engine/mpv/MPVPlayer.kt' > "$RUNNER_TEMP/expected-paths.txt"
           diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
       - name: Generate and independently verify synthetic AVC and AAC
         working-directory: project/upstream/ephyra
