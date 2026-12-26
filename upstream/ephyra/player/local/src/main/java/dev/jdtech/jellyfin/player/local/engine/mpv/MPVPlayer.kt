@@ -115,6 +115,22 @@ class MPVPlayer(
             mpvLib.setPropertyInt(name, value)
         }
 
+        fun requestAudioDelayPreview(
+            preview: MpvAudioDelayPreview, paths: Set<String>, delayMs: Int, result: (Int?) -> Unit,
+        ): Boolean = preview.request(
+            paths = paths, delayMs = delayMs,
+            nativePath = { mpvLib.getPropertyString("path") },
+            nativeCount = { mpvLib.getPropertyInt("playlist-count") },
+            format = { mpvLib.getPropertyString("audio-out-params/format") },
+            set = { mpvLib.setPropertyDouble("audio-delay", it) },
+            read = { mpvLib.getPropertyDouble("audio-delay") },
+            deliver = { action -> post(action) }, result = result,
+        )
+
+        fun resetAudioDelayPreview(preview: MpvAudioDelayPreview) {
+            preview.reset { mpvLib.setPropertyDouble("audio-delay", 0.0) }
+        }
+
         fun attachSurface(surface: Surface) = calls.post { mpvLib.attachSurface(surface) }
 
         fun detachSurface() = calls.post { mpvLib.detachSurface() }
@@ -2741,15 +2757,7 @@ class MPVPlayer(
             currentMediaItemIndex != 0 || item.mediaId != mediaId || mediaId.isBlank() ||
             uri.scheme != "file") return false
         val path = uri.path?.takeIf { it.isNotBlank() } ?: return false
-        return preview.request(
-            paths = setOf(path, uri.toString()), delayMs = delayMs,
-            nativePath = { mpvLib.getPropertyString("path") },
-            nativeCount = { mpvLib.getPropertyInt("playlist-count") },
-            format = { mpvLib.getPropertyString("audio-out-params/format") },
-            set = { mpvLib.setPropertyDouble("audio-delay", it) },
-            read = { mpvLib.getPropertyDouble("audio-delay") },
-            deliver = { action -> post(action) }, result = result,
-        )
+        return mpv.requestAudioDelayPreview(preview, setOf(path, uri.toString()), delayMs, result)
     }
 
     // Diagnostic native readback only, not a cached request or a new write.
@@ -2760,7 +2768,7 @@ class MPVPlayer(
     }
 
     private fun resetAudioDelayPreview() {
-        audioDelayPreview?.reset { mpvLib.setPropertyDouble("audio-delay", 0.0) }
+        audioDelayPreview?.let(mpv::resetAudioDelayPreview)
     }
 
     fun updateZoomMode(enabled: Boolean) {
