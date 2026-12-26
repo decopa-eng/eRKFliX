@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "license_admission": "OPEN",
+  "distribution_admission": "OPEN",
+  "security_admission": "OPEN",
+  "pom_sha256": "b6e0da47b95716e304f34ed72be46068a3c6adef69a4e0901053045a682eedfd",
+  "module_sha256": null,
+  "module_status": "NOT_PUBLISHED_HTTP_404",
+  "publisher": {
+    "licenses": [
+      [
+        "GNU General Public License v3.0",
+        "https://www.gnu.org/licenses/gpl-3.0.txt"
+      ]
+    ],
+    "dependencies": [
+      [
+        "androidx.media3",
+        "media3-decoder",
+        "1.9.0",
+        "compile"
+      ],
+      [
+        "androidx.media3",
+        "media3-exoplayer",
+        "1.9.0",
+        "compile"
+      ]
+    ],
+    "scm": "https://github.com/jellyfin/jellyfin-androidx-media/tree/master"
+  },
+  "aar_sha256": "dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181",
+  "ndk_revision": "26.1.10909125",
+  "tool_hashes": {
+    "clang++": "dec14ade1817c9e6c977922f930697a69ff77b45b2b25e04b8018d09d4dd50d6",
+    "llvm-strip": "ec175b6a8568fbde85978541e9697d6756ed0e736943fda8cbf74cccc74d4d22",
+    "ld.lld": "b72afef32ed53f4864ab453b4ee51fa5d1dea9e3af1e08a36077c03868f20bc8"
+  },
+  "notices": [
+    {
+      "path": "NOTICE",
+      "bytes": 505569,
+      "sha256": "8ef75b1329afc86cc26b44fd38a4ece8c78266581a32c5e57d6e7b11721183e1"
+    },
+    {
+      "path": "NOTICE.toolchain",
+      "bytes": 777411,
+      "sha256": "d503f647f76ba8dc538eeeb5b3851f61d46a7d1f7651fe580dab8f2fbeecbfe5"
+    },
+    {
+      "path": "toolchains/llvm/prebuilt/linux-x86_64/NOTICE",
+      "bytes": 130424,
+      "sha256": "f96f763beb66a7ba7a667647fc64c0226ace875e590c831fdd9579ec1c1d91e1"
+    }
+  ],
+  "rows": [
+    {
+      "abi": "armeabi-v7a",
+      "driver_runtime_archives": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi/libc++_static.a",
+          "sha256": "df28e30db4b311f71fc9f11817782c3b84cc9f1288f7307bdad967d4856c4177",
+          "bytes": 2184348
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi/libc++abi.a",
+          "sha256": "d907b063dd8c6e09db80a2d4b68d8afb992eb57eccf0311769adb04f827a7830",
+          "bytes": 649014
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/lib/clang/17/lib/linux/libclang_rt.builtins-arm-android.a",
+          "sha256": "986668a71d7e898e34f06df058fa7cd3611f14cb3379dca7aa3cd478644e73b0",
+          "bytes": 224244
+        }
+      ],
+      "driver_linker_scripts": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi/23/libc++.a",
+          "sha256": "b57fd21d04be2aee1ef23d5a916acfd60f51236fb5c14de430e72e39900444eb",
+          "tokens": [
+            "-lc++_static",
+            "-lc++abi"
+          ]
+        }
+      ],
+      "defined_runtime_symbol_hints": 0,
+      "examples": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "driver_runtime_archives": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_static.a",
+          "sha256": "6ca7a759b2742bba79654923b0f410c946e1967e744e1442d1e72ab1045534e8",
+          "bytes": 2516874
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++abi.a",
+          "sha256": "5e1a821b418e1e58c1d1cab03da08b63fcb30fb60341a5576faef5d3cf775358",
+          "bytes": 716664
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/lib/clang/17/lib/linux/libclang_rt.builtins-aarch64-android.a",
+          "sha256": "64609865a12848622f56d813228556a0cbebbddd1763d1c097194176b1141ad0",
+          "bytes": 459864
+        }
+      ],
+      "driver_linker_scripts": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/23/libc++.a",
+          "sha256": "b57fd21d04be2aee1ef23d5a916acfd60f51236fb5c14de430e72e39900444eb",
+          "tokens": [
+            "-lc++_static",
+            "-lc++abi"
+          ]
+        }
+      ],
+      "defined_runtime_symbol_hints": 0,
+      "examples": []
+    },
+    {
+      "abi": "x86",
+      "driver_runtime_archives": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/i686-linux-android/libc++_static.a",
+          "sha256": "dc8a65b553a308145353c3b6f319b5ddec0c6dd387d0ec6286574ccd4fe8a063",
+          "bytes": 1911204
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/i686-linux-android/libc++abi.a",
+          "sha256": "f560ff42d885f1acde3f8b8199c3d55b3a0730ef56623c101bc5117e29bb3ded",
+          "bytes": 521428
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/lib/clang/17/lib/linux/libclang_rt.builtins-i686-android.a",
+          "sha256": "dfceb0cb60b4d02f158bc9383969bb1d93aae520dbbbfda78985870af9364df6",
+          "bytes": 171014
+        }
+      ],
+      "driver_linker_scripts": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/i686-linux-android/23/libc++.a",
+          "sha256": "b57fd21d04be2aee1ef23d5a916acfd60f51236fb5c14de430e72e39900444eb",
+          "tokens": [
+            "-lc++_static",
+            "-lc++abi"
+          ]
+        }
+      ],
+      "defined_runtime_symbol_hints": 0,
+      "examples": []
+    },
+    {
+      "abi": "x86_64",
+      "driver_runtime_archives": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++_static.a",
+          "sha256": "0d081151a9d3b58458bb2926a56ee34f0eb62694f90f09fda9043767efa13798",
+          "bytes": 2309888
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++abi.a",
+          "sha256": "e4bbceb71eb94ed36f18d7337d0aeeaa3976a737345bc7d1b934dd9602dbe81b",
+          "bytes": 672198
+        },
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/lib/clang/17/lib/linux/libclang_rt.builtins-x86_64-android.a",
+          "sha256": "f79a7202f16249436f3d95382a780da292a18bc9e6fe990c48507d54bc214e6a",
+          "bytes": 298368
+        }
+      ],
+      "driver_linker_scripts": [
+        {
+          "path": "toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/23/libc++.a",
+          "sha256": "b57fd21d04be2aee1ef23d5a916acfd60f51236fb5c14de430e72e39900444eb",
+          "tokens": [
+            "-lc++_static",
+            "-lc++abi"
+          ]
+        }
+      ],
+      "defined_runtime_symbol_hints": 0,
+      "examples": []
+    }
+  ],
+  "negative_checks": 2,
+  "limits": "Current exact driver -### dry run of retained command with placeholder input paths, not a new link or archive-member extraction proof. Historical symbol hints are not complete provenance. Notice inventory not final combined-product coverage; publisher POM declaration not final license election.",
+  "run": 51904199803,
+  "job": 160474430217,
+  "commit": "87db2928a3fa9b64325e877cde62c4d6c71bafa7",
+  "artifact": {
+    "id": 17894991047,
+    "bytes": 2078,
+    "sha256": "ce16afa561c7cb8e5c0f6d594e793c7a99f1666b22096a98205310f701239473",
+    "expires": "2027-01-02T05:40:23Z"
+  },
+  "evidence_basis": "Normalized from actual successful CI logs and artifact metadata; output ZIP not separately downloaded. NDK notice hashes only, not retained notice bytes. Driver inventory excludes explicit libunwind and atomic/CRT entries pending expanded verifier."
+}
