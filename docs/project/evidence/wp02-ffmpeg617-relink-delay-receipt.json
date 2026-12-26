@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "revision": 218,
+  "classification": "bounded technical evidence; not production or security acceptance",
+  "rebuild": {
+    "run": 51880697238,
+    "job": 160399111387,
+    "workflow_sha": "667d1f803ccc799813053ccde1b217e1e40565a8",
+    "artifact": 17885287310,
+    "sha256": "b33e84f65fcece0968dce89383d0892804a78e45712e37b25f6aa9ca4adc5303",
+    "source_artifact": 17885696154,
+    "source_inner_sha256": "886a3342e591eafefc77dc1586a54ac25efff3f37fba2c82043d69d97f8fed32",
+    "network_isolated": true,
+    "rows": [
+      {
+        "abi": "armeabi-v7a",
+        "output_sha256": "f7df1cc54bebf2bc64f6940c85811243eb2ab7769436c9d22049b79adf5aadcb",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "da3007bba031ce2f328cbbb07d43ebd93372ff0e5e9dee5d1ecb9e3698e4d14d",
+          "libavcodec.a": "94b1e3022889d2eb12ceecfa1d5fb5447f78588d5a728ad2db7fe26fd816ad49",
+          "libavutil.a": "c5800d2066c50f1dd51cf99199323b34637e3c5832d7c025d6eafd32c67169e1",
+          "libswresample.a": "c8b3eaf2627d30446c25f9a41a803733e2fee3145582acc9c0da0e291dfff0dc"
+        },
+        "relink_exact": true
+      },
+      {
+        "abi": "arm64-v8a",
+        "output_sha256": "d3cb99dc05bd23d3afe80d9ae303d0e9109fcbeae293dd55ea69f49513cb596a",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "652ab9c4e3a466f7a53b5ecd7c646b0ddd43d0e6b9edbd61fe59b68490cd5a1e",
+          "libavcodec.a": "89745933e7feb209c557065d0bde18b6539fc1e3571d954f514dea889216b5be",
+          "libavutil.a": "a5157e55816cf41682d921351f7020c043b7541ef18087433dcd567076419858",
+          "libswresample.a": "577c857a80bc100072728e24f4750f54d123e0c5bf60f4a22f542b249ea76ac4"
+        },
+        "relink_exact": true
+      },
+      {
+        "abi": "x86",
+        "output_sha256": "2f48f12f1b421dfeed1d239aaf8b8852fe4e70aa70bb392a2a8aa181e995da30",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "2afd1b6d3085a5bceae9553f79a257eebf1f7cc53b945482a2e14f48d490b2e0",
+          "libavcodec.a": "29cee574f1dbd03d86f8aad454ff1b3eedb233f48b8de6fb8b151740e355f3e7",
+          "libavutil.a": "15372077cd7b5a71293a09d3bff18bdbe2bc754cbb425aa958c35fd4581da87e",
+          "libswresample.a": "338ec4e6476bf297de45170f676847a21b277ee6a2a9bf0d23f027e69f0fec17"
+        },
+        "relink_exact": true
+      },
+      {
+        "abi": "x86_64",
+        "output_sha256": "34159e62e4a7aeb2203a24017b872343e6ae8f2a90ba0ca102c62b4685335863",
+        "link_inputs_sha256": {
+          "ffmpeg_jni.cc.o": "887d0825732981dbe24bccafe9de56b7c8cbe613707da825d41ff21b6f648dab",
+          "libavcodec.a": "ee5f828a39d75c67548ff8832509e9b7b5f49c74f32035b9ba4babb3352629d6",
+          "libavutil.a": "adc5b004120f7c35fe9e12f3bd2b5cd043f5b474d2e1e0fb28fa513babda82df",
+          "libswresample.a": "2aab678f106652d2da0d5f0249d9d685677f414a599de4a0de80b5d1a500278e"
+        },
+        "relink_exact": true
+      }
+    ]
+  },
+  "delay": {
+    "source": "6800a89f7a6d81f3c48513ba1a828447cea3cd3b",
+    "run": 51879713205,
+    "job": 160397156356,
+    "artifact": 17884209976,
+    "sha256": "ed91ffb354a599a33350dc04ebe487208eb1e83cc557f233ac02311f5dbf7dcc",
+    "apk_sha256": "30b5c9e9712269612e444b20ea7c5262cb61f5da31647eae64ebbec96863f2d7",
+    "rows": [
+      {
+        "stage": "initial_zero",
+        "expected_ms": 0,
+        "readback_ms": 0
+      },
+      {
+        "stage": "positive",
+        "expected_ms": 350,
+        "readback_ms": 350
+      },
+      {
+        "stage": "negative",
+        "expected_ms": -250,
+        "readback_ms": -250
+      },
+      {
+        "stage": "same_file_seek",
+        "expected_ms": -250,
+        "readback_ms": -250
+      },
+      {
+        "stage": "invalid_requests_unchanged",
+        "expected_ms": -250,
+        "readback_ms": -250
+      },
+      {
+        "stage": "before_new_file",
+        "expected_ms": 500,
+        "readback_ms": 500
+      },
+      {
+        "stage": "new_file_zero",
+        "expected_ms": 0,
+        "readback_ms": 0
+      },
+      {
+        "stage": "second_file_negative",
+        "expected_ms": -350,
+        "readback_ms": -350
+      },
+      {
+        "stage": "stop_zero",
+        "expected_ms": 0,
+        "readback_ms": 0
+      }
+    ],
+    "released_rejects_read_request": true,
+    "crash_buffer_empty": true,
+    "limits": "actual opt-in local-file MPVPlayer audiotrack/null video; no product UI or physical timing"
+  },
+  "configure": {
+    "artifact": 17884076523,
+    "sha256": "10633b0499036c3f9df24d794ad2039889653837d03bebf8fd0547e63bf9c4d7",
+    "raw_log_sha256": "1c358c0a75e830bbbf7f4cd387ee1a8f3a702e96372e0f5727d4d405cb5dcaf7",
+    "record": "truehd-ffmpeg617-configure-scope.json"
+  },
+  "verification": "three evidence archives downloaded and independently SHA256 checked; actual records inspected; normalized receipt, not signed attestation"
+}
