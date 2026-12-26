@@ -2,6 +2,8 @@ package dev.jdtech.jellyfin.player.local.engine.mpv
 
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -119,6 +121,82 @@ class MpvCallQueueTest {
         val start = System.nanoTime()
         queue.close {}
         assertTrue(elapsedMs(start) < 500)
+    }
+
+    @Test
+    fun `racing submissions never execute after destroy and only one close wins`() {
+        val callers = Executors.newFixedThreadPool(4)
+        try {
+            repeat(40) {
+                val candidate = MpvCallQueue("mpv-close-race")
+                val order = Collections.synchronizedList(mutableListOf<String>())
+                val barrier = CyclicBarrier(4)
+                val destroyed = CountDownLatch(1)
+                try {
+                    val posted = callers.submit<Boolean> {
+                        barrier.await(5, TimeUnit.SECONDS)
+                        candidate.tryPost { order.add("post") }
+                    }
+                    val read = callers.submit<Int?> {
+                        barrier.await(5, TimeUnit.SECONDS)
+                        candidate.read(timeoutMs = 5_000) { order.add("read"); 1 }
+                    }
+                    val closers = (1..2).map {
+                        callers.submit {
+                            barrier.await(5, TimeUnit.SECONDS)
+                            candidate.close { order.add("destroy"); destroyed.countDown() }
+                        }
+                    }
+                    val accepted = posted.get(8, TimeUnit.SECONDS)
+                    val value = read.get(8, TimeUnit.SECONDS)
+                    closers.forEach { it.get(8, TimeUnit.SECONDS) }
+                    assertTrue(destroyed.await(5, TimeUnit.SECONDS))
+                    assertFalse(candidate.tryPost { error("closed") })
+                    assertNull(candidate.read { error("closed") })
+                    // With every caller finished, a second close must not enqueue a barrier.
+                    candidate.close { order.add("duplicate") }
+                    val snapshot = order.toList()
+                    assertEquals("destroy", snapshot.last())
+                    assertEquals(1, snapshot.count { it == "destroy" })
+                    assertEquals(if (accepted) 1 else 0, snapshot.count { it == "post" })
+                    assertEquals(if (value == 1) 1 else 0, snapshot.count { it == "read" })
+                    assertTrue(value == null || value == 1)
+                } finally {
+                    candidate.close {}
+                }
+            }
+        } finally {
+            callers.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `close does not wait for a running native read`() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val destroyed = CountDownLatch(1)
+        val callers = Executors.newFixedThreadPool(2)
+        try {
+            val read = callers.submit<Int?> {
+                queue.read(timeoutMs = 5_000) {
+                    entered.countDown()
+                    check(release.await(5, TimeUnit.SECONDS))
+                    42
+                }
+            }
+            assertTrue(entered.await(2, TimeUnit.SECONDS))
+            val closing = callers.submit { queue.close { destroyed.countDown() } }
+            closing.get(2, TimeUnit.SECONDS)
+            assertFalse(queue.tryPost { error("closed") })
+            assertNull(queue.read { error("closed") })
+            assertEquals(1L, destroyed.count)
+            release.countDown()
+            assertEquals(42, read.get(5, TimeUnit.SECONDS))
+            assertTrue(destroyed.await(2, TimeUnit.SECONDS))
+        } finally {
+            release.countDown()
+            callers.shutdownNow()
+        }
     }
 
     private fun elapsedMs(startNanos: Long) =

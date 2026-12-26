@@ -29,7 +29,9 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
         Thread(runnable, name).apply { isDaemon = true }
     }
 
-    @Volatile private var closed = false
+    // Serialize admission with the final destroy call, never with native execution or a wait.
+    private val admission = Any()
+    private var closed = false // guarded by admission
 
     /**
      * A wait for the mpv thread ran out, and it has finished nothing since (as far as this thread
@@ -42,9 +44,9 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
     fun post(block: () -> Unit) { tryPost(block) }
 
     /** True only when the executor accepted the call, not when native work completed. */
-    fun tryPost(block: () -> Unit): Boolean {
-        if (closed) return false
-        return try {
+    fun tryPost(block: () -> Unit): Boolean = synchronized(admission) {
+        if (closed) return@synchronized false
+        try {
             executor.execute { runLogged(block) }
             true
         } catch (_: RejectedExecutionException) {
@@ -57,16 +59,17 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
      * longer (the call still runs when mpv gets to it), when it fails or after [close].
      */
     fun <T> read(timeoutMs: Long = READ_TIMEOUT_MS, block: () -> T?): T? {
-        if (closed) return null
         // Still queued while stuck: the call keeps its place in the order, and when it is done it
-        // clears [stuck] again.
+        // clears [stuck] again. Never hold the admission monitor while waiting for native work.
         val wasStuck = stuck
-        val future =
+        val future = synchronized(admission) {
+            if (closed) return null
             try {
                 executor.submit<T?> { runLogged(block) }
             } catch (_: RejectedExecutionException) {
                 return null
             }
+        }
         return try {
             future.get(if (wasStuck) 0L else timeoutMs, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
@@ -94,14 +97,15 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
      * every call made after it is ignored.
      */
     fun close(last: () -> Unit) {
-        if (closed) return
-        closed = true
-        try {
-            executor.execute { runLogged(last) }
-        } catch (_: RejectedExecutionException) {
-            // Already shut down.
+        synchronized(admission) {
+            if (closed) return
+            closed = true
+            try {
+                executor.execute { runLogged(last) }
+            } finally {
+                executor.shutdown()
+            }
         }
-        executor.shutdown()
     }
 
     private fun <T> runLogged(block: () -> T?): T? =
