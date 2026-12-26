@@ -258,3 +258,7 @@ Original libmpv 1.5.1 evidence ZIP 17872348128 retained and independently verifi
 ## Revision 265 — bounded hidden XML direct entry branch inventory
 
 [51951422340](https://github.com/decopa-eng/eRKVision/actions/runs/51951422340) SUCCESS, 219109 recognized unprefixed relative direct branches checked against exact executable ELF bytes across x86/x86_64 libavformat, including 109207 conditional branches; zero exact entry targets to the two unique xmlHasFeature byte matches. Sixteen decoder/boundary tests, all previous comparison rows reproduced. Prior narrower [51951279956](https://github.com/decopa-eng/eRKVision/actions/runs/51951279956) SUCCESS. No complete control flow, indirect/prefixed/ARM coverage, semantics, source caller identity or runtime binding proof; all 41 product applicability OPEN. See execution-plan revision 265. No APK change.
+
+## Revision 266 — ARM bounded encoding candidates and corpus controls
+
+[51952012661](https://github.com/decopa-eng/eRKVision/actions/runs/51952012661) SUCCESS: 2190393 aligned overlapping ARM32/ARM64 windows, zero exact entry encoding candidates, eight interior candidates (three internal, five ARM32 external Thumb encodings with unproven instruction state/boundaries). Two named parser-entry positive corpus controls found mode-compatible external direct call encoding candidates. 26 ARM decoder tests, previous x86 scope reproduced. No instruction/actual caller identity or runtime binding established, no applicability closure. All 41 product applicability OPEN. See execution-plan revision 266. No APK change.
