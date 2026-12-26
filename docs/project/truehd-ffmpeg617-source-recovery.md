@@ -49,3 +49,17 @@ The source archive contains the original trees, license texts, original TrueHD p
 The successful historical native rebuild uses NDK 26.1.10909125, CMake 3.22.1, Android API 23 and the exact stock AAR listed above. Its expected native outputs and sixteen input hashes are retained in `ffmpeg617-retained/17890327044.zip` relative to the evidence directory. The original rebuild was path-sensitive: preserve the qualified runner directory and compare all sixteen input hashes and all four stripped output hashes, not only the output. The archive-derived rebuild script expects a prepared `$RUNNER_TEMP/truehd-source-extracted` and stock AAR. Do not treat hash receipts as actual relinkable files.
 
 A portable relink object bundle, final corresponding-source and notice reconciliation, independent availability and production distribution acceptance remain outstanding. No native library or APK is authorized for distribution by this guide.
+
+## Relocated link-only material qualification
+
+The dedicated [workflow](../../.github/workflows/truehd-ffmpeg617-portable-relink.yml) reconstructs the exact inner source archive, provisions the pinned stock comparison input and Android toolchain, and runs the existing audited four-ABI build procedure. The new qualification script then:
+
+1. Checks the actual sixteen JNI object/static archive hashes and four stripped ELF hashes against the historically qualified path.
+2. Reads the actual CMake/Ninja link command for each ABI, removes only the shell wrapper, maps the four input paths to local package paths and the NDK root to an explicit placeholder. It does not guess linker flags or invoke a shell for relocated linking.
+3. Creates a temporary tar.gz containing the sixteen link inputs and a manifest; verifies its exact 17-member inventory and extracts it into another directory.
+4. Renames the original build directory so the original paths are unavailable, and attempts a link-only invocation and stripping from the relocated package with networking isolated. Each stripped output must match the historical SHA256 and all inputs must remain unchanged.
+5. Rejects altered input hashes, output hashes, ABI inventory, false admission, compile-source and response-file arguments and a mutated object.
+
+Run through GitHub Actions **Hardened FFmpeg portable relink material qualification** on the trusted main branch. A verifier script change triggers the job; workflow-only changes can be tested via workflow_dispatch without unnecessarily rebuilding on a documentation/retention-policy-only update. Upload scope is restricted to text evidence (JSON, digests, inventory, text and the two known patches), not the temporary binary material or the large source archive. No release asset is created.
+
+This gate is an engineering experiment, not a finished distributable package. The temporary object archive requires the exact external NDK; its manifest is not a substitute for the actual object files. Durable object/source availability and final complete corresponding-source, license and notice reconciliation remain required before distribution. Do not redistribute isolated objects on the basis of a successful link-only test alone. See the execution-plan checkpoint for the actual run result.
