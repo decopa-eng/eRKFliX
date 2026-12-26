@@ -613,3 +613,7 @@ F-014 [51892506604](https://github.com/decopa-eng/eRKVision/actions/runs/5189250
 ## Revision 231 — compressed sanitizer fixture provisioning corrected
 
 [51893050472](https://github.com/decopa-eng/eRKVision/actions/runs/51893050472) FAILURE before fixture generation because ffmpeg executable absent; exact JNI/patch identities passed, no new native runtime executed. [e7fd0140](https://github.com/decopa-eng/eRKVision/commit/e7fd01400c7ca441711010d21d2a722c13a9a3d2) adds encoder provisioning/preflight, separate fixture gate, diagnostic stderr and thirty packet digest checks. [51893492105](https://github.com/decopa-eng/eRKVision/actions/runs/51893492105) active, existing sanitizer and runtime acceptance gates unchanged. No new product/package/class or security acceptance.
+
+## Revision 232 — compressed sanitizer accepted and Android resource gate
+
+[51893492105](https://github.com/decopa-eng/eRKVision/actions/runs/51893492105) SUCCESS five synthetic configurations, 30 valid/10 truncated/10 fresh-session calls; independently SHA256-verified artifact 17890154951. No sanitizer/CheckJNI report in bounded host scope; leak detection off. [51894270107](https://github.com/decopa-eng/eRKVision/actions/runs/51894270107) active, paired exact audited baseline/hardened Android JNI APKs, identical DEX/other native digest gate, eight trials/24 phases/480000 timed calls targeted, CPU/PSS/native allocator snapshots. No resource result or security admission yet. No package/class change.
