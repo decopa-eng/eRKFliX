@@ -67,7 +67,7 @@ fun HouseholdStartGate(
     prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
     metadataUi: TmdbUiAccess? = null,
     bindLocalDisplay: ((Player, Lifecycle) -> AutoCloseable)? = null,
-    createLocalPlayerWithAudio: ((CoroutineScope, () -> Long, () -> Long, LocalAudioChoice) -> Player)? = null,
+    createLocalPlayerWithAudio: ((CoroutineScope, () -> Long, () -> Long, LocalAudioChoice) -> LocalAudioPreviewSession)? = null,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
@@ -243,12 +243,11 @@ fun HouseholdStartGate(
     if (local != null) {
         ErkHouseholdTheme {
             Surface(Modifier.fillMaxSize()) {
-                val sessionFactory: (CoroutineScope, () -> Long, () -> Long) -> Player =
-                    if (local.audioChoice == null) createLocalPlayer
-                    else { scope, delay, duration ->
-                        requireNotNull(audioRoute)(scope, delay, duration, local.audioChoice)
+                val audioFactory: ((CoroutineScope, () -> Long, () -> Long) -> LocalAudioPreviewSession)? =
+                    local.audioChoice?.let { choice ->
+                        { scope, delay, duration -> requireNotNull(audioRoute)(scope, delay, duration, choice) }
                     }
-                LocalDocumentPlayback(local, service, sessionFactory, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift, prepareLocalZipSubtitle = zipRoute, bindDisplay = bindLocalDisplay) { selection = null }
+                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift, prepareLocalZipSubtitle = zipRoute, bindDisplay = bindLocalDisplay, createAudioPreviewSession = audioFactory) { selection = null }
             }
         }
     } else if (!serverMode) {

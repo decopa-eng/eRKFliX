@@ -55,4 +55,16 @@ class LocalAudioChoiceTest {
                     localPreviewDocumentHandlersAvailable(vp,vc,zip,zp,zc))
             }
     }
+
+    @Test fun processingObservationDoesNotConfuseRequestWithActualSamples() {
+        for (value in listOf(null,false,true)) {
+            assertEquals(LocalAudioObservation.NOT_REQUESTED, localAudioObservation(null,value))
+        }
+        for (choice in LocalAudioChoice.entries) {
+            assertEquals(LocalAudioObservation.UNAVAILABLE, localAudioObservation(choice,null))
+            assertEquals(LocalAudioObservation.NOT_OBSERVED, localAudioObservation(choice,false))
+            assertEquals(LocalAudioObservation.OBSERVED, localAudioObservation(choice,true))
+            assertEquals(LocalAudioObservation.NOT_OBSERVED, localAudioObservation(choice,false))
+        }
+    }
 }

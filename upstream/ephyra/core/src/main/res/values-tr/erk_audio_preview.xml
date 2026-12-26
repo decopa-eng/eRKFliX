@@ -5,4 +5,7 @@
     <string name="erk_audio_preview_centre">Videoyu merkez vurgusuyla aç (önizleme)</string>
     <string name="erk_audio_preview_night_requested">Bu oturum için gece modu istendi</string>
     <string name="erk_audio_preview_centre_requested">Bu oturum için merkez vurgusu istendi</string>
+    <string name="erk_audio_preview_observed">Son sıfırlamadan beri stereo PCM işleme gözlendi</string>
+    <string name="erk_audio_preview_not_observed">Stereo PCM işleme henüz gözlenmedi; ses işlemi atlanabilir</string>
+    <string name="erk_audio_preview_evidence_unavailable">Stereo PCM işleme kanıtı kullanılamıyor</string>
 </resources>

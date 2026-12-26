@@ -5,4 +5,7 @@
     <string name="erk_audio_preview_centre">Open video with centre emphasis (preview)</string>
     <string name="erk_audio_preview_night_requested">Night mode requested for this session</string>
     <string name="erk_audio_preview_centre_requested">Centre emphasis requested for this session</string>
+    <string name="erk_audio_preview_observed">Stereo PCM processing observed since last reset</string>
+    <string name="erk_audio_preview_not_observed">Stereo PCM processing not observed yet; audio may bypass processing</string>
+    <string name="erk_audio_preview_evidence_unavailable">Stereo PCM processing evidence unavailable</string>
 </resources>

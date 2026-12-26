@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -87,6 +88,7 @@ internal fun LocalDocumentPlayback(
     correctLocalSubtitleDrift: CorrectLocalSubtitleDrift?,
     prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
     bindDisplay: ((Player, Lifecycle) -> AutoCloseable)? = null,
+    createAudioPreviewSession: ((CoroutineScope, () -> Long, () -> Long) -> LocalAudioPreviewSession)? = null,
     onClose: () -> Unit,
 ) {
     val pip = rememberLocalPip(pipEnabled)
@@ -100,9 +102,13 @@ internal fun LocalDocumentPlayback(
     val timing = remember(selection) { LocalSubtitleTiming() }
     var subtitleDelayMs by remember(selection) { mutableStateOf(0L) }
     val playerResult = remember(selection) {
-        runCatching { createPlayer(scope, timing::delayUs, timing::durationUs) }
+        runCatching {
+            if (selection.audioChoice == null) LocalAudioPreviewSession(createPlayer(scope, timing::delayUs, timing::durationUs), null)
+            else requireNotNull(createAudioPreviewSession)(scope, timing::delayUs, timing::durationUs)
+        }
     }
-    val player = playerResult.getOrNull()
+    val session = playerResult.getOrNull()
+    val player = session?.player
     val displayBinding = remember(player) { AtomicReference<AutoCloseable?>(null) }
     var presentation by remember(player) { mutableStateOf(LocalPresentationSettings()) }
     var savedPresentation by remember(player) { mutableStateOf<LocalPresentationSettings?>(null) }
@@ -268,6 +274,29 @@ internal fun LocalDocumentPlayback(
                 presentationSaveFailed = true
             } finally {
                 presentationSaving = false
+            }
+        }
+    }
+
+    var audioObservation by remember(selection, session) {
+        mutableStateOf(localAudioObservation(selection.audioChoice, null))
+    }
+    // The adapter reports historical nonempty PCM since its last flush, not
+    // current audibility. Read only for the visible explicit preview session.
+    LaunchedEffect(session, selection, lifecycle, closing, pip.active, renderState.failure) {
+        if (selection.audioChoice == null || closing || pip.active || renderState.failure != null) {
+            audioObservation = localAudioObservation(selection.audioChoice, null)
+            return@LaunchedEffect
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                while (true) {
+                    audioObservation = localAudioObservation(selection.audioChoice,
+                        session?.processedSinceFlush?.invoke())
+                    delay(500)
+                }
+            } finally {
+                audioObservation = localAudioObservation(selection.audioChoice, null)
             }
         }
     }
@@ -460,6 +489,12 @@ internal fun LocalDocumentPlayback(
             displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
             selection.audioChoice?.let { choice ->
                 Text(stringResource(if (choice == LocalAudioChoice.NIGHT) R.string.erk_audio_preview_night_requested else R.string.erk_audio_preview_centre_requested), Modifier.padding(horizontal = 8.dp))
+                val observationLabel = when (audioObservation) {
+                    LocalAudioObservation.OBSERVED -> R.string.erk_audio_preview_observed
+                    LocalAudioObservation.NOT_OBSERVED -> R.string.erk_audio_preview_not_observed
+                    else -> R.string.erk_audio_preview_evidence_unavailable
+                }
+                Text(stringResource(observationLabel), Modifier.padding(horizontal = 8.dp))
                 Text(stringResource(R.string.erk_audio_preview_limit), Modifier.padding(horizontal = 8.dp))
             }
             if (subtitleImportFailed) Text(stringResource(R.string.erk_sidecar_error), Modifier.padding(8.dp))

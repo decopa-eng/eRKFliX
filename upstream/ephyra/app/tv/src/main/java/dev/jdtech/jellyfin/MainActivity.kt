@@ -114,12 +114,15 @@ class MainActivity : ComponentActivity() {
                         peerDiscovery = householdPeerDiscovery,
                         createLocalPlayer = localDocumentPlayerFactory::create,
                         createLocalPlayerWithAudio = { scope, delay, duration, choice ->
-                            localDocumentPlayerFactory.createWithAudioProcessing(
+                            val session = localDocumentPlayerFactory.createAudioSession(
                                 scope, delay, duration,
                                 when (choice) {
                                     dev.jdtech.jellyfin.core.presentation.household.LocalAudioChoice.NIGHT -> dev.jdtech.jellyfin.player.local.engine.SessionAudioProcessing.PCM_NIGHT
                                     dev.jdtech.jellyfin.core.presentation.household.LocalAudioChoice.CENTRE -> dev.jdtech.jellyfin.player.local.engine.SessionAudioProcessing.PCM_CENTRE
                                 },
+                            )
+                            dev.jdtech.jellyfin.core.presentation.household.LocalAudioPreviewSession(
+                                session.player, { session.stereoPcmProcessedSinceFlush },
                             )
                         },
                         bindLocalDisplay = { player, lifecycle -> localDocumentPlayerFactory.bindDisplay(player, window, lifecycle) },

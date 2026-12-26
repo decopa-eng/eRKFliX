@@ -1,5 +1,7 @@
 package dev.jdtech.jellyfin.core.presentation.household
 
+import androidx.media3.common.Player
+
 /** Explicit, non-persisted local playback preview choice. Null preserves existing output. */
 enum class LocalAudioChoice { NIGHT, CENTRE }
 
@@ -31,3 +33,16 @@ internal fun localPreviewDocumentHandlersAvailable(
 ): Boolean =
     zipDocumentHandlerAvailable(videoPackage, videoClass) &&
         (!zipRequested || zipDocumentHandlerAvailable(zipPackage, zipClass))
+
+/** The UI owns the Player lifetime; the read-only observation belongs to that exact session. */
+class LocalAudioPreviewSession(val player: Player, val processedSinceFlush: (() -> Boolean)?)
+
+internal enum class LocalAudioObservation { NOT_REQUESTED, UNAVAILABLE, NOT_OBSERVED, OBSERVED }
+
+internal fun localAudioObservation(choice: LocalAudioChoice?, processed: Boolean?): LocalAudioObservation =
+    when {
+        choice == null -> LocalAudioObservation.NOT_REQUESTED
+        processed == null -> LocalAudioObservation.UNAVAILABLE
+        processed -> LocalAudioObservation.OBSERVED
+        else -> LocalAudioObservation.NOT_OBSERVED
+    }
