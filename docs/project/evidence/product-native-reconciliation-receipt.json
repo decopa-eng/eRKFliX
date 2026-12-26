@@ -1,0 +1,1651 @@
+{
+  "schema": 1,
+  "source": "f125ec6bc9fefd0cddf7fe9590702477cebdc6ad",
+  "package_artifact": 17873423724,
+  "security_admission": "OPEN",
+  "license_admission": "OPEN",
+  "distribution_admission": "OPEN",
+  "counts": {
+    "EXACT_PUBLISHER_BYTES": 80
+  },
+  "rows": [
+    {
+      "apk": "phone/phone-libre-arm64-v8a-debug.apk",
+      "sha256": "ab5b384e36f447873537c463fd0b52e4d3d6bfca39e4e24c8f1393f1eb5a13e6",
+      "abi": "arm64-v8a",
+      "native": {
+        "lib/arm64-v8a/libandroidx.graphics.path.so": {
+          "sha256": "17ee8d0a8f3c2a7b7b2f0b4e1a93c09e4fbdd1c9bfb335fee238c2767c2c03c1",
+          "bytes": 9952
+        },
+        "lib/arm64-v8a/libavcodec.so": {
+          "sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+          "bytes": 12248048
+        },
+        "lib/arm64-v8a/libavdevice.so": {
+          "sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+          "bytes": 9232
+        },
+        "lib/arm64-v8a/libavfilter.so": {
+          "sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+          "bytes": 145048
+        },
+        "lib/arm64-v8a/libavformat.so": {
+          "sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+          "bytes": 3065128
+        },
+        "lib/arm64-v8a/libavutil.so": {
+          "sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+          "bytes": 751328
+        },
+        "lib/arm64-v8a/libc++_shared.so": {
+          "sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+          "bytes": 1423696
+        },
+        "lib/arm64-v8a/liberkvision_archive_fd.so": {
+          "sha256": "3c3b1bbb63dcfba8378111d789ea48c6463a9b79cd2f018be0f2bd2336ec3512",
+          "bytes": 4216
+        },
+        "lib/arm64-v8a/liberkvision_sentencepiece_test.so": {
+          "sha256": "fe741e95a419196af86851c2b1f9178ed5c9cde6643746207235f3bac1661878",
+          "bytes": 1959168
+        },
+        "lib/arm64-v8a/libffmpegJNI.so": {
+          "sha256": "358545f4c9aa9e2eb5fdf7694d089d2e1e61364096bdc52ff99cd1bc303a4632",
+          "bytes": 1462200
+        },
+        "lib/arm64-v8a/libmpv.so": {
+          "sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+          "bytes": 8690216
+        },
+        "lib/arm64-v8a/libonnxruntime.so": {
+          "sha256": "3fc3e79539f06f67360a810e60eb5c513db5febc16f7bc71e5d9e8ce39e3d775",
+          "bytes": 18214224
+        },
+        "lib/arm64-v8a/libonnxruntime4j_jni.so": {
+          "sha256": "adcaf5e11ff65ad7b54725b2869118568b14ce2f3596d1b6f082ed0c774f2539",
+          "bytes": 75720
+        },
+        "lib/arm64-v8a/libplayer.so": {
+          "sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+          "bytes": 430968
+        },
+        "lib/arm64-v8a/libswresample.so": {
+          "sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+          "bytes": 101328
+        },
+        "lib/arm64-v8a/libswscale.so": {
+          "sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+          "bytes": 1256360
+        },
+        "lib/arm64-v8a/libtensorflowlite_jni.so": {
+          "sha256": "3ba28ce98b0e6ab7e417b9cc8d9ad0e7e1616ef86dd83cf1ea16ef109a029fa4",
+          "bytes": 4475248
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/arm64-v8a/libavcodec.so",
+          "publisher_sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+          "apk_sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavdevice.so",
+          "publisher_sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+          "apk_sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavfilter.so",
+          "publisher_sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+          "apk_sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavformat.so",
+          "publisher_sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+          "apk_sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavutil.so",
+          "publisher_sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+          "apk_sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libc++_shared.so",
+          "publisher_sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+          "apk_sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libmpv.so",
+          "publisher_sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+          "apk_sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libplayer.so",
+          "publisher_sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+          "apk_sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libswresample.so",
+          "publisher_sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+          "apk_sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libswscale.so",
+          "publisher_sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+          "apk_sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "apk": "phone/phone-libre-armeabi-v7a-debug.apk",
+      "sha256": "582c168b7d63620e456c654e3b4c12646f35a5a2cc2d02000c30fe421bc2d9bb",
+      "abi": "armeabi-v7a",
+      "native": {
+        "lib/armeabi-v7a/libandroidx.graphics.path.so": {
+          "sha256": "fb5c883968299dda07f2c8552f506aa69a7fff988f8f56285744e08797c4f7cc",
+          "bytes": 7224
+        },
+        "lib/armeabi-v7a/libavcodec.so": {
+          "sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+          "bytes": 11686012
+        },
+        "lib/armeabi-v7a/libavdevice.so": {
+          "sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+          "bytes": 7100
+        },
+        "lib/armeabi-v7a/libavfilter.so": {
+          "sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+          "bytes": 124588
+        },
+        "lib/armeabi-v7a/libavformat.so": {
+          "sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+          "bytes": 2807380
+        },
+        "lib/armeabi-v7a/libavutil.so": {
+          "sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+          "bytes": 656960
+        },
+        "lib/armeabi-v7a/libc++_shared.so": {
+          "sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+          "bytes": 994772
+        },
+        "lib/armeabi-v7a/liberkvision_archive_fd.so": {
+          "sha256": "e3b7d3d3fcc41abc6e079546d36eb2bf941c12ee64cd4781ec20e496fbd3e3f2",
+          "bytes": 2868
+        },
+        "lib/armeabi-v7a/libffmpegJNI.so": {
+          "sha256": "96cad106422545e36ac26433d5152550ac943be2527786861ab2cc7845bb9d60",
+          "bytes": 1360588
+        },
+        "lib/armeabi-v7a/libmpv.so": {
+          "sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+          "bytes": 7876172
+        },
+        "lib/armeabi-v7a/libonnxruntime.so": {
+          "sha256": "26063210fc482f530355a04b2bc06b43aad1c9d369dab070ab4915e98f5b29d1",
+          "bytes": 13242304
+        },
+        "lib/armeabi-v7a/libonnxruntime4j_jni.so": {
+          "sha256": "87ac5bcb384082f83323399d158f099808db2c4b57f4be12185a2b966b6a9c3a",
+          "bytes": 50024
+        },
+        "lib/armeabi-v7a/libplayer.so": {
+          "sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+          "bytes": 320792
+        },
+        "lib/armeabi-v7a/libswresample.so": {
+          "sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+          "bytes": 95208
+        },
+        "lib/armeabi-v7a/libswscale.so": {
+          "sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+          "bytes": 870444
+        },
+        "lib/armeabi-v7a/libtensorflowlite_jni.so": {
+          "sha256": "5c3280cba72ed9563cfa47c39b79670bc8f4c2ed26ff545874b33dba805d8e4b",
+          "bytes": 2641752
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/armeabi-v7a/libavcodec.so",
+          "publisher_sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+          "apk_sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavdevice.so",
+          "publisher_sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+          "apk_sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavfilter.so",
+          "publisher_sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+          "apk_sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavformat.so",
+          "publisher_sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+          "apk_sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavutil.so",
+          "publisher_sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+          "apk_sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libc++_shared.so",
+          "publisher_sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+          "apk_sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libmpv.so",
+          "publisher_sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+          "apk_sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libplayer.so",
+          "publisher_sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+          "apk_sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libswresample.so",
+          "publisher_sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+          "apk_sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libswscale.so",
+          "publisher_sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+          "apk_sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "apk": "phone/phone-libre-x86-debug.apk",
+      "sha256": "c605adb36bc36a343786423153cb86a0bcc9c78d27a2e4d2f9cd62ef8a161966",
+      "abi": "x86",
+      "native": {
+        "lib/x86/libandroidx.graphics.path.so": {
+          "sha256": "eec49b40872d5cde5f5156c22c94eee46beaa2d03f603eafc7700c1e7ab7070c",
+          "bytes": 8312
+        },
+        "lib/x86/libavcodec.so": {
+          "sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+          "bytes": 14709340
+        },
+        "lib/x86/libavdevice.so": {
+          "sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+          "bytes": 8396
+        },
+        "lib/x86/libavfilter.so": {
+          "sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+          "bytes": 159500
+        },
+        "lib/x86/libavformat.so": {
+          "sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+          "bytes": 3381572
+        },
+        "lib/x86/libavutil.so": {
+          "sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+          "bytes": 782780
+        },
+        "lib/x86/libc++_shared.so": {
+          "sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+          "bytes": 1321224
+        },
+        "lib/x86/liberkvision_archive_fd.so": {
+          "sha256": "fdca1951d0adaf32f127d21130651f379bb5ae09f5f74ae00cfc4a0804a2e4d1",
+          "bytes": 3188
+        },
+        "lib/x86/libffmpegJNI.so": {
+          "sha256": "5b5d3a7a7178590191ba972d8f98cf255cd8a0f88a62284ad2002805a6d7b480",
+          "bytes": 1468228
+        },
+        "lib/x86/libmpv.so": {
+          "sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+          "bytes": 8596240
+        },
+        "lib/x86/libonnxruntime.so": {
+          "sha256": "07b1d0bb923b3a49f32033cb988df2427fc342b12d826a8af989188ddbe0177a",
+          "bytes": 21520624
+        },
+        "lib/x86/libonnxruntime4j_jni.so": {
+          "sha256": "67e89c2dbb3d15c9d71d531f30aafa397eada2819f38ad44634ff7a4c5865670",
+          "bytes": 69376
+        },
+        "lib/x86/libplayer.so": {
+          "sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+          "bytes": 474860
+        },
+        "lib/x86/libswresample.so": {
+          "sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+          "bytes": 123744
+        },
+        "lib/x86/libswscale.so": {
+          "sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+          "bytes": 1475976
+        },
+        "lib/x86/libtensorflowlite_jni.so": {
+          "sha256": "bdfc454c524d755628c95526c2d5d234f45a6c9d17e48c93970719370ce09397",
+          "bytes": 6589052
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/x86/libavcodec.so",
+          "publisher_sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+          "apk_sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavdevice.so",
+          "publisher_sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+          "apk_sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavfilter.so",
+          "publisher_sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+          "apk_sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavformat.so",
+          "publisher_sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+          "apk_sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavutil.so",
+          "publisher_sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+          "apk_sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libc++_shared.so",
+          "publisher_sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+          "apk_sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libmpv.so",
+          "publisher_sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+          "apk_sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libplayer.so",
+          "publisher_sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+          "apk_sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libswresample.so",
+          "publisher_sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+          "apk_sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libswscale.so",
+          "publisher_sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+          "apk_sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "apk": "phone/phone-libre-x86_64-debug.apk",
+      "sha256": "33e84dbf8c77927dc4953a80afa0af6998b7a82c4cabff00632f1db4ddc2338e",
+      "abi": "x86_64",
+      "native": {
+        "lib/x86_64/libandroidx.graphics.path.so": {
+          "sha256": "c48fe70862aae15ba6fdb173d31a0285b3ae7ae2588f5d724f8d502a2208364c",
+          "bytes": 10104
+        },
+        "lib/x86_64/libavcodec.so": {
+          "sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+          "bytes": 16342408
+        },
+        "lib/x86_64/libavdevice.so": {
+          "sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+          "bytes": 9232
+        },
+        "lib/x86_64/libavfilter.so": {
+          "sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+          "bytes": 156048
+        },
+        "lib/x86_64/libavformat.so": {
+          "sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+          "bytes": 3130792
+        },
+        "lib/x86_64/libavutil.so": {
+          "sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+          "bytes": 891184
+        },
+        "lib/x86_64/libc++_shared.so": {
+          "sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+          "bytes": 1390752
+        },
+        "lib/x86_64/liberkvision_archive_fd.so": {
+          "sha256": "11c5e3868d0ef8ed77428d0ba374dac628607b1c6014a09bcfb87cd4d4c37f95",
+          "bytes": 4184
+        },
+        "lib/x86_64/liberkvision_sentencepiece_test.so": {
+          "sha256": "86ef1bebe3be50e8bdd6b4e01e29c65273dca79dd43b9f757891981db3a36a9e",
+          "bytes": 1925944
+        },
+        "lib/x86_64/libffmpegJNI.so": {
+          "sha256": "526bb5a3c88085c9044710d1b82411c4a86b44bc2b9a4c6fcc08fa1656d05d87",
+          "bytes": 1554928
+        },
+        "lib/x86_64/libmpv.so": {
+          "sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+          "bytes": 8897440
+        },
+        "lib/x86_64/libonnxruntime.so": {
+          "sha256": "0b1ac3c6a754b367d08c7199902b8036fb0a00ee802b18ac54b2fc9706537940",
+          "bytes": 21880016
+        },
+        "lib/x86_64/libonnxruntime4j_jni.so": {
+          "sha256": "996ce54e7adf8f7835ed953174f7b5cda0c804b434e5748f9ef7b2fb79335607",
+          "bytes": 73432
+        },
+        "lib/x86_64/libplayer.so": {
+          "sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+          "bytes": 460664
+        },
+        "lib/x86_64/libswresample.so": {
+          "sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+          "bytes": 143576
+        },
+        "lib/x86_64/libswscale.so": {
+          "sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+          "bytes": 1749864
+        },
+        "lib/x86_64/libtensorflowlite_jni.so": {
+          "sha256": "f0b4f69dd1ec93e289a2a47cbf8623ff9403c1c71e72616b12fc25ba2d284a88",
+          "bytes": 6272840
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/x86_64/libavcodec.so",
+          "publisher_sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+          "apk_sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavdevice.so",
+          "publisher_sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+          "apk_sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavfilter.so",
+          "publisher_sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+          "apk_sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavformat.so",
+          "publisher_sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+          "apk_sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavutil.so",
+          "publisher_sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+          "apk_sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libc++_shared.so",
+          "publisher_sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+          "apk_sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libmpv.so",
+          "publisher_sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+          "apk_sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libplayer.so",
+          "publisher_sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+          "apk_sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libswresample.so",
+          "publisher_sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+          "apk_sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libswscale.so",
+          "publisher_sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+          "apk_sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "apk": "tv/tv-libre-arm64-v8a-debug.apk",
+      "sha256": "f510f3818621357c4fb3e7aed44193e82280741a069f3ad8936d6fa3eb189f74",
+      "abi": "arm64-v8a",
+      "native": {
+        "lib/arm64-v8a/libandroidx.graphics.path.so": {
+          "sha256": "17ee8d0a8f3c2a7b7b2f0b4e1a93c09e4fbdd1c9bfb335fee238c2767c2c03c1",
+          "bytes": 9952
+        },
+        "lib/arm64-v8a/libavcodec.so": {
+          "sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+          "bytes": 12248048
+        },
+        "lib/arm64-v8a/libavdevice.so": {
+          "sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+          "bytes": 9232
+        },
+        "lib/arm64-v8a/libavfilter.so": {
+          "sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+          "bytes": 145048
+        },
+        "lib/arm64-v8a/libavformat.so": {
+          "sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+          "bytes": 3065128
+        },
+        "lib/arm64-v8a/libavutil.so": {
+          "sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+          "bytes": 751328
+        },
+        "lib/arm64-v8a/libc++_shared.so": {
+          "sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+          "bytes": 1423696
+        },
+        "lib/arm64-v8a/liberkvision_archive_fd.so": {
+          "sha256": "3c3b1bbb63dcfba8378111d789ea48c6463a9b79cd2f018be0f2bd2336ec3512",
+          "bytes": 4216
+        },
+        "lib/arm64-v8a/liberkvision_sentencepiece_test.so": {
+          "sha256": "fe741e95a419196af86851c2b1f9178ed5c9cde6643746207235f3bac1661878",
+          "bytes": 1959168
+        },
+        "lib/arm64-v8a/libffmpegJNI.so": {
+          "sha256": "358545f4c9aa9e2eb5fdf7694d089d2e1e61364096bdc52ff99cd1bc303a4632",
+          "bytes": 1462200
+        },
+        "lib/arm64-v8a/libmpv.so": {
+          "sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+          "bytes": 8690216
+        },
+        "lib/arm64-v8a/libonnxruntime.so": {
+          "sha256": "3fc3e79539f06f67360a810e60eb5c513db5febc16f7bc71e5d9e8ce39e3d775",
+          "bytes": 18214224
+        },
+        "lib/arm64-v8a/libonnxruntime4j_jni.so": {
+          "sha256": "adcaf5e11ff65ad7b54725b2869118568b14ce2f3596d1b6f082ed0c774f2539",
+          "bytes": 75720
+        },
+        "lib/arm64-v8a/libplayer.so": {
+          "sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+          "bytes": 430968
+        },
+        "lib/arm64-v8a/libswresample.so": {
+          "sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+          "bytes": 101328
+        },
+        "lib/arm64-v8a/libswscale.so": {
+          "sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+          "bytes": 1256360
+        },
+        "lib/arm64-v8a/libtensorflowlite_jni.so": {
+          "sha256": "3ba28ce98b0e6ab7e417b9cc8d9ad0e7e1616ef86dd83cf1ea16ef109a029fa4",
+          "bytes": 4475248
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/arm64-v8a/libavcodec.so",
+          "publisher_sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+          "apk_sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavdevice.so",
+          "publisher_sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+          "apk_sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavfilter.so",
+          "publisher_sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+          "apk_sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavformat.so",
+          "publisher_sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+          "apk_sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libavutil.so",
+          "publisher_sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+          "apk_sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libc++_shared.so",
+          "publisher_sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+          "apk_sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libmpv.so",
+          "publisher_sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+          "apk_sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libplayer.so",
+          "publisher_sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+          "apk_sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libswresample.so",
+          "publisher_sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+          "apk_sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/arm64-v8a/libswscale.so",
+          "publisher_sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+          "apk_sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "apk": "tv/tv-libre-armeabi-v7a-debug.apk",
+      "sha256": "0433cdb7b28b71d75f084b5b53e3b747d7cbfce2a563fc07a37baf0d99891c6f",
+      "abi": "armeabi-v7a",
+      "native": {
+        "lib/armeabi-v7a/libandroidx.graphics.path.so": {
+          "sha256": "fb5c883968299dda07f2c8552f506aa69a7fff988f8f56285744e08797c4f7cc",
+          "bytes": 7224
+        },
+        "lib/armeabi-v7a/libavcodec.so": {
+          "sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+          "bytes": 11686012
+        },
+        "lib/armeabi-v7a/libavdevice.so": {
+          "sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+          "bytes": 7100
+        },
+        "lib/armeabi-v7a/libavfilter.so": {
+          "sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+          "bytes": 124588
+        },
+        "lib/armeabi-v7a/libavformat.so": {
+          "sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+          "bytes": 2807380
+        },
+        "lib/armeabi-v7a/libavutil.so": {
+          "sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+          "bytes": 656960
+        },
+        "lib/armeabi-v7a/libc++_shared.so": {
+          "sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+          "bytes": 994772
+        },
+        "lib/armeabi-v7a/liberkvision_archive_fd.so": {
+          "sha256": "e3b7d3d3fcc41abc6e079546d36eb2bf941c12ee64cd4781ec20e496fbd3e3f2",
+          "bytes": 2868
+        },
+        "lib/armeabi-v7a/libffmpegJNI.so": {
+          "sha256": "96cad106422545e36ac26433d5152550ac943be2527786861ab2cc7845bb9d60",
+          "bytes": 1360588
+        },
+        "lib/armeabi-v7a/libmpv.so": {
+          "sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+          "bytes": 7876172
+        },
+        "lib/armeabi-v7a/libonnxruntime.so": {
+          "sha256": "26063210fc482f530355a04b2bc06b43aad1c9d369dab070ab4915e98f5b29d1",
+          "bytes": 13242304
+        },
+        "lib/armeabi-v7a/libonnxruntime4j_jni.so": {
+          "sha256": "87ac5bcb384082f83323399d158f099808db2c4b57f4be12185a2b966b6a9c3a",
+          "bytes": 50024
+        },
+        "lib/armeabi-v7a/libplayer.so": {
+          "sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+          "bytes": 320792
+        },
+        "lib/armeabi-v7a/libswresample.so": {
+          "sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+          "bytes": 95208
+        },
+        "lib/armeabi-v7a/libswscale.so": {
+          "sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+          "bytes": 870444
+        },
+        "lib/armeabi-v7a/libtensorflowlite_jni.so": {
+          "sha256": "5c3280cba72ed9563cfa47c39b79670bc8f4c2ed26ff545874b33dba805d8e4b",
+          "bytes": 2641752
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/armeabi-v7a/libavcodec.so",
+          "publisher_sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+          "apk_sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavdevice.so",
+          "publisher_sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+          "apk_sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavfilter.so",
+          "publisher_sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+          "apk_sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavformat.so",
+          "publisher_sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+          "apk_sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libavutil.so",
+          "publisher_sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+          "apk_sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libc++_shared.so",
+          "publisher_sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+          "apk_sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libmpv.so",
+          "publisher_sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+          "apk_sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libplayer.so",
+          "publisher_sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+          "apk_sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libswresample.so",
+          "publisher_sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+          "apk_sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/armeabi-v7a/libswscale.so",
+          "publisher_sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+          "apk_sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "apk": "tv/tv-libre-x86-debug.apk",
+      "sha256": "6d299613fa0f9baee23565e9b953ba12ad10db74beae596ba3105e2c2a0ed332",
+      "abi": "x86",
+      "native": {
+        "lib/x86/libandroidx.graphics.path.so": {
+          "sha256": "eec49b40872d5cde5f5156c22c94eee46beaa2d03f603eafc7700c1e7ab7070c",
+          "bytes": 8312
+        },
+        "lib/x86/libavcodec.so": {
+          "sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+          "bytes": 14709340
+        },
+        "lib/x86/libavdevice.so": {
+          "sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+          "bytes": 8396
+        },
+        "lib/x86/libavfilter.so": {
+          "sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+          "bytes": 159500
+        },
+        "lib/x86/libavformat.so": {
+          "sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+          "bytes": 3381572
+        },
+        "lib/x86/libavutil.so": {
+          "sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+          "bytes": 782780
+        },
+        "lib/x86/libc++_shared.so": {
+          "sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+          "bytes": 1321224
+        },
+        "lib/x86/liberkvision_archive_fd.so": {
+          "sha256": "fdca1951d0adaf32f127d21130651f379bb5ae09f5f74ae00cfc4a0804a2e4d1",
+          "bytes": 3188
+        },
+        "lib/x86/libffmpegJNI.so": {
+          "sha256": "5b5d3a7a7178590191ba972d8f98cf255cd8a0f88a62284ad2002805a6d7b480",
+          "bytes": 1468228
+        },
+        "lib/x86/libmpv.so": {
+          "sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+          "bytes": 8596240
+        },
+        "lib/x86/libonnxruntime.so": {
+          "sha256": "07b1d0bb923b3a49f32033cb988df2427fc342b12d826a8af989188ddbe0177a",
+          "bytes": 21520624
+        },
+        "lib/x86/libonnxruntime4j_jni.so": {
+          "sha256": "67e89c2dbb3d15c9d71d531f30aafa397eada2819f38ad44634ff7a4c5865670",
+          "bytes": 69376
+        },
+        "lib/x86/libplayer.so": {
+          "sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+          "bytes": 474860
+        },
+        "lib/x86/libswresample.so": {
+          "sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+          "bytes": 123744
+        },
+        "lib/x86/libswscale.so": {
+          "sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+          "bytes": 1475976
+        },
+        "lib/x86/libtensorflowlite_jni.so": {
+          "sha256": "bdfc454c524d755628c95526c2d5d234f45a6c9d17e48c93970719370ce09397",
+          "bytes": 6589052
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/x86/libavcodec.so",
+          "publisher_sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+          "apk_sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavdevice.so",
+          "publisher_sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+          "apk_sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavfilter.so",
+          "publisher_sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+          "apk_sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavformat.so",
+          "publisher_sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+          "apk_sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libavutil.so",
+          "publisher_sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+          "apk_sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libc++_shared.so",
+          "publisher_sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+          "apk_sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libmpv.so",
+          "publisher_sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+          "apk_sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libplayer.so",
+          "publisher_sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+          "apk_sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libswresample.so",
+          "publisher_sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+          "apk_sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86/libswscale.so",
+          "publisher_sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+          "apk_sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "apk": "tv/tv-libre-x86_64-debug.apk",
+      "sha256": "19b3d2a3af9514f7345d28040cca5965912fea25d937ad3402ad84e208875768",
+      "abi": "x86_64",
+      "native": {
+        "lib/x86_64/libandroidx.graphics.path.so": {
+          "sha256": "c48fe70862aae15ba6fdb173d31a0285b3ae7ae2588f5d724f8d502a2208364c",
+          "bytes": 10104
+        },
+        "lib/x86_64/libavcodec.so": {
+          "sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+          "bytes": 16342408
+        },
+        "lib/x86_64/libavdevice.so": {
+          "sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+          "bytes": 9232
+        },
+        "lib/x86_64/libavfilter.so": {
+          "sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+          "bytes": 156048
+        },
+        "lib/x86_64/libavformat.so": {
+          "sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+          "bytes": 3130792
+        },
+        "lib/x86_64/libavutil.so": {
+          "sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+          "bytes": 891184
+        },
+        "lib/x86_64/libc++_shared.so": {
+          "sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+          "bytes": 1390752
+        },
+        "lib/x86_64/liberkvision_archive_fd.so": {
+          "sha256": "11c5e3868d0ef8ed77428d0ba374dac628607b1c6014a09bcfb87cd4d4c37f95",
+          "bytes": 4184
+        },
+        "lib/x86_64/liberkvision_sentencepiece_test.so": {
+          "sha256": "86ef1bebe3be50e8bdd6b4e01e29c65273dca79dd43b9f757891981db3a36a9e",
+          "bytes": 1925944
+        },
+        "lib/x86_64/libffmpegJNI.so": {
+          "sha256": "526bb5a3c88085c9044710d1b82411c4a86b44bc2b9a4c6fcc08fa1656d05d87",
+          "bytes": 1554928
+        },
+        "lib/x86_64/libmpv.so": {
+          "sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+          "bytes": 8897440
+        },
+        "lib/x86_64/libonnxruntime.so": {
+          "sha256": "0b1ac3c6a754b367d08c7199902b8036fb0a00ee802b18ac54b2fc9706537940",
+          "bytes": 21880016
+        },
+        "lib/x86_64/libonnxruntime4j_jni.so": {
+          "sha256": "996ce54e7adf8f7835ed953174f7b5cda0c804b434e5748f9ef7b2fb79335607",
+          "bytes": 73432
+        },
+        "lib/x86_64/libplayer.so": {
+          "sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+          "bytes": 460664
+        },
+        "lib/x86_64/libswresample.so": {
+          "sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+          "bytes": 143576
+        },
+        "lib/x86_64/libswscale.so": {
+          "sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+          "bytes": 1749864
+        },
+        "lib/x86_64/libtensorflowlite_jni.so": {
+          "sha256": "f0b4f69dd1ec93e289a2a47cbf8623ff9403c1c71e72616b12fc25ba2d284a88",
+          "bytes": 6272840
+        }
+      },
+      "libmpv_comparison": [
+        {
+          "path": "lib/x86_64/libavcodec.so",
+          "publisher_sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+          "apk_sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavdevice.so",
+          "publisher_sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+          "apk_sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavfilter.so",
+          "publisher_sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+          "apk_sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavformat.so",
+          "publisher_sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+          "apk_sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libavutil.so",
+          "publisher_sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+          "apk_sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libc++_shared.so",
+          "publisher_sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+          "apk_sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libmpv.so",
+          "publisher_sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+          "apk_sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libplayer.so",
+          "publisher_sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+          "apk_sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libswresample.so",
+          "publisher_sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+          "apk_sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+          "status": "EXACT_PUBLISHER_BYTES"
+        },
+        {
+          "path": "lib/x86_64/libswscale.so",
+          "publisher_sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+          "apk_sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+          "status": "EXACT_PUBLISHER_BYTES"
+        }
+      ],
+      "notice_path_candidates": [
+        {
+          "path": "META-INF/NOTICE.md",
+          "bytes": 1074,
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540"
+        },
+        {
+          "path": "META-INF/androidx/annotation/annotation/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/collection/collection/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/constraintlayout/constraintlayout-core/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/hilt/hilt-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/paging/paging-common-ktx/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room/room-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "META-INF/androidx/room3/room3-common/LICENSE.txt",
+          "bytes": 10175,
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0"
+        },
+        {
+          "path": "assets/erkvision/silero-LICENSE",
+          "bytes": 1075,
+          "sha256": "2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b"
+        },
+        {
+          "path": "assets/erkvision/translation/sentencepiece-LICENSE",
+          "bytes": 11358,
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    }
+  ],
+  "limits": "Exact historical debug APK inventory only. Hash differences are review leads, not vulnerabilities. Name-based notice candidates are not complete notice content or license acceptance. No install, build or publication.",
+  "run": 51905508121,
+  "job": 160478558473,
+  "commit": "911e5a1ca2be975987e543cea83ecb996a40b543",
+  "artifact": {
+    "id": 17895935342,
+    "bytes": 8163,
+    "sha256": "2ed91a703a0d6c2d2e78acd4afec94043b1442a7c29625f2b5a5a24bb2817755",
+    "expires": "2027-01-02T05:52:49Z"
+  },
+  "native_occurrences": 132,
+  "notice_candidates_occurrences": 104,
+  "other_native_basenames": [
+    "libandroidx.graphics.path.so",
+    "liberkvision_archive_fd.so",
+    "liberkvision_sentencepiece_test.so",
+    "libffmpegJNI.so",
+    "libonnxruntime.so",
+    "libonnxruntime4j_jni.so",
+    "libtensorflowlite_jni.so"
+  ],
+  "evidence_basis": "Actual successful CI log receipt and artifact metadata; new receipt ZIP not separately downloaded. Historical package archive SHA256 and eight individual APK digests verified in CI."
+}
