@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "security_admission": "OPEN",
+  "commit": "f2fee284c24bdb9b0369020f67b3c8c497a8db4b",
+  "run": 51951422340,
+  "job": 160623950498,
+  "artifact": {
+    "id": 17913566199,
+    "bytes": 3307,
+    "sha256": "b03d4ccc8d6364115861ef22411206bf80fc25d0cda0cc766540c8bf92543d44",
+    "expires": "2027-01-02T13:01:54Z"
+  },
+  "prior_xml_code_receipt_blob": "bd64ee6089629daa1bcb9ce3031cccc43c167462",
+  "initial_run": {
+    "commit": "9960cfcbc722dae222b8f5206744abd6245dab80",
+    "run": 51951279956,
+    "job": 160623528360,
+    "artifact": {
+      "id": 17912628426,
+      "bytes": 3180,
+      "sha256": "21cac068394b3b8b16b4ebbfee4b61705219a1abc2cfc2fe271f9ab38fced97d"
+    },
+    "near_direct_branches": {
+      "x86": 57585,
+      "x86_64": 52317
+    },
+    "exact_entry_branches": 0,
+    "decoder_cases": 7
+  },
+  "reproduced_prior": {
+    "native_identities": 40,
+    "byte_comparisons": 32,
+    "fontconfig_call_targets": 3
+  },
+  "hidden_feature_direct_branch_inventory": [
+    {
+      "abi": "x86",
+      "library": "libavformat.so",
+      "matched_address": "0x265050",
+      "matched_bytes": 28,
+      "decoded_direct_branches": {
+        "call": 38984,
+        "jump": 18601,
+        "conditional": 54092
+      },
+      "verified_file_backed_branches": 111677,
+      "exact_entry_branches": []
+    },
+    {
+      "abi": "x86_64",
+      "library": "libavformat.so",
+      "matched_address": "0x218630",
+      "matched_bytes": 24,
+      "decoded_direct_branches": {
+        "call": 33860,
+        "jump": 18457,
+        "conditional": 55115
+      },
+      "verified_file_backed_branches": 107432,
+      "exact_entry_branches": []
+    }
+  ],
+  "branch_decoder_self_tests": 16,
+  "limits": "Unprefixed relative direct calls, jumps, conditional branches and loop branches from linear objdump disassembly in x86 and x86_64 only; every recognized instruction is checked against its unique executable file extent. No ARM, indirect or prefixed branches, caller function identity, execution or reachability proof.",
+  "evidence_basis": "Successful workflow logs parsed; both ZIP archive digests from Actions metadata; archives not independently downloaded. Zero enumerated exact entry targets is not proof of absence of execution or of the affected XML code paths."
+}
