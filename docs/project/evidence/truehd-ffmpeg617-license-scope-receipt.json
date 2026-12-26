@@ -1,0 +1,206 @@
+{
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "license_admission": "OPEN",
+  "distribution_admission": "OPEN",
+  "security_admission": "OPEN",
+  "license_files": [
+    {
+      "source": "publisher",
+      "path": "LICENSE",
+      "git_blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "source": "media",
+      "path": "LICENSE",
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "source": "ffmpeg",
+      "path": "COPYING.GPLv2",
+      "git_blob": "d159169d1050894d3ea3b98e1c965c4058208fe1",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    {
+      "source": "ffmpeg",
+      "path": "COPYING.GPLv3",
+      "git_blob": "94a9ed024d3859793618152ea559a168bbcbb5e2",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "source": "ffmpeg",
+      "path": "COPYING.LGPLv2.1",
+      "git_blob": "40924c2a6da76a2b0c639f6fe7ef0b2d095a6adb",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "source": "ffmpeg",
+      "path": "COPYING.LGPLv3",
+      "git_blob": "65c5ca88a67c30becee01c5a8816d964b03862f9",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+    },
+    {
+      "source": "ffmpeg",
+      "path": "LICENSE.md",
+      "git_blob": "613070e1b631a919a74c862f2a75a0f249a631ff",
+      "sha256": "cb48bf09a11f5fb576cddb0431c8f5ed0a60157a9ec942adffc13907cbe083f2"
+    }
+  ],
+  "configure": [
+    {
+      "license_label": "License: LGPL version 2.1 or later",
+      "configured_libraries": [
+        "avcodec",
+        "avutil",
+        "swresample"
+      ],
+      "external_configure": [
+        "zlib"
+      ],
+      "hw_configure": [
+        "cuda_llvm"
+      ]
+    },
+    {
+      "license_label": "License: LGPL version 2.1 or later",
+      "configured_libraries": [
+        "avcodec",
+        "avutil",
+        "swresample"
+      ],
+      "external_configure": [
+        "zlib"
+      ],
+      "hw_configure": [
+        "cuda_llvm"
+      ]
+    },
+    {
+      "license_label": "License: LGPL version 2.1 or later",
+      "configured_libraries": [
+        "avcodec",
+        "avutil",
+        "swresample"
+      ],
+      "external_configure": [
+        "zlib"
+      ],
+      "hw_configure": [
+        "cuda_llvm"
+      ]
+    },
+    {
+      "license_label": "License: LGPL version 2.1 or later",
+      "configured_libraries": [
+        "avcodec",
+        "avutil",
+        "swresample"
+      ],
+      "external_configure": [
+        "zlib"
+      ],
+      "hw_configure": [
+        "cuda_llvm"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "abi": "armeabi-v7a",
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so"
+      ],
+      "link_inputs": 4,
+      "zlib_dynamic": false,
+      "cuda_dynamic": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so"
+      ],
+      "link_inputs": 4,
+      "zlib_dynamic": false,
+      "cuda_dynamic": false
+    },
+    {
+      "abi": "x86",
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so"
+      ],
+      "link_inputs": 4,
+      "zlib_dynamic": false,
+      "cuda_dynamic": false
+    },
+    {
+      "abi": "x86_64",
+      "needed": [
+        "libandroid.so",
+        "libc.so",
+        "libdl.so",
+        "liblog.so",
+        "libm.so"
+      ],
+      "link_inputs": 4,
+      "zlib_dynamic": false,
+      "cuda_dynamic": false
+    }
+  ],
+  "stock_aar_notice_entries": [],
+  "negative_checks": 6,
+  "limits": "Named source license texts, historical configure, static link recipe and actual ELF NEEDED only. No assertion all file-level notices collected, no static reachability inference for detected zlib/cuda_llvm, no final work license choice, patent or legal approval.",
+  "run": 51903520164,
+  "job": 160472257416,
+  "commit": "ff513a29db86bd7cd9b5a068f54f3bd39bc90b31",
+  "manifest_blob": "239eded655312ea47ff914ce88724211d6775719",
+  "artifact": {
+    "id": 17894975354,
+    "bytes": 1296,
+    "sha256": "e28fd507ad92d3214e5fbc655366c362e49c7dc6a7ac35f940d5e6e94f1b29ec",
+    "expires": "2027-01-02T05:33:28Z"
+  },
+  "retained_license_files": [
+    {
+      "path": "docs/project/evidence/ffmpeg617-licenses/publisher/LICENSE",
+      "blob": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+    },
+    {
+      "path": "docs/project/evidence/ffmpeg617-licenses/media/LICENSE",
+      "blob": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    },
+    {
+      "path": "docs/project/evidence/ffmpeg617-licenses/ffmpeg/COPYING.GPLv2",
+      "blob": "d159169d1050894d3ea3b98e1c965c4058208fe1"
+    },
+    {
+      "path": "docs/project/evidence/ffmpeg617-licenses/ffmpeg/COPYING.GPLv3",
+      "blob": "94a9ed024d3859793618152ea559a168bbcbb5e2"
+    },
+    {
+      "path": "docs/project/evidence/ffmpeg617-licenses/ffmpeg/COPYING.LGPLv2.1",
+      "blob": "40924c2a6da76a2b0c639f6fe7ef0b2d095a6adb"
+    },
+    {
+      "path": "docs/project/evidence/ffmpeg617-licenses/ffmpeg/COPYING.LGPLv3",
+      "blob": "65c5ca88a67c30becee01c5a8816d964b03862f9"
+    },
+    {
+      "path": "docs/project/evidence/ffmpeg617-licenses/ffmpeg/LICENSE.md",
+      "blob": "613070e1b631a919a74c862f2a75a0f249a631ff"
+    }
+  ],
+  "evidence_basis": "Actual successful job log receipt and artifact metadata; output ZIP not separately downloaded. Exact upstream license texts independently copied with Git blob equality."
+}
