@@ -22,9 +22,17 @@ jobs:
           python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-runtime-notices.py
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;26.1.10909125'
           base='https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1'
-          for ext in pom module aar; do
+          for ext in pom aar; do
+            echo "Acquire required $ext"
             curl --fail --silent --show-error --retry 2 --max-time 90 --proto '=https' "$base.$ext" -o "$RUNNER_TEMP/stock.$ext"
           done
+          status="$(curl --silent --show-error --retry 2 --max-time 90 --proto '=https' -w '%{http_code}' "$base.module" -o "$RUNNER_TEMP/stock.module")"
+          echo "Gradle module HTTP $status"
+          case "$status" in
+            200) ;;
+            404) rm "$RUNNER_TEMP/stock.module"; printf '404\n' > "$RUNNER_TEMP/stock.http-status" ;;
+            *) exit 1 ;;
+          esac
       - name: Inspect exact compiler driver without invoking linker or network
         run: |
           set -euo pipefail

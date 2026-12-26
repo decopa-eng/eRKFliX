@@ -34,10 +34,17 @@ def main(ndk,pom,module,aar,out):
     base=ndk/"toolchains/llvm/prebuilt/linux-x86_64"
     require({n:digest(base/"bin"/n) for n in m["tool_hashes"]}==m["tool_hashes"],"exact historical driver/linker/strip")
     publisher=parse_pom(pom.read_bytes())
-    mod=json.loads(module.read_text())
-    require((mod["component"]["group"],mod["component"]["module"],mod["component"]["version"])==("org.jellyfin.media3","media3-ffmpeg-decoder","1.9.0+1"),"module coordinates")
-    file_records=[f for v in mod["variants"] for f in v.get("files",[]) if f["name"].endswith(".aar")]
-    require(file_records and all(f.get("sha256")==AAR_SHA and f["size"]==aar.stat().st_size for f in file_records),"module AAR identity")
+    module_status="NOT_PUBLISHED_HTTP_404"
+    module_sha=None
+    if module.is_file():
+        mod=json.loads(module.read_text())
+        require((mod["component"]["group"],mod["component"]["module"],mod["component"]["version"])==("org.jellyfin.media3","media3-ffmpeg-decoder","1.9.0+1"),"module coordinates")
+        file_records=[f for v in mod["variants"] for f in v.get("files",[]) if f["name"].endswith(".aar")]
+        require(file_records and all(f.get("sha256")==AAR_SHA and f["size"]==aar.stat().st_size for f in file_records),"module AAR identity")
+        module_sha=digest(module)
+        module_status="VERIFIED"
+    else:
+        require(module.with_suffix(".http-status").read_text().strip()=="404","missing module without HTTP 404 evidence")
     notices=[]
     for p in sorted({*ndk.glob("NOTICE*"),*base.glob("NOTICE*"),*ndk.glob("LICENSE*"),*base.glob("LICENSE*")}):
         if p.is_file():
@@ -83,11 +90,11 @@ def main(ndk,pom,module,aar,out):
         except ValueError:continue
         raise RuntimeError("bad POM accepted")
     rec=dict(schema=1,license_admission="OPEN",distribution_admission="OPEN",security_admission="OPEN",
-        pom_sha256=digest(pom),module_sha256=digest(module),publisher=publisher,aar_sha256=AAR_SHA,ndk_revision=ndk.name,
+        pom_sha256=digest(pom),module_sha256=module_sha,module_status=module_status,publisher=publisher,aar_sha256=AAR_SHA,ndk_revision=ndk.name,
         tool_hashes=m["tool_hashes"],notices=notices,rows=rows,negative_checks=2,
         limits="Current exact driver -### dry run of retained command with placeholder input paths, not a new link or archive-member extraction proof. Historical symbol hints are not complete provenance. Notice inventory not final combined-product coverage; publisher POM declaration not final license election.")
     out.mkdir(parents=True,exist_ok=True)
     (out/"runtime-notice.json").write_text(json.dumps(rec,indent=2)+"\n")
     print("RUNTIME_RECEIPT "+json.dumps(rec,separators=(",",":")),flush=True)
-    print("PASS publisher POM/module, four driver inventories and two negative checks; admission OPEN",flush=True)
+    print("PASS publisher POM, module availability, four driver inventories and two negative checks; admission OPEN",flush=True)
 if __name__=="__main__":main(*[Path(s).resolve() for s in sys.argv[1:]])
