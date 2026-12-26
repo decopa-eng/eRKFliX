@@ -1,0 +1,51 @@
+name: Recover exact remaining FFmpeg advisory descriptions
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-advisory-remaining.yml','ci/recover-truehd-ffmpeg617-advisory-remaining.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  remaining:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Bind exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/recover-truehd-ffmpeg617-advisory-remaining.py
+      - name: Bind prior successful triage and download exact archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          gh api repos/decopa-eng/eRKVision/actions/runs/51898554024 > evidence/source-run.json
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17892906692 > evidence/source-artifact.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path("evidence/source-run.json").read_text())
+          a=json.loads(Path("evidence/source-artifact.json").read_text())
+          assert r["id"]==51898554024 and r["head_sha"]=="4ec42192aa4a5f41c4c3923de152015583861f8e" and r["conclusion"]=="success"
+          assert a["id"]==17892906692 and not a["expired"] and a["size_in_bytes"]==49360 and a["digest"]=="sha256:5994903682c94848484d66276beb4a6ea9619b6dda4a46c9174eeadd6d65bbe4"
+          assert a["workflow_run"]["id"]==r["id"] and a["workflow_run"]["head_sha"]==r["head_sha"]
+          PY
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17892906692/zip > "$RUNNER_TEMP/triage.zip"
+      - name: Recover remaining original records
+        run: python3 harness/ci/recover-truehd-ffmpeg617-advisory-remaining.py "$RUNNER_TEMP/triage.zip" evidence/remaining.json
+      - name: Preserve verified remaining record evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-advisory-remaining-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
