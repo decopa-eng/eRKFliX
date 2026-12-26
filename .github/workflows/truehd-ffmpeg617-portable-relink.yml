@@ -2,7 +2,7 @@ name: Hardened FFmpeg portable relink material qualification
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/truehd-ffmpeg617-portable-relink.yml','ci/qualify-truehd-ffmpeg617-portable-relink.py']
+    paths: ['ci/qualify-truehd-ffmpeg617-portable-relink.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -90,6 +90,13 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: truehd-ffmpeg617-portable-relink-evidence
-          path: evidence/
+          path: |
+            evidence/*.json
+            evidence/*.sha256
+            evidence/*.members
+            evidence/*.nm
+            evidence/*.txt
+            evidence/truehd-candidate.patch
+            evidence/truehd-jni-boundary.patch
           retention-days: 7
           if-no-files-found: error
