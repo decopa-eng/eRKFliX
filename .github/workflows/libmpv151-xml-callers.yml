@@ -1,0 +1,86 @@
+name: libmpv XML caller and demuxer provider scope
+on:
+  push:
+    branches: [main]
+    paths: ['ci/review-libmpv151-xml-callers.py','ci/libmpv151-demuxer-probe.c','.github/workflows/libmpv151-xml-callers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scope:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Bind exact harness and public publisher assets
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/review-libmpv151-xml-callers.py
+          base=https://github.com/midasvo/libmpv-android/releases/download/v1.5.1
+          for f in libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "$base/$f" -o "$f"
+          done
+      - name: Verify caller source and binary provider leads
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/review-libmpv151-xml-callers.py libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar libs evidence
+      - name: Build only standalone diagnostic probe
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358'
+          "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android23-clang" -Wall -Wextra -Werror -O2 harness/ci/libmpv151-demuxer-probe.c -ldl -o libs/x86_64/demuxer-probe
+          (cd libs/x86_64 && sha256sum *.so demuxer-probe) > evidence/probe-inputs.sha256
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh 'system-images;android-35;google_apis;x86_64' erkvision-libmpv-demuxers
+      - name: Verify device bytes and actual registry and providers
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          adb shell mkdir -p /data/local/tmp/erkvision-demuxers
+          adb push libs/x86_64/. /data/local/tmp/erkvision-demuxers/
+          adb shell 'cd /data/local/tmp/erkvision-demuxers && sha256sum *.so demuxer-probe' | tr -d '\r' > evidence/device-inputs.sha256
+          diff -u evidence/probe-inputs.sha256 evidence/device-inputs.sha256
+          adb shell 'cd /data/local/tmp/erkvision-demuxers && chmod 700 demuxer-probe && LD_LIBRARY_PATH=. ./demuxer-probe' | tr -d '\r' | tee evidence/demuxers.txt
+          python3 - <<'PY'
+          import json,re
+          from pathlib import Path
+          p=Path("evidence");s=(p/"demuxers.txt").read_text()
+          registered=re.findall(r"(?m)^DEMUXER (\S+)$",s)
+          lookups=re.findall(r"(?m)^DEMUX_LOOKUP (\w+) (PRESENT|ABSENT)$",s)
+          aliases={a for names in registered for a in names.split(",")}
+          assert registered and len(registered)==len(set(registered))
+          assert len(lookups)==4 and set(dict(lookups))=={"dash","imf","matroska","mov"}
+          assert all((n in aliases)==(state=="PRESENT") for n,state in lookups)
+          assert dict(lookups)["matroska"]==dict(lookups)["mov"]=="PRESENT"
+          providers=re.findall(r"(?m)^PROVIDER (mpv|avformat) (\w+) (\S+)$",s)
+          relations=re.findall(r"(?m)^PROVIDER_RELATION (\w+) (SAME_ADDRESS|DIFFERENT_ADDRESS|NOT_BOTH_EXPORTED)$",s)
+          assert len(providers)==10 and len({(h,n) for h,n,_ in providers})==10 and len(relations)==5
+          assert f"PASS demuxer registry {len(registered)} entries and provider queries" in s
+          config=re.findall(r"(?m)^FORMAT_CONFIG_LIBXML2 (EXPLICIT|NOT_EXPLICIT)$",s)
+          assert len(config)==1
+          r=dict(abi="x86_64",api=35,registered=registered,lookups=dict(lookups),providers=providers,relations=dict(relations),format_config_libxml2=config[0],security_admission="OPEN",limits="Registry and dynamic lookup provider scope; cannot rule out hidden XML copies or internal calls. No media or hostile XML parsed.")
+          (p/"demuxer-runtime.json").write_text(json.dumps(r,indent=2)+"\n")
+          print("DEMUXER_RUNTIME "+json.dumps(r,separators=(",",":")))
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 25 adb logcat -d -b crash > evidence/crash.txt 2>&1 || true
+          adb emu kill || true
+      - name: Preserve text evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv151-xml-callers
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
