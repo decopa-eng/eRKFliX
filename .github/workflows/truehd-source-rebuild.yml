@@ -1,0 +1,86 @@
+name: Exact native source archive rebuild and relink
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-source-rebuild.yml','ci/rebuild-truehd-source-archive.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archive-rebuild:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Fetch exact reviewed rebuild harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n harness/ci/rebuild-truehd-source-archive.sh
+      - name: Bind and extract exact source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17881811978 > evidence/source-artifact.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          j=json.loads(Path("evidence/source-artifact.json").read_text())
+          assert j["id"]==17881811978 and j["name"]=="truehd-native-source-material" and not j["expired"]
+          assert j["size_in_bytes"]==468373371 and j["digest"]=="sha256:657f7cbe77c23aede37b0a8cead144253cdfd5697f98de14d161da6410cf349f"
+          assert j["workflow_run"]["id"]==51871326043 and j["workflow_run"]["head_sha"]=="3ea401ea5abe4b8cd13fe77dc5356a69bb3b044d"
+          PY
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17881811978/zip > "$RUNNER_TEMP/truehd-source.zip"
+          echo "657f7cbe77c23aede37b0a8cead144253cdfd5697f98de14d161da6410cf349f  $RUNNER_TEMP/truehd-source.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import hashlib,json,os,shutil,tarfile,zipfile
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(root/"truehd-source.zip") as z:
+              assert set(z.namelist())=={"source-material.json","truehd-native-source-material.tar.gz"} and len(z.namelist())==2
+              meta=json.loads(z.read("source-material.json"))
+              assert meta["verified_archive_members"]==14529
+              assert meta["archive_sha256"]=="0c97e7434b3f92d2bb85f3d6fc71c1da80175545c3f36b1424eff4519cf44853"
+              with z.open("truehd-native-source-material.tar.gz") as src, (root/"truehd-source.tar.gz").open("wb") as dst:
+                  shutil.copyfileobj(src,dst)
+          with (root/"truehd-source.tar.gz").open("rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()==meta["archive_sha256"]
+          dest=root/"truehd-source-extracted"
+          dest.mkdir()
+          with tarfile.open(root/"truehd-source.tar.gz","r:gz") as t:
+              members=t.getmembers()
+              assert len(members)==14529 and len({m.name for m in members})==14529
+              t.extractall(dest,filter="data")
+          (Path("evidence")/"source-material.json").write_text(json.dumps(meta,indent=2)+"\n")
+          print("PASS independently downloaded exact source artifact and extracted verified archive")
+          PY
+          rm "$RUNNER_TEMP/truehd-source.zip" "$RUNNER_TEMP/truehd-source.tar.gz"
+      - name: Provision exact toolchain and stock comparison input
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;26.1.10909125' 'cmake;3.22.1'
+          curl --fail --silent --show-error --retry 3 --proto '=https' 'https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.aar' -o "$RUNNER_TEMP/truehd-stock.aar"
+          echo "dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181  $RUNNER_TEMP/truehd-stock.aar" | sha256sum -c -
+      - name: Rebuild and relink from staged sources without network
+        run: |
+          set -euo pipefail
+          # Separate network namespace after acquisition; execute build as runner, not root.
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
+            env PATH="$PATH" HOME="$HOME" CI=true RUNNER_OS=Linux RUNNER_ARCH=X64 \
+            ANDROID_HOME="$ANDROID_HOME" RUNNER_TEMP="$RUNNER_TEMP" \
+            bash -c 'set -euo pipefail; test -z "$(ip route show)"; bash harness/ci/rebuild-truehd-source-archive.sh'
+          test -s evidence/archive-rebuild.json
+      - name: Preserve build and relink evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-source-rebuild-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
