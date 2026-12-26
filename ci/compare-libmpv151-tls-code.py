@@ -174,7 +174,20 @@ def relocation_semantics(obj,symbol,f,abi,hit,records):
                 require(ref_data==actual_data,"constant bytes mismatch")
                 row.update(status="CONSTANT_BYTES_MATCH",reference_symbol=name,reference_section=ref_sec,published_section=actual_sec,target=hex(actual_target),width=width,constant_sha256=sha(ref_data))
             else:raise ValueError("unhandled relocation "+kind)
-        except ValueError as exc:row["reason"]=str(exc)
+        except ValueError as exc:
+            row["reason"]=str(exc)
+            if kind=="R_386_GOTOFF" and got is not None and "GOTOFF without established" in str(exc):
+                # Conditional constant check, explicitly not a proof of register reaching definition.
+                try:
+                    width=memory_width(ri["text"])
+                    ref_data,ref_sec,flags=read_section_bytes(obj,section,value+old,width)
+                    require("A" in flags and "W" not in flags and "X" not in flags,"reference constant flags")
+                    raw,sec=read_constant(f,got+new,width)
+                    require(raw==ref_data,"conditional constant bytes mismatch")
+                    row.update(conditional_got_constant_match=True,conditional_target=hex(got+new),width=width,constant_sha256=sha(raw))
+                except ValueError as err:row["conditional_reason"]=str(err)
+                # Preserve the complete bounded instruction sequence, relative to the candidate start.
+                row["register_trace"]=[dict(offset=x["address"]-target,instruction=x["text"]) for x in actual_ins]
         results.append(row)
     return results
 def extract(source,root):
