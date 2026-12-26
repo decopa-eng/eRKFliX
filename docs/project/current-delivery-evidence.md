@@ -569,3 +569,7 @@ F-014 six selected CVEs recorded with exact candidate and actual configure bindi
 ## Revision 220 — native linked-scope evidence gate
 
 F-014 [51882803008](https://github.com/decopa-eng/eRKVision/actions/runs/51882803008) active, reviewed harness syntax passed. Separate exact archive build captures three archive member inventories and pre-strip defined symbols per ABI, requires four prior native output and sixteen input hashes, positive decoder/parser presence and selected disabled object/symbol absence, 24 negative tests. No new results inferred; security admission OPEN, no product or package change.
+
+## Revision 221 — selected linked scope accepted; isolated JNI hardening gate
+
+F-014 [51882803008](https://github.com/decopa-eng/eRKVision/actions/runs/51882803008) SUCCESS all four exact output and sixteen input hashes, 9645 defined symbol occurrences, selected object/symbol exclusion and 24 negative checks. Evidence 17886383375 independently SHA256 verified and all sixteen internal inventory digests checked. Separate isolated JNI boundary patch [38fb189d](https://github.com/decopa-eng/eRKVision/commit/38fb189d786cd99a7b4cae4d7c7787b60ae28e56) addresses capacity/padding/sample-size/growth source findings; [51883442304](https://github.com/decopa-eng/eRKVision/actions/runs/51883442304) active with eight boundary and twenty retained runtime phases targeted. No new native runtime or security acceptance, no package/class change.
