@@ -1,0 +1,581 @@
+{
+  "schema": 1,
+  "run": 51908399653,
+  "job": 160487772417,
+  "commit": "e111f73a118fb90417d0c3c46efce2aff03f6bfe",
+  "artifact": {
+    "id": 17896368332,
+    "bytes": 9713,
+    "sha256": "3d2e527b6b1a59804eeed27bf61a8cee6b7fb87b85202ba41817174c69897836",
+    "expires": "2027-01-02T06:22:13Z"
+  },
+  "source_scope": {
+    "security_admission": "OPEN",
+    "rows": [
+      {
+        "id": "CVE-2026-137067",
+        "description": "GNOME libxml2 2.9.10 through 2.15.4 contains a use-after-free vulnerability in xmlValidatePopElement because xmlCtxtReset frees the DTD without popping stale validation states. Attackers supplying an XML document ending inside an element to an application reusing a DTD-validating xmlTextReader can trigger heap reads, causing crashes and limited heap disclosure via error messages.",
+        "references": [
+          "https://gitlab.gnome.org",
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/137xxx/CVE-2026-137067.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-137067",
+          "https://www.vulncheck.com/advisories/gnome-libxml2-2.9.10-through-2.15.4-use-after-free-via-xmlvalidatepopelement",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1163",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/merge_requests/503",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L2201-L2238",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L4714-L4830"
+        ],
+        "affected_path": "valid.c",
+        "source_sha256": "cd6633e52070f2bcd808b745ef55ae7fa2569fb6eb48c672615744d50b09e21a",
+        "api_leads": [
+          "xmlValidatePopElement",
+          "xmlCtxtReset",
+          "xmlTextReaderSetup",
+          "xmlReaderNewMemory"
+        ],
+        "feature_lead": "VALID",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      },
+      {
+        "id": "CVE-2026-137068",
+        "description": "libxml2 through 2.15.4 contains a heap use-after-free vulnerability that allows attackers to crash applications by triggering xmlFreeNode on a stale reader->faketext node after xmlTextReader reuse. Attackers can supply XML containing a namespace declaration to applications that read its value and reuse the reader, causing a freed document's dictionary read and process crash.",
+        "references": [
+          "https://gitlab.gnome.org",
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/137xxx/CVE-2026-137068.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-137068",
+          "https://www.vulncheck.com/advisories/libxml2-through-2.15.4-use-after-free-in-xmlfreenode-via-reader-faketext",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1163",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/merge_requests/503",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L2801-L2840",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L4714-L4830",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/work_items/1163"
+        ],
+        "affected_path": "xmlreader.c",
+        "source_sha256": "c6820eb7f3563845629ae1a0fb06ed2fffb4fcabd90e6a7a6404481cf30f4def",
+        "api_leads": [
+          "xmlTextReaderSetup",
+          "xmlReaderNewMemory",
+          "xmlReaderNewFile",
+          "xmlReaderNewIO",
+          "xmlReaderNewDoc",
+          "xmlTextReaderRead"
+        ],
+        "feature_lead": "READER",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      },
+      {
+        "id": "CVE-2026-137069",
+        "description": "libxml2 2.13.0 through 2.15.4 contains a denial of service vulnerability because xmlTextReaderSetup does not reset reader->state when a reader is reused. Attackers can submit one malformed XML document to an application reusing a single reader, causing every later document to be rejected until the reader is recreated.",
+        "references": [
+          "https://gitlab.gnome.org",
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/137xxx/CVE-2026-137069.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-137069",
+          "https://www.vulncheck.com/advisories/libxml2-2.13.0-through-2.15.4-denial-of-service-via-xmltextreadersetup-unreset-error-state",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1163",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/merge_requests/503",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L1200-L1210",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L4714-L4830"
+        ],
+        "affected_path": "xmlreader.c",
+        "source_sha256": "c6820eb7f3563845629ae1a0fb06ed2fffb4fcabd90e6a7a6404481cf30f4def",
+        "api_leads": [
+          "xmlTextReaderSetup",
+          "xmlReaderNewMemory",
+          "xmlReaderNewFile",
+          "xmlReaderNewIO",
+          "xmlReaderNewDoc"
+        ],
+        "feature_lead": "READER",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      },
+      {
+        "id": "CVE-2026-137072",
+        "description": "GNOME libxml2 2.9.10 through 2.15.4 contains a use-after-free vulnerability that allows attackers to trigger stale DTD validation states after xmlTextReaderCurrentDoc documents are freed. Attackers can supply an XML document ending with an error inside an element, causing xmlTextReaderClose to read freed element declarations, leading to crashes and possible invalid frees.",
+        "references": [
+          "https://gitlab.gnome.org",
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/137xxx/CVE-2026-137072.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-137072",
+          "https://www.vulncheck.com/advisories/gnome-libxml2-2.9.10-through-2.15.4-use-after-free-in-xmlvalidatepopelement",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1208",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L2201-L2238",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L3885-L3907"
+        ],
+        "affected_path": "xmlreader.c",
+        "source_sha256": "c6820eb7f3563845629ae1a0fb06ed2fffb4fcabd90e6a7a6404481cf30f4def",
+        "api_leads": [
+          "xmlTextReaderCurrentDoc",
+          "xmlTextReaderClose",
+          "xmlValidatePopElement"
+        ],
+        "feature_lead": "VALID",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      },
+      {
+        "id": "CVE-2026-137073",
+        "description": "GNOME libxml2 through 2.15.4 contains a double free vulnerability in xmlReaderNewWalker() that frees reader->input again after xmlTextReaderClose() already released it. Applications reusing a closed xmlTextReader with xmlReaderNewWalker() can crash, and groomed heap memory can control the close callback for possible code execution.",
+        "references": [
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/137xxx/CVE-2026-137073.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-137073",
+          "https://www.vulncheck.com/advisories/gnome-libxml2-through-2.15.4-double-free-in-xmlreadernewwalker",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1212",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlreader.c#L5179"
+        ],
+        "affected_path": "xmlreader.c",
+        "source_sha256": "c6820eb7f3563845629ae1a0fb06ed2fffb4fcabd90e6a7a6404481cf30f4def",
+        "api_leads": [
+          "xmlReaderNewWalker",
+          "xmlTextReaderClose"
+        ],
+        "feature_lead": "READER",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      },
+      {
+        "id": "CVE-2026-137075",
+        "description": "GNOME libxml2 2.14.0 through 2.15.4 contains a missing NUL termination flaw in xmlBufferAddHead() in buf.c that leaves uninitialized heap bytes as the terminator for storage-less buffers. Attackers supplying data to applications reusing an xmlBuffer can trigger over-reads via xmlBufferCat() and xmlStrlen(), disclosing adjacent heap memory or causing crashes.",
+        "references": [
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/137xxx/CVE-2026-137075.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-137075",
+          "https://www.vulncheck.com/advisories/gnome-libxml2-2.14.0-through-2.15.4-missing-nul-termination-in-xmlbufferaddhead",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1213",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/buf.c#L1026"
+        ],
+        "affected_path": "buf.c",
+        "source_sha256": "45bb230d220e4b2a28280bb995ca2533c7cb1b8c04a5313def8134727ae67b3b",
+        "api_leads": [
+          "xmlBufferAddHead",
+          "xmlBufferCreate",
+          "xmlBufferAdd"
+        ],
+        "feature_lead": "CORE",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      },
+      {
+        "id": "CVE-2026-137082",
+        "description": "GNOME libxml2 through 2.15.4 contains a NULL pointer dereference vulnerability in xmlParseStartTag2() that allows attackers to crash applications by triggering parser context reuse after SAX1 parsing. Attackers can supply documents with attributes parsed first with XML_PARSE_SAX1 and then without it on a reused context, causing writes to unallocated ctxt->attallocs and denial of service.",
+        "references": [
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/137xxx/CVE-2026-137082.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-137082",
+          "https://www.vulncheck.com/advisories/gnome-libxml2-through-2.15.4-null-pointer-dereference-in-xmlparsestarttag2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1177",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/parser.c#L9011"
+        ],
+        "affected_path": "parser.c",
+        "source_sha256": "b77dc43e5e284efcdc87d5c6ec4112eb41a810ef19bb05570c3d1880858cb843",
+        "api_leads": [
+          "xmlParseStartTag2",
+          "xmlCtxtReset",
+          "xmlCtxtReadMemory",
+          "xmlCtxtReadFile",
+          "xmlCtxtReadIO",
+          "xmlCtxtReadDoc",
+          "xmlSAXUserParseMemory"
+        ],
+        "feature_lead": "SAX1",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      },
+      {
+        "id": "CVE-2026-156182",
+        "description": "GNOME libxml2 through 2.15.4 contains a NULL pointer dereference vulnerability in xmlRegExecPushStringInternal() in xmlregexp.c that reads exec->inputStack before it is allocated. Attackers who supply a pattern like a negated Unicode property class with fixed count to xmlRegexpCompile() and push strings via xmlRegExecPushString2() can crash the application, causing denial of service.",
+        "references": [
+          "https://github.com/CVEProject/cvelistV5/tree/main/cves/2026/156xxx/CVE-2026-156182.json",
+          "https://nvd.nist.gov/vuln/detail/CVE-2026-156182",
+          "https://www.vulncheck.com/advisories/gnome-libxml2-through-2.15.4-null-pointer-dereference-in-xmlregexecpushstringinternal",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/issues/1256",
+          "https://gitlab.gnome.org/GNOME/libxml2",
+          "https://gitlab.gnome.org/GNOME/libxml2/-/blob/v2.15.4/xmlregexp.c#L4032-4047"
+        ],
+        "affected_path": "xmlregexp.c",
+        "source_sha256": "3b2ba46567d52d898864b9c3b7478066c25720cbb9ad69f5961f6b329cd64aaf",
+        "api_leads": [
+          "xmlRegExecPushStringInternal",
+          "xmlRegExecPushString2",
+          "xmlRegexpCompile"
+        ],
+        "feature_lead": "REGEXP",
+        "source_status": "AFFECTED_PATH_PRESENT_REVIEW_REQUIRED",
+        "product_applicability": "OPEN"
+      }
+    ],
+    "feature_enum": {
+      "VALID": 11,
+      "REGEXP": 22,
+      "SAX1": 8,
+      "READER": 5
+    },
+    "source_files_scanned": 9209,
+    "oversize_skipped": [
+      "buildscripts/deps/libplacebo/3rdparty/Vulkan-Headers/include/vulkan/vulkan_structs.hpp"
+    ],
+    "source_token_leads": [
+      {
+        "path": "buildscripts/deps/fontconfig/src/fcxml.c",
+        "sha256": "53218daebeedeaf872f60cb540adc1265883e053b8cd28f9445a8054fd248b13",
+        "tokens": [
+          "xmlCreatePushParserCtxt",
+          "xmlParseChunk"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/tests/imf.c",
+        "sha256": "901f17f4da3ae0b08a222114826a35c527e41e69925180efec2b37d66b1b3347",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/dashdec.c",
+        "sha256": "dda482bfb7cd4d69f89c238f347e54bd95a01b766d71c6f287b78f5b7b73eb40",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/imfdec.c",
+        "sha256": "75513bdeb24532d5ba01818bfae65321ee8dc15b5386621505848dca7014b870",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/imf_cpl.c",
+        "sha256": "ef1b00199c286a57b5556ed1bd0ee167b5d92c39f6b16ea3550d17672c4a0acd",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      }
+    ],
+    "binary_rows": [
+      {
+        "path": "jni/arm64-v8a/libavcodec.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavdevice.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavfilter.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavformat.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavutil.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libc++_shared.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libmpv.so",
+        "defined": [
+          "xmlBufferAdd",
+          "xmlBufferAddHead",
+          "xmlBufferCreate",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReadDoc",
+          "xmlCtxtReadFile",
+          "xmlCtxtReadIO",
+          "xmlCtxtReadMemory",
+          "xmlCtxtReset",
+          "xmlCtxtUseOptions",
+          "xmlParseChunk",
+          "xmlReadFile",
+          "xmlReadMemory",
+          "xmlSAXUserParseMemory"
+        ],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libplayer.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libswresample.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/arm64-v8a/libswscale.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavcodec.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavdevice.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavfilter.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavformat.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavutil.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libc++_shared.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libmpv.so",
+        "defined": [
+          "xmlBufferAdd",
+          "xmlBufferAddHead",
+          "xmlBufferCreate",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReadDoc",
+          "xmlCtxtReadFile",
+          "xmlCtxtReadIO",
+          "xmlCtxtReadMemory",
+          "xmlCtxtReset",
+          "xmlCtxtUseOptions",
+          "xmlParseChunk",
+          "xmlReadFile",
+          "xmlReadMemory",
+          "xmlSAXUserParseMemory"
+        ],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libplayer.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libswresample.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libswscale.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libavcodec.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libavdevice.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libavfilter.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libavformat.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libavutil.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libc++_shared.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libmpv.so",
+        "defined": [
+          "xmlBufferAdd",
+          "xmlBufferAddHead",
+          "xmlBufferCreate",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReadDoc",
+          "xmlCtxtReadFile",
+          "xmlCtxtReadIO",
+          "xmlCtxtReadMemory",
+          "xmlCtxtReset",
+          "xmlCtxtUseOptions",
+          "xmlParseChunk",
+          "xmlReadFile",
+          "xmlReadMemory",
+          "xmlSAXUserParseMemory"
+        ],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libplayer.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libswresample.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86/libswscale.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libavcodec.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libavdevice.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libavfilter.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libavformat.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libavutil.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libc++_shared.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libmpv.so",
+        "defined": [
+          "xmlBufferAdd",
+          "xmlBufferAddHead",
+          "xmlBufferCreate",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReadDoc",
+          "xmlCtxtReadFile",
+          "xmlCtxtReadIO",
+          "xmlCtxtReadMemory",
+          "xmlCtxtReset",
+          "xmlCtxtUseOptions",
+          "xmlParseChunk",
+          "xmlReadFile",
+          "xmlReadMemory",
+          "xmlSAXUserParseMemory"
+        ],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libplayer.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libswresample.so",
+        "defined": [],
+        "undefined": []
+      },
+      {
+        "path": "jni/x86_64/libswscale.so",
+        "defined": [],
+        "undefined": []
+      }
+    ],
+    "limits": "Raw source token references outside libxml2 include tests, comments and disabled paths; not a call graph. Dynamic exports/imports cannot exclude internal code. No exploit execution or applicability closure."
+  },
+  "runtime": {
+    "abi": "x86_64",
+    "api": 35,
+    "registered": [
+      "abuffer",
+      "buffer",
+      "abuffersink",
+      "buffersink"
+    ],
+    "lookups": {
+      "tremolo": "ABSENT",
+      "drawgraph": "ABSENT",
+      "adrawgraph": "ABSENT",
+      "v360": "ABSENT",
+      "ladspa": "ABSENT",
+      "flanger": "ABSENT",
+      "vibrato": "ABSENT",
+      "stereo3d": "ABSENT",
+      "mcompand": "ABSENT",
+      "drawvg": "ABSENT",
+      "vaguedenoiser": "ABSENT",
+      "showfreqs": "ABSENT",
+      "headphone": "ABSENT",
+      "drawtext": "ABSENT",
+      "qrencode": "ABSENT",
+      "aecho": "ABSENT",
+      "hflip": "ABSENT",
+      "showvolume": "ABSENT",
+      "removelogo": "ABSENT",
+      "waveform": "ABSENT",
+      "smartblur": "ABSENT",
+      "removegrain": "ABSENT",
+      "swapuv": "ABSENT",
+      "dctdnoiz": "ABSENT",
+      "histogram": "ABSENT",
+      "thistogram": "ABSENT",
+      "movie": "ABSENT",
+      "amovie": "ABSENT"
+    },
+    "security_admission": "OPEN",
+    "limits": "Exact publisher libraries in standalone Android shell, not application integration or other ABI coverage.",
+    "xml_features": {
+      "OUTPUT": 0,
+      "HTML": 0,
+      "XINCLUDE": 0,
+      "PUSH": 1,
+      "READER": 1,
+      "VALID": 0,
+      "REGEXP": 0,
+      "SAX1": 1
+    },
+    "mbedtls_version": "3.6.8",
+    "mbedtls_feature_query": "NOT_EXPORTED"
+  },
+  "security_admission": "OPEN",
+  "limits": "Actual successful CI logs and artifact metadata; ZIP not separately downloaded. Source token scan and dynamic symbols are bounded evidence, not call graph. Runtime feature absence applies only to exact x86_64 Android API35 binary; no all-ABI binary closure."
+}
