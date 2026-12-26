@@ -565,3 +565,7 @@ F-014 [51880697238](https://github.com/decopa-eng/eRKVision/actions/runs/5188069
 ## Revision 219 — selected native advisory source/scope review
 
 F-014 six selected CVEs recorded with exact candidate and actual configure binding: one upstream source fix present, four components disabled in configure, one published version range excludes candidate. [51882136484](https://github.com/decopa-eng/eRKVision/actions/runs/51882136484) SUCCESS six dispositions and six negative checks, security admission OPEN. Not exhaustive, not linked binary or exploitability clearance. Prior evidence retained, no product/package/class change.
+
+## Revision 220 — native linked-scope evidence gate
+
+F-014 [51882803008](https://github.com/decopa-eng/eRKVision/actions/runs/51882803008) active, reviewed harness syntax passed. Separate exact archive build captures three archive member inventories and pre-strip defined symbols per ABI, requires four prior native output and sixteen input hashes, positive decoder/parser presence and selected disabled object/symbol absence, 24 negative tests. No new results inferred; security admission OPEN, no product or package change.
