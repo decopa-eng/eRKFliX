@@ -13,7 +13,7 @@ jobs:
   telemetry:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     env:
-      SOURCE_SHA: 44d17945bfb39691fffdff5c13d1e649ce2d952e
+      SOURCE_SHA: 3c298514f6c706e0eb312aa9bd02f793891c0beb
       ANDROID_SERIAL: emulator-5554
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -37,11 +37,11 @@ jobs:
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
             erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
-      - name: Verify exact test-only foreground stabilization delta
+      - name: Verify exact test-only picker owner correction
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "a498e0ba8ff6a578ca812178f223e92441f89670"
+          test "$(git rev-parse HEAD^)" = "2fe7d74719c0f31c95a6e81252f3a294b73a7f32"
           git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
           printf 'M\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/TvPhotoPickerInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
           diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
@@ -128,6 +128,8 @@ jobs:
           assert t.count("PASS actual picker cancellation without URI")==1
           assert t.count("PASS stable caller foreground stage=initial")==1
           assert t.count("PASS stable caller foreground stage=after_cancel")==1
+          owners=re.findall(r"PASS actual picker window stage=(initial|after_cancel) owner=(com\.google\.android\.(?:providers\.media\.module|photopicker))\s*$",t,re.M)
+          assert [stage for stage,owner in owners]==["initial","after_cancel"]
           assert t.count("PASS actual picker transient read grant and exact fixture bytes=")==1
           assert "DPAD_ACTIVATE provider focus=" in t
           rows=re.findall(r"PASS actual picker URI video frames=(\d+) progress_ms=(\d+)",t)
