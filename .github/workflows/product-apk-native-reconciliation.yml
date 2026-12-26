@@ -23,8 +23,8 @@ jobs:
           git -C harness checkout --detach FETCH_HEAD
           test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -m py_compile harness/ci/reconcile-product-apk-native.py
-          gh api repos/decopa-eng/eRKVision/actions/runs/51850194330 | jq -e '.id==51850194330 and .conclusion=="success"' >/dev/null
-          gh api repos/decopa-eng/eRKVision/actions/artifacts/17873423724 | jq -e '.id==17873423724 and .expired==false and .size_in_bytes==575479725 and .digest=="sha256:574c862d34679007a58f29ab42bc5a42eb50a20e4a767409ae99ec5d5206d445" and .workflow_run.id==51850194330' >/dev/null
+          gh api repos/decopa-eng/eRKVision/actions/runs/51850194330 | jq -e '.id==51850194330 and .head_sha=="0cc6217ca4ef5239a42e1c587ba4130809f23f8f" and .conclusion=="success"' >/dev/null
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17873423724 | jq -e '.id==17873423724 and .expired==false and .size_in_bytes==575479725 and .digest=="sha256:574c862d34679007a58f29ab42bc5a42eb50a20e4a767409ae99ec5d5206d445" and .workflow_run.id==51850194330 and .workflow_run.head_sha=="0cc6217ca4ef5239a42e1c587ba4130809f23f8f"' >/dev/null
           gh api repos/decopa-eng/eRKVision/actions/artifacts/17873423724/zip > "$RUNNER_TEMP/preview.zip"
       - name: Inventory exact APK bytes without network or installation
         run: |

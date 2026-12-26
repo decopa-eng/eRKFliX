@@ -19,9 +19,10 @@ def main(package,out):
     with zipfile.ZipFile(package) as bundle:
         expected={f"{role}/{role}-libre-{abi}-debug.apk" for role in ("phone","tv") for abi in ABIS}
         require(len(bundle.namelist())==len(set(bundle.namelist())),"bundle duplicates")
+        require(bundle.read("SOURCE-QUALIFICATION.txt").decode().splitlines()==["f125ec6bc9fefd0cddf7fe9590702477cebdc6ad","51848057672"],"exact application source qualification")
         checks={}
         for line in bundle.read("SHA256SUMS.txt").decode().splitlines():
-            h,n=line.split(maxsplit=1);n=n.removeprefix("*")
+            h,n=line.split(maxsplit=1);n=n.removeprefix("*").removeprefix("./")
             require(n not in checks and re.fullmatch("[a-f0-9]{64}",h),"checksum row")
             checks[n]=h
         require(set(checks)==expected,"exact eight checksums")
