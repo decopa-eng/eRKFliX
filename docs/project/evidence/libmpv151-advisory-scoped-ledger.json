@@ -5,11 +5,13 @@
   "discovery_receipt_blob": "1b8849b195d09e3b30b635b604ca27ef39b41c6f",
   "security_admission": "OPEN",
   "counts": {
-    "candidate_ids": 33,
+    "candidate_ids": 41,
     "source_fix_present": 2,
     "x86_64_registry_absence": 28,
-    "other_open": 3,
-    "all_abi_binary_closures": 0
+    "x86_64_xml_feature_absence": 2,
+    "other_open": 9,
+    "all_abi_binary_closures": 0,
+    "new_untriaged": 8
   },
   "rows": [
     {
@@ -480,20 +482,89 @@
       "id": "CVE-2025-66442",
       "component": "mbedtls",
       "source_status": "OPEN_COMPILER_CONFIGURATION",
-      "product_applicability": "OPEN"
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "VERSION_CONFIRMED_COMPILER_CONFIGURATION_OPEN",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      }
     },
     {
       "id": "OSV-2021-777",
       "component": "libxml2",
       "source_status": "OPEN",
-      "product_applicability": "OPEN"
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "XINCLUDE_FEATURE_DISABLED_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      }
     },
     {
       "id": "OSV-2024-698",
       "component": "libxml2",
       "source_status": "OPEN",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "HTML_AND_OUTPUT_FEATURES_DISABLED_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      }
+    },
+    {
+      "id": "CVE-2026-137067",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-137068",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-137069",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-137072",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-137073",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-137075",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-137082",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-156182",
+      "component": "libxml2",
+      "source_status": "UNTRIAGED_EXACT_COMMIT_DISCOVERY",
       "product_applicability": "OPEN"
     }
   ],
-  "limits": "Named registry absence in exact x86_64 Android 35 shell only, not all code reachability or product integration. Published source fixes not proof of binary fix. Other ABI closure and overall admission OPEN."
+  "limits": "Named registry and XML feature absence in exact x86_64 Android 35 shell only, not all code reachability or product integration. Published source fixes not proof of binary fix. Exact tag observations not source-to-binary provenance. All ABI closure and overall admission OPEN.",
+  "previous_ledger_blob": "504ccff9e1208f0b9e254cd4dbf5987a76daaaa3",
+  "runtime_xml_tls_receipt_blob": "4bc490946b62b372ed289cafb76fa33898ea1596",
+  "commit_discovery_receipt_blob": "85b738057c6b80ae63aad703f5e2778ebb962e94"
 }
