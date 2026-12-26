@@ -2,7 +2,7 @@ name: libmpv exact runtime registry and dependency configuration
 on:
   push:
     branches: [main]
-    paths: ['ci/check-libmpv151-configuration.py','ci/libmpv151-filter-probe.c','.github/workflows/libmpv151-runtime-registry.yml']
+    paths: ['ci/check-libmpv151-configuration.py','ci/review-libmpv151-xml-candidates.py','ci/libmpv151-filter-probe.c','.github/workflows/libmpv151-runtime-registry.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,10 @@ jobs:
           set -euo pipefail
           mkdir evidence libs
           sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/check-libmpv151-configuration.py libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar evidence libs
+      - name: Reconcile eight new XML records with source and ELF API leads
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/review-libmpv151-xml-candidates.py libmpv-1.5.1-sources.tar.xz libs evidence
       - name: Build only standalone diagnostic probe
         run: |
           set -euo pipefail
@@ -64,7 +68,7 @@ jobs:
           assert f"PASS registry {len(registered)} entries and 28 named lookups" in s
           result=dict(abi="x86_64",api=35,registered=registered,lookups=dict(lookups),security_admission="OPEN",limits="Exact publisher libraries in standalone Android shell, not application integration or other ABI coverage.")
           xml=re.findall(r"(?m)^XML_FEATURE (\w+) ([01])$",s)
-          assert len(xml)==5 and {n for n,_ in xml}=={"OUTPUT","HTML","XINCLUDE","PUSH","READER"}
+          assert len(xml)==8 and {n for n,_ in xml}=={"OUTPUT","HTML","XINCLUDE","PUSH","READER","VALID","REGEXP","SAX1"}
           assert dict(xml)["PUSH"]==dict(xml)["READER"]=="1"
           assert re.findall(r"(?m)^MBEDTLS_VERSION ([a-f0-9]{8})$",s)==["03060800"]
           tls=re.findall(r"(?m)^MBEDTLS_FEATURE_QUERY (EXPORTED|NOT_EXPORTED)$",s)

@@ -36,7 +36,8 @@ int main(void) {
     version_fn tls_version=(version_fn)dlsym(mpv,"mbedtls_version_get_number");
     if (!feature || !tls_version) return 7;
     const struct { const char *name; int id; } features[]={
-        {"OUTPUT",3},{"HTML",12},{"XINCLUDE",18},{"PUSH",4},{"READER",5}
+        {"OUTPUT",3},{"HTML",12},{"XINCLUDE",18},{"PUSH",4},{"READER",5},
+        {"VALID",11},{"REGEXP",22},{"SAX1",8}
     };
     for (unsigned i=0;i<sizeof(features)/sizeof(features[0]);i++) {
         int value=feature(features[i].id);
