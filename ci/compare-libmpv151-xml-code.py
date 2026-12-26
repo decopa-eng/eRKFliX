@@ -47,49 +47,72 @@ def matches(data,segs,needle):
             i=data.find(needle,i+1,off+size)
     return result
 def rel_branch_target(addr,raw):
-    # Only unprefixed x86 near direct call/jump and short direct jump.
-    # All other encodings remain outside this bounded inventory.
+    # Unprefixed relative direct branches only; no indirect/far/prefixed encodings.
     if len(raw)==5 and raw[0] in (0xe8,0xe9):
         return addr+5+int.from_bytes(raw[1:],"little",signed=True)
-    if len(raw)==2 and raw[0]==0xeb:
+    if len(raw)==2 and (raw[0]==0xeb or 0x70<=raw[0]<=0x7f or 0xe0<=raw[0]<=0xe3):
         return addr+2+int.from_bytes(raw[1:],"little",signed=True)
+    if len(raw)==6 and raw[0]==0x0f and 0x80<=raw[1]<=0x8f:
+        return addr+6+int.from_bytes(raw[2:],"little",signed=True)
     return None
+def branch_kind(raw):
+    if raw[0]==0xe8:return "call"
+    if raw[0] in (0xe9,0xeb):return "jump"
+    return "conditional"
 def branch_self_test():
     cases=[
-        (0x1000,bytes.fromhex("e8 fb 0f 00 00"),0x2000),
-        (0x2000,bytes.fromhex("e9 fb ef ff ff"),0x1000),
-        (0x1000,bytes.fromhex("eb fe"),0x1000),
-        (0x1000,bytes.fromhex("e8 fa 0f 00 00"),0x1fff),
-        (0x1000,bytes.fromhex("ff d0"),None),
-        (0x1000,bytes.fromhex("e8 fb 0f 00"),None),
-        (0x1000,bytes.fromhex("66 e8 fb 0f 00 00"),None),
+        (0x1000,bytes.fromhex("e8 fb 0f 00 00"),0x2000,"call"),
+        (0x2000,bytes.fromhex("e9 fb ef ff ff"),0x1000,"jump"),
+        (0x1000,bytes.fromhex("eb fe"),0x1000,"jump"),
+        (0x1000,bytes.fromhex("e8 fa 0f 00 00"),0x1fff,"call"),
+        (0x1000,bytes.fromhex("ff d0"),None,None),
+        (0x1000,bytes.fromhex("e8 fb 0f 00"),None,None),
+        (0x1000,bytes.fromhex("66 e8 fb 0f 00 00"),None,None),
+        (0x1000,bytes.fromhex("75 7f"),0x1081,"conditional"),
+        (0x1000,bytes.fromhex("0f 84 fa 0f 00 00"),0x2000,"conditional"),
+        (0x1000,bytes.fromhex("e2 fe"),0x1000,"conditional"),
+        (0x1000,bytes.fromhex("0f 84 fa 0f 00"),None,None),
+        (0x1000,bytes.fromhex("0f 85 fa ff ff ff"),0x1000,"conditional"),
     ]
-    for addr,raw,expected in cases:
-        require(rel_branch_target(addr,raw)==expected,"direct branch decoder self-test")
-    return len(cases)
+    for addr,raw,expected,kind in cases:
+        target=rel_branch_target(addr,raw)
+        require(target==expected and (target is None or branch_kind(raw)==kind),"direct branch decoder self-test")
+    def file_bytes(data,segs,at,raw):
+        return verify_branch_bytes(data,segs,at,raw)
+    require(file_bytes(b"\xe8\x00\x00\x00\x00",[(0,0x1000,5)],0x1000,b"\xe8\x00\x00\x00\x00"),"branch file positive")
+    require(not file_bytes(b"\xe8\x00\x00\x00\x01",[(0,0x1000,5)],0x1000,b"\xe8\x00\x00\x00\x00"),"branch file mutation")
+    require(not file_bytes(b"\xe8\x00\x00\x00\x00",[(0,0x1000,4)],0x1000,b"\xe8\x00\x00\x00\x00"),"branch extent mutation")
+    require(not file_bytes(b"\xe8\x00\x00\x00\x00",[(0,0x1000,5),(0,0x1000,5)],0x1000,b"\xe8\x00\x00\x00\x00"),"branch segment ambiguity")
+    return len(cases)+4
+def verify_branch_bytes(data,segs,at,raw):
+    offsets=[o+at-v for o,v,n in segs if v<=at and at+len(raw)<=v+n]
+    return len(offsets)==1 and data[offsets[0]:offsets[0]+len(raw)]==raw
 def inspect_hidden_feature_branches(p,data,segs,addr,extent,abi):
     # Linear static disassembly only: no guessed native address is executed.
     # A branch to a matched sequence is not proof of runtime reachability,
     # source caller identity or resolved indirect branches.
     require(abi in ("x86","x86_64"),"bounded x86 branch ABI")
     require(len(function(data,segs,addr,extent,abi))==extent,"hidden feature extent")
-    rows=[];decoded=0
-    pattern=re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}\s+)+)(callq?|jmpq?)\s+([0-9a-f]+)(?:\s|$)")
+    rows=[];counts={"call":0,"jump":0,"conditional":0}
+    pattern=re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2}\s+)+)(callq?|j[a-z]+|loop[a-z]*)\s+([0-9a-f]+)(?:\s|$)")
     with subprocess.Popen(["objdump","-d","-w",str(p)],stdout=subprocess.PIPE,text=True) as proc:
         for line in proc.stdout:
             m=pattern.match(line)
             if not m:continue
             at=int(m[1],16);raw=bytes.fromhex(m[2]);target=rel_branch_target(at,raw)
             if target is None:continue
+            if abi=="x86":target&=0xffffffff
             require(target==int(m[4],16),"disassembly/relative target disagreement")
-            decoded+=1
+            require(verify_branch_bytes(data,segs,at,raw),"branch bytes outside unique executable file extent")
+            kind=branch_kind(raw);mn=m[3]
+            require((kind=="call" and mn in ("call","callq")) or (kind=="jump" and mn in ("jmp","jmpq")) or (kind=="conditional" and mn not in ("call","callq","jmp","jmpq")),"branch mnemonic/encoding disagreement")
+            counts[kind]+=1
             if target!=addr:continue
-            require(any(v<=at and at+len(raw)<=v+n and data[o+at-v:o+at-v+len(raw)]==raw for o,v,n in segs),"branch bytes outside executable file extent")
-            rows.append(dict(address=hex(at),target=hex(target),encoding=raw.hex(),mnemonic=m[3],within_matched_extent=addr<=at<addr+extent))
+            rows.append(dict(address=hex(at),target=hex(target),encoding=raw.hex(),mnemonic=mn,kind=kind,within_matched_extent=addr<=at<addr+extent))
         require(proc.wait()==0,"objdump failed")
-    require(decoded>0,"no decoded near direct branches")
+    require(all(n>0 for n in counts.values()),"missing decoded branch class")
     require(len({r["address"] for r in rows})==len(rows),"duplicate direct branch addresses")
-    return dict(abi=abi,library="libavformat.so",matched_address=hex(addr),matched_bytes=extent,decoded_near_direct_branches=decoded,exact_entry_branches=rows)
+    return dict(abi=abi,library="libavformat.so",matched_address=hex(addr),matched_bytes=extent,decoded_direct_branches=counts,verified_file_backed_branches=sum(counts.values()),exact_entry_branches=rows)
 def main(aar,out):
     require(digest(aar)=="2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da","AAR")
     prior=json.loads((E/"libmpv151-xml-provider-receipt.json").read_text())
@@ -141,9 +164,9 @@ def main(aar,out):
     require(len(hidden)==2,"hidden x86 scope")
     result["hidden_feature_direct_branch_inventory"]=hidden
     result["branch_decoder_self_tests"]=self_tests
-    result["branch_inventory_limits"]="Unprefixed near direct calls/jumps and short jumps from linear objdump disassembly in x86 and x86_64 only; no ARM, indirect branches, caller function identity, execution or reachability proof."
+    result["branch_inventory_limits"]="Unprefixed relative direct calls, jumps, conditional branches and loop branches from linear objdump disassembly in x86 and x86_64 only; every recognized instruction is checked against its unique executable file extent. No ARM, indirect or prefixed branches, caller function identity, execution or reachability proof."
     out.mkdir()
     (out/"xml-code-scope.json").write_text(json.dumps(result,indent=2)+"\n")
     print("XML_CODE_SCOPE "+json.dumps(result,separators=(",",":")),flush=True)
-    print("PASS 40 native identities, 32 prior byte comparisons, three prior call targets, two hidden x86 entry inventories and seven decoder tests; security OPEN")
+    print("PASS 40 native identities, 32 prior byte comparisons, three prior call targets, two hidden x86 entry inventories and 16 decoder/file-boundary tests; security OPEN")
 if __name__=="__main__":main(*map(Path,sys.argv[1:]))
