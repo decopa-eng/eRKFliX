@@ -1,0 +1,32 @@
+name: Retain exact libmpv publisher attestation output
+on:
+  push:
+    branches: [main]
+    paths: ['ci/retain-libmpv151-attestation.py','.github/workflows/retain-libmpv151-attestation.yml','docs/project/evidence/libmpv151-retained/17898300127.zip']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retain:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Acquire exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify original output archive or retained copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if test -f harness/docs/project/evidence/libmpv151-retained/17898300127.zip; then
+            sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/retain-libmpv151-attestation.py
+          else
+            python3 -B harness/ci/retain-libmpv151-attestation.py --acquire
+          fi
