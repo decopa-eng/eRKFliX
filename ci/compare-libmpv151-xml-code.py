@@ -180,7 +180,7 @@ def executable_sections(p,data,segs):
         rows.append((name,addr,off,size))
     require(rows,"no executable sections")
     return rows
-def inspect_arm_candidates(p,data,segs,target,extent,abi,reference_thumb):
+def inspect_arm_candidates(p,data,segs,target,extent,abi,reference_thumb,library="libavformat.so"):
     # Overapproximation: scan aligned words/halfwords, even data or interiors.
     # ARM32 intentionally does not guess the mapping state of stripped code.
     require(abi in ("armeabi-v7a","arm64-v8a"),"ARM scope")
@@ -189,14 +189,16 @@ def inspect_arm_candidates(p,data,segs,target,extent,abi,reference_thumb):
     secs=executable_sections(p,data,segs)
     require(sum(a<=target and target+extent<=a+n for _,a,_,n in secs)==1,"ARM matched section extent")
     require(target%(4 if abi=="arm64-v8a" else 2)==0,"ARM matched entry alignment")
-    counts={};windows={"word":0,"halfword":0};hits=[]
+    counts={};windows={"word":0,"halfword":0};hits=[];interior=[]
     def record(at,raw,row,section,mode):
         if row is None:return
         dest,kind=row[:2];counts[kind]=counts.get(kind,0)+1
-        if dest!=target:return
+        if not target<=dest<target+extent:return
         require(verify_branch_bytes(data,segs,at,raw),"ARM candidate byte mapping")
-        hits.append(dict(address=hex(at),target=hex(dest),kind=kind,source_mode=mode,target_mode=row[2] if len(row)==3 else "A64",encoding=raw.hex(),section=section,inside_matched_extent=target<=at<target+extent))
-        require(len(hits)<=10000,"ARM candidate hit bound")
+        destination_mode=row[2] if len(row)==3 else "A64"
+        item=dict(address=hex(at),target=hex(dest),kind=kind,source_mode=mode,target_mode=destination_mode,encoding=raw.hex(),section=section,inside_matched_extent=target<=at<target+extent)
+        (hits if dest==target else interior).append(item)
+        require(len(hits)+len(interior)<=10000,"ARM candidate hit bound")
     for name,a,o,n in secs:
         for i in range((-a)%4,n-3,4):
             raw=data[o+i:o+i+4];at=a+i;w=int.from_bytes(raw,"little");windows["word"]+=1
@@ -210,14 +212,14 @@ def inspect_arm_candidates(p,data,segs,target,extent,abi,reference_thumb):
                 if row and row[1].startswith("T32"):raw=data[o+i:o+i+4]
                 record(at,raw,row,name,"Thumb")
     require(windows["word"]>0 and counts and (abi=="arm64-v8a" or windows["halfword"]>0),"ARM candidate coverage")
-    return dict(abi=abi,library="libavformat.so",matched_address=hex(target),matched_bytes=extent,reference_thumb_symbol=reference_thumb,sections=[dict(name=n,address=hex(a),bytes=z) for n,a,_,z in secs],aligned_windows=windows,encoding_candidate_counts=counts,exact_entry_candidates=hits)
+    return dict(abi=abi,library=library,matched_address=hex(target),matched_bytes=extent,reference_thumb_symbol=reference_thumb,sections=[dict(name=n,address=hex(a),bytes=z) for n,a,_,z in secs],aligned_windows=windows,encoding_candidate_counts=counts,exact_entry_candidates=hits,interior_target_candidates=interior)
 def main(aar,out):
     require(digest(aar)=="2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da","AAR")
     prior=json.loads((E/"libmpv151-xml-provider-receipt.json").read_text())
     require(prior["security_admission"]=="OPEN" and len(prior["elf"]["rows"])==40,"prior scope")
     expected={r["path"]:r["sha256"] for r in prior["elf"]["rows"]}
     import tempfile
-    rows=[];markers=[];fc=[];hidden=[];arm=[];self_tests=branch_self_test();arm_tests=arm_branch_self_test()
+    rows=[];markers=[];fc=[];hidden=[];arm=[];controls=[];self_tests=branch_self_test();arm_tests=arm_branch_self_test()
     with tempfile.TemporaryDirectory() as d,zipfile.ZipFile(aar) as z:
         root=Path(d)
         for path,h in sorted(expected.items()):
@@ -240,6 +242,17 @@ def main(aar,out):
                 hits=feature["avformat_exact_match_addresses"]
                 require(len(hits)==1,"ARM hidden feature byte match not unique")
                 arm.append(inspect_arm_candidates(av,b,avs,int(hits[0],16),feature["bytes"],abi,bool(syms["xmlHasFeature"][0]&1) if abi=="armeabi-v7a" else None))
+                # Use a different named exported parser entry as a corpus positive control.
+                # Entry is known by dynsym; raw encoding hits are still only candidates.
+                value,size=syms["xmlCreatePushParserCtxt"]
+                thumb=bool(value&1) if abi=="armeabi-v7a" else None
+                dest=value&~1 if abi=="armeabi-v7a" else value
+                require(len(function(a,ms,value,size,abi))==size,"positive control symbol extent")
+                control=inspect_arm_candidates(mp,a,ms,dest,size,abi,thumb,"libmpv.so")
+                mode=("Thumb" if thumb else "ARM") if abi=="armeabi-v7a" else "A64"
+                qualifying=[x for x in control["exact_entry_candidates"] if x["target_mode"]==mode and not x["inside_matched_extent"]]
+                require(qualifying,"missing mode-compatible external-entry positive control")
+                controls.append(dict(symbol="xmlCreatePushParserCtxt",abi=abi,entry=hex(dest),symbol_bytes=size,mode=mode,exact_entry_count=len(control["exact_entry_candidates"]),mode_compatible_external_entry_count=len(qualifying),sample=qualifying[:5],aligned_windows=control["aligned_windows"],limits="Raw candidate encodings, not source caller attribution or runtime calls."))
             if abi in ("x86","x86_64"):
                 feature=next(r for r in rows if r["abi"]==abi and r["name"]=="xmlHasFeature")
                 hits=feature["avformat_exact_match_addresses"]
@@ -270,12 +283,13 @@ def main(aar,out):
     result["branch_inventory_limits"]="Unprefixed relative direct calls, jumps, conditional branches and loop branches from linear objdump disassembly in x86 and x86_64 only; every recognized instruction is checked against its unique executable file extent. No ARM, indirect or prefixed branches, caller function identity, execution or reachability proof."
     earlier=json.loads((E/"libmpv151-xml-hidden-branch-receipt.json").read_text())
     require(hidden==earlier["hidden_feature_direct_branch_inventory"],"previous x86 branch inventory changed")
-    require(len(arm)==2,"ARM candidate scope")
+    require(len(arm)==2 and len(controls)==2,"ARM candidate scope")
     result["arm_aligned_encoding_candidate_inventory"]=arm
     result["arm_decoder_self_tests"]=arm_tests
+    result["arm_positive_control_inventory"]=controls
     result["arm_inventory_limits"]="Aligned raw encoding candidate scan in executable sections, not disassembly or instruction boundary proof. A32 and Thumb overlap by design; data and instruction interiors may match. No mode inference, indirect branch, runtime binding or reachability proof."
     out.mkdir()
     (out/"xml-code-scope.json").write_text(json.dumps(result,indent=2)+"\n")
     print("XML_CODE_SCOPE "+json.dumps(result,separators=(",",":")),flush=True)
-    print("PASS 40 native identities, 32 prior byte comparisons, three prior call targets, two prior x86 inventories, two ARM encoding candidate inventories, 16 prior and 26 ARM tests; security OPEN")
+    print("PASS 40 native identities, 32 prior byte comparisons, three prior call targets, two prior x86 inventories, two ARM encoding candidate inventories and two corpus controls, 16 prior and 26 ARM tests; security OPEN")
 if __name__=="__main__":main(*map(Path,sys.argv[1:]))
