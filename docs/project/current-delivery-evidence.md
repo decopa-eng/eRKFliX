@@ -501,3 +501,7 @@ F-014 runtime evidence archive reverified; exact runtime patch SHA256 e2db546f p
 ## Revision 203 — verified native source material and 1505 regressions
 
 F-014 first source archive failed on declared FFmpeg CRLF checkout conversion; canonical Git blob correction [51871326043](https://github.com/decopa-eng/eRKVision/actions/runs/51871326043) SUCCESS 14524 tracked blobs, 14529 archive members, source artifact 17881811978, inner SHA256 0c97e7434b3f92d2bb85f3d6fc71c1da80175545c3f36b1424eff4519cf44853. CI verification and upload confirmed, no independent download of large archive or complete corresponding-source/relink/security acceptance. F-020 51870249799 exact 1505 regressions and both APK builds passed, both fixture stages failed missing FFmpeg before Android. Corrected 51871326027 both fixture preflights passed, assembly active. No product source or evidence-class change; current bounded APK unchanged.
+
+## Revision 204 — archive-derived native rebuild/relink gate
+
+F-014 source archive 17881811978 exact artifact and inner/outer digest binding, archive-only native source rebuild in network namespace after toolchain acquisition, four ABI relink input and exact native output checks [51871985366](https://github.com/decopa-eng/eRKVision/actions/runs/51871985366) active. Not yet relinkable distribution kit or license/security admission. F-020 corrected 51871326027 phone APK assembly passed, emulator boot active; TV assembly active. Prior exact 1505 retained, no actual UI acceptance yet. No product source/package or class change.
