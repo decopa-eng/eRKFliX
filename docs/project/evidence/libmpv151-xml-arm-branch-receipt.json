@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "security_admission": "OPEN",
+  "commit": "6f8000eb63f7689106fc80a21f9634bf0700321d",
+  "run": 51952012661,
+  "job": 160625800820,
+  "artifact": {
+    "id": 17912904820,
+    "bytes": 4259,
+    "sha256": "109afb8fc65cc3b7767737d7e24b1c5d2286d6bbacc63762f5b0a29c51453650",
+    "expires": "2027-01-02T13:07:12Z"
+  },
+  "prior_x86_receipt_blob": "4b372365479680dda4cd793b5f10fefc89ddcb2d",
+  "initial_run": {
+    "commit": "4b37c84c418e0ac75d17b42b1a8b2b0eff3ec7db",
+    "run": 51951900909,
+    "job": 160625451867,
+    "artifact": {
+      "id": 17914060556,
+      "bytes": 3800,
+      "sha256": "f4984e828982803d72d9f2f43c06f29407ca3de18d6780de05aed7439d663523"
+    },
+    "exact_entry_candidates": 0
+  },
+  "reproduced_prior": {
+    "native_identities": 40,
+    "byte_comparisons": 32,
+    "x86_direct_branches": 219109
+  },
+  "arm_aligned_encoding_candidate_inventory": [
+    {
+      "abi": "armeabi-v7a",
+      "library": "libavformat.so",
+      "matched_address": "0x1ce354",
+      "matched_bytes": 56,
+      "reference_thumb_symbol": false,
+      "sections": [
+        {
+          "name": ".text",
+          "address": "0x6cbc0",
+          "bytes": 2244444
+        },
+        {
+          "name": ".plt",
+          "address": "0x290b20",
+          "bytes": 7888
+        }
+      ],
+      "aligned_windows": {
+        "word": 563083,
+        "halfword": 1126166
+      },
+      "encoding_candidate_counts": {
+        "A32_B": 63848,
+        "A32_BL": 35111,
+        "A32_BLX": 4,
+        "T32_B": 57,
+        "T16_B.cond": 13812,
+        "T16_B": 403945,
+        "T16_CBZ/CBNZ": 1358,
+        "T32_BLX": 1241,
+        "T32_BL": 634,
+        "T32_B.cond": 315
+      },
+      "exact_entry_candidates": [],
+      "interior_target_candidates": [
+        {
+          "address": "0x1ce360",
+          "target": "0x1ce384",
+          "kind": "A32_B",
+          "source_mode": "ARM",
+          "target_mode": "ARM",
+          "encoding": "0700008a",
+          "section": ".text",
+          "inside_matched_extent": true
+        },
+        {
+          "address": "0x1cdce6",
+          "target": "0x1ce38a",
+          "kind": "T16_B",
+          "source_mode": "Thumb",
+          "target_mode": "Thumb",
+          "encoding": "50e3",
+          "section": ".text",
+          "inside_matched_extent": false
+        },
+        {
+          "address": "0x1ce318",
+          "target": "0x1ce35c",
+          "kind": "T16_B.cond",
+          "source_mode": "Thumb",
+          "target_mode": "Thumb",
+          "encoding": "20d0",
+          "section": ".text",
+          "inside_matched_extent": false
+        },
+        {
+          "address": "0x1ce34c",
+          "target": "0x1ce360",
+          "kind": "T16_B.cond",
+          "source_mode": "Thumb",
+          "target_mode": "Thumb",
+          "encoding": "08d0",
+          "section": ".text",
+          "inside_matched_extent": false
+        },
+        {
+          "address": "0x1ce836",
+          "target": "0x1ce360",
+          "kind": "T16_B",
+          "source_mode": "Thumb",
+          "target_mode": "Thumb",
+          "encoding": "93e5",
+          "section": ".text",
+          "inside_matched_extent": false
+        },
+        {
+          "address": "0x1ce842",
+          "target": "0x1ce36c",
+          "kind": "T16_B",
+          "source_mode": "Thumb",
+          "target_mode": "Thumb",
+          "encoding": "93e5",
+          "section": ".text",
+          "inside_matched_extent": false
+        }
+      ]
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libavformat.so",
+      "matched_address": "0x20c6ec",
+      "matched_bytes": 48,
+      "reference_thumb_symbol": null,
+      "sections": [
+        {
+          "name": ".text",
+          "address": "0xd6410",
+          "bytes": 1996704
+        },
+        {
+          "name": ".plt",
+          "address": "0x2bdbb0",
+          "bytes": 7872
+        }
+      ],
+      "aligned_windows": {
+        "word": 501144,
+        "halfword": 0
+      },
+      "encoding_candidate_counts": {
+        "B": 16975,
+        "CBZ/CBNZ": 23185,
+        "B.cond": 29210,
+        "BL": 34128,
+        "TBZ/TBNZ": 5502
+      },
+      "exact_entry_candidates": [],
+      "interior_target_candidates": [
+        {
+          "address": "0x20c6f0",
+          "target": "0x20c714",
+          "kind": "B.cond",
+          "source_mode": "A64",
+          "target_mode": "A64",
+          "encoding": "28010054",
+          "section": ".text",
+          "inside_matched_extent": true
+        },
+        {
+          "address": "0x20c70c",
+          "target": "0x20c714",
+          "kind": "B.cond",
+          "source_mode": "A64",
+          "target_mode": "A64",
+          "encoding": "40000054",
+          "section": ".text",
+          "inside_matched_extent": true
+        }
+      ]
+    }
+  ],
+  "arm_positive_control_inventory": [
+    {
+      "symbol": "xmlCreatePushParserCtxt",
+      "abi": "armeabi-v7a",
+      "entry": "0x38cd6c",
+      "symbol_bytes": 136,
+      "mode": "ARM",
+      "exact_entry_count": 2,
+      "mode_compatible_external_entry_count": 1,
+      "sample": [
+        {
+          "address": "0x3749ac",
+          "target": "0x38cd6c",
+          "kind": "A32_BL",
+          "source_mode": "ARM",
+          "target_mode": "ARM",
+          "encoding": "ee6000eb",
+          "section": ".text",
+          "inside_matched_extent": false
+        }
+      ],
+      "aligned_windows": {
+        "word": 1383547,
+        "halfword": 2767094
+      },
+      "limits": "Raw candidate encodings, not source caller attribution or runtime calls."
+    },
+    {
+      "symbol": "xmlCreatePushParserCtxt",
+      "abi": "arm64-v8a",
+      "entry": "0x4781d4",
+      "symbol_bytes": 160,
+      "mode": "A64",
+      "exact_entry_count": 1,
+      "mode_compatible_external_entry_count": 1,
+      "sample": [
+        {
+          "address": "0x460cdc",
+          "target": "0x4781d4",
+          "kind": "BL",
+          "source_mode": "A64",
+          "target_mode": "A64",
+          "encoding": "3e5d0094",
+          "section": ".text",
+          "inside_matched_extent": false
+        }
+      ],
+      "aligned_windows": {
+        "word": 1269378,
+        "halfword": 0
+      },
+      "limits": "Raw candidate encodings, not source caller attribution or runtime calls."
+    }
+  ],
+  "arm_decoder_self_tests": 26,
+  "limits": "Aligned raw encoding candidate scan in executable sections, not disassembly or instruction boundary proof. A32 and Thumb overlap by design; data and instruction interiors may match. No mode inference, indirect branch, runtime binding or reachability proof.",
+  "evidence_basis": "Successful workflow logs parsed; both ZIP archive digests from Actions metadata; archives not independently downloaded. ARM32 interior Thumb candidates are not established executable Thumb instructions; reference symbol has ARM state. No actual runtime bindings or applicability closures."
+}
