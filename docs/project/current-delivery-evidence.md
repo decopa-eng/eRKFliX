@@ -605,3 +605,7 @@ F-014 alternate-path [51891447377](https://github.com/decopa-eng/eRKVision/actio
 ## Revision 229 — hardened exact archive/relink/linked scope accepted
 
 F-014 [51891987551](https://github.com/decopa-eng/eRKVision/actions/runs/51891987551) SUCCESS all four audited outputs and sixteen same-path link input hashes, four relinks, 9644 defined symbol occurrences and 24 negative checks. Artifact 17890327044 independently SHA256 verified, sixteen internal evidence digests checked. Cross-path differences retained, no broad security clearance. [51892506604](https://github.com/decopa-eng/eRKVision/actions/runs/51892506604) distinct matched host baseline/hardened JNI CPU/RSS experiment active, eight processes/24 timed phases targeted; no resource result or Android inference. No package/class change.
+
+## Revision 230 — measured host resource overhead; compressed sanitizer gate
+
+F-014 [51892506604](https://github.com/decopa-eng/eRKVision/actions/runs/51892506604) SUCCESS eight matched processes/24 phases/480000 timed calls; median CPU per packet increases 66.77/50.24/35.36% (absolute 1.390/1.154/1.198 microseconds), overlapping process RSS ranges, no Android inference. Evidence 17890094163 independently SHA256 verified. Retain safety checks, actual Android matched measurement needed. [51893050472](https://github.com/decopa-eng/eRKVision/actions/runs/51893050472) active, 30 valid/10 bounded truncated/10 new-session compressed packet calls on host sanitizer target. No runtime result or security clearance. No package/class change.
