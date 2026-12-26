@@ -1,0 +1,33 @@
+name: Matched FFmpeg 6.1.7 host JNI resource comparison
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-jni-resource.yml','ci/test-truehd-ffmpeg617-jni-resource.sh','ci/fixtures/jni-resource/**','ci/verify-truehd-ffmpeg617-jni-resource.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sanitizer:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Fetch exact reviewed harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C harness hash-object ci/harden-truehd-ffmpeg617-jni.py)" = 702a7f8389c7c8a260804b20c61e0b3dc01d2ed2
+          bash -n harness/ci/test-truehd-ffmpeg617-jni-resource.sh
+          python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-jni-resource.py
+      - name: Build matched native variants and run alternating host trials
+        run: bash harness/ci/test-truehd-ffmpeg617-jni-resource.sh
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-jni-resource-evidence
+          path: evidence/
+          retention-days: 7
