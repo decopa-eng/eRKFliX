@@ -1,0 +1,565 @@
+{
+  "schema": 1,
+  "run": 51905876189,
+  "job": 160479727892,
+  "commit": "99404d331970981d6800f36e6e37920f93118a7a",
+  "register_blob": "f1f7cc358b55323e359befc56842264d5d9f5840",
+  "artifact": {
+    "id": 17895004259,
+    "bytes": 16655,
+    "sha256": "8c46d958911ee1592465fa605780dd6b2177d363d25da78ce945144473615acd",
+    "expires": "2027-01-02T05:56:39Z"
+  },
+  "security_admission": "OPEN",
+  "rows": [
+    {
+      "ref": "mpv",
+      "name": "mpv",
+      "version": "0.42.0",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/mpv-player/mpv.git"
+        },
+        "version": "v0.42.0"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "ffmpeg",
+      "name": "ffmpeg",
+      "version": "9.1",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/FFmpeg/FFmpeg.git"
+        },
+        "version": "n9.1"
+      },
+      "nvd_query": "cpe:2.3:a:ffmpeg:ffmpeg:9.1:*:*:*:*:*:*:*",
+      "nvd_ids": [
+        "CVE-2025-25468",
+        "CVE-2025-25469",
+        "CVE-2026-151018",
+        "CVE-2026-151019",
+        "CVE-2026-151020",
+        "CVE-2026-151021",
+        "CVE-2026-151022",
+        "CVE-2026-151023",
+        "CVE-2026-151024",
+        "CVE-2026-151025",
+        "CVE-2026-151026",
+        "CVE-2026-151027",
+        "CVE-2026-151028",
+        "CVE-2026-151029",
+        "CVE-2026-151030",
+        "CVE-2026-151031",
+        "CVE-2026-151032",
+        "CVE-2026-151033",
+        "CVE-2026-151034",
+        "CVE-2026-151035",
+        "CVE-2026-151036",
+        "CVE-2026-151037",
+        "CVE-2026-151038",
+        "CVE-2026-151039",
+        "CVE-2026-151040",
+        "CVE-2026-151041",
+        "CVE-2026-151042",
+        "CVE-2026-151043",
+        "CVE-2026-151044",
+        "CVE-2026-151045"
+      ],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_pages": 1,
+      "nvd_status": "QUERY_COMPLETED",
+      "candidate_ids": [
+        "CVE-2025-25468",
+        "CVE-2025-25469",
+        "CVE-2026-151018",
+        "CVE-2026-151019",
+        "CVE-2026-151020",
+        "CVE-2026-151021",
+        "CVE-2026-151022",
+        "CVE-2026-151023",
+        "CVE-2026-151024",
+        "CVE-2026-151025",
+        "CVE-2026-151026",
+        "CVE-2026-151027",
+        "CVE-2026-151028",
+        "CVE-2026-151029",
+        "CVE-2026-151030",
+        "CVE-2026-151031",
+        "CVE-2026-151032",
+        "CVE-2026-151033",
+        "CVE-2026-151034",
+        "CVE-2026-151035",
+        "CVE-2026-151036",
+        "CVE-2026-151037",
+        "CVE-2026-151038",
+        "CVE-2026-151039",
+        "CVE-2026-151040",
+        "CVE-2026-151041",
+        "CVE-2026-151042",
+        "CVE-2026-151043",
+        "CVE-2026-151044",
+        "CVE-2026-151045"
+      ]
+    },
+    {
+      "ref": "libplacebo",
+      "name": "libplacebo",
+      "version": "7.387.0",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://code.videolan.org/videolan/libplacebo.git"
+        },
+        "version": "v7.387.0"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "libass",
+      "name": "libass",
+      "version": "0.17.5",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/libass/libass.git"
+        },
+        "version": "0.17.5"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "lua",
+      "name": "lua",
+      "version": "5.2.4",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/lua/lua.git"
+        },
+        "version": "v5.2.4"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "curl",
+      "name": "curl",
+      "version": "8.24.0",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/curl/curl.git"
+        },
+        "version": "curl-8_24_0"
+      },
+      "nvd_query": "cpe:2.3:a:haxx:curl:8.24.0:*:*:*:*:*:*:*",
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_pages": 1,
+      "nvd_status": "QUERY_COMPLETED",
+      "candidate_ids": []
+    },
+    {
+      "ref": "mbedtls",
+      "name": "mbedtls",
+      "version": "3.6.8",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/Mbed-TLS/mbedtls.git"
+        },
+        "version": "v3.6.8"
+      },
+      "nvd_query": "cpe:2.3:a:arm:mbed_tls:3.6.8:*:*:*:*:*:*:*",
+      "nvd_ids": [
+        "CVE-2025-66442"
+      ],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_pages": 1,
+      "nvd_status": "QUERY_COMPLETED",
+      "candidate_ids": [
+        "CVE-2025-66442"
+      ]
+    },
+    {
+      "ref": "freetype",
+      "name": "freetype",
+      "version": "2.15.0",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://gitlab.freedesktop.org/freetype/freetype.git"
+        },
+        "version": "VER-2-15-0"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "fontconfig",
+      "name": "fontconfig",
+      "version": "2.18.4",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://gitlab.freedesktop.org/fontconfig/fontconfig.git"
+        },
+        "version": "2.18.4"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "fribidi",
+      "name": "fribidi",
+      "version": "1.0.18",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/fribidi/fribidi.git"
+        },
+        "version": "v1.0.18"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "harfbuzz",
+      "name": "harfbuzz",
+      "version": "15.2.0",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/harfbuzz/harfbuzz.git"
+        },
+        "version": "15.2.0"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "libunibreak",
+      "name": "libunibreak",
+      "version": "8.0",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://github.com/adah1972/libunibreak.git"
+        },
+        "version": "libunibreak_8_0"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "dav1d",
+      "name": "dav1d",
+      "version": "1.5.5",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://code.videolan.org/videolan/dav1d.git"
+        },
+        "version": "1.5.5"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "libxml2",
+      "name": "libxml2",
+      "version": "2.15.4",
+      "osv_query": {
+        "package": {
+          "ecosystem": "GIT",
+          "name": "https://gitlab.gnome.org/GNOME/libxml2.git"
+        },
+        "version": "v2.15.4"
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [
+        "OSV-2021-777",
+        "OSV-2024-698"
+      ],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": [
+        "OSV-2021-777",
+        "OSV-2024-698"
+      ]
+    },
+    {
+      "ref": "libc++",
+      "name": "libc++_shared",
+      "version": "30.0.16248370",
+      "osv_query": null,
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "NO_MAPPED_QUERY",
+      "osv_pages": 0,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "player",
+      "name": "libplayer",
+      "version": "1.5.1",
+      "osv_query": null,
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "NO_MAPPED_QUERY",
+      "osv_pages": 0,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "crate:jni-sys@0.4.1",
+      "name": "jni-sys",
+      "version": "0.4.1",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:cargo/jni-sys@0.4.1"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "crate:jni-sys-macros@0.4.1",
+      "name": "jni-sys-macros",
+      "version": "0.4.1",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:cargo/jni-sys-macros@0.4.1"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "crate:proc-macro2@1.0.107",
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:cargo/proc-macro2@1.0.107"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "crate:quote@1.0.47",
+      "name": "quote",
+      "version": "1.0.47",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:cargo/quote@1.0.47"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "crate:syn@2.0.119",
+      "name": "syn",
+      "version": "2.0.119",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:cargo/syn@2.0.119"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "crate:unicode-ident@1.0.27",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:cargo/unicode-ident@1.0.27"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "maven:org.jetbrains.kotlinx:kotlinx-coroutines-core@1.11.0",
+      "name": "kotlinx-coroutines-core",
+      "version": "1.11.0",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core@1.11.0"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    },
+    {
+      "ref": "maven:org.jetbrains.kotlin:kotlin-stdlib@2.2.10",
+      "name": "kotlin-stdlib",
+      "version": "2.2.10",
+      "osv_query": {
+        "package": {
+          "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.10"
+        }
+      },
+      "nvd_query": null,
+      "nvd_ids": [],
+      "status": "UNTRIAGED",
+      "osv_status": "QUERY_COMPLETED",
+      "osv_pages": 1,
+      "osv_ids": [],
+      "nvd_status": "NO_MAPPED_QUERY",
+      "nvd_pages": 0,
+      "candidate_ids": []
+    }
+  ],
+  "limits": "Normalized exact CI log output; 22 OSV and three candidate CPE queries. Empty or unmapped results not clearance. No source/tag identity or applicability proof. Raw response ZIP retention separate."
+}
