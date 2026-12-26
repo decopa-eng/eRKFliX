@@ -1,0 +1,43 @@
+name: Offline FFmpeg advisory evidence replay
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-offline-replay.yml','ci/replay-truehd-ffmpeg617-offline.py','docs/project/evidence/truehd-ffmpeg617-offline-replay.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Acquire exact current harness, historical commits and FFmpeg source
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/replay-truehd-ffmpeg617-offline.py
+          git init history
+          for ref in $(python3 -c 'import json; p=json.load(open("harness/docs/project/evidence/truehd-ffmpeg617-offline-replay.json")); print(p["prior"]["commit"],p["baseline"],*(s["commit"] for s in p["steps"]))'); do
+            git -C history fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$ref"
+            test "$(git -C history rev-parse FETCH_HEAD)" = "$ref"
+          done
+          git init source
+          git -C source fetch --depth=1 --no-tags https://github.com/FFmpeg/FFmpeg.git 64f08760e20e4b48b5278f1cc1f8829f3c198f5c
+          git -C source checkout --detach FETCH_HEAD
+      - name: Replay in isolated network namespace as runner user
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/replay-truehd-ffmpeg617-offline.py history source evidence
+      - name: Preserve replay evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-offline-replay-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
