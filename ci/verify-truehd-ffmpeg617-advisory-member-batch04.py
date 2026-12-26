@@ -114,7 +114,7 @@ def main(triage_zip,linked_zip,source,output):
         for row in plan["excluded_libraries"]:
             key,path=row["id"],row["path"]
             record=candidates[key]
-            require(record["status"]=="UNTRIAGED" and re.fullmatch(r"libav(?:filter|format)/[a-zA-Z0-9_./-]+\\.c",path) and ".." not in Path(path).parts,"library path")
+            require(record["status"]=="UNTRIAGED" and re.fullmatch(r"libav(?:filter|format)/[a-zA-Z0-9_./-]+\.c",path) and ".." not in Path(path).parts,"library path")
             require(path in record["description"] or any(path in u for u in record["references"]) or key=="CVE-2026-66036" and "vf_hqdn3d" in record["description"],"advisory library reference "+key)
             lib_results.append(dict(id=key,path=path,source_path_present=(source/path).is_file(),status="NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS"))
         fixed=[]
@@ -129,9 +129,9 @@ def main(triage_zip,linked_zip,source,output):
                 require("if (y + 1 < height - r)" in body,"gradfun fix")
             elif key=="CVE-2024-31578":
                 fn=body.split("int av_hwframe_ctx_init(AVBufferRef *ref)",1)[1].split("\n}",1)[0]
-                require("goto fail" not in fn and "frames_uninit" not in fn and re.search(r"ret = ctx->internal->hw_type->frames_init\\(ctx\\);\\s*if \\(ret < 0\\)\\s*return ret;",fn) and re.search(r"ret = hwframe_pool_prealloc\\(ref\\);\\s*if \\(ret < 0\\)\\s*return ret;",fn),"hwframe fix")
+                require("goto fail" not in fn and "frames_uninit" not in fn and re.search(r"ret = ctx->internal->hw_type->frames_init\(ctx\);\s*if \(ret < 0\)\s*return ret;",fn) and re.search(r"ret = hwframe_pool_prealloc\(ref\);\s*if \(ret < 0\)\s*return ret;",fn),"hwframe fix")
             elif key=="CVE-2026-107676":
-                require(re.search(r"bezier_curve_anchors\\[i\\]\\.den\\);\\s*}\\s*put_bits\\(pb, 1, s->params\\[w\\]\\.color_saturation_mapping_flag\\);",body),"HDR serialization fix")
+                require(re.search(r"bezier_curve_anchors\[i\]\.den\);\s*}\s*put_bits\(pb, 1, s->params\[w\]\.color_saturation_mapping_flag\);",body),"HDR serialization fix")
             else: raise ValueError("unknown fix")
             fixed.append(dict(row,status="CITED_FIX_PRESENT_IN_PINNED_SOURCE"))
         tool=plan["standalone_tool"]
