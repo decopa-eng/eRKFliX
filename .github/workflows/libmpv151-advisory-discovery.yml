@@ -1,0 +1,32 @@
+name: libmpv 1.5.1 component advisory discovery
+on:
+  push:
+    branches: [main]
+    paths: ['ci/discover-libmpv151-advisories.py','.github/workflows/libmpv151-advisory-discovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Bind exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/discover-libmpv151-advisories.py
+      - name: Query public OSV and selected NVD coordinates
+        run: python3 harness/ci/discover-libmpv151-advisories.py evidence
+      - name: Preserve raw public advisory responses and inventory
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv151-advisory-discovery
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
