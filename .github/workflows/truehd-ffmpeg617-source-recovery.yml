@@ -1,0 +1,45 @@
+name: Reconstruct exact hardened FFmpeg source without Actions artifacts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-source-recovery.yml','ci/verify-truehd-ffmpeg617-source-recovery.py','docs/project/evidence/truehd-ffmpeg617-source-recovery.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-recovery:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Acquire current verifier and exact historical staging recipe
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          git init history
+          git -C history fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git b7a20edcc89e055c942697222befa316e24737b1
+          git -C history checkout --detach FETCH_HEAD
+          test "$(git -C history rev-parse HEAD)" = b7a20edcc89e055c942697222befa316e24737b1
+          test "$(git -C history hash-object ci/stage-truehd-ffmpeg617-hardened-source-material.py)" = abf025561e06bff4040f36c02c47017903616282
+          python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-source-recovery.py
+      - name: Regenerate exact original source material using pinned public Git trees
+        run: |
+          set -euo pipefail
+          python3 history/ci/stage-truehd-ffmpeg617-hardened-source-material.py
+      - name: Compare reconstructed archive to retained evidence without network
+        run: |
+          set -euo pipefail
+          mkdir -p receipt
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/verify-truehd-ffmpeg617-source-recovery.py evidence/truehd-ffmpeg617-hardened-source-material.tar.gz evidence/source-material.json receipt/source-recovery.json
+          cp evidence/source-material.json receipt/source-material.json
+      - name: Preserve compact receipt only, no native binary or large archive publication
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-source-recovery-receipt
+          path: receipt/
+          retention-days: 7
+          if-no-files-found: error
