@@ -1,0 +1,114 @@
+name: Exact FFmpeg 6.1.7 archive member and pre-strip linked symbol scope
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-linked-scope.yml','ci/audit-truehd-ffmpeg617-linked-scope.sh','ci/verify-truehd-ffmpeg617-linked-scope.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archive-rebuild:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Fetch exact reviewed rebuild harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n harness/ci/audit-truehd-ffmpeg617-linked-scope.sh
+          python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-linked-scope.py
+      - name: Bind and extract exact source artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17885696154 > evidence/source-artifact.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          j=json.loads(Path("evidence/source-artifact.json").read_text())
+          assert j["id"]==17885696154 and j["name"]=="truehd-ffmpeg617-source-material" and not j["expired"]
+          assert j["size_in_bytes"]==468812352 and j["digest"]=="sha256:7cb667134ef5026654c95d43e9329c2f410e172e6e32e60b5136878a99594ecb"
+          assert j["workflow_run"]["id"]==51880187174 and j["workflow_run"]["head_sha"]=="902546959882fe91b95627e1afb6ddc01100c7c4"
+          PY
+          gh api repos/decopa-eng/eRKVision/actions/artifacts/17885696154/zip > "$RUNNER_TEMP/truehd-source.zip"
+          echo "7cb667134ef5026654c95d43e9329c2f410e172e6e32e60b5136878a99594ecb  $RUNNER_TEMP/truehd-source.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import hashlib,json,os,shutil,tarfile,zipfile
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(root/"truehd-source.zip") as z:
+              assert set(z.namelist())=={"source-material.json","truehd-ffmpeg617-source-material.tar.gz"} and len(z.namelist())==2
+              meta=json.loads(z.read("source-material.json"))
+              assert meta["verified_archive_members"]==14686
+              assert meta["ffmpeg_override"]["candidate"]=="64f08760e20e4b48b5278f1cc1f8829f3c198f5c"
+              assert meta["recipe_blob"]=="75c8d07fa9ce6829f6fcae895d641729a1a491ae"
+              assert meta["runtime_run"]==51877724895
+              assert meta["archive_sha256"]=="886a3342e591eafefc77dc1586a54ac25efff3f37fba2c82043d69d97f8fed32"
+              with z.open("truehd-ffmpeg617-source-material.tar.gz") as src, (root/"truehd-source.tar.gz").open("wb") as dst:
+                  shutil.copyfileobj(src,dst)
+          with (root/"truehd-source.tar.gz").open("rb") as f:
+              assert hashlib.file_digest(f,"sha256").hexdigest()==meta["archive_sha256"]
+          dest=root/"truehd-source-extracted"
+          dest.mkdir()
+          with tarfile.open(root/"truehd-source.tar.gz","r:gz") as t:
+              members=t.getmembers()
+              assert len(members)==14686 and len({m.name for m in members})==14686
+              t.extractall(dest,filter="data")
+          (Path("evidence")/"source-material.json").write_text(json.dumps(meta,indent=2)+"\n")
+          print("PASS independently downloaded exact source artifact and extracted verified archive")
+          PY
+          rm "$RUNNER_TEMP/truehd-source.zip" "$RUNNER_TEMP/truehd-source.tar.gz"
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-ffmpeg617-static-stock-v1-Linux-X64
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Provision exact toolchain and stock comparison input
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;26.1.10909125' 'cmake;3.22.1'
+          # Acquire and validate the exact stock dependency before expensive native work.
+          # Reuse Gradle's previously downloaded artifact only when its full digest matches.
+          python3 - "$RUNNER_TEMP/truehd-stock.aar" <<'PY'
+          import hashlib, pathlib, shutil, sys
+          root=pathlib.Path.home()/".gradle/caches/modules-2/files-2.1/org.jellyfin.media3/media3-ffmpeg-decoder/1.9.0+1"
+          expected="dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181"
+          matches=[p for p in root.glob("*/media3-ffmpeg-decoder-1.9.0+1.aar") if p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==expected]
+          if matches:
+              shutil.copyfile(sorted(matches)[0],sys.argv[1])
+              print("PASS exact stock AAR from existing Gradle cache")
+          PY
+          if [ ! -s "$RUNNER_TEMP/truehd-stock.aar" ]; then
+            url='https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.aar'
+            curl --fail --silent --show-error --retry 2 --retry-max-time 120 --max-time 90 --proto '=https' "$url" -o "$RUNNER_TEMP/truehd-stock.aar"
+          fi
+          echo "dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181  $RUNNER_TEMP/truehd-stock.aar" | sha256sum -c -
+          sha256sum "$RUNNER_TEMP/truehd-stock.aar" > evidence/stock-aar.sha256
+      - name: Rebuild exact native outputs and inspect members and pre-strip symbols without network
+        run: |
+          set -euo pipefail
+          # Separate network namespace after acquisition; execute build as runner, not root.
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
+            env PATH="$PATH" HOME="$HOME" CI=true RUNNER_OS=Linux RUNNER_ARCH=X64 \
+            ANDROID_HOME="$ANDROID_HOME" RUNNER_TEMP="$RUNNER_TEMP" \
+            bash -c 'set -euo pipefail; test -z "$(ip route show)"; bash harness/ci/audit-truehd-ffmpeg617-linked-scope.sh'
+          test -s evidence/archive-rebuild.json
+          test -s evidence/linked-scope.json
+      - name: Preserve build and relink evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-linked-scope-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
