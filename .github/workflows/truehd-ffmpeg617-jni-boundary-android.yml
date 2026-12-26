@@ -1,0 +1,248 @@
+name: Isolated FFmpeg 6.1.7 JNI buffer boundary and retained PCM matrix
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-jni-boundary-android.yml','ci/build-truehd-ffmpeg617-jni-boundary.sh','ci/harden-truehd-ffmpeg617-jni.py','ci/fixtures/FfmpegJniBoundaryInstrumentedTest.kt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: erkvision-truehd-ffmpeg617-jni-boundary-jni-boundary-android
+  cancel-in-progress: false
+jobs:
+  telemetry:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    env:
+      SOURCE_SHA: b71b00799f672b4e72a285d4a47a9164fc9d81d2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Fetch exact candidate and trusted harness
+        run: |
+          set -euo pipefail
+          git init project
+          git -C project fetch --depth=2 --no-tags https://github.com/decopa-eng/eRKVision.git "$SOURCE_SHA"
+          git -C project checkout --detach FETCH_HEAD
+          test "$(git -C project rev-parse HEAD)" = "$SOURCE_SHA"
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git 9cc861110b4b85dad01bdb04239485053b665f22
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = 9cc861110b4b85dad01bdb04239485053b665f22
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-gradle-modules-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/upstream/ephyra/**/*.gradle.kts', 'project/upstream/ephyra/gradle/libs.versions.toml', 'project/upstream/ephyra/gradle/wrapper/gradle-wrapper.properties', 'project/upstream/ephyra/gradle.properties', 'project/upstream/ephyra/buildSrc/src/**/*.kt') }}
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Verify exact one-path post-seek diagnostic delta
+        working-directory: project
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "27054293ebbd38a2cedca4550a5c6aa23d13cc4d"
+          git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
+          printf 'M\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/LocalAudioCodecMatrixInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
+          diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
+      - name: Generate and independently verify all sixteen retained audio stimuli
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          mkdir -p ../../../evidence player/local/src/androidTest/assets/audio-matrix
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 - <<'PY'
+          import json,subprocess,hashlib,array,sys
+          from pathlib import Path
+          root=Path("player/local/src/androidTest/assets/audio-matrix")
+          codecs={
+              "ac3":("ac3","mka",["-b:a","448k"]),
+              "eac3":("eac3","mka",["-b:a","640k"]),
+              "flac":("flac","flac",[]),
+              "pcm":("pcm_s16le","wav",[]),
+              "aac":("aac","m4a",["-b:a","256k"]),
+              "opus":("libopus","ogg",["-b:a","192k","-mapping_family","1"]),
+              "truehd":("truehd","mka",["-strict","experimental"]),
+              "dts":("dca","mka",["-strict","experimental","-b:a","768k"]),
+          }
+          rows=[]
+          for name,(encoder,extension,options) in codecs.items():
+              for channels in (2,6):
+                  layout="stereo" if channels==2 else "5.1"
+                  # Distinct stable synthetic tones, all channels non-silent.
+                  tones="|".join(f"0.08*sin(2*PI*{60 if channels==6 and i==3 else 220+55*i}*t)" for i in range(channels))
+                  path=root/f"{name}-{channels}.{extension}"
+                  subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-f","lavfi","-i",f"aevalsrc={tones}:s=48000:d=12:c={layout}","-c:a",encoder,*options,"-y",str(path)],check=True)
+                  result=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(path)]))
+                  assert len(result["streams"])==1
+                  stream=result["streams"][0]
+                  assert stream["codec_name"]==({"opus":"opus","dts":"dts"}.get(name,encoder))
+                  if name=="dts": assert stream.get("profile")=="DTS"
+                  assert stream["codec_type"]=="audio" and stream["channels"]==channels and int(stream["sample_rate"])==48000
+                  assert abs(float(result["format"]["duration"])-12)<0.2
+                  # Independent host decoder proves fixture activity before Android runs.
+                  raw=subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(path),"-f","s16le","-acodec","pcm_s16le","-"])
+                  pcm=array.array("h",raw)
+                  if sys.byteorder!="little": pcm.byteswap()
+                  assert len(pcm)%channels==0 and len(pcm)//channels>=480000
+                  active=[sum(abs(v)>100 for v in pcm[i::channels]) for i in range(channels)]
+                  assert all(n>=48000 for n in active),(path.name,active)
+                  rows.append(dict(name=path.name,codec=stream["codec_name"],channels=channels,rate=48000,sha256=hashlib.sha256(path.read_bytes()).hexdigest(),host_pcm_active=active,probe=result))
+          assert len(rows)==16
+          Path("../../../evidence/audio-fixtures.json").write_text(json.dumps(rows,indent=2)+"\n")
+          print("PASS sixteen source fixtures independently decoded")
+          PY
+      - name: Build isolated native candidate from pinned upstream sources
+        run: |
+          set -euo pipefail
+          git init experiment
+          git -C experiment fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C experiment checkout --detach FETCH_HEAD
+          test "$(git -C experiment rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n experiment/ci/build-truehd-ffmpeg617-jni-boundary.sh
+          python3 -m py_compile experiment/ci/harden-truehd-ffmpeg617-jni.py
+          bash experiment/ci/build-truehd-ffmpeg617-jni-boundary.sh
+      - name: Assemble test-only Android instrumentation APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358' 'cmake;3.22.1'
+          ./gradlew --no-daemon --console=plain :player:local:assembleDebugAndroidTest
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh "system-images;android-35;google_apis;x86_64" erkvision-truehd-ffmpeg617-jni-boundary
+      - name: Require all sixteen actual PCM cases on exact candidate APK
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell getprop ro.product.cpu.abi | tr -d '\r' | grep -Fx x86_64
+          mapfile -d '' apks < <(find player/local/build/outputs/apk/androidTest/debug -type f -name '*.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          python3 - "${apks[0]}" <<'PY'
+          import hashlib,json,sys,zipfile
+          from pathlib import Path
+          p=Path("../../../evidence/native-binding.json")
+          report=json.loads(p.read_text())
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              names=[n for n in apk.namelist() if n=="lib/x86_64/libffmpegJNI.so"]
+              assert len(names)==1
+              report["installed_candidate_native_sha256"]=hashlib.sha256(apk.read(names[0])).hexdigest()
+          assert report["installed_candidate_native_sha256"]==report["candidate_native_sha256"]
+          assert report["ffmpeg"]=="64f08760e20e4b48b5278f1cc1f8829f3c198f5c"
+          p.write_text(json.dumps(report,indent=2)+"\n")
+          print("PASS actual test APK contains exact experimental JNI binary")
+          PY
+          adb install -t "${apks[0]}"
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          adb shell pm list instrumentation | tee ../../../evidence/instrumentation.txt
+          grep -F "instrumentation:$runner" ../../../evidence/instrumentation.txt
+          for method in actualStereoAndMultichannelAudioMatrix actualTrueHdAndDtsCorePcmMatrix; do
+            timeout 600 adb shell am instrument -w -r -e class "dev.jdtech.jellyfin.player.local.engine.LocalAudioCodecMatrixInstrumentedTest#$method" "$runner" | tr -d '\r' | tee "../../../evidence/$method.txt"
+          done
+          adb logcat -d -s eRKVISION.AudioMatrix:I '*:S' > ../../../evidence/window.txt
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          p=Path("../../../evidence")
+          t=(p/"window.txt").read_text()
+          print(t)
+          report=json.loads((p/"native-binding.json").read_text())
+          prior="3fcabfed1d5749f6394b4e82069f2bc06f999db026f93c1bbcc9af8705552e59"
+          # The build is repeated because the previous binary was not retained.
+          # Record reproducibility; this runtime test qualifies its own bound bytes.
+          report["prior_test_native_sha256"]=prior
+          report["same_native_bytes_as_prior_test"]=report["candidate_native_sha256"]==prior
+          (p/"native-binding.json").write_text(json.dumps(report,indent=2)+"\n")
+          rows=[]
+          for row in re.findall(r"PASS fixture=([a-z0-9]+-[26]) mime=([^ ]+) source_channels=([26]) pcm_channels=([26]) rate=(\d+) frames=(\d+) min_active=(\d+) progress_ms=(\d+) decoder=([A-Za-z0-9._-]+)",t):
+              f,mime,src,pcm,rate,frames,active,progress,decoder=row
+              rows.append(dict(fixture=f,mime=mime,source_channels=int(src),pcm_channels=int(pcm),rate=int(rate),frames=int(frames),min_active=int(active),progress_ms=int(progress),decoder=decoder))
+          (p/"retained-matrix.json").write_text(json.dumps({"rows":rows,"limits":"isolated x86_64 candidate APK, synthetic PCM, not product or physical output"},indent=2)+"\n")
+          for method in ("actualStereoAndMultichannelAudioMatrix","actualTrueHdAndDtsCorePcmMatrix"):
+              s=(p/f"{method}.txt").read_text()
+              assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==[method]*2
+              assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+              assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          expected={f"{codec}-{n}" for codec in ("ac3","eac3","flac","pcm","aac","opus","truehd","dts") for n in (2,6)}
+          assert len(rows)==16 and {r["fixture"] for r in rows}==expected and "FAIL fixture=" not in t
+          assert all(r["fixture"].endswith("-"+str(r["source_channels"])) and r["pcm_channels"]==r["source_channels"] and r["rate"]==48000 and r["frames"]>=48000 and r["min_active"]>=1000 and r["progress_ms"]>=2000 for r in rows)
+          for r in rows:
+              if r["fixture"].split("-")[0] in ("ac3","eac3","truehd","dts"):
+                  assert r["decoder"].startswith("ffmpegLavc60.31.102-"),r
+          print("PASS all sixteen retained actual PCM scenarios with isolated native candidate")
+          PY
+      - name: Require fresh stereo and 5.1 PCM after seek on same candidate installation
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 600 adb shell am instrument -w -r -e class 'dev.jdtech.jellyfin.player.local.engine.LocalAudioCodecMatrixInstrumentedTest#actualTrueHdCandidateInitialAndPostSeek' "$runner" | tr -d '\r' | tee ../../../evidence/seek-runtime.txt
+          adb logcat -d -s eRKVISION.AudioMatrix:I '*:S' > ../../../evidence/seek-window.txt
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"seek-runtime.txt").read_text()
+          t=(p/"seek-window.txt").read_text()
+          print(t)
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualTrueHdCandidateInitialAndPostSeek"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          initial=re.findall(r"PASS fixture=(truehd-[26]) mime=audio/true-hd source_channels=([26]) pcm_channels=([26]) rate=48000 frames=(\d+) min_active=(\d+) progress_ms=(\d+) decoder=ffmpegLavc60[.]31[.]102-truehd",t)
+          seek=re.findall(r"PASS seek fixture=(truehd-[26]) pcm_channels=([26]) rate=48000 frames=(\d+) min_active=(\d+) progress_ms=(\d+)",t)
+          assert len(initial)==2 and {r[0] for r in initial}=={"truehd-2","truehd-6"}
+          assert all(f==f"truehd-{src}" and src==pcm and int(n)>=48000 and int(active)>=1000 and int(progress)>=2000 for f,src,pcm,n,active,progress in initial)
+          assert len(seek)==2 and {r[0] for r in seek}=={"truehd-2","truehd-6"}
+          assert all(f==f"truehd-{pcm}" and int(n)>=48000 and int(active)>=1000 and int(progress)>=9000 for f,pcm,n,active,progress in seek)
+          assert "FAIL fixture=" not in t
+          (p/"candidate-playback.json").write_text(json.dumps({"initial":initial,"post_seek":seek,"limits":"isolated FFmpeg 6.1.7 x86_64 JNI test APK only, no physical or production acceptance"},indent=2)+"\n")
+          print("PASS FFmpeg 6.1.7 initial and post-seek TrueHD")
+          PY
+      - name: Require direct buffer contract rejection and valid PCM growth
+        working-directory: project/upstream/ephyra
+        run: |
+          set -euo pipefail
+          adb logcat -c
+          runner=dev.jdtech.jellyfin.player.local.test/androidx.test.runner.AndroidJUnitRunner
+          timeout 180 adb shell am instrument -w -r -e class 'dev.jdtech.jellyfin.player.local.engine.FfmpegJniBoundaryInstrumentedTest#actualBufferContractsAndValidPcm' "$runner" | tr -d '\r' | tee ../../../evidence/jni-boundary-runtime.txt
+          adb logcat -d -s eRKVISION.JniBoundary:I '*:S' > ../../../evidence/jni-boundary-window.txt
+          python3 - <<'PY'
+          import re,json
+          from pathlib import Path
+          p=Path("../../../evidence")
+          s=(p/"jni-boundary-runtime.txt").read_text()
+          t=(p/"jni-boundary-window.txt").read_text()
+          print(t)
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS: test=(\w+)\s*$",s)==["actualBufferContractsAndValidPcm"]*2
+          assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
+          assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
+          rows=[(k,int(v)) for k,v in re.findall(r"PASS stage=(\w+) result=(-?\d+)",t)]
+          expected=[(k,-1) for k in ("negative_input","negative_output","heap_input","heap_output","input_capacity","output_capacity")]+[("valid_exact_capacity",32),("valid_grow",32)]
+          assert rows==expected
+          (p/"jni-boundary.json").write_text(json.dumps(dict(rows=rows,limits="isolated JNI boundary tests; no sanitizer or security acceptance"),indent=2)+"\n")
+          print("PASS six boundary rejections and two valid PCM paths")
+          PY
+      - name: Preserve crash diagnostics and stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
+          timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
+          adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
+          cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log 2>/dev/null || true
+          adb emu kill || true
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-jni-boundary-android-evidence
+          path: evidence/
+          retention-days: 3
