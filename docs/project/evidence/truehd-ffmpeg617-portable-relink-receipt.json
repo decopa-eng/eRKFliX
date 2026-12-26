@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "run": 51902499102,
+  "job": 160468982887,
+  "commit": "8b894f03a47019a041ad21fe885a3173517fef09",
+  "security_admission": "OPEN",
+  "temporary_object_archive": {
+    "bytes": 14401628,
+    "sha256": "35b5331b0f70199aae64bd02d922a6143b55c036f4aeda89d1dc18f5981a9048",
+    "members": 17,
+    "retained": false
+  },
+  "exact_link_inputs": 16,
+  "rows": [
+    {
+      "abi": "armeabi-v7a",
+      "output_sha256": "68846c4cbbb1c33b73a54a96e675b35fbc61c15d573750e06b59549c7ea7a4ab"
+    },
+    {
+      "abi": "arm64-v8a",
+      "output_sha256": "d7d3bb1f13c302e65641f1452268ce4bf2d767d25f35cbf9accc4bab2607905c"
+    },
+    {
+      "abi": "x86",
+      "output_sha256": "854d6aa3ad000fe23e087743611f2f76d5daaf340f4b02034bbcd91d75d7518c"
+    },
+    {
+      "abi": "x86_64",
+      "output_sha256": "835730b79354fd4b8298dd56aaceb5ae108fca237084810b5c10d8af96dad771"
+    }
+  ],
+  "new_relink_negative_checks": 7,
+  "retained_evidence": {
+    "artifact": 17894496785,
+    "bytes": 211878,
+    "sha256": "4e1ad0927d837897830f75b4c2bec07915d8d48e778a191c8e281f32ad511640",
+    "text_entries": 52,
+    "path": "docs/project/evidence/ffmpeg617-retained/17894496785.zip",
+    "git_blob": "29b3b833598a9d1b9f6c2c54ce599b4ef4099b10",
+    "commit": "f6cb8664905a5e95fa65fc83ba10204c79a78d13",
+    "acquisition_run": 51903052302,
+    "repository_verification_run": 51903100865,
+    "new_byte_negative_cases": 2
+  },
+  "limits": "Actual historical native rebuild and relocated link-only test in network isolation with external exact NDK; original text evidence ZIP retained and reverified. Object tar.gz not retained, no final corresponding-source, independent availability, licensing, APK or distribution acceptance."
+}
