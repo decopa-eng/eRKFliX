@@ -26,6 +26,30 @@ class MpvAudioDelayPreviewTest {
         preview.request(setOf("/clip", "file:///clip"), ms, { path }, { count }, { format },
             { value = it; writes.add(it) }, read, deliver, results::add)
 
+    @Test fun closedQueueRejectsRequestInsteadOfReportingQueued() {
+        queue.close {}
+        assertFalse(request(350))
+        assertEquals(emptyList(), writes)
+        assertEquals(emptyList(), results)
+    }
+
+    @Test fun queuedRequestUsesPathSnapshot() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        queue.post { entered.countDown(); release.await(5, TimeUnit.SECONDS) }
+        assertTrue(entered.await(2, TimeUnit.SECONDS))
+        val paths = mutableSetOf("/clip")
+        try {
+            assertTrue(preview.request(paths, 350, { "/clip" }, { 1 }, { "s16" },
+                { value = it; writes.add(it) }, { value }, { it() }, results::add))
+            paths.clear()
+            paths.add("/other")
+        } finally { release.countDown() }
+        drain()
+        assertEquals(listOf(0.35), writes)
+        assertEquals(listOf<Int?>(350), results)
+    }
+
     @Test fun signedBoundsAndReadback() {
         for (ms in listOf(-1000, -250, 0, 350, 1000)) {
             assertTrue(request(ms))

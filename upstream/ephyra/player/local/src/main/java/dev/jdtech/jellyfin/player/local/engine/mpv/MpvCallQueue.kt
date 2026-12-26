@@ -39,12 +39,16 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
     @Volatile private var stuck = false
 
     /** Runs [block] on the mpv thread after every call posted before it. Returns at once. */
-    fun post(block: () -> Unit) {
-        if (closed) return
-        try {
+    fun post(block: () -> Unit) { tryPost(block) }
+
+    /** True only when the executor accepted the call, not when native work completed. */
+    fun tryPost(block: () -> Unit): Boolean {
+        if (closed) return false
+        return try {
             executor.execute { runLogged(block) }
+            true
         } catch (_: RejectedExecutionException) {
-            // close() raced this call: mpv is gone.
+            false
         }
     }
 

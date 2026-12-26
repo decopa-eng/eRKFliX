@@ -17,12 +17,13 @@ internal class MpvAudioDelayPreview(private val queue: MpvCallQueue) {
         deliver: (() -> Unit) -> Unit, result: (Int?) -> Unit,
     ): Boolean {
         if (delayMs !in -1000..1000 || paths.isEmpty() || paths.any { it.isBlank() }) return false
+        val acceptedPaths = paths.toSet()
         val ticket = ++generation
-        queue.post {
-            if (ticket != generation) return@post
+        return queue.tryPost {
+            if (ticket != generation) return@tryPost
             val value = try {
-                val eligible = nativeCount() == 1 && nativePath() in paths && format() in PCM_FORMATS
-                if (ticket != generation) return@post
+                val eligible = nativeCount() == 1 && nativePath() in acceptedPaths && format() in PCM_FORMATS
+                if (ticket != generation) return@tryPost
                 if (eligible) {
                     val seconds = delayMs / 1000.0
                     set(seconds)
@@ -33,7 +34,6 @@ internal class MpvAudioDelayPreview(private val queue: MpvCallQueue) {
             }
             deliver { if (ticket == generation) result(value) }
         }
-        return true
     }
 
     fun reset(zero: () -> Unit) {
