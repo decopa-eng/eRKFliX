@@ -477,3 +477,7 @@ F-014 isolated original candidate x86_64 [51863962016](https://github.com/decopa
 ## Revision 197 — exact native rebuild gate correction
 
 F-014 16KiB attempt [51866760777](https://github.com/decopa-eng/eRKVision/actions/runs/51866760777) failed after native link before APK/Android, raw archive 17879719864 independently verified. Actual post-strip hash absent; exact failing command not established. Shared pinned four-ABI build recipe correction 47fe152a requires all four prior hashes and unchanged runtime gates; [51867207166](https://github.com/decopa-eng/eRKVision/actions/runs/51867207166) active. Prior 16/16 isolated runtime and 4/4 static audit retained. Exact source/license inventory recorded; no product distribution admission, no evidence-class change. Current bounded APK unchanged.
+
+## Revision 198 — exact audited native rebuild passed; local audio debug UI wiring
+
+F-014 corrected [51867207166](https://github.com/decopa-eng/eRKVision/actions/runs/51867207166) passed all four strict rebuilt audited hashes, AAR and instrumentation assembly, 16KiB boot active; no actual playback acceptance yet. F-020 explicit debug-only standalone local video NIGHT/CENTRE routes d8c89951 in phone/TV, existing default/sidecar/ZIP/reopen unchanged, requested-state labels not active-output claim. Three selection tests and retained regression/app compile [51868139204](https://github.com/decopa-eng/eRKVision/actions/runs/51868139204) active. Actual UI lifecycle/focus, physical/encoded output and release settings not accepted. No class/priority change, no new package.
