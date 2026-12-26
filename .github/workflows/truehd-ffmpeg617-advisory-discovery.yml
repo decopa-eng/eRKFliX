@@ -1,0 +1,33 @@
+name: FFmpeg 6.1.7 upstream advisory discovery
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-advisory-discovery.yml','ci/discover-truehd-ffmpeg617-advisories.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Fetch exact reviewed harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/discover-truehd-ffmpeg617-advisories.py
+          python3 harness/ci/discover-truehd-ffmpeg617-advisories.py
+      - name: Capture public upstream advisory candidates
+        run: python3 harness/ci/discover-truehd-ffmpeg617-advisories.py evidence
+      - name: Preserve raw feed pages and discovery record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-advisory-discovery-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
