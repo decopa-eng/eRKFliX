@@ -1,0 +1,242 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "security_admission": "OPEN",
+  "source_triage_run": 51898554024,
+  "source_linked_run": 51891987551,
+  "rows": [
+    {
+      "id": "CVE-2026-125069",
+      "path": "libavcodec/motionpixels.c",
+      "member": "motionpixels.o",
+      "expected_mapping": "MOTIONPIXELS_DECODER",
+      "anchor": "Motion Pixels decoder",
+      "function": "mp_decode_frame",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125183",
+      "path": "libavcodec/hevc_ps.c",
+      "member": "hevc_ps.o",
+      "expected_mapping": "HEVCPARSE",
+      "anchor": "libavcodec/hevc/ps.c",
+      "function": "pps_3d_extension",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125191",
+      "path": "libavcodec/v4l2_buffers.c",
+      "member": "v4l2_buffers.o",
+      "expected_mapping": "V4L2_M2M",
+      "anchor": "libavcodec/v4l2_buffers.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125198",
+      "path": "libavcodec/mediacodec_wrapper.c",
+      "member": "mediacodec_wrapper.o",
+      "expected_mapping": "MEDIACODEC",
+      "anchor": "libavcodec/mediacodec_wrapper.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125201",
+      "path": "libavcodec/vulkan_av1.c",
+      "member": "vulkan_av1.o",
+      "expected_mapping": "AV1_VULKAN_HWACCEL",
+      "anchor": "libavcodec/vulkan_av1.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125208",
+      "path": "libavcodec/v4l2_buffers.c",
+      "member": "v4l2_buffers.o",
+      "expected_mapping": "V4L2_M2M",
+      "anchor": "libavcodec/v4l2_buffers.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125227",
+      "path": "libavcodec/cbs_jpeg.c",
+      "member": "cbs_jpeg.o",
+      "expected_mapping": "CBS_JPEG",
+      "anchor": "libavcodec/cbs_jpeg.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125232",
+      "path": "libavcodec/motion_est.c",
+      "member": "motion_est.o",
+      "expected_mapping": "MPEGVIDEOENC",
+      "anchor": "libavcodec/motion_est.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125235",
+      "path": "libavcodec/qsvenc.c",
+      "member": "qsvenc.o",
+      "expected_mapping": "QSVENC",
+      "anchor": "libavcodec/qsvenc.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125242",
+      "path": "libavcodec/vdpau.c",
+      "member": "vdpau.o",
+      "expected_mapping": "VDPAU",
+      "anchor": "libavcodec/vdpau.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125252",
+      "path": "libavcodec/vaapi_decode.c",
+      "member": "vaapi_decode.o",
+      "expected_mapping": "VAAPI",
+      "anchor": "libavcodec/vaapi_decode.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125253",
+      "path": "libavcodec/cbs_vp9.c",
+      "member": "cbs_vp9.o",
+      "expected_mapping": "CBS_VP9",
+      "anchor": "libavcodec/cbs_vp9.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125265",
+      "path": "libavcodec/nvdec.c",
+      "member": "nvdec.o",
+      "expected_mapping": "NVDEC",
+      "anchor": "libavcodec/nvdec.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125269",
+      "path": "libavcodec/cbs_sei.c",
+      "member": "cbs_sei.o",
+      "expected_mapping": "CBS_H264",
+      "anchor": "libavcodec/cbs_sei.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125270",
+      "path": "libavcodec/v4l2_buffers.c",
+      "member": "v4l2_buffers.o",
+      "expected_mapping": "V4L2_M2M",
+      "anchor": "libavcodec/v4l2_buffers.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-64832",
+      "path": "libavcodec/nvdec.c",
+      "member": "nvdec.o",
+      "expected_mapping": "NVDEC",
+      "anchor": "libavcodec/nvdec.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-135707",
+      "path": "libavformat/nistspheredec.c",
+      "member": "nistspheredec.o",
+      "expected_mapping": "NISTSPHERE_DEMUXER",
+      "anchor": "libavformat/nistspheredec.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-135722",
+      "path": "libavformat/wavenc.c",
+      "member": "wavenc.o",
+      "expected_mapping": "WAV_MUXER",
+      "anchor": "libavformat/wavenc.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-135731",
+      "path": "libavformat/rtpenc_vc2hq.c",
+      "member": "rtpenc_vc2hq.o",
+      "expected_mapping": "RTP_MUXER",
+      "anchor": "libavformat/rtpenc_vc2hq.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-135732",
+      "path": "libavformat/mxfenc.c",
+      "member": "mxfenc.o",
+      "expected_mapping": "MXF_MUXER",
+      "anchor": "libavformat/mxfenc.c",
+      "function": null,
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-64833",
+      "path": "libavformat/spdifenc.c",
+      "member": "spdifenc.o",
+      "expected_mapping": "SPDIF_MUXER",
+      "anchor": "S/PDIF muxer",
+      "function": "spdif_header_dts4",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    }
+  ],
+  "absent_paths": [
+    {
+      "id": "CVE-2026-125236",
+      "path": "libavcodec/vvc/refs.c",
+      "flag": "VVC_DECODER",
+      "group": "vvc",
+      "status": "PENDING_NAMED_PATH_AND_FEATURE_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125244",
+      "path": "libavcodec/vvc/ps.c",
+      "flag": "VVC_DECODER",
+      "group": "vvc",
+      "status": "PENDING_NAMED_PATH_AND_FEATURE_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125251",
+      "path": "libavcodec/vvc/refs.c",
+      "flag": "VVC_DECODER",
+      "group": "vvc",
+      "status": "PENDING_NAMED_PATH_AND_FEATURE_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125238",
+      "path": "libavcodec/libxevd.c",
+      "flag": "LIBXEVD_DECODER",
+      "group": "libxevd",
+      "status": "PENDING_NAMED_PATH_AND_FEATURE_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125258",
+      "path": "libavcodec/dovi_rpuenc.c",
+      "flag": "DOVI_RPU_ENCODER",
+      "group": "dovi_encoder",
+      "status": "PENDING_NAMED_PATH_AND_FEATURE_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125262",
+      "path": "libavcodec/lcevcdec.c",
+      "flag": "LCEVC_DECODER",
+      "group": "lcevc",
+      "status": "PENDING_NAMED_PATH_AND_FEATURE_VERIFICATION"
+    }
+  ]
+}
