@@ -35,6 +35,7 @@ class TvPhotoPickerFixtureActivity : DisplayFixtureActivity() {
         private set
 
     fun launchPicker() {
+        check(lifecycle.currentState == Lifecycle.State.RESUMED && hasWindowFocus())
         completed = false
         resultCodeValue = RESULT_CANCELED
         resultData = null
@@ -63,6 +64,8 @@ class TvPhotoPickerInstrumentedTest {
             if (predicate()) return
             Thread.sleep(200)
         }
+        val root = inst.uiAutomation.rootInActiveWindow
+        Log.i(TAG, "TIMEOUT stage=$label root_package=${root?.packageName} root_class=${root?.className}")
         error("Timeout: $label")
     }
     private fun key(code: Int) {
@@ -78,6 +81,24 @@ class TvPhotoPickerInstrumentedTest {
     }
     private fun pickerRoot(): AccessibilityNodeInfo? = inst.uiAutomation.rootInActiveWindow
         ?.takeIf { it.packageName?.toString() == "com.google.android.providers.media.module" }
+
+    private fun awaitForeground(activity: TvPhotoPickerFixtureActivity, stage: String) {
+        // A delivered onActivityResult does not establish that the caller's
+        // window has regained focus or that the provider's exit is complete.
+        var stableSince = 0L
+        await(stage) {
+            var ready = false
+            main { ready = activity.lifecycle.currentState == Lifecycle.State.RESUMED && activity.hasWindowFocus() }
+            if (ready && inst.uiAutomation.rootInActiveWindow?.packageName?.toString() == activity.packageName) {
+                if (stableSince == 0L) stableSince = SystemClock.elapsedRealtime()
+                SystemClock.elapsedRealtime() - stableSince >= 800
+            } else {
+                stableSince = 0L
+                false
+            }
+        }
+        Log.i(TAG, "PASS stable caller foreground stage=$stage")
+    }
 
     private fun nodeLabel(node: AccessibilityNodeInfo): String =
         listOfNotNull(node.text?.toString(), node.contentDescription?.toString(), node.viewIdResourceName)
@@ -115,11 +136,7 @@ class TvPhotoPickerInstrumentedTest {
         val thread = HandlerThread("tv-picker-frames").apply { start() }
         val frames = AtomicInteger()
         try {
-            await("visible fixture") {
-                var ready = false
-                main { ready = activity.lifecycle.currentState == Lifecycle.State.RESUMED && activity.hasWindowFocus() }
-                ready
-            }
+            awaitForeground(activity, "initial")
             main { activity.launchPicker() }
             await("actual system Photo Picker") { pickerRoot() != null }
             key(4)
@@ -128,6 +145,7 @@ class TvPhotoPickerInstrumentedTest {
                 check(activity.resultCodeValue == Activity.RESULT_CANCELED && activity.resultData?.data == null)
             }
             Log.i(TAG, "PASS actual picker cancellation without URI")
+            awaitForeground(activity, "after_cancel")
             main { activity.launchPicker() }
             await("actual system Photo Picker after cancel") { pickerRoot() != null }
             // Bounded D-pad exploration. No taps or synthetic result delivery.
@@ -144,7 +162,11 @@ class TvPhotoPickerInstrumentedTest {
                     Log.i(TAG, "DPAD_ACTIVATE provider focus=$label")
                     key(23)
                     Thread.sleep(700)
-                } else key(directions[i % directions.size])
+                } else {
+                    val focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+                    Log.i(TAG, "DPAD_EXPLORE step=$i focus=${focus?.let(::nodeLabel)?.take(180)}")
+                    key(directions[i % directions.size])
+                }
             }
             await("user-selected picker result", 15) { done(activity) }
             var uri: Uri? = null
