@@ -97,7 +97,10 @@ class LocalDocumentPlayerFactory @Inject constructor(
     fun bindDisplay(player: Player, window: Window, lifecycle: Lifecycle): AutoCloseable =
         bindLocalDisplaySession(player, window, lifecycle, settings)
 
-    fun create(scope: CoroutineScope, subtitleDelayUs: () -> Long, durationUs: () -> Long): Player {
+    fun create(scope: CoroutineScope, subtitleDelayUs: () -> Long, durationUs: () -> Long): Player =
+        createWithAudioProcessing(scope, subtitleDelayUs, durationUs, SessionAudioProcessing.PRESERVE_OUTPUT)
+
+    fun createWithAudioProcessing(scope: CoroutineScope, subtitleDelayUs: () -> Long, durationUs: () -> Long, audioProcessing: SessionAudioProcessing): Player {
         // A local preview does not follow HTTP media references or carry server credentials.
         val client = OkHttpClient.Builder().addInterceptor {
             throw IOException("Network media is disabled in local document preview")
@@ -109,6 +112,7 @@ class LocalDocumentPlayerFactory @Inject constructor(
                 itemDurationUs = durationUs,
                 subtitleDelayUsFor = { subtitleDelayUs() },
                 scope = scope,
+                audioProcessing = audioProcessing,
             ),
         ).player
         // The common ExoEngine owns the sole video telemetry observer.

@@ -65,6 +65,7 @@ internal data class LocalDocumentSelection(
     val subtitleUri: Uri? = null,
     val preferTurkishLegacy: Boolean = false,
     val archiveZip: Boolean = false,
+    val audioChoice: LocalAudioChoice? = null,
 )
 
 internal fun localDocumentKey(uriText: String): HouseholdMediaKey {
@@ -452,6 +453,10 @@ internal fun LocalDocumentPlayback(
                 Text(stringResource(R.string.erk_local_close))
             }
             displayTitle?.let { Text(it, Modifier.padding(horizontal = 8.dp)) }
+            selection.audioChoice?.let { choice ->
+                Text(stringResource(if (choice == LocalAudioChoice.NIGHT) R.string.erk_audio_preview_night_requested else R.string.erk_audio_preview_centre_requested), Modifier.padding(horizontal = 8.dp))
+                Text(stringResource(R.string.erk_audio_preview_limit), Modifier.padding(horizontal = 8.dp))
+            }
             if (subtitleImportFailed) Text(stringResource(R.string.erk_sidecar_error), Modifier.padding(8.dp))
             if (player == null || renderState.failure != null) {
                 Text(stringResource(R.string.erk_local_error), Modifier.padding(16.dp))

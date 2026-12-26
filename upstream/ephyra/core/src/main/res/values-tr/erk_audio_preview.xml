@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_audio_preview_limit">Ses önizlemesi: yalnızca kodu çözülmüş 16 bit stereo PCM. Diğer ses yollarında işlem atlanabilir. Normal açma seçeneği mevcut ses çıkışını korur.</string>
+    <string name="erk_audio_preview_night">Videoyu gece moduyla aç (önizleme)</string>
+    <string name="erk_audio_preview_centre">Videoyu merkez vurgusuyla aç (önizleme)</string>
+    <string name="erk_audio_preview_night_requested">Bu oturum için gece modu istendi</string>
+    <string name="erk_audio_preview_centre_requested">Bu oturum için merkez vurgusu istendi</string>
+</resources>

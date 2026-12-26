@@ -64,6 +64,7 @@ fun HouseholdStartGate(
     prepareLocalZipSubtitle: PrepareLocalZipSubtitle? = null,
     metadataUi: TmdbUiAccess? = null,
     bindLocalDisplay: ((Player, Lifecycle) -> AutoCloseable)? = null,
+    createLocalPlayerWithAudio: ((CoroutineScope, () -> Long, () -> Long, LocalAudioChoice) -> Player)? = null,
     serverContent: @Composable () -> Unit,
 ) {
     var serverMode by rememberSaveable { mutableStateOf(openExistingServer && serverReady) }
@@ -71,6 +72,8 @@ fun HouseholdStartGate(
     var requestedProfile by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val zipRoute = prepareLocalZipSubtitle?.takeIf { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
+    val audioRoute = createLocalPlayerWithAudio?.takeIf { (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 }
+    var requestedAudioMode by rememberSaveable { mutableStateOf<String?>(null) }
     val resolver = context.contentResolver
     val access = remember(resolver) { LocalDocumentAccess(resolver) }
     var pickerError by remember { mutableStateOf(false) }
@@ -98,6 +101,8 @@ fun HouseholdStartGate(
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val profileId = requestedProfile
         val withSubtitle = wantsSubtitle
+        val requestedAudio = requestedAudioMode
+        requestedAudioMode = null
         requestedProfile = null
         wantsSubtitle = false
         if (uri == null || profileId == null || uri.scheme != "content" || !withSubtitle) {
@@ -106,7 +111,15 @@ fun HouseholdStartGate(
         }
         if (uri != null && profileId != null) {
             if (uri.scheme != "content") pickerError = true
-            else if (!withSubtitle) selection = LocalDocumentSelection(profileId, uri)
+            else if (!withSubtitle) {
+                try {
+                    val choice = localAudioChoiceForResult(requestedAudio, audioRoute != null, false)
+                    selection = LocalDocumentSelection(profileId, uri, audioChoice = choice)
+                } catch (_: IllegalArgumentException) {
+                    pickerError = true
+                }
+            }
+            else if (requestedAudio != null) pickerError = true
             else {
                 subtitleProfile = profileId
                 subtitleVideo = uri.toString()
@@ -128,7 +141,9 @@ fun HouseholdStartGate(
             }
         }
     }
-    fun pickVideo(profileId: String, withSubtitle: Boolean, legacy: Boolean = false, zip: Boolean = false) {
+    fun pickVideo(profileId: String, withSubtitle: Boolean, legacy: Boolean = false, zip: Boolean = false, audioChoice: LocalAudioChoice? = null) {
+        requestedAudioMode = null
+        if (audioChoice != null && (audioRoute == null || withSubtitle || zip)) return
         if (zip && zipRoute == null) return
         if (zip) {
             // Resolve the exact AndroidX contract, including its MIME extras.
@@ -155,6 +170,7 @@ fun HouseholdStartGate(
         }
         wantsZip = withSubtitle && zip
         requestedProfile = profileId
+        requestedAudioMode = audioChoice?.name
         wantsSubtitle = withSubtitle
         preferTurkishLegacy = withSubtitle && legacy
         pickerError = false
@@ -162,12 +178,14 @@ fun HouseholdStartGate(
             picker.launch(arrayOf("video/*"))
         } catch (_: ActivityNotFoundException) {
             requestedProfile = null
+            requestedAudioMode = null
             wantsSubtitle = false
             wantsZip = false
             preferTurkishLegacy = false
             pickerError = true
         } catch (_: SecurityException) {
             requestedProfile = null
+            requestedAudioMode = null
             wantsSubtitle = false
             wantsZip = false
             preferTurkishLegacy = false
@@ -195,7 +213,12 @@ fun HouseholdStartGate(
     if (local != null) {
         ErkHouseholdTheme {
             Surface(Modifier.fillMaxSize()) {
-                LocalDocumentPlayback(local, service, createLocalPlayer, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift, prepareLocalZipSubtitle = zipRoute, bindDisplay = bindLocalDisplay) { selection = null }
+                val sessionFactory: (CoroutineScope, () -> Long, () -> Long) -> Player =
+                    if (local.audioChoice == null) createLocalPlayer
+                    else { scope, delay, duration ->
+                        requireNotNull(audioRoute)(scope, delay, duration, local.audioChoice)
+                    }
+                LocalDocumentPlayback(local, service, sessionFactory, importLocalSubtitle, localPipEnabled, analyzeLocalSubtitle, translateLocalSubtitle, correctLocalSubtitleDrift, prepareLocalZipSubtitle = zipRoute, bindDisplay = bindLocalDisplay) { selection = null }
             }
         }
     } else if (!serverMode) {
@@ -223,6 +246,7 @@ fun HouseholdStartGate(
                     }
                 },
                 onOpenLocalFile = { pickVideo(it, false) },
+                onOpenLocalWithAudio = audioRoute?.let { { profileId: String, choice: LocalAudioChoice -> pickVideo(profileId, false, audioChoice = choice) } },
                 onOpenLocalWithSubtitle = { profileId, legacy -> pickVideo(profileId, true, legacy) },
                 onOpenLocalWithZip = zipRoute?.let { { profileId: String -> pickVideo(profileId, true, zip = true) } },
             )

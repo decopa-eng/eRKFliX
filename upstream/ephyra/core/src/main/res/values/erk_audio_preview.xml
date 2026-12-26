@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="erk_audio_preview_limit">Audio preview: decoded 16-bit stereo PCM only. Processing may be bypassed on other audio paths. The normal open action preserves the existing output.</string>
+    <string name="erk_audio_preview_night">Open video with night mode (preview)</string>
+    <string name="erk_audio_preview_centre">Open video with centre emphasis (preview)</string>
+    <string name="erk_audio_preview_night_requested">Night mode requested for this session</string>
+    <string name="erk_audio_preview_centre_requested">Centre emphasis requested for this session</string>
+</resources>

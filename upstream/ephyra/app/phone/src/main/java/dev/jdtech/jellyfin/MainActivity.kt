@@ -120,6 +120,15 @@ class MainActivity : AppCompatActivity() {
                         peerDiscovery = householdPeerDiscovery,
                         qrScanner = { enabled, onCode -> dev.jdtech.jellyfin.household.HouseholdQrScanEntry(enabled,onCode) },
                         createLocalPlayer = localDocumentPlayerFactory::create,
+                        createLocalPlayerWithAudio = { scope, delay, duration, choice ->
+                            localDocumentPlayerFactory.createWithAudioProcessing(
+                                scope, delay, duration,
+                                when (choice) {
+                                    dev.jdtech.jellyfin.core.presentation.household.LocalAudioChoice.NIGHT -> dev.jdtech.jellyfin.player.local.engine.SessionAudioProcessing.PCM_NIGHT
+                                    dev.jdtech.jellyfin.core.presentation.household.LocalAudioChoice.CENTRE -> dev.jdtech.jellyfin.player.local.engine.SessionAudioProcessing.PCM_CENTRE
+                                },
+                            )
+                        },
                         importLocalSubtitle = localDocumentPlayerFactory::importSubtitle,
                         prepareLocalZipSubtitle = localDocumentPlayerFactory::prepareManualZipSubtitle,
                         analyzeLocalSubtitle = if (localDocumentPlayerFactory.hasSubtitleAnalysisModel()) localDocumentPlayerFactory::proposeSubtitleDelay else null,

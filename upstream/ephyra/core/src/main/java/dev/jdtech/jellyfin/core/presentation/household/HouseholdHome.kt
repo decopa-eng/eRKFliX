@@ -67,6 +67,7 @@ internal fun HouseholdHome(
     onOpenLocalFile: (String) -> Unit,
     onOpenLocalWithSubtitle: (String, Boolean) -> Unit,
     onOpenLocalWithZip: ((String) -> Unit)? = null,
+    onOpenLocalWithAudio: ((String, LocalAudioChoice) -> Unit)? = null,
     documentAccess: LocalDocumentAccess,
     voiceSearchPermissions: RuntimePermissions? = null,
     onReopenLocalFile: (HouseholdViewingState) -> Unit,
@@ -267,6 +268,15 @@ internal fun HouseholdHome(
                     if (onOpenLocalWithZip != null) {
                         Button(enabled = !busy, onClick = { onOpenLocalWithZip(active.id) }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.erk_zip_open))
+                        }
+                    }
+                    if (onOpenLocalWithAudio != null) {
+                        Text(stringResource(R.string.erk_audio_preview_limit), Modifier.padding(vertical = 4.dp))
+                        TextButton(enabled = !busy, onClick = { onOpenLocalWithAudio(active.id, LocalAudioChoice.NIGHT) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.erk_audio_preview_night))
+                        }
+                        TextButton(enabled = !busy, onClick = { onOpenLocalWithAudio(active.id, LocalAudioChoice.CENTRE) }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.erk_audio_preview_centre))
                         }
                     }
                     if (pickerError) HouseholdPickerError(reveal = true)
