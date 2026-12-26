@@ -1,0 +1,1744 @@
+{
+  "schema": 1,
+  "run": 51909828340,
+  "job": 160492303481,
+  "commit": "beb8b6cc842fe8682d369143c78233707f34b459",
+  "conclusion": "failure",
+  "successful_static_step": {
+    "security_admission": "OPEN",
+    "rows": [
+      {
+        "path": "jni/arm64-v8a/libavcodec.so",
+        "sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+        "tables": {
+          ".dynsym": 596
+        },
+        "selected_symbols": [],
+        "relocation_records": 14348,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavdevice.so",
+        "sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+        "tables": {
+          ".dynsym": 33
+        },
+        "selected_symbols": [],
+        "relocation_records": 20,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavfilter.so",
+        "sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+        "tables": {
+          ".dynsym": 189
+        },
+        "selected_symbols": [],
+        "relocation_records": 385,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavformat.so",
+        "sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+        "tables": {
+          ".dynsym": 655
+        },
+        "selected_symbols": [],
+        "relocation_records": 8564,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavutil.so",
+        "sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+        "tables": {
+          ".dynsym": 740
+        },
+        "selected_symbols": [],
+        "relocation_records": 1976,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libc++_shared.so",
+        "sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+        "tables": {
+          ".dynsym": 2502
+        },
+        "selected_symbols": [],
+        "relocation_records": 4373,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libmpv.so",
+        "sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+        "tables": {
+          ".dynsym": 4315
+        },
+        "selected_symbols": [
+          {
+            "table": ".dynsym",
+            "name": "xmlParseChunk",
+            "value": "0000000000476c5c",
+            "size": 5496,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlHasFeature",
+            "value": "0000000000466e24",
+            "size": 48,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCreatePushParserCtxt",
+            "value": "00000000004781d4",
+            "size": 160,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlReadMemory",
+            "value": "000000000047aaf4",
+            "size": 260,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlParserVersion",
+            "value": "0000000000826b88",
+            "size": 8,
+            "type": "OBJECT",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "14"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlBufferAddHead",
+            "value": "00000000004842b4",
+            "size": 676,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlNewParserCtxt",
+            "value": "000000000048d160",
+            "size": 124,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlFreeParserCtxt",
+            "value": "000000000048ced0",
+            "size": 656,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCtxtReset",
+            "value": "0000000000478dc4",
+            "size": 524,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          }
+        ],
+        "relocation_records": 16358,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libplayer.so",
+        "sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+        "tables": {
+          ".dynsym": 111
+        },
+        "selected_symbols": [],
+        "relocation_records": 476,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libswresample.so",
+        "sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+        "tables": {
+          ".dynsym": 64
+        },
+        "selected_symbols": [],
+        "relocation_records": 288,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/arm64-v8a/libswscale.so",
+        "sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+        "tables": {
+          ".dynsym": 136
+        },
+        "selected_symbols": [],
+        "relocation_records": 1949,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavcodec.so",
+        "sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+        "tables": {
+          ".dynsym": 605
+        },
+        "selected_symbols": [],
+        "relocation_records": 14742,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavdevice.so",
+        "sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+        "tables": {
+          ".dynsym": 33
+        },
+        "selected_symbols": [],
+        "relocation_records": 20,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavfilter.so",
+        "sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+        "tables": {
+          ".dynsym": 190
+        },
+        "selected_symbols": [],
+        "relocation_records": 386,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavformat.so",
+        "sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+        "tables": {
+          ".dynsym": 655
+        },
+        "selected_symbols": [],
+        "relocation_records": 8790,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavutil.so",
+        "sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+        "tables": {
+          ".dynsym": 750
+        },
+        "selected_symbols": [],
+        "relocation_records": 1992,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libc++_shared.so",
+        "sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+        "tables": {
+          ".dynsym": 2505
+        },
+        "selected_symbols": [],
+        "relocation_records": 4397,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libmpv.so",
+        "sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+        "tables": {
+          ".dynsym": 4323
+        },
+        "selected_symbols": [
+          {
+            "table": ".dynsym",
+            "name": "xmlParserVersion",
+            "value": "0076fe48",
+            "size": 4,
+            "type": "OBJECT",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "14"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlFreeParserCtxt",
+            "value": "003a2bac",
+            "size": 1124,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCtxtReset",
+            "value": "0038d960",
+            "size": 668,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlNewParserCtxt",
+            "value": "003a3010",
+            "size": 112,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCreatePushParserCtxt",
+            "value": "0038cd6c",
+            "size": 136,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlReadMemory",
+            "value": "0038f654",
+            "size": 248,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlParseChunk",
+            "value": "0038b640",
+            "size": 5932,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlBufferAddHead",
+            "value": "00399678",
+            "size": 616,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlHasFeature",
+            "value": "0037ae64",
+            "size": 56,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          }
+        ],
+        "relocation_records": 16802,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libplayer.so",
+        "sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+        "tables": {
+          ".dynsym": 105
+        },
+        "selected_symbols": [],
+        "relocation_records": 743,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libswresample.so",
+        "sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+        "tables": {
+          ".dynsym": 70
+        },
+        "selected_symbols": [],
+        "relocation_records": 294,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libswscale.so",
+        "sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+        "tables": {
+          ".dynsym": 151
+        },
+        "selected_symbols": [],
+        "relocation_records": 1475,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libavcodec.so",
+        "sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+        "tables": {
+          ".dynsym": 598
+        },
+        "selected_symbols": [],
+        "relocation_records": 13907,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libavdevice.so",
+        "sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+        "tables": {
+          ".dynsym": 33
+        },
+        "selected_symbols": [],
+        "relocation_records": 20,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libavfilter.so",
+        "sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+        "tables": {
+          ".dynsym": 189
+        },
+        "selected_symbols": [],
+        "relocation_records": 385,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libavformat.so",
+        "sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+        "tables": {
+          ".dynsym": 653
+        },
+        "selected_symbols": [],
+        "relocation_records": 8775,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libavutil.so",
+        "sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+        "tables": {
+          ".dynsym": 743
+        },
+        "selected_symbols": [],
+        "relocation_records": 1958,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libc++_shared.so",
+        "sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+        "tables": {
+          ".dynsym": 2498
+        },
+        "selected_symbols": [],
+        "relocation_records": 4397,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libmpv.so",
+        "sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+        "tables": {
+          ".dynsym": 4324
+        },
+        "selected_symbols": [
+          {
+            "table": ".dynsym",
+            "name": "xmlParseChunk",
+            "value": "0044c550",
+            "size": 5795,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlHasFeature",
+            "value": "0043d700",
+            "size": 28,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCreatePushParserCtxt",
+            "value": "0044dc00",
+            "size": 141,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlReadMemory",
+            "value": "00450530",
+            "size": 251,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlParserVersion",
+            "value": "0081fd84",
+            "size": 4,
+            "type": "OBJECT",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "14"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlBufferAddHead",
+            "value": "00459fe0",
+            "size": 550,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlNewParserCtxt",
+            "value": "00462f70",
+            "size": 119,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlFreeParserCtxt",
+            "value": "00462c40",
+            "size": 813,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCtxtReset",
+            "value": "0044e7e0",
+            "size": 698,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          }
+        ],
+        "relocation_records": 16837,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libplayer.so",
+        "sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+        "tables": {
+          ".dynsym": 111
+        },
+        "selected_symbols": [],
+        "relocation_records": 765,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libswresample.so",
+        "sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+        "tables": {
+          ".dynsym": 65
+        },
+        "selected_symbols": [],
+        "relocation_records": 289,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86/libswscale.so",
+        "sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+        "tables": {
+          ".dynsym": 145
+        },
+        "selected_symbols": [],
+        "relocation_records": 1468,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libavcodec.so",
+        "sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+        "tables": {
+          ".dynsym": 594
+        },
+        "selected_symbols": [],
+        "relocation_records": 12669,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libavdevice.so",
+        "sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+        "tables": {
+          ".dynsym": 33
+        },
+        "selected_symbols": [],
+        "relocation_records": 20,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libavfilter.so",
+        "sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+        "tables": {
+          ".dynsym": 189
+        },
+        "selected_symbols": [],
+        "relocation_records": 381,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libavformat.so",
+        "sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+        "tables": {
+          ".dynsym": 652
+        },
+        "selected_symbols": [],
+        "relocation_records": 8317,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libavutil.so",
+        "sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+        "tables": {
+          ".dynsym": 738
+        },
+        "selected_symbols": [],
+        "relocation_records": 2028,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libc++_shared.so",
+        "sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+        "tables": {
+          ".dynsym": 2493
+        },
+        "selected_symbols": [],
+        "relocation_records": 4357,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libmpv.so",
+        "sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+        "tables": {
+          ".dynsym": 4314
+        },
+        "selected_symbols": [
+          {
+            "table": ".dynsym",
+            "name": "xmlParseChunk",
+            "value": "000000000047ca90",
+            "size": 5766,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlHasFeature",
+            "value": "000000000046dbc0",
+            "size": 24,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCreatePushParserCtxt",
+            "value": "000000000047e120",
+            "size": 117,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlReadMemory",
+            "value": "0000000000480a70",
+            "size": 278,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlParserVersion",
+            "value": "000000000085a0c0",
+            "size": 8,
+            "type": "OBJECT",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "14"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlBufferAddHead",
+            "value": "000000000048aee0",
+            "size": 536,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlNewParserCtxt",
+            "value": "0000000000493b80",
+            "size": 84,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlFreeParserCtxt",
+            "value": "0000000000493860",
+            "size": 793,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          },
+          {
+            "table": ".dynsym",
+            "name": "xmlCtxtReset",
+            "value": "000000000047eda0",
+            "size": 722,
+            "type": "FUNC",
+            "bind": "GLOBAL",
+            "visibility": "DEFAULT",
+            "section": "12"
+          }
+        ],
+        "relocation_records": 15952,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libplayer.so",
+        "sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+        "tables": {
+          ".dynsym": 111
+        },
+        "selected_symbols": [],
+        "relocation_records": 496,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libswresample.so",
+        "sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+        "tables": {
+          ".dynsym": 64
+        },
+        "selected_symbols": [],
+        "relocation_records": 286,
+        "named_relocations": []
+      },
+      {
+        "path": "jni/x86_64/libswscale.so",
+        "sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+        "tables": {
+          ".dynsym": 132
+        },
+        "selected_symbols": [],
+        "relocation_records": 3172,
+        "named_relocations": []
+      }
+    ],
+    "direct_branch_leads": [
+      {
+        "library": "libavformat.so",
+        "scope": "named direct x86_64 branches only",
+        "branches": []
+      },
+      {
+        "library": "libmpv.so",
+        "scope": "named direct x86_64 branches only",
+        "branches": [
+          {
+            "caller": "FcConfigParseAndLoadFromMemory@@Base",
+            "offset": "467c74",
+            "branch": "call",
+            "target": "xmlCreatePushParserCtxt@@Base"
+          },
+          {
+            "caller": "FcConfigParseAndLoadFromMemory@@Base",
+            "offset": "467cfd",
+            "branch": "call",
+            "target": "xmlParseChunk@@Base"
+          },
+          {
+            "caller": "FcConfigParseAndLoadFromMemory@@Base",
+            "offset": "467edc",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlHasFeature@@Base",
+            "offset": "46dc0b",
+            "branch": "jmp",
+            "target": "xmlHasFeature@@Base+0x5b"
+          },
+          {
+            "caller": "xmlHasFeature@@Base",
+            "offset": "46dc26",
+            "branch": "jmp",
+            "target": "xmlHasFeature@@Base+0x86"
+          },
+          {
+            "caller": "xmlHasFeature@@Base",
+            "offset": "46dc44",
+            "branch": "jmp",
+            "target": "xmlHasFeature@@Base+0x53"
+          },
+          {
+            "caller": "xmlParseAttributeListDecl@@Base",
+            "offset": "475de1",
+            "branch": "call",
+            "target": "xmlHasFeature@@Base+0x20"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47caf7",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x146c"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cb4e",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xc3"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47ccc6",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x146c"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47ccd5",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x25e"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cd2a",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x2b6"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cd49",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x2e8"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cd9b",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x2c9"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47ce6d",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xa37"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cee9",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xf9e"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cf37",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x52f"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cf4b",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x52f"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cf64",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x52c"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cf83",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x51f"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cfb2",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x532"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47cfba",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x52f"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d0b8",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d16d",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xe88"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d198",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xfb8"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d19f",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x6e7"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d266",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x945"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d2b9",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d310",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d359",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xce3"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d3b4",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d426",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d4bd",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xa37"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d4cd",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d513",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xef8"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d581",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xf00"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d595",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xecd"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d64b",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d6e5",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d71a",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xe51"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d74f",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xe96"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d7c4",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xd52"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d7d7",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xd63"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d7db",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xd63"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d804",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d816",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d85f",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d8d6",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xdbf"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d91b",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x1024"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d964",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x102b"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47d996",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47da29",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0xdbf"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47da43",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x577"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47da7d",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x1024"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dad6",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x1053"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47db00",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x107a"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dbb3",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base+0x810"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dbbe",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x12c8"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dc2a",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x1248"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dc98",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x13a2"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dcce",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x130d"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dd2a",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base+0x810"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dd35",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x13b0"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dd92",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x13b0"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47de30",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x13ad"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47de5a",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47de69",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x1128"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47deda",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x251"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47df6f",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x1524"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dfcb",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x224"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47dfef",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x224"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47e04a",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x1602"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47e0ed",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x13a"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47e0ff",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x13a"
+          },
+          {
+            "caller": "xmlParseChunk@@Base",
+            "offset": "47e111",
+            "branch": "jmp",
+            "target": "xmlParseChunk@@Base+0x13a"
+          },
+          {
+            "caller": "xmlCreatePushParserCtxt@@Base",
+            "offset": "47e182",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateIOParserCtxt@@Base",
+            "offset": "47e24e",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlParseExternalEntity@@Base",
+            "offset": "47e8dd",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlParseBalancedChunkMemoryRecover@@Base",
+            "offset": "47e9d8",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCtxtParseContent@@Base",
+            "offset": "47eac4",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlCtxtParseContent@@Base",
+            "offset": "47ebe3",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base+0x2e0"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47edcc",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x42"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47edd3",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x42"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47ee16",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x40"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f0f6",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x361"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f1c9",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x455"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f277",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x5b7"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f2d3",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x789"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f2ee",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x7b0"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f360",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x7b0"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f3ef",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x67a"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f450",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x660"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f47d",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x7b0"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f5a4",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x763"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f5f9",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x871"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f657",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x8db"
+          },
+          {
+            "caller": "xmlCtxtReset@@Base",
+            "offset": "47f69a",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base+0x907"
+          },
+          {
+            "caller": "xmlParseInNodeContext@@Base",
+            "offset": "47f744",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlParseInNodeContext@@Base",
+            "offset": "47f848",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXParseEntity@@Base",
+            "offset": "47f911",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXParseEntity@@Base",
+            "offset": "47fa66",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateFileParserCtxt@@Base",
+            "offset": "47fa8a",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateFileParserCtxt@@Base",
+            "offset": "47fb1c",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateEntityParserCtxt@@Base",
+            "offset": "47fb60",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateEntityParserCtxt@@Base",
+            "offset": "47fbde",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateURLParserCtxt@@Base",
+            "offset": "47fc10",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateURLParserCtxt@@Base",
+            "offset": "47fce0",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXParseFileWithData@@Base",
+            "offset": "47fda5",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXParseDoc@@Base",
+            "offset": "47feec",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXParseDoc@@Base",
+            "offset": "47ff7f",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlParseFile@@Base",
+            "offset": "480017",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSetupParserForBuffer@@Base",
+            "offset": "480073",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlSAXUserParseFile@@Base",
+            "offset": "4800d7",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXUserParseFile@@Base",
+            "offset": "48024a",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateMemoryParserCtxt@@Base",
+            "offset": "480284",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateMemoryParserCtxt@@Base",
+            "offset": "4802c9",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXParseMemoryWithData@@Base",
+            "offset": "480366",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXParseMemory@@Base",
+            "offset": "480405",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlParseMemory@@Base",
+            "offset": "480489",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlRecoverMemory@@Base",
+            "offset": "48050a",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXUserParseMemory@@Base",
+            "offset": "480549",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlSAXUserParseMemory@@Base",
+            "offset": "480666",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateDocParserCtxt@@Base",
+            "offset": "48068a",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCreateDocParserCtxt@@Base",
+            "offset": "4806cb",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCtxtResetPush@@Base",
+            "offset": "480718",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlReadDoc@@Base",
+            "offset": "48085a",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadDoc@@Base",
+            "offset": "48092d",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadFile@@Base",
+            "offset": "480964",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadFile@@Base",
+            "offset": "480a5d",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadMemory@@Base",
+            "offset": "480a96",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadMemory@@Base",
+            "offset": "480b60",
+            "branch": "jmp",
+            "target": "xmlReadMemory@@Base+0xfc"
+          },
+          {
+            "caller": "xmlReadMemory@@Base",
+            "offset": "480b67",
+            "branch": "jmp",
+            "target": "xmlReadMemory@@Base+0x107"
+          },
+          {
+            "caller": "xmlReadMemory@@Base",
+            "offset": "480b6f",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadFd@@Base",
+            "offset": "480baa",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadFd@@Base",
+            "offset": "480c73",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadIO@@Base",
+            "offset": "480cb5",
+            "branch": "call",
+            "target": "xmlNewParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlReadIO@@Base",
+            "offset": "480d91",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlCtxtReadDoc@@Base",
+            "offset": "480dd6",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlCtxtReadFile@@Base",
+            "offset": "480ed0",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlCtxtReadMemory@@Base",
+            "offset": "480fd4",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlCtxtReadFd@@Base",
+            "offset": "4810d6",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlCtxtReadIO@@Base",
+            "offset": "4811e2",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlCtxtReadIO@@Base",
+            "offset": "482a59",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base+0x2e0"
+          },
+          {
+            "caller": "xmlCtxtReadIO@@Base",
+            "offset": "4830bd",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base+0x2e0"
+          },
+          {
+            "caller": "xmlCtxtReadIO@@Base",
+            "offset": "48327b",
+            "branch": "call",
+            "target": "xmlCtxtReset@@Base+0x2e0"
+          },
+          {
+            "caller": "xmlBufferAddHead@@Base",
+            "offset": "48af9a",
+            "branch": "jmp",
+            "target": "xmlBufferAddHead@@Base+0x15b"
+          },
+          {
+            "caller": "xmlBufferAddHead@@Base",
+            "offset": "48afdb",
+            "branch": "jmp",
+            "target": "xmlBufferAddHead@@Base+0x164"
+          },
+          {
+            "caller": "xmlBufferAddHead@@Base",
+            "offset": "48b014",
+            "branch": "jmp",
+            "target": "xmlBufferAddHead@@Base+0x1d0"
+          },
+          {
+            "caller": "xmlBufferAddHead@@Base",
+            "offset": "48b0ae",
+            "branch": "jmp",
+            "target": "xmlBufferAddHead@@Base+0x1e4"
+          },
+          {
+            "caller": "xmlBufferAddHead@@Base",
+            "offset": "48b0e9",
+            "branch": "jmp",
+            "target": "xmlBufferAddHead@@Base+0xd3"
+          },
+          {
+            "caller": "xmlBufferAddHead@@Base",
+            "offset": "48b0f3",
+            "branch": "jmp",
+            "target": "xmlBufferAddHead@@Base+0x164"
+          },
+          {
+            "caller": "xmlFreeParserCtxt@@Base",
+            "offset": "49388a",
+            "branch": "jmp",
+            "target": "xmlFreeParserCtxt@@Base+0x46"
+          },
+          {
+            "caller": "xmlFreeParserCtxt@@Base",
+            "offset": "4938df",
+            "branch": "jmp",
+            "target": "xmlFreeParserCtxt@@Base+0x30"
+          },
+          {
+            "caller": "xmlNewParserCtxt@@Base",
+            "offset": "493bc3",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlNewSAXParserCtxt@@Base",
+            "offset": "493c2f",
+            "branch": "call",
+            "target": "xmlFreeParserCtxt@@Base"
+          },
+          {
+            "caller": "xmlClearParserCtxt@@Base",
+            "offset": "493f70",
+            "branch": "jmp",
+            "target": "xmlCtxtReset@@Base"
+          },
+          {
+            "caller": "xmlNodeBufGetContent@@Base",
+            "offset": "49e46f",
+            "branch": "call",
+            "target": "xmlHasFeature@@Base+0xa0"
+          }
+        ]
+      }
+    ],
+    "limits": "Complete reported ELF symbol-table and relocation inventory for named XML APIs. No inference of hidden code absence when stripped. Direct branch labels are bounded leads, not full control-flow or actual runtime binding."
+  },
+  "runtime_paths_only": [
+    "mpv /data/local/tmp/erkvision-providers/libmpv.so",
+    "avformat /system/lib64/libxml2.so"
+  ],
+  "runtime_failure": "exit 13, initial strict numeric version check rejected a provider version; no version or feature result accepted",
+  "artifact": {
+    "id": 17897056724,
+    "bytes": 6627,
+    "sha256": "c90acecbface265ecf62225b32fd89b94deb2600aa863fe29336e64800555af4"
+  },
+  "security_admission": "OPEN",
+  "limits": "Initial static pass; direct branch leads include jumps within a symbol. Not actual runtime binding. Runtime probe failed; no runtime version or feature claim."
+}

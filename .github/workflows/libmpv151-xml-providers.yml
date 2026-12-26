@@ -51,7 +51,7 @@ jobs:
           from pathlib import Path
           p=Path("evidence");s=(p/"providers.txt").read_text()
           paths=re.findall(r"(?m)^XML_PROVIDER_PATH (mpv|avformat) (/[^\s]+)$",s)
-          versions=re.findall(r"(?m)^XML_PROVIDER_VERSION (mpv|avformat) (\d+|UNVERIFIED)$",s)
+          versions=re.findall(r"(?m)^XML_PROVIDER_VERSION (mpv|avformat) ([0-9a-f]+|UNVERIFIED)$",s)
           features=re.findall(r"(?m)^XML_PROVIDER_FEATURE (mpv|avformat) (\w+) ([01])$",s)
           assert len(paths)==len(versions)==2 and set(dict(paths))==set(dict(versions))=={"mpv","avformat"}
           assert len(features)==16 and len({(h,n) for h,n,_ in features})==16
@@ -63,7 +63,10 @@ jobs:
               assert len(raw)==2 and re.fullmatch(r"[a-f0-9]{64}",raw[0]) and raw[1]==path
               f={n:int(v) for label,n,v in features if label==h}
               assert set(f)=={"OUTPUT","HTML","XINCLUDE","PUSH","READER","VALID","REGEXP","SAX1"}
-              rows.append(dict(handle=h,path=path,sha256=raw[0],version=dict(versions)[h],features=f))
+              encoded=dict(versions)[h]
+              version=None if encoded=="UNVERIFIED" else bytes.fromhex(encoded).decode("utf-8",errors="backslashreplace")
+              assert encoded=="UNVERIFIED" or 0<len(bytes.fromhex(encoded))<128
+              rows.append(dict(handle=h,path=path,sha256=raw[0],version=version,version_bytes_hex=None if encoded=="UNVERIFIED" else encoded,features=f))
           assert rows[0]["path"].endswith("/libmpv.so")
           historical=json.loads(Path("harness/docs/project/evidence/libmpv151-xml-callers-receipt.json").read_text())
           expected=next(r["sha256"] for r in historical["source_scope"]["binary_rows"] if r["path"]=="jni/x86_64/libmpv.so")

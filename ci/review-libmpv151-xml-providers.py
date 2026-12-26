@@ -50,13 +50,17 @@ def main(aar,libs,out):
             for line in proc.stdout:
                 m=re.match(r"^[0-9a-f]+ <([^>]+)>:$",line.strip())
                 if m:caller=m[1];continue
-                m=re.match(r"^\s*([0-9a-f]+):\s+(callq?|jmpq?)\s+[0-9a-f]+\s+<([^>]+)>",line)
-                if m and m[3].split("@")[0] in NAMES:
-                    hits.append(dict(caller=caller,offset=m[1],branch=m[2],target=m[3]))
+                m=re.match(r"^\s*([0-9a-f]+):\s+(callq?|jmpq?)\s+([0-9a-f]+)\s+<([^>]+)>",line)
+                if m:
+                    label=m[4];name=label.split("@")[0]
+                    if name not in NAMES or "+" in label or "-" in label:continue
+                    sym=next(r for r in rows if r["path"]==f"jni/x86_64/{lib}")
+                    exact=any(s["name"]==name and s["section"]!="UND" and int(s["value"],16)==int(m[3],16) for s in sym["selected_symbols"])
+                    hits.append(dict(caller=caller,offset=m[1],branch=m[2],target=label,target_address=m[3],exact_defined_entry=exact))
             require(proc.wait()==0,"objdump")
-        direct.append(dict(library=lib,scope="named direct x86_64 branches only",branches=hits))
+        direct.append(dict(library=lib,scope="named direct x86_64 branches to symbol entries, excluding interior offsets",branches=hits))
     require(len(rows)==40,"rows")
-    r=dict(security_admission="OPEN",rows=rows,direct_branch_leads=direct,limits="Complete reported ELF symbol-table and relocation inventory for named XML APIs. No inference of hidden code absence when stripped. Direct branch labels are bounded leads, not full control-flow or actual runtime binding.")
+    r=dict(security_admission="OPEN",rows=rows,direct_branch_leads=direct,limits="Complete reported ELF symbol-table and relocation inventory for named XML APIs. No inference of hidden code absence when stripped. Direct branch labels and exact defined-entry matches are bounded leads, not full control-flow or actual runtime binding.")
     (out/"elf-provider-scope.json").write_text(json.dumps(r,indent=2)+"\n")
     print("ELF_PROVIDER "+json.dumps(r,separators=(",",":")),flush=True)
     print("PASS 40 exact native hashes, full symbol table inventory and named relocations; security OPEN",flush=True)

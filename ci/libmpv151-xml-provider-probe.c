@@ -17,8 +17,13 @@ static int inspect(void *h,const char *label) {
     printf("XML_PROVIDER_PATH %s %s\n",label,path);
     if(origin(v,&vi,vp)&&vi.dli_fbase==info.dli_fbase&&!strcmp(path,vp)) {
         const char *version=*(const char *const *)v;
-        if(!version||strnlen(version,32)==32||strspn(version,"0123456789")!=strlen(version)||!*version)return 3;
-        printf("XML_PROVIDER_VERSION %s %s\n",label,version);
+        size_t len=version?strnlen(version,128):0;
+        if(len==0||len==128) printf("XML_PROVIDER_VERSION %s UNVERIFIED\n",label);
+        else {
+            printf("XML_PROVIDER_VERSION %s ",label);
+            for(size_t i=0;i<len;i++) printf("%02x",(unsigned)(unsigned char)version[i]);
+            putchar('\n');
+        }
     } else printf("XML_PROVIDER_VERSION %s UNVERIFIED\n",label);
     feature_fn f=(feature_fn)p;
     const struct {const char *name;int id;} a[]={{"OUTPUT",3},{"HTML",12},{"XINCLUDE",18},{"PUSH",4},{"READER",5},{"VALID",11},{"REGEXP",22},{"SAX1",8}};
