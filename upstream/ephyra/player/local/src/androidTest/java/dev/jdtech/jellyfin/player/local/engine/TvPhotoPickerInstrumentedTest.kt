@@ -79,8 +79,16 @@ class TvPhotoPickerInstrumentedTest {
         main { result = activity.completed }
         return result
     }
+    // The platform resolver can forward to a separate system picker UI.
+    // Both exact packages were observed on this disposable Android TV image.
     private fun pickerRoot(): AccessibilityNodeInfo? = inst.uiAutomation.rootInActiveWindow
-        ?.takeIf { it.packageName?.toString() == "com.google.android.providers.media.module" }
+        ?.takeIf { it.packageName?.toString() in PICKER_PACKAGES }
+
+    private fun awaitPicker(stage: String) {
+        await(stage) { pickerRoot() != null }
+        val owner = requireNotNull(pickerRoot()).packageName.toString()
+        Log.i(TAG, "PASS actual picker window stage=$stage owner=$owner")
+    }
 
     private fun awaitForeground(activity: TvPhotoPickerFixtureActivity, stage: String) {
         // A delivered onActivityResult does not establish that the caller's
@@ -107,11 +115,13 @@ class TvPhotoPickerInstrumentedTest {
     // Only activate a focused provider-owned media item or explicit selection confirmation.
     // The fresh disposable system has one host-generated video and no personal media.
     private fun selectableFocus(root: AccessibilityNodeInfo): String? {
+        val owner = root.packageName?.toString() ?: return null
+        if (owner !in PICKER_PACKAGES) return null
         val focused = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return null
         var current: AccessibilityNodeInfo? = focused
         repeat(4) {
             val item = current ?: return null
-            if (item.packageName?.toString() != "com.google.android.providers.media.module") return null
+            if (item.packageName?.toString() != owner) return null
             val label = nodeLabel(item)
             if (item.isClickable && (
                     label.contains("erkvision-picker") ||
@@ -138,7 +148,7 @@ class TvPhotoPickerInstrumentedTest {
         try {
             awaitForeground(activity, "initial")
             main { activity.launchPicker() }
-            await("actual system Photo Picker") { pickerRoot() != null }
+            awaitPicker("initial")
             key(4)
             await("actual cancel result") { done(activity) }
             main {
@@ -147,7 +157,7 @@ class TvPhotoPickerInstrumentedTest {
             Log.i(TAG, "PASS actual picker cancellation without URI")
             awaitForeground(activity, "after_cancel")
             main { activity.launchPicker() }
-            await("actual system Photo Picker after cancel") { pickerRoot() != null }
+            awaitPicker("after_cancel")
             // Bounded D-pad exploration. No taps or synthetic result delivery.
             val directions = intArrayOf(20, 22, 20, 21, 19, 22, 22, 20, 21, 21, 19, 19)
             repeat(48) { i ->
@@ -166,6 +176,18 @@ class TvPhotoPickerInstrumentedTest {
                     val focus = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
                     Log.i(TAG, "DPAD_EXPLORE step=$i focus=${focus?.let(::nodeLabel)?.take(180)}")
                     key(directions[i % directions.size])
+                }
+            }
+            if (!done(activity)) {
+                // Bounded diagnostic of synthetic fixture UI; no personal data in this test.
+                val pending = java.util.ArrayDeque<AccessibilityNodeInfo>()
+                pickerRoot()?.let { pending.add(it) }
+                repeat(80) {
+                    val node = pending.poll() ?: return@repeat
+                    Log.i(TAG, "PICKER_NODE class=${node.className} focusable=${node.isFocusable} focused=${node.isFocused} clickable=${node.isClickable} label=${nodeLabel(node).take(180)}")
+                    for (i in 0 until node.childCount.coerceAtMost(20)) {
+                        node.getChild(i)?.let { if (pending.size < 100) pending.add(it) }
+                    }
                 }
             }
             await("user-selected picker result", 15) { done(activity) }
@@ -223,5 +245,8 @@ class TvPhotoPickerInstrumentedTest {
             thread.join(2000)
         }
     }
-    private companion object { const val TAG = "eRKVISION.TvPicker" }
+    private companion object {
+        const val TAG = "eRKVISION.TvPicker"
+        val PICKER_PACKAGES = setOf("com.google.android.providers.media.module", "com.google.android.photopicker")
+    }
 }
