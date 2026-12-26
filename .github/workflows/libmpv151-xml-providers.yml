@@ -1,0 +1,88 @@
+name: libmpv XML ELF and runtime provider identity
+on:
+  push:
+    branches: [main]
+    paths: ['ci/review-libmpv151-xml-providers.py','ci/libmpv151-xml-provider-probe.c','.github/workflows/libmpv151-xml-providers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  providers:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Bind exact harness and AAR
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/review-libmpv151-xml-providers.py
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 https://github.com/midasvo/libmpv-android/releases/download/v1.5.1/libmpv-1.5.1.aar -o libmpv.aar
+      - name: Inspect complete symbol tables and named relocation records without network
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/review-libmpv151-xml-providers.py libmpv.aar libs evidence
+      - name: Build only standalone diagnostic
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;28.2.13676358'
+          "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android23-clang" -Wall -Wextra -Werror -O2 harness/ci/libmpv151-xml-provider-probe.c -ldl -o libs/x86_64/provider-probe
+          (cd libs/x86_64 && sha256sum *.so provider-probe) > evidence/probe-inputs.sha256
+      - name: Boot exclusive Android 35 emulator
+        run: bash harness/ci/boot-android-emulator.sh 'system-images;android-35;google_apis;x86_64' erkvision-libmpv-providers
+      - name: Verify device bytes and actual provider files
+        run: |
+          set -euo pipefail
+          test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          test "$(adb shell getprop ro.product.cpu.abi | tr -d '\r')" = x86_64
+          adb shell mkdir -p /data/local/tmp/erkvision-providers
+          adb push libs/x86_64/. /data/local/tmp/erkvision-providers/
+          adb shell 'cd /data/local/tmp/erkvision-providers && sha256sum *.so provider-probe' | tr -d '\r' > evidence/device-inputs.sha256
+          diff -u evidence/probe-inputs.sha256 evidence/device-inputs.sha256
+          adb shell 'cd /data/local/tmp/erkvision-providers && chmod 700 provider-probe && LD_LIBRARY_PATH=. ./provider-probe' | tr -d '\r' | tee evidence/providers.txt
+          python3 - <<'PY'
+          import json,re,subprocess
+          from pathlib import Path
+          p=Path("evidence");s=(p/"providers.txt").read_text()
+          paths=re.findall(r"(?m)^XML_PROVIDER_PATH (mpv|avformat) (/[^\s]+)$",s)
+          versions=re.findall(r"(?m)^XML_PROVIDER_VERSION (mpv|avformat) (\d+|UNVERIFIED)$",s)
+          features=re.findall(r"(?m)^XML_PROVIDER_FEATURE (mpv|avformat) (\w+) ([01])$",s)
+          assert len(paths)==len(versions)==2 and set(dict(paths))==set(dict(versions))=={"mpv","avformat"}
+          assert len(features)==16 and len({(h,n) for h,n,_ in features})==16
+          assert "PASS provider paths and feature APIs" in s
+          rows=[]
+          for h,path in paths:
+              assert re.fullmatch(r"/[A-Za-z0-9_./+-]+",path) and ".." not in Path(path).parts
+              raw=subprocess.check_output(["adb","shell","sha256sum",path],text=True).strip().split()
+              assert len(raw)==2 and re.fullmatch(r"[a-f0-9]{64}",raw[0]) and raw[1]==path
+              f={n:int(v) for label,n,v in features if label==h}
+              assert set(f)=={"OUTPUT","HTML","XINCLUDE","PUSH","READER","VALID","REGEXP","SAX1"}
+              rows.append(dict(handle=h,path=path,sha256=raw[0],version=dict(versions)[h],features=f))
+          assert rows[0]["path"].endswith("/libmpv.so")
+          historical=json.loads(Path("harness/docs/project/evidence/libmpv151-xml-callers-receipt.json").read_text())
+          expected=next(r["sha256"] for r in historical["source_scope"]["binary_rows"] if r["path"]=="jni/x86_64/libmpv.so")
+          assert rows[0]["sha256"]==expected
+          r=dict(abi="x86_64",api=35,providers=rows,security_admission="OPEN",limits="Exact runtime lookup-provider paths and bytes, not internal calls. Platform provider version is not attributed to the AAR.")
+          (p/"provider-runtime.json").write_text(json.dumps(r,indent=2)+"\n")
+          print("PROVIDER_RUNTIME "+json.dumps(r,separators=(",",":")))
+          PY
+      - name: Stop disposable emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          timeout 25 adb logcat -d -b crash > evidence/crash.txt 2>&1 || true
+          adb emu kill || true
+      - name: Preserve text evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv151-xml-providers
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
