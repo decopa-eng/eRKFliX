@@ -1,0 +1,521 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "security_admission": "OPEN",
+  "rows": [
+    {
+      "id": "CVE-2026-125182",
+      "path": "libavcodec/cook.c",
+      "member": "cook.o",
+      "expected_mapping": "COOK_DECODER",
+      "function": "joint_decode",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125204",
+      "path": "libavcodec/libwebpenc_common.c",
+      "member": "libwebpenc_common.o",
+      "expected_mapping": "LIBWEBP_ENCODER",
+      "function": "ff_libwebp_get_frame",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125247",
+      "path": "libavcodec/tiff.c",
+      "member": "tiff.o",
+      "expected_mapping": "TIFF_DECODER",
+      "function": "dng_decode_tiles",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-70632",
+      "path": "libavcodec/cfhd.c",
+      "member": "cfhd.o",
+      "expected_mapping": "CFHD_DECODER",
+      "function": "cfhd_decode",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    }
+  ],
+  "excluded_libraries": [
+    {
+      "id": "CVE-2026-135734",
+      "path": "libavfilter/vf_deflicker.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135735",
+      "path": "libavfilter/colorchannelmixer_template.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135737",
+      "path": "libavfilter/vf_tmidequalizer.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135742",
+      "path": "libavfilter/f_zmq.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135743",
+      "path": "libavfilter/af_dynaudnorm.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-66036",
+      "path": "libavfilter/vf_hqdn3d.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2023-49502",
+      "path": "libavfilter/bwdifdsp.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2023-50009",
+      "path": "libavfilter/edge_template.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2024-31582",
+      "path": "libavfilter/vf_codecview.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2024-31585",
+      "path": "libavfilter/avf_showspectrum.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2025-10256",
+      "path": "libavfilter/af_firequalizer.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2025-12343",
+      "path": "libavfilter/dnn_backend_tf.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2025-1373",
+      "path": "libavformat/mov.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-107660",
+      "path": "libavformat/tls_mbedtls.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-107675",
+      "path": "libavformat/libssh.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-107695",
+      "path": "libavformat/hls.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-107696",
+      "path": "libavformat/rtsp.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-107697",
+      "path": "libavformat/hls.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-107698",
+      "path": "libavformat/rtsp.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-125226",
+      "path": "libavformat/sbgdec.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135703",
+      "path": "libavformat/rtpdec_asf.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135704",
+      "path": "libavformat/mxg.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135705",
+      "path": "libavformat/rtpdec_h264.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135706",
+      "path": "libavformat/libmodplug.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135709",
+      "path": "libavformat/oggenc.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135710",
+      "path": "libavformat/sierravmd.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135711",
+      "path": "libavformat/ttmlenc.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135712",
+      "path": "libavformat/img2enc.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135713",
+      "path": "libavformat/mmst.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135714",
+      "path": "libavformat/rtmppkt.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135715",
+      "path": "libavformat/movenc.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135716",
+      "path": "libavformat/nutenc.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135719",
+      "path": "libavformat/dxa.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135721",
+      "path": "libavformat/rtpenc_vc2hq.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135723",
+      "path": "libavformat/imf_cpl.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135724",
+      "path": "libavformat/options.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135725",
+      "path": "libavformat/rtmppkt.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135726",
+      "path": "libavformat/rdt.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135727",
+      "path": "libavformat/rtpdec_rfc4175.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135728",
+      "path": "libavformat/dashdec.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135729",
+      "path": "libavformat/webmdashenc.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135730",
+      "path": "libavformat/vpk.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135733",
+      "path": "libavfilter/f_zmq.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135736",
+      "path": "libavfilter/vf_deband.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135738",
+      "path": "libavfilter/vf_signalstats.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135740",
+      "path": "libavfilter/vf_readeia608.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135741",
+      "path": "libavfilter/vf_lut2.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135744",
+      "path": "libavfilter/vf_lut3d.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-135745",
+      "path": "libavfilter/vf_curves.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-137905",
+      "path": "libavformat/imfdec.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-137906",
+      "path": "libavformat/imfdec.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-137907",
+      "path": "libavfilter/vf_boxblur.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151018",
+      "path": "libavfilter/af_tremolo.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151019",
+      "path": "libavfilter/f_drawgraph.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151020",
+      "path": "libavfilter/vf_v360.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151021",
+      "path": "libavfilter/vf_v360.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151022",
+      "path": "libavfilter/af_ladspa.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151023",
+      "path": "libavfilter/af_flanger.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151024",
+      "path": "libavfilter/af_vibrato.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151025",
+      "path": "libavfilter/vf_stereo3d.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151026",
+      "path": "libavfilter/af_mcompand.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151028",
+      "path": "libavfilter/vf_vaguedenoiser.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151029",
+      "path": "libavfilter/avf_showfreqs.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151031",
+      "path": "libavfilter/textutils.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151032",
+      "path": "libavfilter/af_aecho.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151033",
+      "path": "libavfilter/vf_hflip.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151034",
+      "path": "libavfilter/avf_showvolume.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151035",
+      "path": "libavfilter/vf_removelogo.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151036",
+      "path": "libavfilter/vf_waveform.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151037",
+      "path": "libavfilter/vf_smartblur.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151038",
+      "path": "libavfilter/vf_removegrain.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151039",
+      "path": "libavfilter/vf_swapuv.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151040",
+      "path": "libavfilter/af_headphone.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151041",
+      "path": "libavfilter/vf_dctdnoiz.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151042",
+      "path": "libavfilter/vf_dctdnoiz.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151043",
+      "path": "libavfilter/af_vibrato.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151044",
+      "path": "libavfilter/vf_histogram.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-151045",
+      "path": "libavfilter/src_movie.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-30754",
+      "path": "libavformat/rtpenc_h264_hevc.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-40962",
+      "path": "libavformat/mov.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-52295",
+      "path": "libavformat/iamf_writer.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-52297",
+      "path": "libavformat/mov.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-64830",
+      "path": "libavformat/mpeg.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-64834",
+      "path": "libavformat/rtpdec_asf.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-66037",
+      "path": "libavformat/iamf_parse.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-96611",
+      "path": "libavformat/mov.c",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    }
+  ],
+  "fixes": [
+    {
+      "id": "CVE-2023-50007",
+      "path": "libavfilter/af_afwtdn.c",
+      "blob": "63b7f5fc259093b2f447c678502f7c70ee5d5803",
+      "fix": "b1942734c7cbcdc9034034373abcc9ecb9644c47",
+      "basis": "Cited upstream fix bounds sample count at caller, not generic samplefmt function."
+    },
+    {
+      "id": "CVE-2023-50010",
+      "path": "libavfilter/vf_gradfun.c",
+      "blob": "e8d9cae82862750d05497887efaf9496e7bec61b",
+      "fix": "e4d2666bdc3dbd177a81bbf428654a5f2fa3787a",
+      "basis": "Cited upstream fix adds y+1 bound."
+    },
+    {
+      "id": "CVE-2024-31578",
+      "path": "libavutil/hwcontext.c",
+      "blob": "90b46ed040d95413330f6a8c00ebfa0f217b53b7",
+      "fix": "3bb00c0a420c3ce83c6fafee30270d69622ccad7",
+      "basis": "Direct error returns avoid duplicate uninitialization in av_hwframe_ctx_init."
+    },
+    {
+      "id": "CVE-2026-107676",
+      "path": "libavutil/hdr_dynamic_metadata.c",
+      "blob": "48add056761635c20c86cff4b1d644755d9f654b",
+      "fix": "2c2f6e96e31795ae95a8f8323a493ffbc493111f",
+      "basis": "Color saturation serialization is outside tone mapping conditional."
+    }
+  ],
+  "standalone_tool": {
+    "id": "CVE-2026-30998",
+    "path": "tools/zmqsend.c",
+    "blob": "a0142f436a5f67fad58894902f384842e10ccb4c",
+    "status": "PENDING_STANDALONE_TOOL_SCOPE"
+  },
+  "retained_open": [
+    {
+      "id": "CVE-2026-30999",
+      "reason": "Named shared av_bprint_finalize; standalone caller evidence does not resolve shared API."
+    },
+    {
+      "id": "CVE-2026-107677",
+      "reason": "DASH and avstring.c references need precise affected fix."
+    },
+    {
+      "id": "CVE-2026-125185",
+      "reason": "Modern film-grain path absent but legacy implementation review pending."
+    }
+  ]
+}
