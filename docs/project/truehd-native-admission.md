@@ -210,3 +210,7 @@ Original libmpv 1.5.1 evidence ZIP 17872348128 retained and independently verifi
 ## Revision 253 — libmpv separate advisory discovery
 
 [51905876189](https://github.com/decopa-eng/eRKVision/actions/runs/51905876189) SUCCESS 22 OSV and three candidate NVD CPE queries, 25 original responses, 33 candidates (30 FFmpeg 9.1, one Mbed TLS, two libxml2). Two unmapped components, all 33 candidates UNTRIAGED, zero new applicability dispositions. [51906063286](https://github.com/decopa-eng/eRKVision/actions/runs/51906063286) SUCCESS revalidates original raw ZIP from Git, two negative checks. Empty feed results not clearance; no 6.1.7 scope inheritance. All admission gates OPEN. See execution-plan revision 253.
+
+## Revision 254 — libmpv bounded source and filter review
+
+[51906385082](https://github.com/decopa-eng/eRKVision/actions/runs/51906385082) SUCCESS 30812 exact source paths/sizes, 51 notice hashes, 33 advisory records. [51906610949](https://github.com/decopa-eng/eRKVision/actions/runs/51906610949) SUCCESS exact published source and four ELF identities; two cited source fixes, 28 recipe plus binary suffix absence leads, one compiler configuration open, two libxml2 open. No binary applicability closure or complete license notice coverage. Actual runtime registry and source/build provenance remain required. Security/license/distribution/product admission OPEN. See execution-plan revision 254.

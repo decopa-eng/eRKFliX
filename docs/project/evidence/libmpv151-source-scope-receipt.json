@@ -1,0 +1,749 @@
+{
+  "schema": 1,
+  "run": 51906610949,
+  "job": 160482035035,
+  "commit": "19974ad1c0f7fa2b4f2734b42c701f0ba6b0bd6c",
+  "artifact": {
+    "id": 17895289449,
+    "bytes": 1884,
+    "sha256": "985574c0af3bcfe4577b4ea1eef16c6aaf8a163a49e121103c371703a182d18e"
+  },
+  "security_admission": "OPEN",
+  "rows": [
+    {
+      "id": "CVE-2025-25468",
+      "component": "ffmpeg",
+      "status": "CITED_FIX_PRESENT_IN_PUBLISHED_SOURCE",
+      "basis": "Cited d5873be583ada9e1fb887e2fe8dcfd4b12e0efcd caller cleanup",
+      "source_sha256": "628a965e70e3b547eddf78e1b226f85025c466030891e734e1a1e7452028e6d3"
+    },
+    {
+      "id": "CVE-2025-25469",
+      "component": "ffmpeg",
+      "status": "CITED_FIX_PRESENT_IN_PUBLISHED_SOURCE",
+      "basis": "Cited d5873be583ada9e1fb887e2fe8dcfd4b12e0efcd caller cleanup",
+      "source_sha256": "628a965e70e3b547eddf78e1b226f85025c466030891e734e1a1e7452028e6d3"
+    },
+    {
+      "id": "CVE-2026-151018",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_tremolo.c",
+      "names": [
+        "tremolo"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "tremolo": 0
+        },
+        "arm64-v8a": {
+          "tremolo": 0
+        },
+        "x86": {
+          "tremolo": 0
+        },
+        "x86_64": {
+          "tremolo": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151019",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/f_drawgraph.c",
+      "names": [
+        "drawgraph",
+        "adrawgraph"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "drawgraph": 0,
+          "adrawgraph": 0
+        },
+        "arm64-v8a": {
+          "drawgraph": 0,
+          "adrawgraph": 0
+        },
+        "x86": {
+          "drawgraph": 0,
+          "adrawgraph": 0
+        },
+        "x86_64": {
+          "drawgraph": 0,
+          "adrawgraph": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151020",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_v360.c",
+      "names": [
+        "v360"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "v360": 0
+        },
+        "arm64-v8a": {
+          "v360": 0
+        },
+        "x86": {
+          "v360": 0
+        },
+        "x86_64": {
+          "v360": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151021",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_v360.c",
+      "names": [
+        "v360"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "v360": 0
+        },
+        "arm64-v8a": {
+          "v360": 0
+        },
+        "x86": {
+          "v360": 0
+        },
+        "x86_64": {
+          "v360": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151022",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_ladspa.c",
+      "names": [
+        "ladspa"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "ladspa": 0
+        },
+        "arm64-v8a": {
+          "ladspa": 0
+        },
+        "x86": {
+          "ladspa": 0
+        },
+        "x86_64": {
+          "ladspa": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151023",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_flanger.c",
+      "names": [
+        "flanger"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "flanger": 0
+        },
+        "arm64-v8a": {
+          "flanger": 0
+        },
+        "x86": {
+          "flanger": 0
+        },
+        "x86_64": {
+          "flanger": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151024",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_vibrato.c",
+      "names": [
+        "vibrato"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "vibrato": 0
+        },
+        "arm64-v8a": {
+          "vibrato": 0
+        },
+        "x86": {
+          "vibrato": 0
+        },
+        "x86_64": {
+          "vibrato": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151025",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_stereo3d.c",
+      "names": [
+        "stereo3d"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "stereo3d": 0
+        },
+        "arm64-v8a": {
+          "stereo3d": 0
+        },
+        "x86": {
+          "stereo3d": 0
+        },
+        "x86_64": {
+          "stereo3d": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151026",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_mcompand.c",
+      "names": [
+        "mcompand"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "mcompand": 0
+        },
+        "arm64-v8a": {
+          "mcompand": 0
+        },
+        "x86": {
+          "mcompand": 0
+        },
+        "x86_64": {
+          "mcompand": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151027",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_drawvg.c",
+      "names": [
+        "drawvg"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "drawvg": 0
+        },
+        "arm64-v8a": {
+          "drawvg": 0
+        },
+        "x86": {
+          "drawvg": 0
+        },
+        "x86_64": {
+          "drawvg": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151028",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_vaguedenoiser.c",
+      "names": [
+        "vaguedenoiser"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "vaguedenoiser": 0
+        },
+        "arm64-v8a": {
+          "vaguedenoiser": 0
+        },
+        "x86": {
+          "vaguedenoiser": 0
+        },
+        "x86_64": {
+          "vaguedenoiser": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151029",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/avf_showfreqs.c",
+      "names": [
+        "showfreqs"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "showfreqs": 0
+        },
+        "arm64-v8a": {
+          "showfreqs": 0
+        },
+        "x86": {
+          "showfreqs": 0
+        },
+        "x86_64": {
+          "showfreqs": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151030",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_headphone.c",
+      "names": [
+        "headphone"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "headphone": 0
+        },
+        "arm64-v8a": {
+          "headphone": 0
+        },
+        "x86": {
+          "headphone": 0
+        },
+        "x86_64": {
+          "headphone": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151031",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/textutils.c",
+      "names": [
+        "drawtext",
+        "qrencode"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "drawtext": 0,
+          "qrencode": 0
+        },
+        "arm64-v8a": {
+          "drawtext": 0,
+          "qrencode": 0
+        },
+        "x86": {
+          "drawtext": 0,
+          "qrencode": 0
+        },
+        "x86_64": {
+          "drawtext": 0,
+          "qrencode": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151032",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_aecho.c",
+      "names": [
+        "aecho"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "aecho": 0
+        },
+        "arm64-v8a": {
+          "aecho": 0
+        },
+        "x86": {
+          "aecho": 0
+        },
+        "x86_64": {
+          "aecho": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151033",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_hflip.c",
+      "names": [
+        "hflip"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "hflip": 0
+        },
+        "arm64-v8a": {
+          "hflip": 0
+        },
+        "x86": {
+          "hflip": 0
+        },
+        "x86_64": {
+          "hflip": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151034",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/avf_showvolume.c",
+      "names": [
+        "showvolume"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "showvolume": 0
+        },
+        "arm64-v8a": {
+          "showvolume": 0
+        },
+        "x86": {
+          "showvolume": 0
+        },
+        "x86_64": {
+          "showvolume": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151035",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_removelogo.c",
+      "names": [
+        "removelogo"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "removelogo": 0
+        },
+        "arm64-v8a": {
+          "removelogo": 0
+        },
+        "x86": {
+          "removelogo": 0
+        },
+        "x86_64": {
+          "removelogo": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151036",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_waveform.c",
+      "names": [
+        "waveform"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "waveform": 0
+        },
+        "arm64-v8a": {
+          "waveform": 0
+        },
+        "x86": {
+          "waveform": 0
+        },
+        "x86_64": {
+          "waveform": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151037",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_smartblur.c",
+      "names": [
+        "smartblur"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "smartblur": 0
+        },
+        "arm64-v8a": {
+          "smartblur": 0
+        },
+        "x86": {
+          "smartblur": 0
+        },
+        "x86_64": {
+          "smartblur": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151038",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_removegrain.c",
+      "names": [
+        "removegrain"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "removegrain": 0
+        },
+        "arm64-v8a": {
+          "removegrain": 0
+        },
+        "x86": {
+          "removegrain": 0
+        },
+        "x86_64": {
+          "removegrain": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151039",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_swapuv.c",
+      "names": [
+        "swapuv"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "swapuv": 0
+        },
+        "arm64-v8a": {
+          "swapuv": 0
+        },
+        "x86": {
+          "swapuv": 0
+        },
+        "x86_64": {
+          "swapuv": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151040",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_headphone.c",
+      "names": [
+        "headphone"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "headphone": 0
+        },
+        "arm64-v8a": {
+          "headphone": 0
+        },
+        "x86": {
+          "headphone": 0
+        },
+        "x86_64": {
+          "headphone": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151041",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_dctdnoiz.c",
+      "names": [
+        "dctdnoiz"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "dctdnoiz": 0
+        },
+        "arm64-v8a": {
+          "dctdnoiz": 0
+        },
+        "x86": {
+          "dctdnoiz": 0
+        },
+        "x86_64": {
+          "dctdnoiz": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151042",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_dctdnoiz.c",
+      "names": [
+        "dctdnoiz"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "dctdnoiz": 0
+        },
+        "arm64-v8a": {
+          "dctdnoiz": 0
+        },
+        "x86": {
+          "dctdnoiz": 0
+        },
+        "x86_64": {
+          "dctdnoiz": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151043",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/af_vibrato.c",
+      "names": [
+        "vibrato"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "vibrato": 0
+        },
+        "arm64-v8a": {
+          "vibrato": 0
+        },
+        "x86": {
+          "vibrato": 0
+        },
+        "x86_64": {
+          "vibrato": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151044",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/vf_histogram.c",
+      "names": [
+        "histogram",
+        "thistogram"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "histogram": 0,
+          "thistogram": 0
+        },
+        "arm64-v8a": {
+          "histogram": 0,
+          "thistogram": 0
+        },
+        "x86": {
+          "histogram": 0,
+          "thistogram": 0
+        },
+        "x86_64": {
+          "histogram": 0,
+          "thistogram": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2026-151045",
+      "component": "ffmpeg",
+      "status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "basis": "Exact published recipe disables filters; raw NUL-terminated name suffix scan is a lead, not a filter registry or reachability proof.",
+      "path": "libavfilter/src_movie.c",
+      "names": [
+        "movie",
+        "amovie"
+      ],
+      "nul_terminated_name_suffix_hits": {
+        "armeabi-v7a": {
+          "movie": 0,
+          "amovie": 0
+        },
+        "arm64-v8a": {
+          "movie": 0,
+          "amovie": 0
+        },
+        "x86": {
+          "movie": 0,
+          "amovie": 0
+        },
+        "x86_64": {
+          "movie": 0,
+          "amovie": 0
+        }
+      }
+    },
+    {
+      "id": "CVE-2025-66442",
+      "component": "mbedtls",
+      "status": "OPEN_COMPILER_CONFIGURATION",
+      "basis": "Vendor advisory requires actual architecture/compiler/optimization and ASM configuration; default source config alone not build evidence.",
+      "source_default_have_asm": true,
+      "source_config_sha256": "5e764050064db3196da809e857d3948bd26cb8a3577a6737835160403487785b"
+    },
+    {
+      "id": "OSV-2021-777",
+      "component": "libxml2",
+      "status": "OPEN",
+      "basis": "No applicability disposition"
+    },
+    {
+      "id": "OSV-2024-698",
+      "component": "libxml2",
+      "status": "OPEN",
+      "basis": "No applicability disposition"
+    }
+  ],
+  "counts": {
+    "candidate_rows": 33,
+    "cited_source_fixes": 2,
+    "filter_exclusion_leads": 28,
+    "compiler_configuration_open": 1,
+    "other_open": 2,
+    "binary_applicability_closed": 0
+  },
+  "limits": "Actual CI log receipt; source fix does not prove binary identity. Filter suffix scans are not runtime registry evidence. Artifact ZIP not independently downloaded."
+}
