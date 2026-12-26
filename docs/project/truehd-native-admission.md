@@ -134,3 +134,7 @@ Official [FFmpeg security](https://ffmpeg.org/security.html) and current advisor
 ## Revision 230 — host resource comparison and bounded compressed sanitizer corpus
 
 [51892506604](https://github.com/decopa-eng/eRKVision/actions/runs/51892506604) SUCCESS 24 phases/480000 timed calls, evidence 17890094163 SHA256 3568957032c55dbfa0fc680b29adb921f1136e74fdd4cc54b4da57126285ed80 independently verified. CPU medians increased by 1.390/1.154/1.198 microseconds per packet; whole-process peak RSS overlaps, no savings or Android resource claim. Retain hardening. [51893050472](https://github.com/decopa-eng/eRKVision/actions/runs/51893050472) separate synthetic AC3/EAC3/MP3 sanitizer corpus active, 30 valid/10 truncated/10 fresh-session calls targeted. Host model, leak detection off, no broad security or product acceptance. Security/distribution remain OPEN.
+
+## Revision 231 — compressed corpus harness provisioning fix
+
+[51893050472](https://github.com/decopa-eng/eRKVision/actions/runs/51893050472) FAILURE at missing ffmpeg fixture tool after exact hardened source/patch verification. No compressed sanitizer runtime occurred. [51893492105](https://github.com/decopa-eng/eRKVision/actions/runs/51893492105) corrected harness provisions/verifies FFmpeg/ffprobe and required encoders, generates corpus separately and verifies all thirty packet digests before native build. No changes to hardened JNI or runtime/sanitizer checks. Security and distribution admission OPEN.

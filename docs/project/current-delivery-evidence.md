@@ -609,3 +609,7 @@ F-014 [51891987551](https://github.com/decopa-eng/eRKVision/actions/runs/5189198
 ## Revision 230 — measured host resource overhead; compressed sanitizer gate
 
 F-014 [51892506604](https://github.com/decopa-eng/eRKVision/actions/runs/51892506604) SUCCESS eight matched processes/24 phases/480000 timed calls; median CPU per packet increases 66.77/50.24/35.36% (absolute 1.390/1.154/1.198 microseconds), overlapping process RSS ranges, no Android inference. Evidence 17890094163 independently SHA256 verified. Retain safety checks, actual Android matched measurement needed. [51893050472](https://github.com/decopa-eng/eRKVision/actions/runs/51893050472) active, 30 valid/10 bounded truncated/10 new-session compressed packet calls on host sanitizer target. No runtime result or security clearance. No package/class change.
+
+## Revision 231 — compressed sanitizer fixture provisioning corrected
+
+[51893050472](https://github.com/decopa-eng/eRKVision/actions/runs/51893050472) FAILURE before fixture generation because ffmpeg executable absent; exact JNI/patch identities passed, no new native runtime executed. [e7fd0140](https://github.com/decopa-eng/eRKVision/commit/e7fd01400c7ca441711010d21d2a722c13a9a3d2) adds encoder provisioning/preflight, separate fixture gate, diagnostic stderr and thirty packet digest checks. [51893492105](https://github.com/decopa-eng/eRKVision/actions/runs/51893492105) active, existing sanitizer and runtime acceptance gates unchanged. No new product/package/class or security acceptance.
