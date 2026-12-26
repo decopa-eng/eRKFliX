@@ -33,12 +33,7 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
     private val admission = Any()
     private var closed = false // guarded by admission
 
-    /**
-     * A wait for the mpv thread ran out, and it has finished nothing since (as far as this thread
-     * saw). Further waits return at once then, so a stuck mpv costs the main thread one timeout,
-     * not one per call.
-     */
-    @Volatile private var stuck = false
+    private val progress = MpvQueueProgress()
 
     /** Runs [block] on the mpv thread after every call posted before it. Returns at once. */
     fun post(block: () -> Unit) { tryPost(block) }
@@ -59,22 +54,25 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
      * longer (the call still runs when mpv gets to it), when it fails or after [close].
      */
     fun <T> read(timeoutMs: Long = READ_TIMEOUT_MS, block: () -> T?): T? {
-        // Still queued while stuck: the call keeps its place in the order, and when it is done it
-        // clears [stuck] again. Never hold the admission monitor while waiting for native work.
-        val wasStuck = stuck
-        val future = synchronized(admission) {
+        // Still queue reads while stalled, but never wait again until a completion is observed.
+        // Neither monitor is held across native execution, logging or Future.get.
+        val (wait, future) = synchronized(admission) {
             if (closed) return null
+            val snapshot = progress.snapshot()
             try {
-                executor.submit<T?> { runLogged(block) }
+                snapshot to executor.submit<T?> { runLogged(block) }
             } catch (_: RejectedExecutionException) {
                 return null
             }
         }
         return try {
-            future.get(if (wasStuck) 0L else timeoutMs, TimeUnit.MILLISECONDS)
+            future.get(if (wait.skipWait) 0L else timeoutMs, TimeUnit.MILLISECONDS)
         } catch (_: TimeoutException) {
-            if (!wasStuck) Timber.w("mpv did not answer within $timeoutMs ms")
-            stuck = true
+            if (progress.recordTimeout(wait)) Timber.w("mpv did not answer within $timeoutMs ms")
+            null
+        } catch (_: InterruptedException) {
+            // An interrupted caller abandons its wait, not the already accepted native operation.
+            Thread.currentThread().interrupt()
             null
         } catch (e: Exception) {
             Timber.w(e, "mpv call failed")
@@ -115,11 +113,33 @@ internal class MpvCallQueue(name: String = "mpv-calls") {
             Timber.w(e, "mpv call failed")
             null
         } finally {
-            stuck = false
+            progress.completed()
         }
 
     companion object {
         /** How long the main thread waits for a property. */
         const val READ_TIMEOUT_MS = 1_000L
+    }
+}
+
+/** Completion epochs prevent a late timeout from reinstating a stall after worker progress. */
+internal class MpvQueueProgress {
+    data class Wait internal constructor(val epoch: Long, val skipWait: Boolean)
+
+    private var epoch = 0L
+    private var stalled = false
+
+    @Synchronized fun snapshot() = Wait(epoch, stalled)
+
+    /** True once per unchanged completion epoch, and only for an actual waiting caller. */
+    @Synchronized fun recordTimeout(wait: Wait): Boolean {
+        if (wait.skipWait || wait.epoch != epoch || stalled) return false
+        stalled = true
+        return true
+    }
+
+    @Synchronized fun completed() {
+        epoch++
+        stalled = false
     }
 }

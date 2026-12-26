@@ -199,6 +199,65 @@ class MpvCallQueueTest {
         }
     }
 
+    @Test
+    fun `late timeout and stale zero poll cannot reinstate a recovered stall`() {
+        val progress = MpvQueueProgress()
+        val first = progress.snapshot()
+        val concurrent = progress.snapshot()
+        assertFalse(first.skipWait)
+        assertTrue(progress.recordTimeout(first))
+        assertFalse(progress.recordTimeout(concurrent))
+        val poll = progress.snapshot()
+        assertTrue(poll.skipWait)
+        progress.completed()
+        assertFalse(progress.recordTimeout(concurrent))
+        assertFalse(progress.recordTimeout(poll))
+        assertFalse(progress.snapshot().skipWait)
+        val fresh = progress.snapshot()
+        assertTrue(progress.recordTimeout(fresh))
+        assertTrue(progress.snapshot().skipWait)
+        progress.completed()
+        assertFalse(progress.snapshot().skipWait)
+    }
+
+    @Test
+    fun `interrupt preserves caller flag without cancelling an accepted native read`() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val completed = CountDownLatch(1)
+        val returned = CountDownLatch(1)
+        val callerResult = java.util.concurrent.atomic.AtomicReference<Int?>()
+        val callerInterrupted = java.util.concurrent.atomic.AtomicBoolean()
+        val caller = Thread {
+            try {
+                callerResult.set(queue.read(timeoutMs = 5_000) {
+                    entered.countDown()
+                    check(release.await(5, TimeUnit.SECONDS))
+                    completed.countDown()
+                    42
+                })
+                callerInterrupted.set(Thread.currentThread().isInterrupted)
+            } finally {
+                returned.countDown()
+            }
+        }.apply { isDaemon = true }
+        caller.start()
+        try {
+            assertTrue(entered.await(2, TimeUnit.SECONDS))
+            caller.interrupt()
+            assertTrue(returned.await(2, TimeUnit.SECONDS))
+            assertNull(callerResult.get())
+            assertTrue(callerInterrupted.get())
+            assertEquals(1L, completed.count)
+            release.countDown()
+            assertTrue(completed.await(2, TimeUnit.SECONDS))
+            assertEquals(7, queue.read(timeoutMs = 2_000) { 7 })
+        } finally {
+            release.countDown()
+            caller.join(2_000)
+        }
+    }
+
     private fun elapsedMs(startNanos: Long) =
         TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos)
 }
