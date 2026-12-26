@@ -1,0 +1,57 @@
+name: Android TV scoped media picker feasibility inventory
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tv-scoped-picker-inventory.yml','ci/tv-scoped-picker-inventory.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Fetch exact reviewed probe
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/tv-scoped-picker-inventory.py
+      - name: Discover previously qualified TV system image
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list > evidence/sdk-list.txt
+          python3 - <<'PY'
+          import os,re
+          from pathlib import Path
+          candidates=re.findall(r'system-images;android-(\d+);(android-tv|google-tv);(x86_64|x86)(?=\s|\|)',Path("evidence/sdk-list.txt").read_text())
+          assert ("36","android-tv","x86_64") in candidates
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              print("TV_IMAGE=system-images;android-36;android-tv;x86_64",file=f)
+          PY
+      - name: Boot exact disposable TV environment
+        run: bash harness/ci/boot-android-emulator.sh "$TV_IMAGE" erkvision-tv-picker-inventory
+      - name: Inventory actual scoped media picker resolvers
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 harness/ci/tv-scoped-picker-inventory.py | tee evidence/probe.txt
+      - name: Preserve diagnostics and stop emulator
+        if: always()
+        run: |
+          mkdir -p evidence
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then cp "$RUNNER_TEMP/emulator.log" evidence/; fi
+          if adb devices 2>/dev/null | grep -q '^emulator-5554'; then adb emu kill || true; fi
+      - name: Preserve resolver inventory only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: tv-scoped-picker-inventory-evidence
+          path: evidence/
+          retention-days: 7
