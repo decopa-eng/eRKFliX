@@ -29,7 +29,7 @@ def validate(row, raw):
             p = PurePosixPath(info.filename)
             require(not p.is_absolute() and ".." not in p.parts and not info.is_dir()
                     and len(p.parts) == 1 and (p.suffix in {".json", ".members", ".nm", ".sha256", ".log", ".txt"}
-                        or (row["artifact"] == 17890327044 and p.name == "truehd-candidate.patch")),
+                        or (row["artifact"] == 17890327044 and p.name in {"truehd-candidate.patch", "truehd-jni-boundary.patch"})),
                     "non-evidence member " + info.filename)
             require(info.file_size <= 8_000_000, "member size")
             z.read(info).decode("utf-8")
