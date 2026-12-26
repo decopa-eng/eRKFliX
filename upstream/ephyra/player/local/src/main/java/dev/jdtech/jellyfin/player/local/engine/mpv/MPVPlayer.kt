@@ -2752,6 +2752,13 @@ class MPVPlayer(
         )
     }
 
+    // Diagnostic native readback only, not a cached request or a new write.
+    internal fun readAudioDelayPreviewMs(): Double? {
+        check(Looper.myLooper() == handler.looper)
+        if (audioDelayPreview == null || released) return null
+        return mpv.getPropertyDouble("audio-delay")?.takeIf { it.isFinite() }?.times(1000.0)
+    }
+
     private fun resetAudioDelayPreview() {
         audioDelayPreview?.reset { mpvLib.setPropertyDouble("audio-delay", 0.0) }
     }
