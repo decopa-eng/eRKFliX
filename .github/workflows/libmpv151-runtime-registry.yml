@@ -63,6 +63,13 @@ jobs:
           assert all((n in registered)==(state=="PRESENT") for n,state in lookups)
           assert f"PASS registry {len(registered)} entries and 28 named lookups" in s
           result=dict(abi="x86_64",api=35,registered=registered,lookups=dict(lookups),security_admission="OPEN",limits="Exact publisher libraries in standalone Android shell, not application integration or other ABI coverage.")
+          xml=re.findall(r"(?m)^XML_FEATURE (\w+) ([01])$",s)
+          assert len(xml)==5 and {n for n,_ in xml}=={"OUTPUT","HTML","XINCLUDE","PUSH","READER"}
+          assert dict(xml)["PUSH"]==dict(xml)["READER"]=="1"
+          assert re.findall(r"(?m)^MBEDTLS_VERSION ([a-f0-9]{8})$",s)==["03060800"]
+          tls=re.findall(r"(?m)^MBEDTLS_FEATURE_QUERY (EXPORTED|NOT_EXPORTED)$",s)
+          assert len(tls)==1 and "PASS XML feature API and Mbed TLS version query" in s
+          result.update(xml_features={n:int(v) for n,v in xml},mbedtls_version="3.6.8",mbedtls_feature_query=tls[0])
           (p/"runtime-registry.json").write_text(json.dumps(result,indent=2)+"\n")
           print("RUNTIME_REGISTRY "+json.dumps(result,separators=(",",":")))
           PY

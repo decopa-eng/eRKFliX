@@ -1,0 +1,490 @@
+{
+  "schema": 1,
+  "run": 51907094120,
+  "job": 160483579987,
+  "commit": "b252580af78dfe094a6b6cfbc72688aaa266a276",
+  "artifact": {
+    "id": 17895594116,
+    "bytes": 6003,
+    "sha256": "eb99618b15c812a941e8309d2eebaf35ec397def83d30fddc72ed67c3ef3e41a"
+  },
+  "configuration": {
+    "security_admission": "OPEN",
+    "xml_ranges": [
+      {
+        "id": "OSV-2021-777",
+        "affected": [
+          {
+            "package": {
+              "name": "libxml2",
+              "ecosystem": "OSS-Fuzz",
+              "purl": "pkg:generic/libxml2"
+            },
+            "ranges": [
+              {
+                "type": "GIT",
+                "repo": "https://gitlab.gnome.org/GNOME/libxml2.git",
+                "events": [
+                  {
+                    "introduced": "6c128fd58a0e4641c23a345d413672494622db1b"
+                  }
+                ]
+              }
+            ],
+            "versions": [
+              "CVE-2021-3541",
+              "v2.9.11",
+              "v2.9.12",
+              "v2.9.13",
+              "v2.9.14",
+              "v2.10.0",
+              "v2.10.1",
+              "v2.10.2",
+              "v2.10.3",
+              "v2.10.4",
+              "v2.11.0",
+              "v2.11.1",
+              "v2.11.2",
+              "v2.11.3",
+              "v2.11.4",
+              "v2.11.5",
+              "v2.11.6",
+              "v2.12.0",
+              "v2.12.1",
+              "v2.12.2",
+              "v2.12.3",
+              "v2.12.4",
+              "v2.12.5",
+              "v2.11.7",
+              "v2.12.6",
+              "v2.11.8",
+              "v2.12.7",
+              "v2.12.8",
+              "v2.13.0",
+              "v2.13.1",
+              "v2.13.2",
+              "v2.13.3",
+              "v2.11.9",
+              "v2.12.9",
+              "v2.13.4",
+              "v2.13.5",
+              "v2.13.6",
+              "v2.12.10",
+              "v2.13.7",
+              "v2.14.0",
+              "v2.14.1",
+              "v2.13.8",
+              "v2.14.2",
+              "v2.14.3",
+              "v2.14.4",
+              "v2.14.5",
+              "v2.13.9",
+              "v2.14.6",
+              "v2.15.0",
+              "v2.15.1",
+              "v2.15.2",
+              "v2.15.3",
+              "v2.15.4"
+            ],
+            "ecosystem_specific": {
+              "severity": "HIGH"
+            },
+            "database_specific": {
+              "source": "https://github.com/google/oss-fuzz-vulns/blob/main/vulns/libxml2/OSV-2021-777.yaml"
+            }
+          }
+        ],
+        "status": "OPEN"
+      },
+      {
+        "id": "OSV-2024-698",
+        "affected": [
+          {
+            "package": {
+              "name": "libxml2",
+              "ecosystem": "OSS-Fuzz",
+              "purl": "pkg:generic/libxml2"
+            },
+            "ranges": [
+              {
+                "type": "GIT",
+                "repo": "https://gitlab.gnome.org/GNOME/libxml2.git",
+                "events": [
+                  {
+                    "introduced": "36ea881b9d92166568b1d107181a05f673fd4ab1"
+                  }
+                ]
+              }
+            ],
+            "versions": [
+              "v2.14.0",
+              "v2.14.1",
+              "v2.14.2",
+              "v2.14.3",
+              "v2.14.4",
+              "v2.14.5",
+              "v2.14.6",
+              "v2.15.0",
+              "v2.15.1",
+              "v2.15.2",
+              "v2.15.3",
+              "v2.15.4"
+            ],
+            "ecosystem_specific": {
+              "severity": "HIGH"
+            },
+            "database_specific": {
+              "source": "https://github.com/google/oss-fuzz-vulns/blob/main/vulns/libxml2/OSV-2024-698.yaml"
+            }
+          }
+        ],
+        "status": "OPEN"
+      }
+    ],
+    "xml_feature_enum": {
+      "OUTPUT": 3,
+      "HTML": 12,
+      "XINCLUDE": 18,
+      "PUSH": 4,
+      "READER": 5
+    },
+    "option_lines": [
+      "option('html',",
+      "description: 'HTML parser'",
+      "option('output',",
+      "option('xinclude',",
+      "description: 'XInclude 1.0 support'",
+      "option('minimum',"
+    ],
+    "meson_lines": [
+      "# default depends on minimum option",
+      "want_minimum = get_option('minimum')",
+      "want_catalog = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_debug = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_html = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_iconv = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_iso8859x = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_modules = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_sax1 = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_threads = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_valid = want_minimum ? feature.enabled() : feature.allowed()",
+      "feature = get_option('xinclude')",
+      "want_xinclude = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_output = not want_minimum \\",
+      "want_pattern = not want_minimum \\",
+      "want_regexps = not want_minimum \\",
+      "want_push = not want_minimum \\",
+      "want_xpath = not want_minimum \\",
+      "want_c14n = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_reader = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_schemas = not want_minimum \\",
+      "want_relaxng = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_writer = want_minimum ? feature.enabled() : feature.allowed()",
+      "want_xptr = want_minimum ? feature.enabled() : feature.allowed()",
+      "[want_xinclude, ['xinclude.c']],",
+      "'xinclude': want_xinclude,"
+    ],
+    "source_files": [
+      {
+        "path": "buildscripts/deps/ffmpeg/libavfilter/avfilter.h",
+        "sha256": "ae2a2d748526f23359aafc4438e0a44000ed0d91bf1cb90440f852baa3fa01ed"
+      },
+      {
+        "path": "buildscripts/deps/libxml2/VERSION",
+        "sha256": "14878c90d3757b5a83f70a8e976e09edc3fadc0987e6d8be2b5b060d1a5dd2d0"
+      },
+      {
+        "path": "buildscripts/deps/libxml2/include/libxml/parser.h",
+        "sha256": "3062aaa97d435de0afc34630162c0b3c8a994e76854a92a0e3a217b6297545e2"
+      },
+      {
+        "path": "buildscripts/deps/libxml2/meson.build",
+        "sha256": "93ec777cd13a9f8ab280e7f05319769b0192024b53163edc97c9d65c79bc1939"
+      },
+      {
+        "path": "buildscripts/deps/libxml2/meson_options.txt",
+        "sha256": "a32bb2908f6af87d40db1538150bc90a73f0c449d3100513ed31f3016a41fd06"
+      },
+      {
+        "path": "buildscripts/deps/mbedtls/include/mbedtls/mbedtls_config.h",
+        "sha256": "5e764050064db3196da809e857d3948bd26cb8a3577a6737835160403487785b"
+      },
+      {
+        "path": "buildscripts/scripts/libxml2.sh",
+        "sha256": "d4011468ea0b22a87b42422df37f5e2784605556aa9fb04fbe1b07374224a973"
+      },
+      {
+        "path": "buildscripts/scripts/mbedtls.sh",
+        "sha256": "ff7fb97d4d06c75efe749c2fd96270fddcb10782f4ddf1c677bc6b658c48d376"
+      }
+    ],
+    "binary_rows": [
+      {
+        "path": "jni/arm64-v8a/libavcodec.so",
+        "sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavdevice.so",
+        "sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavfilter.so",
+        "sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavformat.so",
+        "sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libavutil.so",
+        "sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libc++_shared.so",
+        "sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libmpv.so",
+        "sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+        "defined_target_exports": [
+          "mbedtls_version_get_number",
+          "xmlAddNextSibling",
+          "xmlCharEncCloseFunc",
+          "xmlHasFeature"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libplayer.so",
+        "sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libswresample.so",
+        "sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/arm64-v8a/libswscale.so",
+        "sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavcodec.so",
+        "sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavdevice.so",
+        "sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavfilter.so",
+        "sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavformat.so",
+        "sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libavutil.so",
+        "sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libc++_shared.so",
+        "sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libmpv.so",
+        "sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+        "defined_target_exports": [
+          "mbedtls_version_get_number",
+          "xmlAddNextSibling",
+          "xmlCharEncCloseFunc",
+          "xmlHasFeature"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libplayer.so",
+        "sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libswresample.so",
+        "sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/armeabi-v7a/libswscale.so",
+        "sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libavcodec.so",
+        "sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libavdevice.so",
+        "sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libavfilter.so",
+        "sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libavformat.so",
+        "sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libavutil.so",
+        "sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libc++_shared.so",
+        "sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libmpv.so",
+        "sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+        "defined_target_exports": [
+          "mbedtls_version_get_number",
+          "xmlAddNextSibling",
+          "xmlCharEncCloseFunc",
+          "xmlHasFeature"
+        ]
+      },
+      {
+        "path": "jni/x86/libplayer.so",
+        "sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libswresample.so",
+        "sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86/libswscale.so",
+        "sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libavcodec.so",
+        "sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libavdevice.so",
+        "sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libavfilter.so",
+        "sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libavformat.so",
+        "sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libavutil.so",
+        "sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libc++_shared.so",
+        "sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libmpv.so",
+        "sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+        "defined_target_exports": [
+          "mbedtls_version_get_number",
+          "xmlAddNextSibling",
+          "xmlCharEncCloseFunc",
+          "xmlHasFeature"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libplayer.so",
+        "sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libswresample.so",
+        "sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+        "defined_target_exports": []
+      },
+      {
+        "path": "jni/x86_64/libswscale.so",
+        "sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+        "defined_target_exports": []
+      }
+    ],
+    "limits": "Publisher recipes and exact ELF dynamic exports only; hidden/static functions may be present. No source-to-binary, runtime configuration or timing-safety proof."
+  },
+  "runtime": {
+    "abi": "x86_64",
+    "api": 35,
+    "registered": [
+      "abuffer",
+      "buffer",
+      "abuffersink",
+      "buffersink"
+    ],
+    "lookups": {
+      "tremolo": "ABSENT",
+      "drawgraph": "ABSENT",
+      "adrawgraph": "ABSENT",
+      "v360": "ABSENT",
+      "ladspa": "ABSENT",
+      "flanger": "ABSENT",
+      "vibrato": "ABSENT",
+      "stereo3d": "ABSENT",
+      "mcompand": "ABSENT",
+      "drawvg": "ABSENT",
+      "vaguedenoiser": "ABSENT",
+      "showfreqs": "ABSENT",
+      "headphone": "ABSENT",
+      "drawtext": "ABSENT",
+      "qrencode": "ABSENT",
+      "aecho": "ABSENT",
+      "hflip": "ABSENT",
+      "showvolume": "ABSENT",
+      "removelogo": "ABSENT",
+      "waveform": "ABSENT",
+      "smartblur": "ABSENT",
+      "removegrain": "ABSENT",
+      "swapuv": "ABSENT",
+      "dctdnoiz": "ABSENT",
+      "histogram": "ABSENT",
+      "thistogram": "ABSENT",
+      "movie": "ABSENT",
+      "amovie": "ABSENT"
+    },
+    "security_admission": "OPEN",
+    "limits": "Exact publisher libraries in standalone Android shell, not application integration or other ABI coverage."
+  },
+  "avfilter_version_integer": 788580,
+  "security_admission": "OPEN",
+  "evidence_basis": "Actual successful CI logs; archive not separately downloaded. Runtime registry absence on x86_64 only; no blanket shared-code or all ABI exclusion."
+}
