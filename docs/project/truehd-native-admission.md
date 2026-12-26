@@ -198,3 +198,7 @@ Official [FFmpeg security](https://ffmpeg.org/security.html) and current advisor
 ### Revision 250 follow-up
 
 Expanded [51904323207](https://github.com/decopa-eng/eRKVision/actions/runs/51904323207) SUCCESS. 16 NDK runtime archive identities (including explicit unwind), four atomic search candidates, eight CRT object identities. Dry-run driver inventory, not historical linker extraction evidence. Three NDK notice hashes reproduced; notice bytes not durably retained. Expanded receipt retained in Git; final license/security/distribution/product admission OPEN.
+
+## Revision 251 — exact NDK notice and publisher metadata retention
+
+[51904697917](https://github.com/decopa-eng/eRKVision/actions/runs/51904697917) SUCCESS acquires and verifies exact three NDK NOTICE texts and publisher POM; [ec8e67f1](https://github.com/decopa-eng/eRKVision/commit/ec8e67f162eb76c696b0ea587b4dde5e65f5ed9a) retains 135048-byte archive SHA256 2e7c0687e44c433b3f2feb3c011d3a5f25ac17136046f19930547fb10f8f444d. [51904784458](https://github.com/decopa-eng/eRKVision/actions/runs/51904784458) SUCCESS verifies repository bytes and four exact member identities after network isolation, two new mutations replayed. Seven prior source licenses remain retained. No native binaries, final notice coverage, legal/license election or distribution/product admission. See execution-plan revision 251.

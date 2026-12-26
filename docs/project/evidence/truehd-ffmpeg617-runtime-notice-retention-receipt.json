@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "license_admission": "OPEN",
+  "distribution_admission": "OPEN",
+  "security_admission": "OPEN",
+  "baseline_receipt_blob": "9d908bed5f1388c0f251d4c932c97b864f083154",
+  "archive": {
+    "path": "docs/project/evidence/ffmpeg617-licenses/ndk-r26b-publisher-notices.tar.gz",
+    "git_blob": "12e77fb4dcd50b8f2d5f20793ec69403f3ece1fb",
+    "bytes": 135048,
+    "sha256": "2e7c0687e44c433b3f2feb3c011d3a5f25ac17136046f19930547fb10f8f444d",
+    "members": 4
+  },
+  "acquisition": {
+    "run": 51904697917,
+    "job": 160476006786,
+    "commit": "5bded0da52a87668f6069a56611b311e23e23d31",
+    "chunks": 88
+  },
+  "repository_verification": {
+    "run": 51904784458,
+    "job": 160476274106,
+    "commit": "ec8e67f162eb76c696b0ea587b4dde5e65f5ed9a",
+    "network": "isolated namespace",
+    "new_negative_cases": 2
+  },
+  "limits": "Exact original NDK notice and Maven metadata bytes only; no native binaries, full recipient notice coverage, license election or distribution approval."
+}
