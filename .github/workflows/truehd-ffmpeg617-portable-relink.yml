@@ -1,0 +1,95 @@
+name: Hardened FFmpeg portable relink material qualification
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-portable-relink.yml','ci/qualify-truehd-ffmpeg617-portable-relink.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive-rebuild:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - name: Fetch exact reviewed rebuild harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          bash -n harness/ci/rebuild-truehd-ffmpeg617-hardened-source-archive.sh
+          python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-hardened-linked-scope.py
+      - name: Reconstruct source from exact Git trees
+        run: |
+          set -euo pipefail
+          test "$(git -C harness hash-object ci/rebuild-truehd-ffmpeg617-hardened-source-archive.sh)" = 9706e27750d4724995713c2fc15b84a03a4a3a3c
+          python3 -m py_compile harness/ci/qualify-truehd-ffmpeg617-portable-relink.py
+          git init history
+          git -C history fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git b7a20edcc89e055c942697222befa316e24737b1
+          git -C history checkout --detach FETCH_HEAD
+          test "$(git -C history hash-object ci/stage-truehd-ffmpeg617-hardened-source-material.py)" = abf025561e06bff4040f36c02c47017903616282
+          python3 history/ci/stage-truehd-ffmpeg617-hardened-source-material.py
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/verify-truehd-ffmpeg617-source-recovery.py evidence/truehd-ffmpeg617-hardened-source-material.tar.gz evidence/source-material.json evidence/source-recovery.json
+          python3 - <<'PY'
+          import os,tarfile
+          from pathlib import Path
+          dest=Path(os.environ["RUNNER_TEMP"])/"truehd-source-extracted"
+          dest.mkdir()
+          with tarfile.open("evidence/truehd-ffmpeg617-hardened-source-material.tar.gz","r:gz") as t:
+              t.extractall(dest,filter="data")
+          PY
+          rm evidence/truehd-ffmpeg617-hardened-source-material.tar.gz
+      - name: Restore Gradle dependency cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: erkvision-ffmpeg617-static-stock-v1-Linux-X64
+          restore-keys: |
+            erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
+            erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
+      - name: Provision exact toolchain and stock comparison input
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;26.1.10909125' 'cmake;3.22.1'
+          # Acquire and validate the exact stock dependency before expensive native work.
+          # Reuse Gradle's previously downloaded artifact only when its full digest matches.
+          python3 - "$RUNNER_TEMP/truehd-stock.aar" <<'PY'
+          import hashlib, pathlib, shutil, sys
+          root=pathlib.Path.home()/".gradle/caches/modules-2/files-2.1/org.jellyfin.media3/media3-ffmpeg-decoder/1.9.0+1"
+          expected="dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181"
+          matches=[p for p in root.glob("*/media3-ffmpeg-decoder-1.9.0+1.aar") if p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==expected]
+          if matches:
+              shutil.copyfile(sorted(matches)[0],sys.argv[1])
+              print("PASS exact stock AAR from existing Gradle cache")
+          PY
+          if [ ! -s "$RUNNER_TEMP/truehd-stock.aar" ]; then
+            url='https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.aar'
+            curl --fail --silent --show-error --retry 2 --retry-max-time 120 --max-time 90 --proto '=https' "$url" -o "$RUNNER_TEMP/truehd-stock.aar"
+          fi
+          echo "dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181  $RUNNER_TEMP/truehd-stock.aar" | sha256sum -c -
+          sha256sum "$RUNNER_TEMP/truehd-stock.aar" > evidence/stock-aar.sha256
+      - name: Rebuild and relink from staged sources without network
+        run: |
+          set -euo pipefail
+          # Separate network namespace after acquisition; execute build as runner, not root.
+          sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
+            env PATH="$PATH" HOME="$HOME" CI=true RUNNER_OS=Linux RUNNER_ARCH=X64 \
+            ANDROID_HOME="$ANDROID_HOME" RUNNER_TEMP="$RUNNER_TEMP" \
+            bash -c 'set -euo pipefail; test -z "$(ip route show)"; bash harness/ci/rebuild-truehd-ffmpeg617-hardened-source-archive.sh'
+          test -s evidence/archive-rebuild.json
+          test -s evidence/linked-scope.json
+      - name: Assemble and replay relocated object archive without network
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/qualify-truehd-ffmpeg617-portable-relink.py "$RUNNER_TEMP/truehd-ffmpeg617-hardened-abi-audit" "$ANDROID_HOME/ndk/26.1.10909125" "$RUNNER_TEMP/portable-relink"
+          cp "$RUNNER_TEMP/portable-relink/"relink-{receipt,manifest}.json evidence/
+      - name: Preserve text evidence only, not native objects or ELF
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-portable-relink-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
