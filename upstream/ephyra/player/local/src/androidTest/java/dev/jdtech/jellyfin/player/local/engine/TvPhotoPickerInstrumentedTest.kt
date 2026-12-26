@@ -34,12 +34,14 @@ class TvPhotoPickerFixtureActivity : DisplayFixtureActivity() {
     var resultData: Intent? = null
         private set
 
-    fun launchPicker() {
+    fun launchPicker(useGetContent: Boolean) {
         check(lifecycle.currentState == Lifecycle.State.RESUMED && hasWindowFocus())
         completed = false
         resultCodeValue = RESULT_CANCELED
         resultData = null
-        startActivityForResult(Intent("android.provider.action.PICK_IMAGES").setType("video/*"), 71)
+        val intent = if (useGetContent) Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+            else Intent("android.provider.action.PICK_IMAGES")
+        startActivityForResult(intent.setType("video/*"), 71)
     }
 
     @Deprecated("Test-only Activity result observer")
@@ -135,6 +137,10 @@ class TvPhotoPickerInstrumentedTest {
 
     @Test fun actualTvPhotoPickerReadGrantAndPlayback() {
         val args = InstrumentationRegistry.getArguments()
+        val route = args.getString("picker_route") ?: "pick_images"
+        check(route in setOf("pick_images", "get_content"))
+        val useGetContent = route == "get_content"
+        Log.i(TAG, "PICKER_ROUTE=$route")
         val expected = requireNotNull(args.getString("fixture_sha256"))
         val expectedBytes = requireNotNull(args.getString("fixture_bytes")).toLong()
         check(expected.matches(Regex("[a-f0-9]{64}")) && expectedBytes in 1..20_000_000)
@@ -147,7 +153,7 @@ class TvPhotoPickerInstrumentedTest {
         val frames = AtomicInteger()
         try {
             awaitForeground(activity, "initial")
-            main { activity.launchPicker() }
+            main { activity.launchPicker(useGetContent) }
             awaitPicker("initial")
             key(4)
             await("actual cancel result") { done(activity) }
@@ -156,7 +162,7 @@ class TvPhotoPickerInstrumentedTest {
             }
             Log.i(TAG, "PASS actual picker cancellation without URI")
             awaitForeground(activity, "after_cancel")
-            main { activity.launchPicker() }
+            main { activity.launchPicker(useGetContent) }
             awaitPicker("after_cancel")
             // Bounded D-pad exploration. No taps or synthetic result delivery.
             val directions = intArrayOf(20, 22, 20, 21, 19, 22, 22, 20, 21, 21, 19, 19)
@@ -180,6 +186,12 @@ class TvPhotoPickerInstrumentedTest {
             }
             if (!done(activity)) {
                 // Bounded diagnostic of synthetic fixture UI; no personal data in this test.
+                inst.uiAutomation.takeScreenshot()?.let { bitmap ->
+                    try {
+                        val file = java.io.File(inst.targetContext.filesDir, "picker-failure.png")
+                        file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    } finally { bitmap.recycle() }
+                }
                 val pending = java.util.ArrayDeque<AccessibilityNodeInfo>()
                 pickerRoot()?.let { pending.add(it) }
                 repeat(80) {
