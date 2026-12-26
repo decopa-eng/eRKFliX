@@ -74,6 +74,8 @@ def main(ndk,pom,module,aar,out):
                 require(p.is_file() and p.resolve().is_relative_to(ndk.resolve()),"runtime path")
                 item=dict(path=p.relative_to(ndk).as_posix(),sha256=digest(p),bytes=p.stat().st_size)
                 if item not in archives:archives.append(item)
+            atomic_candidates=[]
+            crt=[]
             static=False
             for x in args:
                 if x in ("-Bstatic","--static","-static"):static=True;continue
@@ -95,6 +97,23 @@ def main(ndk,pom,module,aar,out):
                         for t in tokens:record(resolve("lib"+t[2:]+".a" if t.startswith("-l") else t))
                         scripts.append(dict(path=p.relative_to(ndk).as_posix(),sha256=digest(p),tokens=tokens))
                     continue
+                if x=="-l:libunwind.a":
+                    record(resolve("libunwind.a"))
+                    continue
+                if x=="-latomic":
+                    candidates=[p/n for p in search for n in (("libatomic.a",) if static else ("libatomic.so","libatomic.a")) if (p/n).is_file()]
+                    require(candidates,"atomic search candidates")
+                    for p in candidates:
+                        require(p.resolve().is_relative_to(ndk.resolve()),"atomic candidate path")
+                        item=dict(path=p.relative_to(ndk).as_posix(),sha256=digest(p),bytes=p.stat().st_size)
+                        if item not in atomic_candidates:atomic_candidates.append(item)
+                    continue
+                if x.endswith(".o") and Path(x).is_absolute() and Path(x).is_relative_to(ndk):
+                    p=Path(x)
+                    require(p.is_file() and p.resolve().is_relative_to(ndk.resolve()),"CRT path")
+                    item=dict(path=p.relative_to(ndk).as_posix(),sha256=digest(p),bytes=p.stat().st_size)
+                    if item not in crt:crt.append(item)
+                    continue
                 if x.startswith("-l") and not x.startswith("-l:"):
                     name="lib"+x[2:]+".a"
                     if name not in {"libc++_static.a","libc++abi.a","libunwind.a","libandroid_support.a"}:continue
@@ -103,9 +122,11 @@ def main(ndk,pom,module,aar,out):
                     record(Path(x))
             print("DRIVER_RUNTIME",abi,json.dumps({"arguments":[x for x in args if x.startswith("-l") or x in ("-Bstatic","-Bdynamic")],"scripts":scripts}),flush=True)
             require(any(Path(x["path"]).name in {"libc++_static.a","libc++.a"} for x in archives),"resolved static libc++")
+            require(any(Path(x["path"]).name=="libunwind.a" for x in archives),"explicit unwind archive")
+            require(atomic_candidates and crt,"atomic and CRT driver inventory")
             names=[s.split()[0] for s in symbols[abi].splitlines() if s.split()]
             examples=sorted(set(s for s in names if s.startswith(("_ZNSt6__ndk1","_ZNKSt6__ndk1","__cxa_","_Unwind_"))))
-            rows.append(dict(abi=abi,driver_runtime_archives=archives,driver_linker_scripts=scripts,defined_runtime_symbol_hints=len(examples),examples=examples[:12]))
+            rows.append(dict(abi=abi,driver_runtime_archives=archives,driver_linker_scripts=scripts,atomic_search_candidates=atomic_candidates,crt_objects=crt,defined_runtime_symbol_hints=len(examples),examples=examples[:12]))
             print("PASS driver runtime inventory",abi,len(archives),len(examples),flush=True)
     require(len(rows)==4 and {r["abi"] for r in rows}==set(ABIS),"four ABIs")
     for bad in (pom.read_bytes().replace(b"1.9.0+1",b"1.9.0+2"),pom.read_bytes().replace(b"GNU General Public License v3.0",b"Apache License")):
@@ -115,7 +136,7 @@ def main(ndk,pom,module,aar,out):
     rec=dict(schema=1,license_admission="OPEN",distribution_admission="OPEN",security_admission="OPEN",
         pom_sha256=digest(pom),module_sha256=module_sha,module_status=module_status,publisher=publisher,aar_sha256=AAR_SHA,ndk_revision=ndk.name,
         tool_hashes=m["tool_hashes"],notices=notices,rows=rows,negative_checks=2,
-        limits="Current exact driver -### dry run of retained command with placeholder input paths, not a new link or archive-member extraction proof. Historical symbol hints are not complete provenance. Notice inventory not final combined-product coverage; publisher POM declaration not final license election.")
+        limits="Current exact driver -### dry run of retained command with placeholder input paths, not a new link or archive-member extraction proof. Atomic search candidates are not an actual linker selection receipt. Historical symbol hints are not complete provenance. Notice inventory not final combined-product coverage; publisher POM declaration not final license election.")
     out.mkdir(parents=True,exist_ok=True)
     (out/"runtime-notice.json").write_text(json.dumps(rec,indent=2)+"\n")
     print("RUNTIME_RECEIPT "+json.dumps(rec,separators=(",",":")),flush=True)
