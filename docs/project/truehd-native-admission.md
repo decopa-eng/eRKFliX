@@ -194,3 +194,7 @@ Official [FFmpeg security](https://ffmpeg.org/security.html) and current advisor
 ## Revision 250 — publisher and bounded NDK runtime inventory
 
 [51904199803](https://github.com/decopa-eng/eRKVision/actions/runs/51904199803) SUCCESS exact NDK revision/tool hashes, stock AAR, published GPLv3 POM and two declared Media3 dependencies; optional Gradle module HTTP 404, no module binding. Three actual notice file digests, four API23 libc++.a scripts, twelve runtime archive identities, two POM mutation checks. Driver dry run only, no actual archive-member extraction inference. [00d029e3](https://github.com/decopa-eng/eRKVision/commit/00d029e3a459073f71176e7183a3bec7af091102) extends missing explicit unwind/atomic/CRT inventory; [51904323207](https://github.com/decopa-eng/eRKVision/actions/runs/51904323207) completed/success at inspection. Notice bytes not durably retained. Final combined-work licensing, product notice and durable source/object distribution acceptance OPEN. See execution-plan revision 250.
+
+### Revision 250 follow-up
+
+Expanded [51904323207](https://github.com/decopa-eng/eRKVision/actions/runs/51904323207) SUCCESS. 16 NDK runtime archive identities (including explicit unwind), four atomic search candidates, eight CRT object identities. Dry-run driver inventory, not historical linker extraction evidence. Three NDK notice hashes reproduced; notice bytes not durably retained. Expanded receipt retained in Git; final license/security/distribution/product admission OPEN.
