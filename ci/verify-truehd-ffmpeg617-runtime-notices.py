@@ -63,26 +63,49 @@ def main(ndk,pom,module,aar,out):
             require(len(lines)==1,"unique driver link command "+abi)
             args=lines[0]
             require(Path(args[0]).resolve()==(base/"bin/ld.lld").resolve(),"driver linker")
-            require("-lc++_static" in args or any(Path(x).name=="libc++_static.a" for x in args),"static libc++ driver input")
             search=[Path(x[2:]) for x in args if x.startswith("-L") and len(x)>2]
             archives=[]
-            for x in args:
-                if x.startswith("-l") and not x.startswith("-l:"):
-                    name="lib"+x[2:]+".a"
-                    if name not in {"libc++_static.a","libc++abi.a","libunwind.a","libandroid_support.a"}:continue
-                    matches=[p/name for p in search if (p/name).is_file()]
-                    require(matches,"runtime archive not resolved "+name)
-                    p=matches[0]
-                elif x.endswith(".a") and Path(x).is_absolute() and Path(x).is_relative_to(ndk):
-                    p=Path(x)
-                else:continue
+            scripts=[]
+            def resolve(name):
+                matches=[p/name for p in search if (p/name).is_file()]
+                require(matches,"runtime archive not resolved "+name)
+                return matches[0]
+            def record(p):
                 require(p.is_file() and p.resolve().is_relative_to(ndk.resolve()),"runtime path")
                 item=dict(path=p.relative_to(ndk).as_posix(),sha256=digest(p),bytes=p.stat().st_size)
                 if item not in archives:archives.append(item)
-            require(any("libc++_static.a" in x["path"] for x in archives),"resolved libc++")
+            static=False
+            for x in args:
+                if x in ("-Bstatic","--static","-static"):static=True;continue
+                if x in ("-Bdynamic","--dynamic"):static=False;continue
+                if x=="-lc++" and static:
+                    p=resolve("libc++.a")
+                    raw=p.read_bytes()
+                    if raw.startswith(b"!<arch>\n"):
+                        record(p)
+                    else:
+                        require(len(raw)<65536,"C++ linker script bound")
+                        body=raw.decode("utf-8")
+                        # NDK version-specific libc++.a is an INPUT/GROUP script.
+                        body=re.sub(r"/\*.*?\*/","",body,flags=re.S).strip()
+                        match=re.fullmatch(r"(?:INPUT|GROUP)\s*\(([^()]*)\)\s*",body)
+                        require(match is not None,"unknown libc++ linker script")
+                        tokens=match.group(1).split()
+                        require(tokens and all(t in {"-lc++_static","-lc++abi","-lunwind","-landroid_support","libc++_static.a","libc++abi.a","libunwind.a","libandroid_support.a"} for t in tokens),"unexpected C++ linker script token")
+                        for t in tokens:record(resolve("lib"+t[2:]+".a" if t.startswith("-l") else t))
+                        scripts.append(dict(path=p.relative_to(ndk).as_posix(),sha256=digest(p),tokens=tokens))
+                    continue
+                if x.startswith("-l") and not x.startswith("-l:"):
+                    name="lib"+x[2:]+".a"
+                    if name not in {"libc++_static.a","libc++abi.a","libunwind.a","libandroid_support.a"}:continue
+                    record(resolve(name))
+                elif x.endswith(".a") and Path(x).is_absolute() and Path(x).is_relative_to(ndk):
+                    record(Path(x))
+            print("DRIVER_RUNTIME",abi,json.dumps({"arguments":[x for x in args if x.startswith("-l") or x in ("-Bstatic","-Bdynamic")],"scripts":scripts}),flush=True)
+            require(any(Path(x["path"]).name in {"libc++_static.a","libc++.a"} for x in archives),"resolved static libc++")
             names=[s.split()[0] for s in symbols[abi].splitlines() if s.split()]
             examples=sorted(set(s for s in names if s.startswith(("_ZNSt6__ndk1","_ZNKSt6__ndk1","__cxa_","_Unwind_"))))
-            rows.append(dict(abi=abi,driver_runtime_archives=archives,defined_runtime_symbol_hints=len(examples),examples=examples[:12]))
+            rows.append(dict(abi=abi,driver_runtime_archives=archives,driver_linker_scripts=scripts,defined_runtime_symbol_hints=len(examples),examples=examples[:12]))
             print("PASS driver runtime inventory",abi,len(archives),len(examples),flush=True)
     require(len(rows)==4 and {r["abi"] for r in rows}==set(ABIS),"four ABIs")
     for bad in (pom.read_bytes().replace(b"1.9.0+1",b"1.9.0+2"),pom.read_bytes().replace(b"GNU General Public License v3.0",b"Apache License")):
