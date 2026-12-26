@@ -1,0 +1,22 @@
+name: Retained native FFmpeg configure scope evidence
+on:
+  push:
+    branches: [main]
+    paths: ['ci/verify-truehd-configure-scope.py','docs/project/evidence/truehd-configure-scope.json','.github/workflows/truehd-configure-scope.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fetch exact scope evidence and run checks
+        run: |
+          set -euo pipefail
+          git init audit
+          git -C audit fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C audit checkout --detach FETCH_HEAD
+          test "$(git -C audit rev-parse HEAD)" = "$GITHUB_SHA"
+          cd audit
+          python3 ci/verify-truehd-configure-scope.py docs/project/evidence/truehd-configure-scope.json
