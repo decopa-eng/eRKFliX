@@ -1,0 +1,499 @@
+{
+  "schema": 1,
+  "source_scope_blob": "aacdc0d173061217bcf16a033da5f5674b84ab81",
+  "runtime_receipt_blob": "98aa852d66044ac46b90206c0bc2c7bbf3fd9f7b",
+  "discovery_receipt_blob": "1b8849b195d09e3b30b635b604ca27ef39b41c6f",
+  "security_admission": "OPEN",
+  "counts": {
+    "candidate_ids": 33,
+    "source_fix_present": 2,
+    "x86_64_registry_absence": 28,
+    "other_open": 3,
+    "all_abi_binary_closures": 0
+  },
+  "rows": [
+    {
+      "id": "CVE-2025-25468",
+      "component": "ffmpeg",
+      "source_status": "CITED_FIX_PRESENT_IN_PUBLISHED_SOURCE",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2025-25469",
+      "component": "ffmpeg",
+      "source_status": "CITED_FIX_PRESENT_IN_PUBLISHED_SOURCE",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "CVE-2026-151018",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "tremolo"
+      ],
+      "path": "libavfilter/af_tremolo.c"
+    },
+    {
+      "id": "CVE-2026-151019",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "drawgraph",
+        "adrawgraph"
+      ],
+      "path": "libavfilter/f_drawgraph.c"
+    },
+    {
+      "id": "CVE-2026-151020",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "v360"
+      ],
+      "path": "libavfilter/vf_v360.c"
+    },
+    {
+      "id": "CVE-2026-151021",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "v360"
+      ],
+      "path": "libavfilter/vf_v360.c"
+    },
+    {
+      "id": "CVE-2026-151022",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "ladspa"
+      ],
+      "path": "libavfilter/af_ladspa.c"
+    },
+    {
+      "id": "CVE-2026-151023",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "flanger"
+      ],
+      "path": "libavfilter/af_flanger.c"
+    },
+    {
+      "id": "CVE-2026-151024",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "vibrato"
+      ],
+      "path": "libavfilter/af_vibrato.c"
+    },
+    {
+      "id": "CVE-2026-151025",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "stereo3d"
+      ],
+      "path": "libavfilter/vf_stereo3d.c"
+    },
+    {
+      "id": "CVE-2026-151026",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "mcompand"
+      ],
+      "path": "libavfilter/af_mcompand.c"
+    },
+    {
+      "id": "CVE-2026-151027",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "drawvg"
+      ],
+      "path": "libavfilter/vf_drawvg.c"
+    },
+    {
+      "id": "CVE-2026-151028",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "vaguedenoiser"
+      ],
+      "path": "libavfilter/vf_vaguedenoiser.c"
+    },
+    {
+      "id": "CVE-2026-151029",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "showfreqs"
+      ],
+      "path": "libavfilter/avf_showfreqs.c"
+    },
+    {
+      "id": "CVE-2026-151030",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "headphone"
+      ],
+      "path": "libavfilter/af_headphone.c"
+    },
+    {
+      "id": "CVE-2026-151031",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "drawtext",
+        "qrencode"
+      ],
+      "path": "libavfilter/textutils.c"
+    },
+    {
+      "id": "CVE-2026-151032",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "aecho"
+      ],
+      "path": "libavfilter/af_aecho.c"
+    },
+    {
+      "id": "CVE-2026-151033",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "hflip"
+      ],
+      "path": "libavfilter/vf_hflip.c"
+    },
+    {
+      "id": "CVE-2026-151034",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "showvolume"
+      ],
+      "path": "libavfilter/avf_showvolume.c"
+    },
+    {
+      "id": "CVE-2026-151035",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "removelogo"
+      ],
+      "path": "libavfilter/vf_removelogo.c"
+    },
+    {
+      "id": "CVE-2026-151036",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "waveform"
+      ],
+      "path": "libavfilter/vf_waveform.c"
+    },
+    {
+      "id": "CVE-2026-151037",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "smartblur"
+      ],
+      "path": "libavfilter/vf_smartblur.c"
+    },
+    {
+      "id": "CVE-2026-151038",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "removegrain"
+      ],
+      "path": "libavfilter/vf_removegrain.c"
+    },
+    {
+      "id": "CVE-2026-151039",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "swapuv"
+      ],
+      "path": "libavfilter/vf_swapuv.c"
+    },
+    {
+      "id": "CVE-2026-151040",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "headphone"
+      ],
+      "path": "libavfilter/af_headphone.c"
+    },
+    {
+      "id": "CVE-2026-151041",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "dctdnoiz"
+      ],
+      "path": "libavfilter/vf_dctdnoiz.c"
+    },
+    {
+      "id": "CVE-2026-151042",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "dctdnoiz"
+      ],
+      "path": "libavfilter/vf_dctdnoiz.c"
+    },
+    {
+      "id": "CVE-2026-151043",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "vibrato"
+      ],
+      "path": "libavfilter/af_vibrato.c"
+    },
+    {
+      "id": "CVE-2026-151044",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "histogram",
+        "thistogram"
+      ],
+      "path": "libavfilter/vf_histogram.c"
+    },
+    {
+      "id": "CVE-2026-151045",
+      "component": "ffmpeg",
+      "source_status": "OPEN_RECIPE_EXCLUSION_LEAD",
+      "product_applicability": "OPEN",
+      "abi_scope": {
+        "x86_64": "NAMED_FILTER_REGISTRATION_ABSENT_ANDROID_35",
+        "x86": "OPEN",
+        "arm64_v8a": "OPEN",
+        "armeabi_v7a": "OPEN"
+      },
+      "names": [
+        "movie",
+        "amovie"
+      ],
+      "path": "libavfilter/src_movie.c"
+    },
+    {
+      "id": "CVE-2025-66442",
+      "component": "mbedtls",
+      "source_status": "OPEN_COMPILER_CONFIGURATION",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "OSV-2021-777",
+      "component": "libxml2",
+      "source_status": "OPEN",
+      "product_applicability": "OPEN"
+    },
+    {
+      "id": "OSV-2024-698",
+      "component": "libxml2",
+      "source_status": "OPEN",
+      "product_applicability": "OPEN"
+    }
+  ],
+  "limits": "Named registry absence in exact x86_64 Android 35 shell only, not all code reachability or product integration. Published source fixes not proof of binary fix. Other ABI closure and overall admission OPEN."
+}
