@@ -1,0 +1,27 @@
+name: Retain exact FFmpeg advisory evidence
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-retain-evidence.yml','ci/retain-truehd-ffmpeg617-evidence.py','docs/project/evidence/truehd-ffmpeg617-retention-manifest.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  retain:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Bind exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/retain-truehd-ffmpeg617-evidence.py
+      - name: Verify and transfer only original public evidence archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 harness/ci/retain-truehd-ffmpeg617-evidence.py --acquire

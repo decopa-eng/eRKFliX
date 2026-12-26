@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "security_admission": "OPEN",
+  "scope": "Exact original evidence ZIPs only; no native libraries, APK, source distribution or legal clearance.",
+  "records": [
+    {
+      "run": 51891987551,
+      "artifact": 17890327044,
+      "name": "truehd-ffmpeg617-hardened-source-rebuild-evidence",
+      "head": "9578984e5abe9a389735b35c008d3f4c781a9f8f",
+      "bytes": 208310,
+      "sha256": "fba3cd6b73194e4c5cdcd9c68a8fd09d34c349fff8dd23f6513cbe17c351ad4d",
+      "original_expires": "2027-01-02T03:44:59Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17890327044.zip"
+    },
+    {
+      "run": 51898023696,
+      "artifact": 17892745630,
+      "name": "truehd-ffmpeg617-advisory-linked-replay-evidence",
+      "head": "1a0c594d251a9b1249114afe9ceea22f6e00e4d0",
+      "bytes": 3749,
+      "sha256": "1d3ff00842409ed5273ba8e0fe60f6ee87e3082c90b9585154adfd4cafab7195",
+      "original_expires": "2027-01-02T04:40:31Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892745630.zip"
+    },
+    {
+      "run": 51898306554,
+      "artifact": 17892737110,
+      "name": "truehd-ffmpeg617-advisory-discovery-evidence",
+      "head": "56b1bbb7906031657b54397644aa160d146f8089",
+      "bytes": 75048,
+      "sha256": "9427268d1058a75ad3c01bf6f3b49406b3853c3cf769abe958e9e12940c96105",
+      "original_expires": "2027-01-02T04:43:25Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892737110.zip"
+    },
+    {
+      "run": 51898554024,
+      "artifact": 17892906692,
+      "name": "truehd-ffmpeg617-advisory-triage-evidence",
+      "head": "4ec42192aa4a5f41c4c3923de152015583861f8e",
+      "bytes": 49360,
+      "sha256": "5994903682c94848484d66276beb4a6ea9619b6dda4a46c9174eeadd6d65bbe4",
+      "original_expires": "2027-01-02T04:45:33Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892906692.zip"
+    },
+    {
+      "run": 51898913802,
+      "artifact": 17892687902,
+      "name": "truehd-ffmpeg617-advisory-member-batch01-evidence",
+      "head": "f36c7fcde1dd5b2e25c6252c3b1e1252e4852fe1",
+      "bytes": 7705,
+      "sha256": "dbb2230d007976299cf930ae6d5dffa6c0e4f70938f60f07ee3618078e96302c",
+      "original_expires": "2027-01-02T04:49:15Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892687902.zip"
+    },
+    {
+      "run": 51899248416,
+      "artifact": 17892967688,
+      "name": "truehd-ffmpeg617-advisory-member-batch02-evidence",
+      "head": "cb54b903b5f719f809bfcc5733476f863f7418ef",
+      "bytes": 7440,
+      "sha256": "ab1df2115b8558e02227f13af4d3680fdd33adaa3a1fe2803a0e999ee17c1a8b",
+      "original_expires": "2027-01-02T04:52:27Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892967688.zip"
+    },
+    {
+      "run": 51899619525,
+      "artifact": 17892688955,
+      "name": "truehd-ffmpeg617-advisory-member-batch03-evidence",
+      "head": "c3e6f204cad3010356a7beb8ecaa53b97e32ed1d",
+      "bytes": 6391,
+      "sha256": "15b96ebf3887f95fbd3bd45bc4a950c670c326f3d65d5aabce8bb88bbe737212",
+      "original_expires": "2027-01-02T04:56:10Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892688955.zip"
+    },
+    {
+      "run": 51899895314,
+      "artifact": 17892992169,
+      "name": "truehd-ffmpeg617-advisory-remaining-evidence",
+      "head": "c85fc22e43d4e330234ead30bea40febcb5972cb",
+      "bytes": 27841,
+      "sha256": "43a0cdee4f0f107d61a2971b6e976f3ede615a59f17a0f1707739f9d14ffb162",
+      "original_expires": "2027-01-02T04:58:55Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892992169.zip"
+    },
+    {
+      "run": 51900206121,
+      "artifact": 17892887676,
+      "name": "truehd-ffmpeg617-advisory-member-batch04-evidence",
+      "head": "7eacce7d72f85a1b255b6d7a23a5399be3c2932e",
+      "bytes": 7240,
+      "sha256": "70002a91964e0e7ac2633ae9ecc966f743888f1fd86326113e93b7f783edd0b7",
+      "original_expires": "2027-01-02T05:01:50Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17892887676.zip"
+    },
+    {
+      "run": 51900722445,
+      "artifact": 17893945204,
+      "name": "truehd-ffmpeg617-advisory-member-batch05-evidence",
+      "head": "090cf381aeadd3e4da29804e0c7f779e16afb814",
+      "bytes": 6630,
+      "sha256": "76409c50b264517bcda5a954e45d7973143b20a38f151cdda6b1978bab5a3aa9",
+      "original_expires": "2027-01-02T05:06:45Z",
+      "path": "docs/project/evidence/ffmpeg617-retained/17893945204.zip"
+    }
+  ]
+}
