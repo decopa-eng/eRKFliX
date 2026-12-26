@@ -1,0 +1,39 @@
+name: Exact NDK runtime notice and Maven metadata inventory
+on:
+  push:
+    branches: [main]
+    paths: ['ci/verify-truehd-ffmpeg617-runtime-notices.py','.github/workflows/truehd-ffmpeg617-runtime-notices.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Acquire exact inputs without rebuilding native code
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-runtime-notices.py
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;26.1.10909125'
+          base='https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1'
+          for ext in pom module aar; do
+            curl --fail --silent --show-error --retry 2 --max-time 90 --proto '=https' "$base.$ext" -o "$RUNNER_TEMP/stock.$ext"
+          done
+      - name: Inspect exact compiler driver without invoking linker or network
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/verify-truehd-ffmpeg617-runtime-notices.py "$ANDROID_HOME/ndk/26.1.10909125" "$RUNNER_TEMP/stock.pom" "$RUNNER_TEMP/stock.module" "$RUNNER_TEMP/stock.aar" evidence
+      - name: Retain text receipt only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-runtime-notice-evidence
+          path: evidence/*.json
+          retention-days: 7
+          if-no-files-found: error
