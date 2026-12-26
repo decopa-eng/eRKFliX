@@ -6,6 +6,8 @@
             android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />
         <activity android:name="dev.jdtech.jellyfin.player.local.engine.DisplayCoverActivity"
             android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity android:name="dev.jdtech.jellyfin.player.local.engine.TvPhotoPickerFixtureActivity"
+            android:exported="false" android:theme="@android:style/Theme.Material.NoActionBar" />
         <!-- Test APK only. No provider is shipped with the phone/TV applications. -->
         <provider android:name="dev.jdtech.jellyfin.player.local.archive.Api28ArchiveFixtureProvider"
             android:authorities="dev.jdtech.jellyfin.player.local.test.archivefixture"
