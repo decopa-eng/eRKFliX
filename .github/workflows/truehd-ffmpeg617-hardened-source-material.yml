@@ -1,0 +1,35 @@
+name: Exact hardened FFmpeg 6.1.7 source material staging
+on:
+  push:
+    branches: [main]
+    paths: ['ci/stage-truehd-ffmpeg617-hardened-source-material.py','ci/truehd-candidate.patch','ci/harden-truehd-ffmpeg617-jni.py','ci/audit-truehd-ffmpeg617-hardened-abis.sh','.github/workflows/truehd-ffmpeg617-hardened-source-material.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-material:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Fetch exact reviewed source material harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/stage-truehd-ffmpeg617-hardened-source-material.py
+      - name: Verify exact source trees and archive material
+        run: |
+          set -euo pipefail
+          python3 harness/ci/stage-truehd-ffmpeg617-hardened-source-material.py
+          test -s evidence/source-material.json
+          test -s evidence/truehd-ffmpeg617-hardened-source-material.tar.gz
+      - name: Preserve verified source material only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-hardened-source-material
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
