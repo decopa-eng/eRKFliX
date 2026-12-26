@@ -1,0 +1,45 @@
+name: Offline replay of retained libmpv signed provenance
+on:
+  push:
+    branches: [main]
+    paths: ['ci/replay-libmpv151-attestation.py','.github/workflows/libmpv151-offline-attestation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  attestations: read
+jobs:
+  replay:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Acquire exact harness, subject bytes and fresh trusted roots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/replay-libmpv151-attestation.py
+          mkdir material evidence
+          test "$(gh api repos/midasvo/libmpv-android --jq .id)" = 1457164377
+          base=https://github.com/midasvo/libmpv-android/releases/download/v1.5.1
+          for f in libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "$base/$f" -o "material/$f"
+          done
+          gh attestation trusted-root > material/trusted_root.jsonl
+          gh --version
+      - name: Reverify original signatures offline and reject mismatched policy
+        run: |
+          set -euo pipefail
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/replay-libmpv151-attestation.py material evidence
+      - name: Preserve text evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv151-offline-attestation
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: warn
