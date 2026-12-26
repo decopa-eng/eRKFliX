@@ -1,0 +1,38 @@
+name: libmpv source and native filter scope review
+on:
+  push:
+    branches: [main]
+    paths: ['ci/review-libmpv151-source-scope.py','.github/workflows/libmpv151-source-scope.yml','docs/project/evidence/libmpv151-triage-inputs-receipt.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Bind harness and acquire exact public publisher assets
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/review-libmpv151-source-scope.py
+          base=https://github.com/midasvo/libmpv-android/releases/download/v1.5.1
+          for file in libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar; do
+            curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 120 "$base/$file" -o "$file"
+          done
+      - name: Compare source and native bytes without execution or network
+        run: |
+          set -euo pipefail
+          mkdir evidence
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/review-libmpv151-source-scope.py libmpv-1.5.1-sources.tar.xz libmpv-1.5.1.aar evidence
+      - name: Preserve review evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: libmpv151-source-scope
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error
