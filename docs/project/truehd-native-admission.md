@@ -20,4 +20,21 @@ Exact stock AAR SHA256 dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5
 - Bind actual all-ABI binaries to hashes and source/toolchain evidence, retain binary artifacts only through a qualified package process, check security advisories for the exact pinned FFmpeg/Media3 versions and assess affected compiled code. No current CVE clearance, no upgrade assumption.
 - Require actual compatibility-disabled 16KiB runtime and full package alignment, unchanged default output, exact package provenance, native audits, all relevant regression gates and product admission. Physical/other-ABI runtime remains separately scoped.
 
-No candidate AAR or ELF is admitted for distribution by this record. Existing verified isolated 4KiB x86_64 candidate and four static ABI audits are distinct evidence sets. Revision 197 retry uses the exact four-ABI build recipe and strict all-four hash binding before Android runtime. 
+No candidate AAR or ELF is admitted for distribution by this record. Existing verified isolated 4KiB x86_64 candidate and four static ABI audits are distinct evidence sets. Revision 197 retry uses the exact four-ABI build recipe and strict all-four hash binding before Android runtime.
+
+## Revision 200 — actual 16KiB runtime and initial component-specific security review
+
+Exact [51867207166](https://github.com/decopa-eng/eRKVision/actions/runs/51867207166) passed all-four native hash reproduction, test APK exact audited x86_64 JNI e12ec42be009e78b816bf41393fb6181df1180f86ff3f6ba0f09a226aa2dcda8, 16KiB ZIP alignment, actual 16384-byte kernel with compatibility disabled, 16 retained PCM cases and 4 TrueHD initial/seek phases. Independently verified archive 17880441961 SHA256 11520320d8f2c177a57dcd3c830d2ac1111609b268a66f5f9af9e6a363354ee5. This closes isolated x86_64 runtime gate only.
+
+Actual four configure logs are retained in [evidence/truehd-configure-scope.json](evidence/truehd-configure-scope.json), verified by ci/verify-truehd-configure-scope.py and [51869253028](https://github.com/decopa-eng/eRKVision/actions/runs/51869253028) including ten mutation rejection cases. Three libraries avcodec/avutil/swresample; eleven decoders and two parsers. No encoders, muxers, demuxers, protocols, BSFs, filters or hwaccels enabled. Network support no. These are actual configure summaries, not proof of every linked symbol or other components' attack surface.
+
+Initial advisory screen (26 December 2026): official [FFmpeg security](https://ffmpeg.org/security.html), [Debian FFmpeg tracker](https://security-tracker.debian.org/tracker/source-package/ffmpeg), and [official release list](https://ffmpeg.org/download.html) reviewed. Current maintained 6.1 branch release 6.1.7 (02 December 2026) is a potential separate modernization candidate, not assumed ABI/API compatible with this exact 2023-era source. Do not infer safety from a functional test.
+
+| Advisory | Relevant component | Initial scope observation for this JNI build only |
+|---|---|---|
+| [CVE-2025-1594](https://nvd.nist.gov/vuln/detail/CVE-2025-1594) | AAC encoder | Encoders disabled; affected encoder not configured. AAC decoder remains in scope. |
+| [CVE-2026-125225](https://osv.dev/vulnerability/CVE-2026-125225) | AAC ADTS-to-ASC bitstream filter | BSFs disabled; affected filter not configured. |
+| [CVE-2026-66039](https://security-tracker.debian.org/tracker/CVE-2026-66039) | MACE6 decoder | Not among eleven enabled decoders. |
+| [CVE-2026-154764](https://security-tracker.debian.org/tracker/CVE-2026-154764) | RTP LATM muxer in libavformat | libavformat absent from configured libraries; muxers disabled. |
+
+These are preliminary component exclusions, not final VEX NOT_AFFECTED statuses; exact compiled-object/symbol evidence, shared library code, transitive dependencies and other app FFmpeg implementations (including libmpv) must be assessed separately. The full native decoder matrix used actual FFmpeg for AC3/EAC3/DCA/TrueHD; other matrix rows can be platform/raw, and additional direct FFmpeg decoder coverage is still needed. Shared avcodec/avutil/swresample, eleven enabled decoders, parsers, JNI boundary and Media3 extractors need a complete advisory/patch review, security tests and corresponding source/relink materials before distribution. No security clearance or product adoption.
