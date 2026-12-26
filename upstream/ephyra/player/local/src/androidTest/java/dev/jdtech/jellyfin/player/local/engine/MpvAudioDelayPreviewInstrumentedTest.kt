@@ -86,6 +86,18 @@ class MpvAudioDelayPreviewInstrumentedTest {
             }
             load(first, "first")
             verify("initial_zero", 0)
+            // All requests originate in one main-thread turn: earlier deliveries cannot run
+            // until the final request has invalidated their generation.
+            check(results.isEmpty())
+            main {
+                for (ms in listOf(100, -400, 1000, -1000, 175)) {
+                    check(engine.requestAudioDelayPreview("first", ms) { results.add(Result(it)) })
+                }
+            }
+            check(requireNotNull(results.poll(15, TimeUnit.SECONDS)).value == 175)
+            verify("rapid_latest", 175)
+            check(results.poll(750, TimeUnit.MILLISECONDS) == null) { "Superseded callback delivered" }
+            Log.i(TAG, "PASS rapid request latest callback only")
             request("first", 350)
             verify("positive", 350)
             request("first", -250)
@@ -102,6 +114,40 @@ class MpvAudioDelayPreviewInstrumentedTest {
                 ready
             }
             verify("same_file_seek", -250)
+            var resumePosition = 0L
+            main {
+                resumePosition = engine.currentPosition
+                engine.play()
+            }
+            await("resumed playback") {
+                var advancing = false
+                main {
+                    check(engine.playerError == null)
+                    advancing = engine.isPlaying && engine.playbackState == Player.STATE_READY &&
+                        engine.currentMediaItem?.mediaId == "first" &&
+                        engine.currentPosition >= resumePosition + 500L
+                }
+                advancing
+            }
+            verify("playing_retained", -250)
+            request("first", 200)
+            verify("playing_positive", 200)
+            var changedPosition = 0L
+            main { changedPosition = engine.currentPosition }
+            await("playback after signed offset change") {
+                var advancing = false
+                main {
+                    check(engine.playerError == null)
+                    advancing = engine.isPlaying && engine.playbackState == Player.STATE_READY &&
+                        engine.currentMediaItem?.mediaId == "first" &&
+                        engine.currentPosition >= changedPosition + 500L
+                }
+                advancing
+            }
+            request("first", -250)
+            verify("playing_negative", -250)
+            main { engine.pause() }
+            Log.i(TAG, "PASS playback advanced across active offset changes")
             main {
                 check(!engine.requestAudioDelayPreview("wrong", 200) { error("wrong ID accepted") })
                 check(!engine.requestAudioDelayPreview("first", 1001) { error("invalid range accepted") })
@@ -114,11 +160,15 @@ class MpvAudioDelayPreviewInstrumentedTest {
             main { check(!engine.requestAudioDelayPreview("first", 100) { error("old ID accepted") }) }
             request("second", -350)
             verify("second_file_negative", -350)
+            check(results.isEmpty())
             main {
+                check(engine.requestAudioDelayPreview("second", 900) { results.add(Result(it)) })
                 engine.stop()
                 check(!engine.requestAudioDelayPreview("second", 100) { error("stopped request accepted") })
             }
             verify("stop_zero", 0)
+            check(results.poll(750, TimeUnit.MILLISECONDS) == null) { "Stopped generation delivered" }
+            Log.i(TAG, "PASS stop invalidates pending callback")
             main {
                 engine.release()
                 player = null
