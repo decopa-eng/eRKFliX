@@ -5,7 +5,7 @@
   "source_commit": "c876346b5cc502f9acd40ae8ff372d8f68881d8f",
   "evidence_zip": "libmpv151-retained/17872348128.zip",
   "evidence_sha256": "0eceb91cf790df8e71144308abc1f45ba554f2f1c539b94865fa7df895c7e1fa",
-  "publisher_authentication": "OPEN",
+  "publisher_authentication": "ATTESTATION_VERIFIED_PGP_TAG_SIGNATURE_OPEN",
   "security_admission": "OPEN",
   "license_admission": "OPEN",
   "distribution_admission": "OPEN",
@@ -377,5 +377,10 @@
     "purl_declared": 22,
     "security_reviewed": 0,
     "license_reviewed": 0
+  },
+  "publisher_attestation": {
+    "status": "VERIFIED_TWO_EXACT_SUBJECTS",
+    "receipt": "libmpv151-publisher-provenance-receipt.json",
+    "scope": "AAR and corresponding-source archive only; PGP/tag signature and complete component provenance independent"
   }
 }

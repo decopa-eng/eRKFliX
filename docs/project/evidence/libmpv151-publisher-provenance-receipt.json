@@ -1,0 +1,191 @@
+{
+  "schema": 1,
+  "run": 51911717515,
+  "job": 160498297346,
+  "commit": "c80657040b530df45ad19b4f14c9adc39d915d68",
+  "artifact": {
+    "id": 17898300127,
+    "bytes": 17654,
+    "sha256": "3d44e3a510046e4e0089f2ea0b64c4c5d3e85bbd560ac076d597b29df060f704",
+    "expires": "2027-01-02T06:51:59Z"
+  },
+  "publisher": {
+    "repo": "midasvo/libmpv-android",
+    "run": 49608280276,
+    "tag": "refs/tags/v1.5.1",
+    "source_digest": "c876346b5cc502f9acd40ae8ff372d8f68881d8f",
+    "signer_workflow": "midasvo/libmpv-android/.github/workflows/publish.yaml",
+    "predicate": "https://slsa.dev/provenance/v1",
+    "verified_subjects": [
+      {
+        "name": "libmpv-1.5.1-sources.tar.xz",
+        "sha256": "4480cf34c93d1bab8178e033126d6b0af73b587bf95b92b653b159b98eba43ec"
+      },
+      {
+        "name": "libmpv-1.5.1.aar",
+        "sha256": "2f95b27f170ed73d443872d5227f77b33e752df9bafe3fd306db1790d5a7f2da"
+      }
+    ],
+    "verification": "PASS_GITHUB_CLI_ATTESTATION_EXACT_SOURCE_AND_SIGNER_POLICY"
+  },
+  "tls": {
+    "security_admission": "OPEN",
+    "source_files": [
+      {
+        "path": "buildscripts/build.sh",
+        "actual_blob": "e9af29618baf1891c042f8d4191c87c28024d1b3",
+        "upstream_blob": "e9af29618baf1891c042f8d4191c87c28024d1b3",
+        "exact_upstream_match": true,
+        "sha256": "90527bbf124fcd57e73aee09cf375381de3d571cfdf75d72e88410f660f05664"
+      },
+      {
+        "path": "buildscripts/include/path.sh",
+        "actual_blob": "5b9839e75d0858c4a184b83fc1b11d55f9196dc0",
+        "upstream_blob": "5b9839e75d0858c4a184b83fc1b11d55f9196dc0",
+        "exact_upstream_match": true,
+        "sha256": "629ab6718368fa1dcceaf16f2500a1283503fce84439bad1addeaa5275f1c0ce"
+      },
+      {
+        "path": "buildscripts/include/depinfo.sh",
+        "actual_blob": "426c6a109bed78bbacfd32b0f7e5c54099024e62",
+        "upstream_blob": "426c6a109bed78bbacfd32b0f7e5c54099024e62",
+        "exact_upstream_match": true,
+        "sha256": "67110f81a12ed086afa47985b21c8802602a73f401fb0eada7cacd7edd433664"
+      },
+      {
+        "path": "buildscripts/scripts/mbedtls.sh",
+        "actual_blob": "53d7dbe730849517438058efc6aafc7d618e02d2",
+        "upstream_blob": "53d7dbe730849517438058efc6aafc7d618e02d2",
+        "exact_upstream_match": true,
+        "sha256": "ff7fb97d4d06c75efe749c2fd96270fddcb10782f4ddf1c677bc6b658c48d376"
+      },
+      {
+        "path": "buildscripts/deps/mbedtls/library/Makefile",
+        "actual_blob": "9e69a6d4c93ac2d5d1f3a937952d4dc005c228aa",
+        "upstream_blob": "9e69a6d4c93ac2d5d1f3a937952d4dc005c228aa",
+        "exact_upstream_match": true,
+        "sha256": "fb9ef92279e51be17d77086a2e14211f936375f511a39d31930a8d754f0dd605"
+      },
+      {
+        "path": "buildscripts/deps/mbedtls/library/constant_time_impl.h",
+        "actual_blob": "afe6bec1903bdb163dfc32d2ecf9ec5e9109fc14",
+        "upstream_blob": "afe6bec1903bdb163dfc32d2ecf9ec5e9109fc14",
+        "exact_upstream_match": true,
+        "sha256": "1604a64abb499acb1fae17c9739b0b2d6e56cb93cd0c7e6fa65d087826ce5587"
+      },
+      {
+        "path": "buildscripts/deps/mbedtls/library/constant_time.c",
+        "actual_blob": "afea99c7ec47c655dfc517f74d7c118ed675548c",
+        "upstream_blob": "afea99c7ec47c655dfc517f74d7c118ed675548c",
+        "exact_upstream_match": true,
+        "sha256": "1a573edd420fece73f996b70cdf6bb58a05a468e434a6ac0c562df592048d3c6"
+      },
+      {
+        "path": "buildscripts/deps/mbedtls/include/mbedtls/mbedtls_config.h",
+        "actual_blob": "6df0ba336f260e9d88f449963a330b04e5417367",
+        "upstream_blob": "6df0ba336f260e9d88f449963a330b04e5417367",
+        "exact_upstream_match": true,
+        "sha256": "5e764050064db3196da809e857d3948bd26cb8a3577a6737835160403487785b"
+      }
+    ],
+    "source_default_have_asm": true,
+    "source_default_optimization": "-O2",
+    "publisher_ndk": "30.0.16248370",
+    "publisher_compile_log_scope": "abbreviated CC, not complete argv",
+    "binary_rows": [
+      {
+        "path": "jni/armeabi-v7a/libmpv.so",
+        "sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      },
+      {
+        "path": "jni/armeabi-v7a/libavformat.so",
+        "sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      },
+      {
+        "path": "jni/arm64-v8a/libmpv.so",
+        "sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      },
+      {
+        "path": "jni/arm64-v8a/libavformat.so",
+        "sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      },
+      {
+        "path": "jni/x86/libmpv.so",
+        "sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      },
+      {
+        "path": "jni/x86/libavformat.so",
+        "sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      },
+      {
+        "path": "jni/x86_64/libmpv.so",
+        "sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      },
+      {
+        "path": "jni/x86_64/libavformat.so",
+        "sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+        "comment_present": true,
+        "compiler_comment_lines": [
+          "[     0]  Android (14863223, +pgo, +bolt, +lto, +mlgo, based on r584948b) clang version 22.0.1 (https://android.googlesource.com/toolchain/llvm-project 2d65e4108033380e6fe8e08b1f1826cd2bfb0c99)",
+          "[    b9]  Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)"
+        ],
+        "expected_android_clang_marker": true,
+        "command_line_section": false
+      }
+    ],
+    "limits": "Pinned source default and publisher recipe evidence, compiler comments and public job logs only; actual per-translation-unit macro and compiler flags are not independently recovered. No timing-safety proof."
+  },
+  "security_admission": "OPEN",
+  "license_admission": "OPEN",
+  "distribution_admission": "OPEN",
+  "limits": "Actual successful CI log receipt and artifact metadata; full verification JSON ZIP not yet independently downloaded or retained in Git. Signed provenance authenticates the stated artifact/workflow identity, not independent reproducible native build equivalence, all dependencies, PGP key, complete license coverage or security. TLS recipe/default and compiler metadata corroborate mitigation predicates, actual per-TU flags/ASM and constant-flow remain unproven."
+}
