@@ -1,0 +1,32 @@
+name: Preserve exact NDK notice and Maven metadata bytes
+on:
+  push:
+    branches: [main]
+    paths: ['ci/retain-truehd-ffmpeg617-runtime-notices.py','.github/workflows/truehd-ffmpeg617-retain-runtime-notices.yml','docs/project/evidence/ffmpeg617-licenses/ndk-r26b-publisher-notices.tar.gz']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  notices:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Acquire exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/retain-truehd-ffmpeg617-runtime-notices.py
+      - name: Verify retained archive or acquire original notice texts
+        run: |
+          set -euo pipefail
+          if test -f harness/docs/project/evidence/ffmpeg617-licenses/ndk-r26b-publisher-notices.tar.gz; then
+            sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/retain-truehd-ffmpeg617-runtime-notices.py
+          else
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;26.1.10909125'
+            curl --fail --silent --show-error --retry 2 --max-time 90 --proto '=https' 'https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.pom' -o "$RUNNER_TEMP/stock.pom"
+            sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/retain-truehd-ffmpeg617-runtime-notices.py --acquire "$ANDROID_HOME/ndk/26.1.10909125" "$RUNNER_TEMP/stock.pom"
+          fi
