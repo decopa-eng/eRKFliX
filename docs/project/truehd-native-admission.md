@@ -250,3 +250,7 @@ Original libmpv 1.5.1 evidence ZIP 17872348128 retained and independently verifi
 ## Revision 263 — exact Mbed TLS reference code contrast
 
 [51913154960](https://github.com/decopa-eng/eRKVision/actions/runs/51913154960) SUCCESS exact publisher source, NDK/API26 Clang 21.0.0, eight reference configurations, 40 selected function/library/ABI comparisons, 32 exact ASM-default matches (20 discriminating, 12 nondiscriminating). [51913350166](https://github.com/decopa-eng/eRKVision/actions/runs/51913350166) SUCCESS reproduces raw results and finds eight unique ASM-only candidates after bounded declared relocation masking, zero disabled contrast hits. No relocation target, historical full argv, whole TLS timing or all-call-site clearance. CVE-2025-66442 and all 41 product applicability OPEN. See execution-plan revision 263. No APK change.
+
+## Revision 264 — bounded Mbed TLS relocated constants and GOT spill evidence
+
+[51914244991](https://github.com/decopa-eng/eRKVision/actions/runs/51914244991) SUCCESS 22/22 selected fields (four GOT base/PIC sequence and 18 constant byte matches), four x86 GOT spill/reload paths checked under explicit CFG/stack-slot scope and ABI nonaliasing assumption; eight new negative executions (four distinct site/mutation pairs). Prior 40 comparisons reproduced. No whole-program dataflow, hidden caller or timing-safety acceptance. All 41 product applicability OPEN. See execution-plan revision 264. No APK change.

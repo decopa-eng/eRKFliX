@@ -504,9 +504,17 @@
         "exact_discriminating": 20,
         "exact_nondiscriminating": 12,
         "relocation_masked_discriminating": 8,
-        "relocation_target_semantics": "OPEN",
+        "relocation_target_semantics": "BOUNDED_22_OF_22_GOT_BASE_OR_CONSTANT_MATCH",
         "whole_tls_constant_flow": "OPEN",
-        "historical_full_argv": "OPEN"
+        "historical_full_argv": "OPEN",
+        "relocation_scope": {
+          "receipt_blob": "62c490294403dad455c4d9b0343fe475c1e5ca37",
+          "got_base_pic_sequences": 4,
+          "constant_references": 18,
+          "spill_reload_cases": 4,
+          "assumes_nonaliasing_callee_private_stack": true,
+          "whole_program_dataflow": "OPEN"
+        }
       }
     },
     {
@@ -672,7 +680,7 @@
     }
   ],
   "limits": "Named filter registry and libmpv-exported XML feature absence on x86_64 only. Android system XML lookup provider is separate; all four avformat ELFs contain exact same-ABI xmlHasFeature bytes and 2.15.4 literal, not proof of execution or caller binding. Source fixes not binary closure. All product applicability and all-ABI acceptance OPEN.",
-  "previous_ledger_blob": "ca1541d73275b70c1f7d41eeaad5e56ed49c3704",
+  "previous_ledger_blob": "efd051f3ad4e8402f3eba98faafa500c65e5de0e",
   "runtime_xml_tls_receipt_blob": "4bc490946b62b372ed289cafb76fa33898ea1596",
   "commit_discovery_receipt_blob": "85b738057c6b80ae63aad703f5e2778ebb962e94",
   "xml_candidates_receipt_blob": "1b37dc885fec6fe07bffc72b88e536ec5de53e2c",
@@ -680,5 +688,6 @@
   "xml_provider_receipt_blob": "0c28911920798d298d6efa0216b5a1bb8273502b",
   "xml_code_scope_receipt_blob": "bd64ee6089629daa1bcb9ce3031cccc43c167462",
   "publisher_provenance_receipt_blob": "09d04983d929ee1511739b61870afb0a6feb428e",
-  "tls_code_receipt_blob": "948a19ae3a1d96ccbf31632803ce0d18df67758a"
+  "tls_code_receipt_blob": "948a19ae3a1d96ccbf31632803ce0d18df67758a",
+  "tls_relocation_receipt_blob": "62c490294403dad455c4d9b0343fe475c1e5ca37"
 }
