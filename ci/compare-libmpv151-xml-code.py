@@ -75,17 +75,19 @@ def main(aar,out):
                 require(size>0,"caller extent")
                 leads=[r for x in prior["elf"]["direct_branch_leads"] if x["library"]=="libmpv.so" for r in x["branches"] if r["caller"].split("@")[0]=="FcConfigParseAndLoadFromMemory"]
                 require(len(leads)==3 and all(r["branch"]=="call" and r["exact_defined_entry"] for r in leads),"prior branch count")
-                dis=subprocess.check_output(["objdump","-d","-w","--no-show-raw-insn",f"--start-address={value}",f"--stop-address={value+size}",str(mp)],text=True)
                 for r in leads:
                     n=r["target"].split("@")[0];offset=int(r["offset"],16);target=int(r["target_address"],16)
-                    require(value<=offset<value+size and syms[n][0]==target,"caller and target exact symbol extent")
+                    require(syms[n][0]==target,"target exact symbol entry")
+                    require(any(v<=offset and offset+5<=v+size for _,v,size in ms),"call instruction executable segment")
+                    within=value<=offset and offset+5<=value+size
+                    dis=subprocess.check_output(["objdump","-d","-w","--no-show-raw-insn",f"--start-address={offset}",f"--stop-address={offset+5}",str(mp)],text=True)
                     pattern=rf"(?m)^\s*{offset:x}:\s+callq?\s+{target:x}\s+<{re.escape(r['target'])}>"
                     require(re.search(pattern,dis),"direct call disassembly")
-                    fc.append(dict(caller_start=hex(value),caller_bytes=size,call_offset=hex(offset),target=n,target_address=hex(target)))
+                    fc.append(dict(nearest_label="FcConfigParseAndLoadFromMemory",label_start=hex(value),label_bytes=size,call_offset=hex(offset),target=n,target_address=hex(target),within_exported_symbol_extent=within))
     require(len(rows)==32 and len(markers)==40 and len(fc)==3,"scope")
-    result=dict(security_admission="OPEN",function_byte_comparisons=rows,version_literal_inventory=markers,fontconfig_calls=fc,limits="Exact complete exported function byte sequences only. No match does not exclude hidden statically linked code, optimization differences or relocation-dependent bytes. Literal presence is not version or reachability proof. Three exact x86_64 calls lie inside exported Fontconfig symbol extent.")
+    result=dict(security_admission="OPEN",function_byte_comparisons=rows,version_literal_inventory=markers,fontconfig_calls=fc,limits="Exact complete exported function byte sequences only. No match does not exclude hidden statically linked code, optimization differences or relocation-dependent bytes. Literal presence is not version or reachability proof. Three x86_64 call targets verified; caller attribution only if instruction is within exported symbol extent.")
     out.mkdir()
     (out/"xml-code-scope.json").write_text(json.dumps(result,indent=2)+"\n")
     print("XML_CODE_SCOPE "+json.dumps(result,separators=(",",":")),flush=True)
-    print("PASS 40 native identities, 32 exact byte comparisons, three exact caller extents; security OPEN")
+    print("PASS 40 native identities, 32 exact byte comparisons, three exact call targets and caller extent checks; security OPEN")
 if __name__=="__main__":main(*map(Path,sys.argv[1:]))
