@@ -173,20 +173,22 @@ fun HouseholdStartGate(
         requestedAudioMode = null
         if (audioChoice != null && (audioRoute == null || withSubtitle || zip)) return
         if (zip && zipRoute == null) return
-        if (zip) {
+        if (zip || audioChoice != null) {
             // Resolve the exact AndroidX contract, including its MIME extras.
             // A known framework stub is not a usable system document picker.
             val contract = ActivityResultContracts.OpenDocument()
             val videoHandler = context.packageManager.resolveActivity(
                 contract.createIntent(context, arrayOf("video/*")), PackageManager.MATCH_DEFAULT_ONLY
             )?.activityInfo
-            val zipHandler = context.packageManager.resolveActivity(
+            val zipHandler = if (zip) context.packageManager.resolveActivity(
                 contract.createIntent(context, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")),
                 PackageManager.MATCH_DEFAULT_ONLY
-            )?.activityInfo
-            if (!zipDocumentHandlerAvailable(videoHandler?.packageName, videoHandler?.name) ||
-                !zipDocumentHandlerAvailable(zipHandler?.packageName, zipHandler?.name)) {
+            )?.activityInfo else null
+            if (!localPreviewDocumentHandlersAvailable(
+                    videoHandler?.packageName, videoHandler?.name, zip,
+                    zipHandler?.packageName, zipHandler?.name)) {
                 requestedProfile = null
+                requestedAudioMode = null
                 wantsSubtitle = false
                 wantsZip = false
                 preferTurkishLegacy = false
@@ -260,17 +262,21 @@ fun HouseholdStartGate(
                 discoveryMutex = discoveryMutex,
                 onManualPairingOpen = { manualPairingOpen = it },
                 syncRefreshGeneration = syncRefreshGeneration,
-                onOpenServer = { serverMode = true },
+                onOpenServer = {
+                    if (localPickerMayStart(requestedProfile, subtitleProfile, checkingAudioResult)) serverMode = true
+                },
                 pickerError = pickerError,
                 documentAccess = access,
                 voiceSearchPermissions = voiceSearchPermissions,
                 onReopenLocalFile = { record ->
-                    val uri = runCatching { access.find(record.media) }.getOrNull()
-                    if (record.reopenAllowed && uri != null) {
-                        pickerError = false
-                        selection = LocalDocumentSelection(record.profileId, uri)
-                    } else {
-                        pickerError = true
+                    if (localPickerMayStart(requestedProfile, subtitleProfile, checkingAudioResult)) {
+                        val uri = runCatching { access.find(record.media) }.getOrNull()
+                        if (record.reopenAllowed && uri != null) {
+                            pickerError = false
+                            selection = LocalDocumentSelection(record.profileId, uri)
+                        } else {
+                            pickerError = true
+                        }
                     }
                 },
                 onOpenLocalFile = { pickVideo(it, false) },

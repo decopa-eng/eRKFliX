@@ -41,4 +41,18 @@ class LocalAudioChoiceTest {
                     localAudioResultAllowed("p",active,accessible,current))
             }
     }
+
+    @Test fun previewRequiresRealVideoHandlerAndZipOnlyRequiresSecondHandler() {
+        val handlers = listOf(
+            Triple(null, null, false),
+            Triple("com.android.tv.frameworkpackagestubs", ".Stubs\$DocumentsStub", false),
+            Triple("com.android.documentsui", ".files.FilesActivity", true),
+            Triple("example.vendor", ".Picker", true),
+        )
+        for ((vp, vc, videoAvailable) in handlers) for ((zp, zc, zipAvailable) in handlers)
+            for (zip in listOf(false,true)) {
+                assertEquals(videoAvailable && (!zip || zipAvailable),
+                    localPreviewDocumentHandlersAvailable(vp,vc,zip,zp,zc))
+            }
+    }
 }

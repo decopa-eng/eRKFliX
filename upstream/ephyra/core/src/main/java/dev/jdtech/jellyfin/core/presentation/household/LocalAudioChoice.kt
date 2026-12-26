@@ -20,3 +20,14 @@ internal fun localAudioResultAllowed(
     accessible: Boolean,
     localRouteCurrent: Boolean,
 ): Boolean = requestedProfile == activeProfile && accessible && localRouteCurrent
+
+/** Both preview routes require a real video picker; only ZIP needs a second handler. */
+internal fun localPreviewDocumentHandlersAvailable(
+    videoPackage: String?,
+    videoClass: String?,
+    zipRequested: Boolean,
+    zipPackage: String?,
+    zipClass: String?,
+): Boolean =
+    zipDocumentHandlerAvailable(videoPackage, videoClass) &&
+        (!zipRequested || zipDocumentHandlerAvailable(zipPackage, zipClass))
