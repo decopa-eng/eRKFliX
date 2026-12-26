@@ -1,0 +1,45 @@
+name: Hardened FFmpeg native license scope inventory
+on:
+  push:
+    branches: [main]
+    paths: ['ci/verify-truehd-ffmpeg617-license-scope.py','docs/project/evidence/truehd-ffmpeg617-license-scope.json','.github/workflows/truehd-ffmpeg617-license-scope.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  license-scope:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Acquire exact source and verifier inputs
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-license-scope.py
+          mkdir upstreams
+          fetch_source() {
+            git init "upstreams/$1"
+            git -C "upstreams/$1" fetch --depth=1 --no-tags "$2" "$3"
+            git -C "upstreams/$1" checkout --detach FETCH_HEAD
+          }
+          fetch_source publisher https://github.com/jellyfin/jellyfin-androidx-media.git af9ee4e26b2045e3ea6f2ebf4a18ac8ebfeae396
+          fetch_source media https://github.com/androidx/media.git 7cc1056f840ce226598d3b990d4a6f7cd17e2831
+          fetch_source ffmpeg https://github.com/FFmpeg/FFmpeg.git 64f08760e20e4b48b5278f1cc1f8829f3c198f5c
+          curl --fail --silent --show-error --retry 2 --retry-max-time 120 --max-time 90 --proto '=https' 'https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.aar' -o "$RUNNER_TEMP/stock.aar"
+      - name: Reconcile exact license and dependency evidence without recompilation
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          sudo unshare --net -- runuser -u "$(id -un)" -- python3 -B harness/ci/verify-truehd-ffmpeg617-license-scope.py upstreams "$RUNNER_TEMP/stock.aar" evidence/license-scope.json
+      - name: Preserve text inventory only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-license-scope-evidence
+          path: evidence/*.json
+          retention-days: 7
+          if-no-files-found: error

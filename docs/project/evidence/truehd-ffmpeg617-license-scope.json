@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "security_admission": "OPEN",
+  "distribution_admission": "OPEN",
+  "license_admission": "OPEN",
+  "sources": [
+    {
+      "name": "publisher",
+      "commit": "af9ee4e26b2045e3ea6f2ebf4a18ac8ebfeae396",
+      "files": {
+        "LICENSE": "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7"
+      }
+    },
+    {
+      "name": "media",
+      "commit": "7cc1056f840ce226598d3b990d4a6f7cd17e2831",
+      "files": {
+        "LICENSE": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+      }
+    },
+    {
+      "name": "ffmpeg",
+      "commit": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+      "files": {
+        "COPYING.GPLv2": "d159169d1050894d3ea3b98e1c965c4058208fe1",
+        "COPYING.GPLv3": "94a9ed024d3859793618152ea559a168bbcbb5e2",
+        "COPYING.LGPLv2.1": "40924c2a6da76a2b0c639f6fe7ef0b2d095a6adb",
+        "COPYING.LGPLv3": "65c5ca88a67c30becee01c5a8816d964b03862f9",
+        "LICENSE.md": "613070e1b631a919a74c862f2a75a0f249a631ff"
+      }
+    }
+  ],
+  "configure_blob": "fbcc23ae84351aba4d9e0a8aef1902f907cc5668",
+  "media_recipe_blob": "e0a9aa4f8441fbaf67d7a0d7c20043ae96261c30",
+  "relink_evidence": {
+    "artifact": 17894496785,
+    "sha256": "4e1ad0927d837897830f75b4c2bec07915d8d48e778a191c8e281f32ad511640"
+  },
+  "stock_aar_sha256": "dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181",
+  "legal_references": [
+    "https://ffmpeg.org/legal.html",
+    "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html",
+    "https://www.gnu.org/licenses/lgpl-3.0.html",
+    "https://www.gnu.org/licenses/gpl-3.0.html",
+    "https://www.apache.org/licenses/GPL-compatibility"
+  ],
+  "open_requirements": [
+    "Final combined work license and version election; no automatic GPLv3 or LGPL-only conclusion",
+    "Complete corresponding source, build instructions and actual relink inputs or compliant alternative for exact distributed work",
+    "Durable same-version source and material availability independent of expiring CI and upstream Git",
+    "Final product notice and license text coverage including transitive dependencies and static C++ runtime",
+    "Recipient modification/relink rights, applicable installation and distribution terms",
+    "Patent and jurisdiction assessment where applicable",
+    "Product/native admission and physical acceptance"
+  ]
+}
