@@ -513,3 +513,7 @@ F-014 [51871985366](https://github.com/decopa-eng/eRKVision/actions/runs/5187198
 ## Revision 206 — actual session-bound PCM observation UI gate
 
 F-020 [9f3173f3](https://github.com/decopa-eng/eRKVision/commit/9f3173f360198aabbc16c9ba571a95e2c80dd18e) explicit local preview now carries same-engine nonempty PCM observation since last flush to UI, distinct from requested mode, lifecycle-bounded read, no polling/default change on ordinary playback. [51873315606](https://github.com/decopa-eng/eRKVision/actions/runs/51873315606) active, 1506 target and actual installed observed/not-observed silent-video isolation plus prior cancellation, TV safe rejection separately scoped. No new runtime acceptance. Native prior evidence retained; TV provider and native security/distribution remain open. No class/priority or package change.
+
+## Revision 207 — TV picker feasibility inventory
+
+F-020 exact observation UI [51873315606](https://github.com/decopa-eng/eRKVision/actions/runs/51873315606) both fixture preparation gates passed, regression/TV assembly active. New scoped media picker inventory [51873818700](https://github.com/decopa-eng/eRKVision/actions/runs/51873818700) queued; six actual shell resolver probes on prior Android TV image, no broad permission or alternative ingress added, no actual selection/playback claim. Prior 1505 and native evidence retained. No product source/package or class change.
