@@ -1,0 +1,1093 @@
+{
+  "schema": 1,
+  "run": 51909176212,
+  "job": 160490238496,
+  "commit": "b5a794fdf97e263758c06e6aff4986c34e034b31",
+  "artifact": {
+    "id": 17896604256,
+    "bytes": 7977,
+    "sha256": "4578683b0ba9703c35d486354f4ee13483a613b5689b381f60df8419a69a827e",
+    "expires": "2027-01-02T06:29:07Z"
+  },
+  "source_scope": {
+    "security_admission": "OPEN",
+    "source_files_scanned": 9210,
+    "source_token_leads": [
+      {
+        "path": "buildscripts/deps/fontconfig/src/fcxml.c",
+        "sha256": "53218daebeedeaf872f60cb540adc1265883e053b8cd28f9445a8054fd248b13",
+        "tokens": [
+          "xmlCreatePushParserCtxt",
+          "xmlFreeParserCtxt",
+          "xmlParseChunk"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/tests/imf.c",
+        "sha256": "901f17f4da3ae0b08a222114826a35c527e41e69925180efec2b37d66b1b3347",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/dashdec.c",
+        "sha256": "dda482bfb7cd4d69f89c238f347e54bd95a01b766d71c6f287b78f5b7b73eb40",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/imfdec.c",
+        "sha256": "75513bdeb24532d5ba01818bfae65321ee8dc15b5386621505848dca7014b870",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/imf_cpl.c",
+        "sha256": "ef1b00199c286a57b5556ed1bd0ee167b5d92c39f6b16ea3550d17672c4a0acd",
+        "tokens": [
+          "xmlReadMemory"
+        ]
+      }
+    ],
+    "fontconfig_scope": {
+      "path": "buildscripts/deps/fontconfig/src/fcxml.c",
+      "new_context": true,
+      "free_context": true,
+      "no_named_context_reuse_in_function": true
+    },
+    "ffmpeg_calls": [
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/dashdec.c",
+        "options": 0,
+        "api": "xmlReadMemory",
+        "free_doc": true,
+        "sha256": "dda482bfb7cd4d69f89c238f347e54bd95a01b766d71c6f287b78f5b7b73eb40"
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/imfdec.c",
+        "options": 0,
+        "api": "xmlReadMemory",
+        "free_doc": true,
+        "sha256": "75513bdeb24532d5ba01818bfae65321ee8dc15b5386621505848dca7014b870"
+      },
+      {
+        "path": "buildscripts/deps/ffmpeg/libavformat/imf_cpl.c",
+        "options": 0,
+        "api": "xmlReadMemory",
+        "free_doc": true,
+        "sha256": "ef1b00199c286a57b5556ed1bd0ee167b5d92c39f6b16ea3550d17672c4a0acd"
+      }
+    ],
+    "xmlReadMemory_fresh_context": true,
+    "binary_rows": [
+      {
+        "path": "jni/arm64-v8a/libavcodec.so",
+        "sha256": "34ff375635d5cdbf987e05f0d895df1a386e28ada0e3d14c9d25d0a9e57dc702",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libavutil.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libmediandk.so",
+          "libswresample.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libavdevice.so",
+        "sha256": "8a0f06b3344b058aba6a3381f3fddf73ca375e8f0b42ad39219b47f707a814bb",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavformat.so",
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libavfilter.so",
+        "sha256": "36dcef0ba9a65d7e20b10448bd22fcb4d79a23b62a026981c4d05ff7c9dfe97c",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libavformat.so",
+        "sha256": "8e7af32ffcff316c73fd13228f2cf40159d4d0cc7ecf2f7dd42183e1f73279ca",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libavutil.so",
+          "libc.so",
+          "libm.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libavutil.so",
+        "sha256": "441f7c7f77dc25e47609ca8d9ad2112eced79f41a261cb72bb77f472958326e9",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libc++_shared.so",
+        "sha256": "b5d97c38a728afe28d341cda3369f512d35eaf9c680c1b0563cd6a63e395230f",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libmpv.so",
+        "sha256": "942e407814b2bde616620679115e727b83b52b29e93af241c08841010caf9255",
+        "defined": [
+          "FcConfigParseAndLoadFromMemory",
+          "xmlBufferAddHead",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReset",
+          "xmlFreeParserCtxt",
+          "xmlHasFeature",
+          "xmlNewParserCtxt",
+          "xmlParseChunk",
+          "xmlReadMemory"
+        ],
+        "undefined": [],
+        "needed": [
+          "libEGL.so",
+          "libOpenSLES.so",
+          "libandroid.so",
+          "libavcodec.so",
+          "libavdevice.so",
+          "libavfilter.so",
+          "libavformat.so",
+          "libavutil.so",
+          "libc++_shared.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libswresample.so",
+          "libswscale.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libplayer.so",
+        "sha256": "177e042064fdb943df9d6554c97646fb56929b3e6f25c7b3e36543030f3215b7",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libmpv.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libswresample.so",
+        "sha256": "c908f0f3799148f536eb4f1470dd8971024d1de47ec4beae24943b9eaafa1828",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/arm64-v8a/libswscale.so",
+        "sha256": "845997482de5711d1cf045caddb8f3135c8ac479e805de5489d909cd58d42d54",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libavcodec.so",
+        "sha256": "0fc73bc6d95a95019cce1faa50d934fe4c68830dad36f69defbf0ae9b5b09c0e",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libavutil.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libmediandk.so",
+          "libswresample.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libavdevice.so",
+        "sha256": "78affa869f8b78303188dbc6a9cf214ccf6c967e3550c2dac9100c5f54505883",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavformat.so",
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libavfilter.so",
+        "sha256": "40afe51d8562834fcb55f8ae7f52c8fe9d76e5e94dc313663fecbdc8ba7723a9",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libavformat.so",
+        "sha256": "ed7f710eddcf8a4f942d7e0f9c9a71c835de7a3633fc2744f0468e723fa5e900",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libavutil.so",
+          "libc.so",
+          "libm.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libavutil.so",
+        "sha256": "9e11c9396760cb5bacf7c2fcc654db919a13d62931464a0b8c45208a2eeb43a2",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libc++_shared.so",
+        "sha256": "38331a1efcb446eb1a0db440a8db8f41fa4fb698d15c061ab8c491426531c2c0",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libmpv.so",
+        "sha256": "36149bfb339fcb6c23be2ed5bd1b2bbb8e7536d13573c29040690d500b8c2e80",
+        "defined": [
+          "FcConfigParseAndLoadFromMemory",
+          "xmlBufferAddHead",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReset",
+          "xmlFreeParserCtxt",
+          "xmlHasFeature",
+          "xmlNewParserCtxt",
+          "xmlParseChunk",
+          "xmlReadMemory"
+        ],
+        "undefined": [],
+        "needed": [
+          "libEGL.so",
+          "libOpenSLES.so",
+          "libandroid.so",
+          "libavcodec.so",
+          "libavdevice.so",
+          "libavfilter.so",
+          "libavformat.so",
+          "libavutil.so",
+          "libc++_shared.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libswresample.so",
+          "libswscale.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libplayer.so",
+        "sha256": "5ea2b4cd0e2e6b7b85758db53d3f0914effbdb2d7408fab87f95daa98076109b",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libmpv.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libswresample.so",
+        "sha256": "d52cbcbdb7b0a494f0e63097fbac10ef9ab1d31570855006a8a8631a96150b07",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/armeabi-v7a/libswscale.so",
+        "sha256": "fa30cd4e8a6358ed6e2451da4d69ce213861e72d3848516fd6fbc73c907472e7",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libavcodec.so",
+        "sha256": "95806518432ef74bdd8cc0608782d061704e29255dfeb9fe7e8605a93fd70bfc",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libavutil.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libmediandk.so",
+          "libswresample.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libavdevice.so",
+        "sha256": "aedec5431dcd62b391088c690f5f63b832e45bc641e9cdee2525b90307a6390e",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavformat.so",
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libavfilter.so",
+        "sha256": "d626920fd33d52919812ffeb14d023abe6a9e621336f95d381cadb61cd20d9ae",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libavformat.so",
+        "sha256": "7211b7abca20dcf32895dfdcf10adbdee715f69823bba8b96fd67b9c714033f0",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libavutil.so",
+          "libc.so",
+          "libm.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libavutil.so",
+        "sha256": "2391006756a3727784463bc8bba335faafd8168f3fedb0f28e239cd61194574b",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libc++_shared.so",
+        "sha256": "610038ed52a64e9f050ad7dce363c123cca2237542353afd8930c8d5629b47e7",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libmpv.so",
+        "sha256": "c0044fa0f4b7465fea95ffc69f6065d3d26d9cccf3072139a7dadc3907e2372a",
+        "defined": [
+          "FcConfigParseAndLoadFromMemory",
+          "xmlBufferAddHead",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReset",
+          "xmlFreeParserCtxt",
+          "xmlHasFeature",
+          "xmlNewParserCtxt",
+          "xmlParseChunk",
+          "xmlReadMemory"
+        ],
+        "undefined": [],
+        "needed": [
+          "libEGL.so",
+          "libOpenSLES.so",
+          "libandroid.so",
+          "libavcodec.so",
+          "libavdevice.so",
+          "libavfilter.so",
+          "libavformat.so",
+          "libavutil.so",
+          "libc++_shared.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libswresample.so",
+          "libswscale.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libplayer.so",
+        "sha256": "322c9499d124cdf27465b3b9ae9f9e1bc02761da91f349cc2b41da76ec172505",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libmpv.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libswresample.so",
+        "sha256": "5d760ff060c40c8c727890beb83e1f44c730328f3c3f3766fe47da3827e5a23a",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86/libswscale.so",
+        "sha256": "b44dbe5368833a31120fe9df2ada2281dc520b4126381cc1b42a168614bc2b72",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libavcodec.so",
+        "sha256": "55feba4074f82193b2133e79620f0e5cc50fa0d3318ad2687060c94d80ace717",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libavutil.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libmediandk.so",
+          "libswresample.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libavdevice.so",
+        "sha256": "b24a715a2a7b82bc94c90315615c2d04a39000bb7996493ab12604e7308106a3",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavformat.so",
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libavfilter.so",
+        "sha256": "1c5ea607285a61851e501ed117634f19dd6f79a4c3175a006211dbdc556b4045",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libavformat.so",
+        "sha256": "cac787aae94a4ba6478f0adc3a103ccd4b1c94016529f87ffbd8a225959f50d5",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libavutil.so",
+          "libc.so",
+          "libm.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libavutil.so",
+        "sha256": "65d3d00cb9fc964b719f2824e920cd8b2a25a197157745894bab9966c6593172",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libandroid.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libc++_shared.so",
+        "sha256": "39faf2d59346e65a18980f207794fab2f1faff8a8de3f087b8319a181fa16fbd",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libc.so",
+          "libdl.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libmpv.so",
+        "sha256": "7e36a56305e8dcc2f7836beaa73543bc78cf6f047ac92edecbfa06a2817a22b4",
+        "defined": [
+          "FcConfigParseAndLoadFromMemory",
+          "xmlBufferAddHead",
+          "xmlCreatePushParserCtxt",
+          "xmlCtxtReset",
+          "xmlFreeParserCtxt",
+          "xmlHasFeature",
+          "xmlNewParserCtxt",
+          "xmlParseChunk",
+          "xmlReadMemory"
+        ],
+        "undefined": [],
+        "needed": [
+          "libEGL.so",
+          "libOpenSLES.so",
+          "libandroid.so",
+          "libavcodec.so",
+          "libavdevice.so",
+          "libavfilter.so",
+          "libavformat.so",
+          "libavutil.so",
+          "libc++_shared.so",
+          "libc.so",
+          "libdl.so",
+          "libm.so",
+          "libswresample.so",
+          "libswscale.so",
+          "libz.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libplayer.so",
+        "sha256": "376c36971618313be1caf5b582d6c7716657b9c420aa4bb829eb38119db980a6",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavcodec.so",
+          "libc.so",
+          "libdl.so",
+          "liblog.so",
+          "libmpv.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libswresample.so",
+        "sha256": "7de3f1f4ccac79c645f85dfd95bacfb891e890ab44dd0d91386d5ea9f9b7480d",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      },
+      {
+        "path": "jni/x86_64/libswscale.so",
+        "sha256": "d4ff8c20913d5dc8d5de00974bd4a1f5cd64d4bd47be326eb2b27c2064040334",
+        "defined": [],
+        "undefined": [],
+        "needed": [
+          "libavutil.so",
+          "libc.so",
+          "libm.so"
+        ]
+      }
+    ],
+    "limits": "Named caller lifecycle in exact published source, not a whole-program call graph or source-to-binary proof. Dynamic symbols cannot rule out separately linked hidden XML copies."
+  },
+  "runtime": {
+    "abi": "x86_64",
+    "api": 35,
+    "registered": [
+      "aa",
+      "aac",
+      "aax",
+      "ac3",
+      "ac4",
+      "ace",
+      "acm",
+      "act",
+      "adf",
+      "adp",
+      "ads",
+      "adx",
+      "aea",
+      "afc",
+      "aiff",
+      "aix",
+      "alp",
+      "amr",
+      "amrnb",
+      "amrwb",
+      "anm",
+      "apac",
+      "apc",
+      "ape",
+      "apm",
+      "apng",
+      "aptx",
+      "aptx_hd",
+      "apv",
+      "aqtitle",
+      "argo_asf",
+      "argo_brp",
+      "argo_cvg",
+      "asf",
+      "ass",
+      "ast",
+      "astc",
+      "au",
+      "av1",
+      "avi",
+      "avr",
+      "avs",
+      "avs2",
+      "avs3",
+      "bethsoftvid",
+      "bfi",
+      "bin",
+      "bink",
+      "binka",
+      "bit",
+      "bitpacked",
+      "bmv",
+      "bfstm",
+      "brstm",
+      "boa",
+      "bonk",
+      "c93",
+      "caf",
+      "cavsvideo",
+      "cdg",
+      "cdxl",
+      "cine",
+      "codec2",
+      "codec2raw",
+      "concat",
+      "dash",
+      "data",
+      "daud",
+      "dcstr",
+      "derf",
+      "dfa",
+      "dfpwm",
+      "dhav",
+      "dirac",
+      "dnxhd",
+      "dsf",
+      "dsicin",
+      "dss",
+      "dts",
+      "dtshd",
+      "dv",
+      "dvbsub",
+      "dvbtxt",
+      "dxa",
+      "ea",
+      "ea_cdata",
+      "eac3",
+      "epaf",
+      "evc",
+      "ffmetadata",
+      "filmstrip",
+      "fits",
+      "flac",
+      "flic",
+      "flv",
+      "live_flv",
+      "4xm",
+      "frm",
+      "fsb",
+      "fwse",
+      "g722",
+      "g723_1",
+      "g726",
+      "g726le",
+      "g728",
+      "g729",
+      "gdv",
+      "genh",
+      "gif",
+      "gsm",
+      "gxf",
+      "h261",
+      "h263",
+      "h264",
+      "hca",
+      "hcom",
+      "hevc",
+      "hls",
+      "hnm",
+      "hxvs",
+      "iamf",
+      "ico",
+      "idcin",
+      "idf",
+      "iff",
+      "ifv",
+      "ilbc",
+      "image2",
+      "image2pipe",
+      "alias_pix",
+      "brender_pix",
+      "imf",
+      "ingenient",
+      "ipmovie",
+      "ipu",
+      "ircam",
+      "iss",
+      "iv8",
+      "ivf",
+      "ivr",
+      "jacosub",
+      "jv",
+      "jpeg_mpf",
+      "jpegxl_anim",
+      "ktx",
+      "kux",
+      "kvag",
+      "laf",
+      "lc3",
+      "lmlm4",
+      "loas",
+      "luodat",
+      "lrc",
+      "lvf",
+      "lxf",
+      "m4v",
+      "mca",
+      "mcc",
+      "matroska,webm",
+      "mgsts",
+      "microdvd",
+      "mjpeg",
+      "mjpeg_2000",
+      "mlp",
+      "mlv",
+      "mm",
+      "mmf",
+      "mods",
+      "moflex",
+      "mov,mp4,m4a,3gp,3g2,mj2",
+      "mp3",
+      "mpc",
+      "mpc8",
+      "mpeg",
+      "mpegts",
+      "mpegtsraw",
+      "mpegvideo",
+      "mpjpeg",
+      "mpl2",
+      "mpsub",
+      "msf",
+      "msnwctcp",
+      "msp",
+      "mtaf",
+      "mtv",
+      "musx",
+      "mv",
+      "mvi",
+      "mvr",
+      "mxf",
+      "mxg",
+      "nc",
+      "nistsphere",
+      "nsp",
+      "nsv",
+      "nut",
+      "nuv",
+      "obu",
+      "ogg",
+      "oma",
+      "osq",
+      "paf",
+      "alaw",
+      "mulaw",
+      "vidc",
+      "f64be",
+      "f64le",
+      "f32be",
+      "f32le",
+      "s32be",
+      "s32le",
+      "s24be",
+      "s24le",
+      "s16be",
+      "s16le",
+      "s8",
+      "u32be",
+      "u32le",
+      "u24be",
+      "u24le",
+      "u16be",
+      "u16le",
+      "u8",
+      "pdv",
+      "pjs",
+      "pmp",
+      "pp_bnk",
+      "pva",
+      "pvf",
+      "qcp",
+      "qoa",
+      "r3d",
+      "rawvideo",
+      "rcwt",
+      "realtext",
+      "redspark",
+      "rka",
+      "rl2",
+      "rm",
+      "roq",
+      "rpl",
+      "rsd",
+      "rso",
+      "rtp",
+      "rtsp",
+      "s337m",
+      "sami",
+      "sap",
+      "sbc",
+      "sbg",
+      "scc",
+      "scd",
+      "sdns",
+      "sdp",
+      "sdr2",
+      "sds",
+      "sdx",
+      "film_cpk",
+      "ser",
+      "sga",
+      "shn",
+      "siff",
+      "simbiosis_imx",
+      "sln",
+      "smk",
+      "smjpeg",
+      "smush",
+      "sol",
+      "sox",
+      "spdif",
+      "srt",
+      "psxstr",
+      "stl",
+      "subviewer1",
+      "subviewer",
+      "sup",
+      "svag",
+      "svs",
+      "swf",
+      "tak",
+      "tedcaptions",
+      "thp",
+      "3dostr",
+      "tiertexseq",
+      "tmv",
+      "truehd",
+      "tta",
+      "txd",
+      "tty",
+      "ty",
+      "usm",
+      "v210",
+      "v210x",
+      "vag",
+      "vc1",
+      "vc1test",
+      "vividas",
+      "vivo",
+      "vmd",
+      "vobsub",
+      "voc",
+      "vpk",
+      "vplayer",
+      "vqf",
+      "vvc",
+      "w64",
+      "wady",
+      "wavarc",
+      "wav",
+      "wc3movie",
+      "webm_dash_manifest",
+      "webp_anim",
+      "webvtt",
+      "wsaud",
+      "wsd",
+      "wsvqa",
+      "wtv",
+      "wve",
+      "wv",
+      "xa",
+      "xbin",
+      "xmd",
+      "xmv",
+      "xvag",
+      "xwma",
+      "yop",
+      "yuv4mpegpipe",
+      "bmp_pipe",
+      "cri_pipe",
+      "dds_pipe",
+      "dpx_pipe",
+      "exr_pipe",
+      "gem_pipe",
+      "gif_pipe",
+      "hdr_pipe",
+      "j2k_pipe",
+      "jpeg_pipe",
+      "jpegls_pipe",
+      "jpegxl_pipe",
+      "jpegxs_pipe",
+      "pam_pipe",
+      "pbm_pipe",
+      "pcx_pipe",
+      "pfm_pipe",
+      "pgmyuv_pipe",
+      "pgm_pipe",
+      "pgx_pipe",
+      "phm_pipe",
+      "photocd_pipe",
+      "pictor_pipe",
+      "png_pipe",
+      "ppm_pipe",
+      "psd_pipe",
+      "qdraw_pipe",
+      "qoi_pipe",
+      "rw2_pipe",
+      "sgi_pipe",
+      "svg_pipe",
+      "sunrast_pipe",
+      "tiff_pipe",
+      "vbn_pipe",
+      "webp_pipe",
+      "xbm_pipe",
+      "xpm_pipe",
+      "xwd_pipe"
+    ],
+    "lookups": {
+      "dash": "PRESENT",
+      "imf": "PRESENT",
+      "matroska": "PRESENT",
+      "mov": "PRESENT"
+    },
+    "providers": [
+      [
+        "mpv",
+        "xmlHasFeature",
+        "libmpv.so"
+      ],
+      [
+        "avformat",
+        "xmlHasFeature",
+        "libxml2.so"
+      ],
+      [
+        "mpv",
+        "xmlReadMemory",
+        "libmpv.so"
+      ],
+      [
+        "avformat",
+        "xmlReadMemory",
+        "libxml2.so"
+      ],
+      [
+        "mpv",
+        "xmlCreatePushParserCtxt",
+        "libmpv.so"
+      ],
+      [
+        "avformat",
+        "xmlCreatePushParserCtxt",
+        "libxml2.so"
+      ],
+      [
+        "mpv",
+        "xmlBufferAddHead",
+        "libmpv.so"
+      ],
+      [
+        "avformat",
+        "xmlBufferAddHead",
+        "libxml2.so"
+      ],
+      [
+        "mpv",
+        "FcConfigParseAndLoadFromMemory",
+        "libmpv.so"
+      ],
+      [
+        "avformat",
+        "FcConfigParseAndLoadFromMemory",
+        "ABSENT"
+      ]
+    ],
+    "relations": {
+      "xmlHasFeature": "DIFFERENT_ADDRESS",
+      "xmlReadMemory": "DIFFERENT_ADDRESS",
+      "xmlCreatePushParserCtxt": "DIFFERENT_ADDRESS",
+      "xmlBufferAddHead": "DIFFERENT_ADDRESS",
+      "FcConfigParseAndLoadFromMemory": "NOT_BOTH_EXPORTED"
+    },
+    "format_config_libxml2": "EXPLICIT",
+    "security_admission": "OPEN",
+    "limits": "Registry and dynamic lookup provider scope; cannot rule out hidden XML copies or internal calls. No media or hostile XML parsed."
+  },
+  "security_admission": "OPEN",
+  "limits": "Exact successful log receipt; artifact ZIP not separately downloaded. Dynamic lookup results do not identify actual internal call bindings. Separate XML providers observed; do not extend libmpv xmlHasFeature results to avformat or the product."
+}
