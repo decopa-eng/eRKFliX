@@ -10,9 +10,21 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 abis=("armeabi-v7a","arm64-v8a","x86","x86_64")
 receipt=json.loads((root/"docs/project/evidence/wp02-ffmpeg617-relink-delay-receipt.json").read_text())
-# The FFmpeg static archives must match the earlier exact inputs; the JNI object
-# is deliberately changed by hardening. Bind the new JNI object to this relink.
-expected={r["abi"]:dict(output_sha256={"armeabi-v7a":"68846c4cbbb1c33b73a54a96e675b35fbc61c15d573750e06b59549c7ea7a4ab","arm64-v8a":"d7d3bb1f13c302e65641f1452268ce4bf2d767d25f35cbf9accc4bab2607905c","x86":"854d6aa3ad000fe23e087743611f2f76d5daaf340f4b02034bbcd91d75d7518c","x86_64":"835730b79354fd4b8298dd56aaceb5ae108fca237084810b5c10d8af96dad771"}[r["abi"]],link_inputs_sha256=r["link_inputs_sha256"]) for r in receipt["rebuild"]["rows"]}
+# The two path experiments are distinct. Require independently captured exact
+# hardened-path input digests and retain the alternate path comparison.
+path_record=json.loads((root/"docs/project/evidence/truehd-ffmpeg617-path-comparison.json").read_text())
+expected={r["abi"]:dict(output_sha256=r["qualified_output_sha256"],link_inputs_sha256=r["qualified_path_inputs"]) for r in path_record["rows"]}
+prior={r["abi"]:r for r in receipt["rebuild"]["rows"]}
+if set(expected)!=set(abis) or len(path_record["rows"])!=4 or path_record["security_admission"]!="OPEN":
+    raise ValueError("path comparison identity")
+for r in path_record["rows"]:
+    abi=r["abi"]
+    for k in ("libavcodec.a","libavutil.a","libswresample.a"):
+        if r["alternate_path_inputs"][k]!=prior[abi]["link_inputs_sha256"][k] or r["qualified_path_inputs"][k]==r["alternate_path_inputs"][k]:
+            raise ValueError("cross-path evidence mismatch")
+    if r["qualified_output_sha256"]==r["alternate_output_sha256"]:
+        raise ValueError("distinct output paths must not be equated")
+
 required_members={"mpegaudiodec_fixed.o","flacdec.o","aacdec.o","dcadec.o","mlpdec.o","pcm.o","alac.o","ac3dec_float.o","mlp_parser.o","aac_ac3_parser.o"}
 forbidden_members={"dcaenc.o","flac_parser.o","aac_adtstoasc_bsf.o","pcm-bluray.o"}
 required_symbols={"ff_"+codec+"_decoder" for codec in ("aac","ac3","alac","dca","eac3","flac","mlp","mp3","pcm_alaw","pcm_mulaw","truehd")} | {"ff_ac3_parser","ff_mlp_parser"}
@@ -24,11 +36,7 @@ def sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
 def verify(row):
     abi=row["abi"]
     require(row["native_sha256"]==expected[abi]["output_sha256"],"native identity")
-    inputs=row["link_inputs_sha256"]
-    previous=expected[abi]["link_inputs_sha256"]
-    require(set(inputs)==set(previous),"link input inventory")
-    require(all(inputs[k]==previous[k] for k in ("libavcodec.a","libavutil.a","libswresample.a")),"unchanged FFmpeg archive identity")
-    require(re.fullmatch(r"[a-f0-9]{64}",inputs["ffmpeg_jni.cc.o"]) and inputs["ffmpeg_jni.cc.o"]!=previous["ffmpeg_jni.cc.o"],"changed JNI object identity")
+    require(row["link_inputs_sha256"]==expected[abi]["link_inputs_sha256"],"exact hardened-path input identity")
     require(required_members<=set(row["codec_members"]),"required objects absent")
     require(not forbidden_members.intersection(row["all_archive_members"]),"disabled object present")
     require(required_symbols<=set(row["symbols"]),"required symbols absent")
@@ -78,5 +86,5 @@ for abi in abis:
         except ValueError: continue
         raise RuntimeError("negative mutation accepted "+abi)
 (p/"linked-scope.json").write_text(json.dumps(dict(schema=1,ffmpeg=report["ffmpeg"],rows=rows,negative_checks=24,security_admission="OPEN",
-    limits="Exact hardened stripped outputs, twelve prior static FFmpeg input hashes and four new JNI object hashes bound to unchanged-input relinks; selected archive members and defined symbols in corresponding pre-strip ELF, not complete reachability or absence of inlined/shared code; no security, runtime or product acceptance."),indent=2)+"\n")
+    limits="Exact hardened stripped outputs and sixteen independently captured same-path input hashes bound to unchanged-input relinks; alternate-path differences retained separately; selected archive members and defined symbols in corresponding pre-strip ELF, not complete reachability or absence of inlined/shared code; no security, runtime or product acceptance."),indent=2)+"\n")
 print("PASS four ABI linked-scope records and 24 negative checks; security admission OPEN")

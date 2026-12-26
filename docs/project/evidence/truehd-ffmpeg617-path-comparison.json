@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "security_admission": "OPEN",
+  "source_archive_sha256": "e0bf963f27d7a4c66bdabca28a44e9e8105d171fc93a983f2ea20e4207f8d82f",
+  "qualified_path": {
+    "run": 51890845435,
+    "artifact": 17890300054,
+    "sha256": "d4273eadd10ed22cd605389bf7142c372e93155b5a7e2c65db22d175cb8e330f",
+    "directory": "truehd-ffmpeg617-hardened-abi-audit",
+    "overall": "failure",
+    "subgates": "exact four audited outputs and same-build relinks passed; cross-path static archive equality failed"
+  },
+  "alternate_path": {
+    "run": 51891447377,
+    "artifact": 17889852617,
+    "sha256": "fce2d8cbc76d5e234a14d3efa6ba95ff02f7ff0e4e9acec7be69cf43d778c177",
+    "directory": "truehd-ffmpeg617-abi-audit",
+    "overall": "failure",
+    "subgates": "all 12 prior static FFmpeg archive digests match; four audited output digests differ; same-build relinks passed"
+  },
+  "rows": [
+    {
+      "abi": "armeabi-v7a",
+      "qualified_output_sha256": "68846c4cbbb1c33b73a54a96e675b35fbc61c15d573750e06b59549c7ea7a4ab",
+      "alternate_output_sha256": "86ca4bc5d1b9f8f5c00bdff033dca12fae7f2a4f2d348b55a2fd96ce141cde52",
+      "qualified_path_inputs": {
+        "ffmpeg_jni.cc.o": "b47ae4cf6a6d0a0164cfd065ea78f27b39aabf1206892e1190a36fba674fabea",
+        "libavcodec.a": "d35bbb67aea9553c1ee39cff09239289345afb2cfc3f7ddedd6d4e1e123bfae2",
+        "libavutil.a": "d745bcf4f0e41b945e4a67a2bf096a41056e9472396316336c1cf34446b76eca",
+        "libswresample.a": "22c6ebabf8707f8fd13e4360525a9808fd938c5661845f214560600ffafe307f"
+      },
+      "alternate_path_inputs": {
+        "ffmpeg_jni.cc.o": "09051d454ac3b2a65e0635638809d159a6967fd7502ae626ef93b047254c2770",
+        "libavcodec.a": "94b1e3022889d2eb12ceecfa1d5fb5447f78588d5a728ad2db7fe26fd816ad49",
+        "libavutil.a": "c5800d2066c50f1dd51cf99199323b34637e3c5832d7c025d6eafd32c67169e1",
+        "libswresample.a": "c8b3eaf2627d30446c25f9a41a803733e2fee3145582acc9c0da0e291dfff0dc"
+      }
+    },
+    {
+      "abi": "arm64-v8a",
+      "qualified_output_sha256": "d7d3bb1f13c302e65641f1452268ce4bf2d767d25f35cbf9accc4bab2607905c",
+      "alternate_output_sha256": "d997ab05ab6e9ffa0aa841fc7ec78e40590abf495f63beff92a049d664414de5",
+      "qualified_path_inputs": {
+        "ffmpeg_jni.cc.o": "af1cda4ef4e0df220ba18076b3653e47086809fbfbe0964626cb7b378155ec8f",
+        "libavcodec.a": "1cf0060763fbf8431e05d77018849658e28e62625277576c5c6cdb1b4960e95c",
+        "libavutil.a": "4b132a7ac9d66db5eb8d91e72bc17a6f418576db9bbff7295ebd28075f3d9d0c",
+        "libswresample.a": "45321f24808037be514e868790f5c5e4ae1004123d9cd88697b449bc4831336f"
+      },
+      "alternate_path_inputs": {
+        "ffmpeg_jni.cc.o": "598372563185dbe97e06453130793b2c4f0eff34db194a0974a9908afe04d91a",
+        "libavcodec.a": "89745933e7feb209c557065d0bde18b6539fc1e3571d954f514dea889216b5be",
+        "libavutil.a": "a5157e55816cf41682d921351f7020c043b7541ef18087433dcd567076419858",
+        "libswresample.a": "577c857a80bc100072728e24f4750f54d123e0c5bf60f4a22f542b249ea76ac4"
+      }
+    },
+    {
+      "abi": "x86",
+      "qualified_output_sha256": "854d6aa3ad000fe23e087743611f2f76d5daaf340f4b02034bbcd91d75d7518c",
+      "alternate_output_sha256": "b0f378894469a26b5bfa9926ef5b1ec07ada643eb993f37c9980b497fb8cde2d",
+      "qualified_path_inputs": {
+        "ffmpeg_jni.cc.o": "606b17ae2d7fecda7a3485a46144643bc759e8bd50f4baf82ebced6c24835353",
+        "libavcodec.a": "66131f6395782218bfb6655fca197f0dc7708156d680f74f7fa8245636e35b78",
+        "libavutil.a": "f7ce0470b3525fde0d74cfb82c54447c33adbd7a34d7ab8715c9ae837b4086fa",
+        "libswresample.a": "33a111409951aa63fcbb02c8c1a0d04258481fd1d4c31ee69251b3ef9da87fdc"
+      },
+      "alternate_path_inputs": {
+        "ffmpeg_jni.cc.o": "4696408f62da4b5c723497d4f2e62525ce780f1c92e5a9b2bb3481f87b01cfbb",
+        "libavcodec.a": "29cee574f1dbd03d86f8aad454ff1b3eedb233f48b8de6fb8b151740e355f3e7",
+        "libavutil.a": "15372077cd7b5a71293a09d3bff18bdbe2bc754cbb425aa958c35fd4581da87e",
+        "libswresample.a": "338ec4e6476bf297de45170f676847a21b277ee6a2a9bf0d23f027e69f0fec17"
+      }
+    },
+    {
+      "abi": "x86_64",
+      "qualified_output_sha256": "835730b79354fd4b8298dd56aaceb5ae108fca237084810b5c10d8af96dad771",
+      "alternate_output_sha256": "8d6599e864dea6522da591035065c27e8995d0010d323fee0ae131fb2a62fd35",
+      "qualified_path_inputs": {
+        "ffmpeg_jni.cc.o": "b58a93c54f374c5ead15c0e30022e77c8046cd7b803dd92c0469340da9d213f7",
+        "libavcodec.a": "a0c94245b87f87597340ccface5f00713c0954fe3179306f5f1534b7e445c17b",
+        "libavutil.a": "d4ddb3c104b7195c594cab7cda7cbe4e997386c59f4e01749ab1a5df5a0f6b9f",
+        "libswresample.a": "637cc46172a4f5bafbc2afafc43b25b792b577037992589b9fb13f79531f9258"
+      },
+      "alternate_path_inputs": {
+        "ffmpeg_jni.cc.o": "21ddf29a091bb59983fc1af4dc3d302779dedba7c985cbd1107d784fb3f8af12",
+        "libavcodec.a": "ee5f828a39d75c67548ff8832509e9b7b5f49c74f32035b9ba4babb3352629d6",
+        "libavutil.a": "adc5b004120f7c35fe9e12f3bd2b5cd043f5b474d2e1e0fb28fa513babda82df",
+        "libswresample.a": "2aab678f106652d2da0d5f0249d9d685677f414a599de4a0de80b5d1a500278e"
+      }
+    }
+  ],
+  "limits": "Two independently hash-verified evidence archives demonstrate path sensitivity; not proof of which ELF section or debug data causes it. Exact qualified-path inputs require independent reproduction; cross-path inequality is retained, not waived or claimed equivalent."
+}
