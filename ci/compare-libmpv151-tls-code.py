@@ -85,6 +85,98 @@ def masked_hits(p,reference,mask):
                 hits.append(hex(addr+begin-off));require(len(hits)<=10000,"masked hit bound")
             pos=data.find(reference[a:b],pos+1,off+size)
     return hits
+def signed32(raw):
+    require(len(raw)==4,"relocation field width")
+    return int.from_bytes(raw,"little",signed=True)
+def read_section_bytes(p,idx,value,size):
+    name,addr,off,n,flags=sections(p)[idx]
+    require(0<size<=64 and addr<=value and value+size<=addr+n,"reference data extent")
+    data=p.read_bytes();start=off+value-addr
+    require(start+size<=len(data),"reference file extent")
+    return data[start:start+size],name,flags
+def read_constant(p,value,size):
+    candidates=[idx for idx,(_,addr,_,n,flags) in sections(p).items() if "A" in flags and "W" not in flags and "X" not in flags and addr<=value and value+size<=addr+n]
+    require(len(candidates)==1,"published constant section")
+    raw,name,flags=read_section_bytes(p,candidates[0],value,size)
+    return raw,name
+def all_symbols(obj):
+    result={}
+    for line in run("readelf","-sW",str(obj)).splitlines():
+        a=line.split()
+        if len(a)>=8 and a[0].endswith(":") and a[0][:-1].isdigit() and a[6].isdigit():
+            result[int(a[0][:-1])]=(int(a[1],16),int(a[6]),a[7])
+    return result
+def instruction_map(p,start,size):
+    lines=run("objdump","-d","-w","-M","intel",f"--start-address={start}",f"--stop-address={start+size}",str(p)).splitlines()
+    result=[]
+    for l in lines:
+        m=re.match(r"^\s*([0-9a-f]+):\s*((?:[0-9a-f]{2}\s+)+)\s*(\S.*)$",l)
+        if m:result.append(dict(address=int(m[1],16),raw=bytes.fromhex(m[2]),text=m[3].strip()))
+    require(result,"no disassembly")
+    return result
+def containing(instructions,field):
+    rows=[r for r in instructions if r["address"]<=field and field+4<=r["address"]+len(r["raw"])]
+    require(len(rows)==1,"field instruction extent")
+    row=rows[0]
+    require(field+4==row["address"]+len(row["raw"]),"field not terminal")
+    return row
+def memory_width(ins):
+    sizes={"BYTE":1,"WORD":2,"DWORD":4,"QWORD":8,"XMMWORD":16,"YMMWORD":32,"ZMMWORD":64}
+    m=re.findall(r"\b(BYTE|WORD|DWORD|QWORD|XMMWORD|YMMWORD|ZMMWORD) PTR \[",ins)
+    require(len(m)==1,"memory operand width: "+ins)
+    return sizes[m[0]]
+def relocation_semantics(obj,symbol,f,abi,hit,records):
+    start,size,idx=symbol;target=int(hit,16)
+    ref_ins=instruction_map(obj,start,size);actual_ins=instruction_map(f,target,size)
+    syms=all_symbols(obj);results=[];got=None;got_reg=None
+    for record in records:
+        off=record["offset"];kind=record["type"];p=start+off;q=target+off
+        row=dict(offset=off,type=kind,status="OPEN")
+        try:
+            ri=containing(ref_ins,p);ai=containing(actual_ins,q)
+            require(ri["address"]-start==ai["address"]-target and len(ri["raw"])==len(ai["raw"]) and ri["raw"][:-4]==ai["raw"][:-4],"instruction prefix mismatch")
+            old=signed32(ri["raw"][-4:]);new=signed32(ai["raw"][-4:])
+            row.update(reference_instruction=ri["text"],published_instruction=ai["text"],reference_field=old,published_field=new)
+            fields=record["record"].split()
+            index=int(fields[1],16)>>(8 if abi=="x86" else 32)
+            if kind=="R_386_GOTPC":
+                require(got is None and "_GLOBAL_OFFSET_TABLE_" in fields,"GOT symbol")
+                require(re.match(r"add\s+\w+,",ri["text"]) and re.match(r"add\s+\w+,",ai["text"]),"GOTPC add")
+                base=new+q-old
+                bases={int(m,16) for m in re.findall(r"\(PLTGOT\)\s+0x([0-9a-fA-F]+)",run("readelf","-dW",str(f)))}
+                bases.update(addr for name,addr,_,_,_ in sections(f).values() if name in {".got",".got.plt"})
+                require(base in bases,"GOT base does not match ELF metadata")
+                k=actual_ins.index(ai);before=actual_ins[max(0,k-4):k]
+                reg=re.match(r"add\s+(\w+),",ai["text"])[1]
+                pop=[x for x in before if re.fullmatch(r"pop\s+"+re.escape(reg),x["text"])]
+                require(len(pop)==1,"PIC pop register")
+                j=actual_ins.index(pop[0]);require(j>0,"PIC call")
+                call=actual_ins[j-1]
+                require(call["raw"][0]==0xe8 and len(call["raw"])==5 and signed32(call["raw"][1:])==0 and call["address"]+5==pop[0]["address"],"PIC call-next")
+                require(pop[0]["address"]+new==base,"PIC runtime GOT arithmetic")
+                got=base;got_reg=reg
+                row.update(status="GOT_BASE_AND_PIC_SEQUENCE_MATCH",target=hex(got),base_register=got_reg)
+            elif kind in {"R_386_GOTOFF","R_X86_64_PC32"}:
+                require(index in syms,"reference relocation symbol")
+                value,section,name=syms[index];width=memory_width(ri["text"])
+                require(width==memory_width(ai["text"]),"operand width")
+                if kind=="R_386_GOTOFF":
+                    require(got is not None and re.search(r"\["+re.escape(got_reg)+r"(?:[+-]|\])",ai["text"]),"GOTOFF without established GOT register")
+                    source_target=value+old;actual_target=got+new
+                else:
+                    require(abi=="x86_64" and "[rip" in ri["text"] and "[rip" in ai["text"],"PC32 RIP memory operand")
+                    require(len(fields)>=7 and fields[-2] in {"+","-"},"RELA addend")
+                    addend=int(fields[-1],16)*(1 if fields[-2]=="+" else -1)
+                    source_target=value+addend+4;actual_target=q+4+new
+                ref_data,ref_sec,flags=read_section_bytes(obj,section,source_target,width)
+                require("A" in flags and "W" not in flags and "X" not in flags,"reference constant flags")
+                actual_data,actual_sec=read_constant(f,actual_target,width)
+                require(ref_data==actual_data,"constant bytes mismatch")
+                row.update(status="CONSTANT_BYTES_MATCH",reference_symbol=name,reference_section=ref_sec,published_section=actual_sec,target=hex(actual_target),width=width,constant_sha256=sha(ref_data))
+            else:raise ValueError("unhandled relocation "+kind)
+        except ValueError as exc:row["reason"]=str(exc)
+        results.append(row)
+    return results
 def extract(source,root):
     seen=set();total=0
     with tarfile.open(source,"r|xz") as t:
@@ -122,7 +214,7 @@ def main(source,aar,ndk,out):
             compiler_rows.append(dict(abi=abi,driver=driver,version=version.splitlines()[0],sha256=digest(cc.resolve())))
             # Explicit reference flags from selected Makefile. Not a claim of exact historical argv.
             flags=["-Wall","-Wextra","-Wformat=2","-Wno-format-nonliteral","-I"+str(src/"library"),"-I"+str(src/"include"),"-D_FILE_OFFSET_BITS=64","-fPIC","-fpic","-O2"]
-            refs={};masks={}
+            refs={};masks={};objects={};object_symbols={}
             for mode,config in (("ASM_DEFAULT",changed),("ASM_DISABLED",noasm)):
                 cfg.write_bytes(config)
                 macros=run(str(cc),*flags,"-dM","-E",str(src/"library/constant_time.c"))
@@ -133,6 +225,7 @@ def main(source,aar,ndk,out):
                 subprocess.check_call([str(cc),*flags,"-c",str(src/"library/constant_time.c"),"-o",str(obj)])
                 syms=sym(obj,"-s");require("mbedtls_ct_memcmp" in syms and "mbedtls_ct_memcpy_if" in syms,"reference symbols")
                 refs[mode]={n:code(obj,s,abi) for n,s in syms.items()}
+                objects[mode]=obj;object_symbols[mode]=syms
                 if abi in {"x86","x86_64"}:
                     masks[mode]={n:relocation_mask(obj,syms[n],abi,raw) for n,raw in refs[mode].items() if n in {"mbedtls_ct_memcpy_if","mbedtls_ct_memcpy_offset"}}
             cfg.write_bytes(original)
@@ -156,9 +249,11 @@ def main(source,aar,ndk,out):
                                 bad=bytearray(ref);bad[idx]^=1;require(not masked_equal(bad,ref,mask),"unmasked mutation")
                                 bad=bytearray(ref);bad[min(mask)]^=1;require(masked_equal(bad,ref,mask),"masked mutation")
                             row["relocation_comparison"][mode]=dict(eligible=eligible,masked_bytes=len(mask),records=rel,unknown=unknown,hits=hits,export_matches=bool(eligible and export is not None and masked_equal(export,ref,mask)))
+                            if mode=="ASM_DEFAULT" and eligible and len(hits)==1:
+                                row["relocation_semantics"]=relocation_semantics(objects[mode],object_symbols[mode][name],f,abi,hits[0],rel)
 
     require(len(configs)==8 and len(rows)>=16,"comparison scope")
-    r=dict(security_admission="OPEN",reference_source_files=count,compiler_rows=compiler_rows,reference_configurations=configs,rows=rows,limits="Reference objects from explicit recipe-derived flags, exact source and pinned NDK. Exact byte matches are local machine-code evidence; relocations, layout and optimization can prevent matches. Relocation-masked matches are only candidates with declared 4-byte relocation fields ignored, not proof of relocated target semantics. No whole TLS timing or all call-site proof, no native code execution.")
+    r=dict(security_admission="OPEN",reference_source_files=count,compiler_rows=compiler_rows,reference_configurations=configs,rows=rows,limits="Reference objects from explicit recipe-derived flags, exact source and pinned NDK. Exact byte matches are local machine-code evidence; relocations, layout and optimization can prevent matches. Relocation-masked matches are only candidates with declared 4-byte relocation fields ignored, not proof of relocated target semantics. Selected relocation target checks compare actual GOT base/PIC sequence and referenced immutable constant bytes; unresolved targets remain OPEN. No whole TLS timing or all call-site proof, no native code execution.")
     (out/"tls-reference-code.json").write_text(json.dumps(r,indent=2)+"\n")
     print("TLS_CODE "+json.dumps(r,separators=(",",":")),flush=True)
     print("PASS reference ASM contrast and published executable byte comparison; security OPEN",flush=True)
