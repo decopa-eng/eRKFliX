@@ -481,7 +481,7 @@
     {
       "id": "CVE-2025-66442",
       "component": "mbedtls",
-      "source_status": "PUBLISHER_ATTESTED_ARTIFACTS_RECIPE_ASM_DEFAULT_AND_CLANG21_CORROBORATED",
+      "source_status": "ASM_DEFAULT_REFERENCE_CODE_CORROBORATED_ALL_FOUR_ABIS_SELECTED_FUNCTIONS",
       "product_applicability": "OPEN",
       "abi_scope": {
         "x86_64": "VERSION_CONFIRMED_COMPILER_CONFIGURATION_OPEN",
@@ -497,6 +497,16 @@
         "elf_compiler_matches": 8,
         "exact_per_tu_flags": "OPEN",
         "actual_asm_and_constant_flow": "OPEN"
+      },
+      "machine_code_scope": {
+        "receipt_blob": "948a19ae3a1d96ccbf31632803ce0d18df67758a",
+        "exact_matches": 32,
+        "exact_discriminating": 20,
+        "exact_nondiscriminating": 12,
+        "relocation_masked_discriminating": 8,
+        "relocation_target_semantics": "OPEN",
+        "whole_tls_constant_flow": "OPEN",
+        "historical_full_argv": "OPEN"
       }
     },
     {
@@ -662,12 +672,13 @@
     }
   ],
   "limits": "Named filter registry and libmpv-exported XML feature absence on x86_64 only. Android system XML lookup provider is separate; all four avformat ELFs contain exact same-ABI xmlHasFeature bytes and 2.15.4 literal, not proof of execution or caller binding. Source fixes not binary closure. All product applicability and all-ABI acceptance OPEN.",
-  "previous_ledger_blob": "881189894e3ce851608db388bda4de9ad9a2e343",
+  "previous_ledger_blob": "ca1541d73275b70c1f7d41eeaad5e56ed49c3704",
   "runtime_xml_tls_receipt_blob": "4bc490946b62b372ed289cafb76fa33898ea1596",
   "commit_discovery_receipt_blob": "85b738057c6b80ae63aad703f5e2778ebb962e94",
   "xml_candidates_receipt_blob": "1b37dc885fec6fe07bffc72b88e536ec5de53e2c",
   "xml_caller_receipt_blob": "ca29ed02da2c7b60c06e4bfaf4a2f458783b4de2",
   "xml_provider_receipt_blob": "0c28911920798d298d6efa0216b5a1bb8273502b",
   "xml_code_scope_receipt_blob": "bd64ee6089629daa1bcb9ce3031cccc43c167462",
-  "publisher_provenance_receipt_blob": "09d04983d929ee1511739b61870afb0a6feb428e"
+  "publisher_provenance_receipt_blob": "09d04983d929ee1511739b61870afb0a6feb428e",
+  "tls_code_receipt_blob": "948a19ae3a1d96ccbf31632803ce0d18df67758a"
 }

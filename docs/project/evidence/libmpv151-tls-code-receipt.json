@@ -1,0 +1,1320 @@
+{
+  "schema": 1,
+  "security_admission": "OPEN",
+  "exact_run": {
+    "run": 51913154960,
+    "job": 160502863194,
+    "commit": "a98451cc336d4a4bdd1f56f65b6eb3527672c702",
+    "artifact": {
+      "id": 17897854689,
+      "bytes": 3415,
+      "sha256": "81de55068f1ff8d273880c96bbb666c127dd4260d6ca7bc6e74ec2acb7e216d0"
+    }
+  },
+  "relocation_run": {
+    "run": 51913350166,
+    "job": 160503491589,
+    "commit": "c1e9641d02b9a102d49dba93baca7bf919a6f3c7",
+    "artifact": {
+      "id": 17898243896,
+      "bytes": 4313,
+      "sha256": "e3d8bd3a78e58195d6683892e3923e12df2943dce019278a58815e53402ac260"
+    }
+  },
+  "counts": {
+    "source_files": 314,
+    "reference_configurations": 8,
+    "comparison_rows": 40,
+    "exact_asm_matches": 32,
+    "exact_discriminating_matches": 20,
+    "exact_nondiscriminating_matches": 12,
+    "relocation_masked_asm_only_matches": 8,
+    "unmatched_after_masking": 0,
+    "all_abi_security_closures": 0
+  },
+  "reference_source_files": 314,
+  "compiler_rows": [
+    {
+      "abi": "armeabi-v7a",
+      "driver": "armv7a-linux-androideabi26",
+      "version": "Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)",
+      "sha256": "4ff9a9720c6516906631cc732fdcfa1057828856b0a09789ffd0fd5e8c397524"
+    },
+    {
+      "abi": "arm64-v8a",
+      "driver": "aarch64-linux-android26",
+      "version": "Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)",
+      "sha256": "c9ec0ccdc82aede75e6724738b833603707c0990061e05a1484860249f7520d5"
+    },
+    {
+      "abi": "x86",
+      "driver": "i686-linux-android26",
+      "version": "Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)",
+      "sha256": "2034f5908b1792c469ea73018b79eda94e1efd6dfa22140aeea3fa7979ee0bd2"
+    },
+    {
+      "abi": "x86_64",
+      "driver": "x86_64-linux-android26",
+      "version": "Android (16134705, +pgo, +bolt, +lto, +mlgo, based on r574158c) clang version 21.0.0 (https://android.googlesource.com/toolchain/llvm-project 9f872551d3c681d06fd303b36f16ed5c274735eb)",
+      "sha256": "176e679fe06dd5660a95fd35ee5a95084263b7d2d47bd6a0f58aa254e65d165e"
+    }
+  ],
+  "reference_configurations": [
+    {
+      "abi": "armeabi-v7a",
+      "mode": "ASM_DEFAULT",
+      "ct_macros": [
+        "MBEDTLS_CT_ARM_ASM",
+        "MBEDTLS_CT_ASM",
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_32",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE"
+      ],
+      "config_sha256": "28a0d1e6b0ecce84f6f29b897998ab34eb86e3163c567b4a4247b084335d9a2c"
+    },
+    {
+      "abi": "armeabi-v7a",
+      "mode": "ASM_DISABLED",
+      "ct_macros": [
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_32",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE"
+      ],
+      "config_sha256": "99240df8ed126c2b0e58347e9b278394754b167f1e396693b3e32a4b261789a7"
+    },
+    {
+      "abi": "arm64-v8a",
+      "mode": "ASM_DEFAULT",
+      "ct_macros": [
+        "MBEDTLS_CT_AARCH64_ASM",
+        "MBEDTLS_CT_ASM",
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_64",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE"
+      ],
+      "config_sha256": "28a0d1e6b0ecce84f6f29b897998ab34eb86e3163c567b4a4247b084335d9a2c"
+    },
+    {
+      "abi": "arm64-v8a",
+      "mode": "ASM_DISABLED",
+      "ct_macros": [
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_64",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE"
+      ],
+      "config_sha256": "99240df8ed126c2b0e58347e9b278394754b167f1e396693b3e32a4b261789a7"
+    },
+    {
+      "abi": "x86",
+      "mode": "ASM_DEFAULT",
+      "ct_macros": [
+        "MBEDTLS_CT_ASM",
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_32",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE",
+        "MBEDTLS_CT_X86_ASM"
+      ],
+      "config_sha256": "28a0d1e6b0ecce84f6f29b897998ab34eb86e3163c567b4a4247b084335d9a2c"
+    },
+    {
+      "abi": "x86",
+      "mode": "ASM_DISABLED",
+      "ct_macros": [
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_32",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE"
+      ],
+      "config_sha256": "99240df8ed126c2b0e58347e9b278394754b167f1e396693b3e32a4b261789a7"
+    },
+    {
+      "abi": "x86_64",
+      "mode": "ASM_DEFAULT",
+      "ct_macros": [
+        "MBEDTLS_CT_ASM",
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_64",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE",
+        "MBEDTLS_CT_X86_64_ASM"
+      ],
+      "config_sha256": "28a0d1e6b0ecce84f6f29b897998ab34eb86e3163c567b4a4247b084335d9a2c"
+    },
+    {
+      "abi": "x86_64",
+      "mode": "ASM_DISABLED",
+      "ct_macros": [
+        "MBEDTLS_CT_FALSE",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_EQ",
+        "MBEDTLS_CT_NULLIFY_IF_SPECULATING_NE",
+        "MBEDTLS_CT_SIZE",
+        "MBEDTLS_CT_SIZE_64",
+        "MBEDTLS_CT_SPEC_RISKY_BOOL",
+        "MBEDTLS_CT_TRUE"
+      ],
+      "config_sha256": "99240df8ed126c2b0e58347e9b278394754b167f1e396693b3e32a4b261789a7"
+    }
+  ],
+  "rows": [
+    {
+      "abi": "armeabi-v7a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 132,
+      "noasm_bytes": 60,
+      "asm_sha256": "c4ee9458ad70cf9143bb612f346fa6bf498dc4ae9a07dc0b3a44ebbfab973af2",
+      "noasm_sha256": "c183213bde0c5924e93fe9e52983190010798a2b73dd405f94975dc26133d41f",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x6d39e0"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 364,
+      "noasm_bytes": 380,
+      "asm_sha256": "d57752aae6edf1ef5202808950758b6ce14e716988a47dedb47678cfbef1c115",
+      "noasm_sha256": "818cff698e3a2289dec13aef80592d294b7d9778a9f9a2d46cc5d6b2db537705",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x6d3ba0"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 500,
+      "noasm_bytes": 556,
+      "asm_sha256": "d96d81c59423ba37788741a6fa11bd80bbdeda6d46cdf97e2209978641082748",
+      "noasm_sha256": "ea83ff13dbd65a448dcc0f68be70bd836d6faa64c441bd9a96038baee6042348",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x6d3d0c"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 164,
+      "noasm_bytes": 260,
+      "asm_sha256": "3298145c95ab1cc398583332cdf2c51e924b581ee460bcd561f13a4ebeeb89b1",
+      "noasm_sha256": "d6dc21d49233cf0faab6246e442b99b342bacf9c8d9168ec5ddd036c536aa6bc",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x6d3afc"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 160,
+      "noasm_bytes": 160,
+      "asm_sha256": "b79c948cf5a73f5f27288cd90e0888fba6eaca14ed47e61ad1dbed3d9e22cf73",
+      "noasm_sha256": "b79c948cf5a73f5f27288cd90e0888fba6eaca14ed47e61ad1dbed3d9e22cf73",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x6d3f00"
+      ],
+      "noasm_matches": [
+        "0x6d3f00"
+      ],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": true
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 132,
+      "noasm_bytes": 60,
+      "asm_sha256": "c4ee9458ad70cf9143bb612f346fa6bf498dc4ae9a07dc0b3a44ebbfab973af2",
+      "noasm_sha256": "c183213bde0c5924e93fe9e52983190010798a2b73dd405f94975dc26133d41f",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x254510"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 364,
+      "noasm_bytes": 380,
+      "asm_sha256": "d57752aae6edf1ef5202808950758b6ce14e716988a47dedb47678cfbef1c115",
+      "noasm_sha256": "818cff698e3a2289dec13aef80592d294b7d9778a9f9a2d46cc5d6b2db537705",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x2546d0"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 500,
+      "noasm_bytes": 556,
+      "asm_sha256": "d96d81c59423ba37788741a6fa11bd80bbdeda6d46cdf97e2209978641082748",
+      "noasm_sha256": "ea83ff13dbd65a448dcc0f68be70bd836d6faa64c441bd9a96038baee6042348",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x25483c"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 164,
+      "noasm_bytes": 260,
+      "asm_sha256": "3298145c95ab1cc398583332cdf2c51e924b581ee460bcd561f13a4ebeeb89b1",
+      "noasm_sha256": "d6dc21d49233cf0faab6246e442b99b342bacf9c8d9168ec5ddd036c536aa6bc",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x25462c"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "armeabi-v7a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 160,
+      "noasm_bytes": 160,
+      "asm_sha256": "b79c948cf5a73f5f27288cd90e0888fba6eaca14ed47e61ad1dbed3d9e22cf73",
+      "noasm_sha256": "b79c948cf5a73f5f27288cd90e0888fba6eaca14ed47e61ad1dbed3d9e22cf73",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x254a30"
+      ],
+      "noasm_matches": [
+        "0x254a30"
+      ],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 128,
+      "noasm_bytes": 52,
+      "asm_sha256": "eaac34afc68ecd42c4d3d0c871e4a7060799974f3658379edd95cb1d51b02dfb",
+      "noasm_sha256": "45c2deb0356e8c665346ee2fa844a5eb01dcb3f2e768bb244f3e382f90c95a9f",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x7759f0"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 432,
+      "noasm_bytes": 440,
+      "asm_sha256": "cf5d71515d85c083d4e255c415198421ee450d2e46f83ccf74963dd9b7f80b6d",
+      "noasm_sha256": "7a193501f364b8003778689036e0f38b8b560aca2d9afe419d808819e44728c4",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x775b7c"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 496,
+      "noasm_bytes": 548,
+      "asm_sha256": "d1abcee296f8f6ce6da4e0767ec7afbc6f0879b9e5253328290a6dca9d22819b",
+      "noasm_sha256": "6b5c941d4b5f3a08f8e826266ae2d28ccddf1532e523473ab119e02a6247739a",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x775d2c"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 140,
+      "noasm_bytes": 216,
+      "asm_sha256": "64705cddbc387fdfc972905dd897eceb4957a5c3079b9bdc9a8607f6241d9c63",
+      "noasm_sha256": "ccc7c75bb9db6a3e94a961229ac47488df35dea39efe4e3af39a2a83ac85ae3a",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x775af0"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 244,
+      "noasm_bytes": 244,
+      "asm_sha256": "0687a4c029817bffce847edac69bbd9aa7c1374a0be8fab676c6d96390f32610",
+      "noasm_sha256": "0687a4c029817bffce847edac69bbd9aa7c1374a0be8fab676c6d96390f32610",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x775f1c"
+      ],
+      "noasm_matches": [
+        "0x775f1c"
+      ],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": true
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 128,
+      "noasm_bytes": 52,
+      "asm_sha256": "eaac34afc68ecd42c4d3d0c871e4a7060799974f3658379edd95cb1d51b02dfb",
+      "noasm_sha256": "45c2deb0356e8c665346ee2fa844a5eb01dcb3f2e768bb244f3e382f90c95a9f",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x286af4"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 432,
+      "noasm_bytes": 440,
+      "asm_sha256": "cf5d71515d85c083d4e255c415198421ee450d2e46f83ccf74963dd9b7f80b6d",
+      "noasm_sha256": "7a193501f364b8003778689036e0f38b8b560aca2d9afe419d808819e44728c4",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x286c80"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 496,
+      "noasm_bytes": 548,
+      "asm_sha256": "d1abcee296f8f6ce6da4e0767ec7afbc6f0879b9e5253328290a6dca9d22819b",
+      "noasm_sha256": "6b5c941d4b5f3a08f8e826266ae2d28ccddf1532e523473ab119e02a6247739a",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x286e30"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 140,
+      "noasm_bytes": 216,
+      "asm_sha256": "64705cddbc387fdfc972905dd897eceb4957a5c3079b9bdc9a8607f6241d9c63",
+      "noasm_sha256": "ccc7c75bb9db6a3e94a961229ac47488df35dea39efe4e3af39a2a83ac85ae3a",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x286bf4"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "arm64-v8a",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 244,
+      "noasm_bytes": 244,
+      "asm_sha256": "0687a4c029817bffce847edac69bbd9aa7c1374a0be8fab676c6d96390f32610",
+      "noasm_sha256": "0687a4c029817bffce847edac69bbd9aa7c1374a0be8fab676c6d96390f32610",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x287020"
+      ],
+      "noasm_matches": [
+        "0x287020"
+      ],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 172,
+      "noasm_bytes": 172,
+      "asm_sha256": "6b06e5ad47bf211081d199831920ec5d4351f2862ff734f6ca322b146d4c0eb4",
+      "noasm_sha256": "6b06e5ad47bf211081d199831920ec5d4351f2862ff734f6ca322b146d4c0eb4",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x786450"
+      ],
+      "noasm_matches": [
+        "0x786450"
+      ],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": true
+    },
+    {
+      "abi": "x86",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 876,
+      "noasm_bytes": 908,
+      "asm_sha256": "aeee8c4111926f4572a9b916fac0866a7013d462902e2856c5fe59ee5ae2d645",
+      "noasm_sha256": "a974e55c8964052e20936440557f2ba2f42f9d13ac85377f153689f28cda733e",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "000001ef  00000b0a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 479,
+              "type": "R_386_GOTOFF",
+              "record": "000003bf  00000309 R_386_GOTOFF           00000000   .LCPI3_0"
+            },
+            {
+              "offset": 763,
+              "type": "R_386_GOTOFF",
+              "record": "000004db  00000409 R_386_GOTOFF           00000020   .LCPI3_2"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x786630"
+          ],
+          "export_matches": true
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 16,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "0000034f  0000090a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 53,
+              "type": "R_386_GOT32X",
+              "record": "00000375  00000a2b R_386_GOT32X           00000000   mbedtls_ct_zero"
+            },
+            {
+              "offset": 511,
+              "type": "R_386_GOTOFF",
+              "record": "0000053f  00000309 R_386_GOTOFF           00000000   .LCPI3_0"
+            },
+            {
+              "offset": 795,
+              "type": "R_386_GOTOFF",
+              "record": "0000065b  00000409 R_386_GOTOFF           00000020   .LCPI3_2"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 897,
+      "noasm_bytes": 1005,
+      "asm_sha256": "8b3b415833748569a940bd92c0ffc8ff696bc9bb4fdb7a25c68f1e74bf5618ea",
+      "noasm_sha256": "b0e8267519a25abcf3c1c26d8460755a29118e92d2baf3c4ae3a0e809592e362",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "0000055f  00000b0a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 83,
+              "type": "R_386_GOTOFF",
+              "record": "000005a3  00000609 R_386_GOTOFF           00000050   .LCPI4_2"
+            },
+            {
+              "offset": 91,
+              "type": "R_386_GOTOFF",
+              "record": "000005ab  00000509 R_386_GOTOFF           00000030   .LCPI4_0"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x7869a0"
+          ],
+          "export_matches": true
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 16,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "000006df  0000090a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 101,
+              "type": "R_386_GOTOFF",
+              "record": "00000735  00000609 R_386_GOTOFF           00000050   .LCPI4_2"
+            },
+            {
+              "offset": 118,
+              "type": "R_386_GOT32X",
+              "record": "00000746  00000a2b R_386_GOT32X           00000000   mbedtls_ct_zero"
+            },
+            {
+              "offset": 611,
+              "type": "R_386_GOTOFF",
+              "record": "00000933  00000509 R_386_GOTOFF           00000030   .LCPI4_0"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 150,
+      "noasm_bytes": 364,
+      "asm_sha256": "9f2f7789c6bd103220eaca3b5ac5bdc238776d2e11636c1c6f2f0abd85087dbf",
+      "noasm_sha256": "7c70335cdcf02c61979c1191af99a3c26e98102745440fb8df58dcea0e142400",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x786590"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 246,
+      "noasm_bytes": 246,
+      "asm_sha256": "f849593bf11e04228a9d48c3b02fef4bb4fc4fb72d987d3ee6a91ad3d3a36abf",
+      "noasm_sha256": "f849593bf11e04228a9d48c3b02fef4bb4fc4fb72d987d3ee6a91ad3d3a36abf",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x786d30"
+      ],
+      "noasm_matches": [
+        "0x786d30"
+      ],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": true
+    },
+    {
+      "abi": "x86",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 172,
+      "noasm_bytes": 172,
+      "asm_sha256": "6b06e5ad47bf211081d199831920ec5d4351f2862ff734f6ca322b146d4c0eb4",
+      "noasm_sha256": "6b06e5ad47bf211081d199831920ec5d4351f2862ff734f6ca322b146d4c0eb4",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x2e12a0"
+      ],
+      "noasm_matches": [
+        "0x2e12a0"
+      ],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 876,
+      "noasm_bytes": 908,
+      "asm_sha256": "aeee8c4111926f4572a9b916fac0866a7013d462902e2856c5fe59ee5ae2d645",
+      "noasm_sha256": "a974e55c8964052e20936440557f2ba2f42f9d13ac85377f153689f28cda733e",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "000001ef  00000b0a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 479,
+              "type": "R_386_GOTOFF",
+              "record": "000003bf  00000309 R_386_GOTOFF           00000000   .LCPI3_0"
+            },
+            {
+              "offset": 763,
+              "type": "R_386_GOTOFF",
+              "record": "000004db  00000409 R_386_GOTOFF           00000020   .LCPI3_2"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x2e1480"
+          ],
+          "export_matches": false
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 16,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "0000034f  0000090a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 53,
+              "type": "R_386_GOT32X",
+              "record": "00000375  00000a2b R_386_GOT32X           00000000   mbedtls_ct_zero"
+            },
+            {
+              "offset": 511,
+              "type": "R_386_GOTOFF",
+              "record": "0000053f  00000309 R_386_GOTOFF           00000000   .LCPI3_0"
+            },
+            {
+              "offset": 795,
+              "type": "R_386_GOTOFF",
+              "record": "0000065b  00000409 R_386_GOTOFF           00000020   .LCPI3_2"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 897,
+      "noasm_bytes": 1005,
+      "asm_sha256": "8b3b415833748569a940bd92c0ffc8ff696bc9bb4fdb7a25c68f1e74bf5618ea",
+      "noasm_sha256": "b0e8267519a25abcf3c1c26d8460755a29118e92d2baf3c4ae3a0e809592e362",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "0000055f  00000b0a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 83,
+              "type": "R_386_GOTOFF",
+              "record": "000005a3  00000609 R_386_GOTOFF           00000050   .LCPI4_2"
+            },
+            {
+              "offset": 91,
+              "type": "R_386_GOTOFF",
+              "record": "000005ab  00000509 R_386_GOTOFF           00000030   .LCPI4_0"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x2e17f0"
+          ],
+          "export_matches": false
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 16,
+          "records": [
+            {
+              "offset": 15,
+              "type": "R_386_GOTPC",
+              "record": "000006df  0000090a R_386_GOTPC            00000000   _GLOBAL_OFFSET_TABLE_"
+            },
+            {
+              "offset": 101,
+              "type": "R_386_GOTOFF",
+              "record": "00000735  00000609 R_386_GOTOFF           00000050   .LCPI4_2"
+            },
+            {
+              "offset": 118,
+              "type": "R_386_GOT32X",
+              "record": "00000746  00000a2b R_386_GOT32X           00000000   mbedtls_ct_zero"
+            },
+            {
+              "offset": 611,
+              "type": "R_386_GOTOFF",
+              "record": "00000933  00000509 R_386_GOTOFF           00000030   .LCPI4_0"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 150,
+      "noasm_bytes": 364,
+      "asm_sha256": "9f2f7789c6bd103220eaca3b5ac5bdc238776d2e11636c1c6f2f0abd85087dbf",
+      "noasm_sha256": "7c70335cdcf02c61979c1191af99a3c26e98102745440fb8df58dcea0e142400",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x2e13e0"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 246,
+      "noasm_bytes": 246,
+      "asm_sha256": "f849593bf11e04228a9d48c3b02fef4bb4fc4fb72d987d3ee6a91ad3d3a36abf",
+      "noasm_sha256": "f849593bf11e04228a9d48c3b02fef4bb4fc4fb72d987d3ee6a91ad3d3a36abf",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x2e1b80"
+      ],
+      "noasm_matches": [
+        "0x2e1b80"
+      ],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86_64",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 172,
+      "noasm_bytes": 172,
+      "asm_sha256": "fb0ecf6650630d6a3cf9092589eeea9a3b2661b70791f3ca09a4dd9e2b98caed",
+      "noasm_sha256": "fb0ecf6650630d6a3cf9092589eeea9a3b2661b70791f3ca09a4dd9e2b98caed",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x7a8650"
+      ],
+      "noasm_matches": [
+        "0x7a8650"
+      ],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": true
+    },
+    {
+      "abi": "x86_64",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 965,
+      "noasm_bytes": 965,
+      "asm_sha256": "76c68768fbdfbcd2c34f0a7942b72e9cae98a6756e764208e7a249e8f6714069",
+      "noasm_sha256": "df1ccfbb47a092035c34bdbe476a6d78fc7f9ccf8e3fea73b53b9d70f63cf3ce",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 8,
+          "records": [
+            {
+              "offset": 681,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000479  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 4"
+            },
+            {
+              "offset": 840,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000518  0000000300000002 R_X86_64_PC32          0000000000000020 .LCPI3_3 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x7a8820"
+          ],
+          "export_matches": true
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 11,
+              "type": "R_X86_64_REX_GOTPCRELX",
+              "record": "000000000000033b  000000080000002a R_X86_64_REX_GOTPCRELX 0000000000000000 mbedtls_ct_zero - 4"
+            },
+            {
+              "offset": 681,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000005d9  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 4"
+            },
+            {
+              "offset": 840,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000678  0000000300000002 R_X86_64_PC32          0000000000000020 .LCPI3_3 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86_64",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 1141,
+      "noasm_bytes": 1182,
+      "asm_sha256": "e8fbf843a7719e167ce4f99618e5c3d43dee8f495152b4855f37053713c04a89",
+      "noasm_sha256": "6f45d65408491a92612ad9d02e49f60ab334755669e59bcb6364a49d19789cf4",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 86,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000005f6  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            },
+            {
+              "offset": 636,
+              "type": "R_X86_64_PC32",
+              "record": "000000000000081c  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 2"
+            },
+            {
+              "offset": 831,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000008df  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x7a8bf0"
+          ],
+          "export_matches": true
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 16,
+          "records": [
+            {
+              "offset": 86,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000756  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            },
+            {
+              "offset": 129,
+              "type": "R_X86_64_REX_GOTPCRELX",
+              "record": "0000000000000781  000000080000002a R_X86_64_REX_GOTPCRELX 0000000000000000 mbedtls_ct_zero - 4"
+            },
+            {
+              "offset": 697,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000009b9  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 2"
+            },
+            {
+              "offset": 865,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000a61  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86_64",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 139,
+      "noasm_bytes": 323,
+      "asm_sha256": "7841f45b561cd56f3e95fe76d0b52dc818b5f16a01b1a03ec392f35a7535b493",
+      "noasm_sha256": "90a6e7dce9443c25a9601bb4d002819019b2c68c9d106501b20ca90f31374211",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x7a8790"
+      ],
+      "noasm_matches": [],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86_64",
+      "library": "libmpv.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 261,
+      "noasm_bytes": 261,
+      "asm_sha256": "2189965ceacd935007f5f8b24f3233bbf424e6baf5c576029f347c1923771959",
+      "noasm_sha256": "2189965ceacd935007f5f8b24f3233bbf424e6baf5c576029f347c1923771959",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x7a9070"
+      ],
+      "noasm_matches": [
+        "0x7a9070"
+      ],
+      "export_present": true,
+      "export_equals_asm": true,
+      "export_equals_noasm": true
+    },
+    {
+      "abi": "x86_64",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcmp",
+      "asm_bytes": 172,
+      "noasm_bytes": 172,
+      "asm_sha256": "fb0ecf6650630d6a3cf9092589eeea9a3b2661b70791f3ca09a4dd9e2b98caed",
+      "noasm_sha256": "fb0ecf6650630d6a3cf9092589eeea9a3b2661b70791f3ca09a4dd9e2b98caed",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x296000"
+      ],
+      "noasm_matches": [
+        "0x296000"
+      ],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86_64",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_if",
+      "asm_bytes": 965,
+      "noasm_bytes": 965,
+      "asm_sha256": "76c68768fbdfbcd2c34f0a7942b72e9cae98a6756e764208e7a249e8f6714069",
+      "noasm_sha256": "df1ccfbb47a092035c34bdbe476a6d78fc7f9ccf8e3fea73b53b9d70f63cf3ce",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 8,
+          "records": [
+            {
+              "offset": 681,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000479  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 4"
+            },
+            {
+              "offset": 840,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000518  0000000300000002 R_X86_64_PC32          0000000000000020 .LCPI3_3 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x2961d0"
+          ],
+          "export_matches": false
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 11,
+              "type": "R_X86_64_REX_GOTPCRELX",
+              "record": "000000000000033b  000000080000002a R_X86_64_REX_GOTPCRELX 0000000000000000 mbedtls_ct_zero - 4"
+            },
+            {
+              "offset": 681,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000005d9  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 4"
+            },
+            {
+              "offset": 840,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000678  0000000300000002 R_X86_64_PC32          0000000000000020 .LCPI3_3 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86_64",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memcpy_offset",
+      "asm_bytes": 1141,
+      "noasm_bytes": 1182,
+      "asm_sha256": "e8fbf843a7719e167ce4f99618e5c3d43dee8f495152b4855f37053713c04a89",
+      "noasm_sha256": "6f45d65408491a92612ad9d02e49f60ab334755669e59bcb6364a49d19789cf4",
+      "reference_sequences_distinct": true,
+      "asm_matches": [],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false,
+      "relocation_comparison": {
+        "ASM_DEFAULT": {
+          "eligible": true,
+          "masked_bytes": 12,
+          "records": [
+            {
+              "offset": 86,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000005f6  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            },
+            {
+              "offset": 636,
+              "type": "R_X86_64_PC32",
+              "record": "000000000000081c  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 2"
+            },
+            {
+              "offset": 831,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000008df  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [
+            "0x2965a0"
+          ],
+          "export_matches": false
+        },
+        "ASM_DISABLED": {
+          "eligible": true,
+          "masked_bytes": 16,
+          "records": [
+            {
+              "offset": 86,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000756  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            },
+            {
+              "offset": 129,
+              "type": "R_X86_64_REX_GOTPCRELX",
+              "record": "0000000000000781  000000080000002a R_X86_64_REX_GOTPCRELX 0000000000000000 mbedtls_ct_zero - 4"
+            },
+            {
+              "offset": 697,
+              "type": "R_X86_64_PC32",
+              "record": "00000000000009b9  0000000400000002 R_X86_64_PC32          0000000000000000 .rodata - 2"
+            },
+            {
+              "offset": 865,
+              "type": "R_X86_64_PC32",
+              "record": "0000000000000a61  0000000500000002 R_X86_64_PC32          0000000000000050 .LCPI4_2 - 4"
+            }
+          ],
+          "unknown": [],
+          "hits": [],
+          "export_matches": false
+        }
+      }
+    },
+    {
+      "abi": "x86_64",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_memmove_left",
+      "asm_bytes": 139,
+      "noasm_bytes": 323,
+      "asm_sha256": "7841f45b561cd56f3e95fe76d0b52dc818b5f16a01b1a03ec392f35a7535b493",
+      "noasm_sha256": "90a6e7dce9443c25a9601bb4d002819019b2c68c9d106501b20ca90f31374211",
+      "reference_sequences_distinct": true,
+      "asm_matches": [
+        "0x296140"
+      ],
+      "noasm_matches": [],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    },
+    {
+      "abi": "x86_64",
+      "library": "libavformat.so",
+      "name": "mbedtls_ct_zeroize_if",
+      "asm_bytes": 261,
+      "noasm_bytes": 261,
+      "asm_sha256": "2189965ceacd935007f5f8b24f3233bbf424e6baf5c576029f347c1923771959",
+      "noasm_sha256": "2189965ceacd935007f5f8b24f3233bbf424e6baf5c576029f347c1923771959",
+      "reference_sequences_distinct": false,
+      "asm_matches": [
+        "0x296a20"
+      ],
+      "noasm_matches": [
+        "0x296a20"
+      ],
+      "export_present": false,
+      "export_equals_asm": false,
+      "export_equals_noasm": false
+    }
+  ],
+  "limits": "Reference objects from explicit recipe-derived flags, exact source and pinned NDK. Exact byte matches are local machine-code evidence; relocations, layout and optimization can prevent matches. Relocation-masked matches are only candidates with declared 4-byte relocation fields ignored, not proof of relocated target semantics. No whole TLS timing or all call-site proof, no native code execution.",
+  "evidence_basis": "Actual successful CI log receipts; artifact ZIPs not separately downloaded. Masked comparison ignores declared four-byte relocation fields, not their resolved target semantics. Reference configurations do not prove complete historical per-TU flags or all constant-time properties."
+}
