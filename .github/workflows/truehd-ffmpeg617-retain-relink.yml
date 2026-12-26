@@ -1,0 +1,33 @@
+name: Retain and verify exact portable relink evidence
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-retain-relink.yml','ci/retain-truehd-ffmpeg617-relink.py','docs/project/evidence/ffmpeg617-retained/17894496785.zip']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Bind exact harness
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -m py_compile harness/ci/retain-truehd-ffmpeg617-relink.py
+      - name: Verify and recover original text evidence if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if test -f harness/docs/project/evidence/ffmpeg617-retained/17894496785.zip; then
+            python3 harness/ci/retain-truehd-ffmpeg617-relink.py
+          else
+            python3 harness/ci/retain-truehd-ffmpeg617-relink.py --acquire
+          fi
