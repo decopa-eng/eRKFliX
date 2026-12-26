@@ -1,0 +1,62 @@
+name: FFmpeg exact advisory member review batch 05
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/truehd-ffmpeg617-advisory-member-batch05.yml','ci/verify-truehd-ffmpeg617-advisory-member-batch05.py','docs/project/evidence/truehd-ffmpeg617-advisory-member-review-batch05.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  member-review:
+    if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Bind exact harness and source
+        run: |
+          set -euo pipefail
+          git init harness
+          git -C harness fetch --depth=1 --no-tags https://github.com/decopa-eng/eRKVision.git "$GITHUB_SHA"
+          git -C harness checkout --detach FETCH_HEAD
+          test "$(git -C harness rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C harness hash-object ci/verify-truehd-ffmpeg617-hardened-linked-scope.py)" = 440201e46db94528ea61422513b2de1296b87740
+          python3 -m py_compile harness/ci/verify-truehd-ffmpeg617-advisory-member-batch05.py
+          git init source
+          git -C source fetch --depth=1 --no-tags https://github.com/FFmpeg/FFmpeg.git 64f08760e20e4b48b5278f1cc1f8829f3c198f5c
+          git -C source checkout --detach FETCH_HEAD
+      - name: Download and bind exact prior artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          for run in 51898554024 51891987551; do
+            gh api "repos/decopa-eng/eRKVision/actions/runs/$run" > "evidence/run-$run.json"
+          done
+          for artifact in 17892906692 17890327044; do
+            gh api "repos/decopa-eng/eRKVision/actions/artifacts/$artifact" > "evidence/artifact-$artifact.json"
+            gh api "repos/decopa-eng/eRKVision/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/$artifact.zip"
+          done
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for run,commit,artifact,size,digest in [
+              (51898554024,"4ec42192aa4a5f41c4c3923de152015583861f8e",17892906692,49360,"5994903682c94848484d66276beb4a6ea9619b6dda4a46c9174eeadd6d65bbe4"),
+              (51891987551,"9578984e5abe9a389735b35c008d3f4c781a9f8f",17890327044,208310,"fba3cd6b73194e4c5cdcd9c68a8fd09d34c349fff8dd23f6513cbe17c351ad4d")]:
+              r=json.loads(Path(f"evidence/run-{run}.json").read_text())
+              a=json.loads(Path(f"evidence/artifact-{artifact}.json").read_text())
+              assert r["id"]==run and r["head_sha"]==commit and r["status"]=="completed" and r["conclusion"]=="success"
+              assert a["id"]==artifact and not a["expired"] and a["size_in_bytes"]==size and a["digest"]=="sha256:"+digest
+              assert a["workflow_run"]["id"]==run and a["workflow_run"]["head_sha"]==commit
+          PY
+      - name: Check manually selected source paths and all exact inventories
+        run: python3 harness/ci/verify-truehd-ffmpeg617-advisory-member-batch05.py "$RUNNER_TEMP/17892906692.zip" "$RUNNER_TEMP/17890327044.zip" source evidence/member-review.json
+      - name: Preserve bounded evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: truehd-ffmpeg617-advisory-member-batch05-evidence
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: error

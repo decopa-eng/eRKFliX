@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "security_admission": "OPEN",
+  "rows": [
+    {
+      "id": "CVE-2026-125186",
+      "path": "libavcodec/dts2pts_bsf.c",
+      "member": "dts2pts_bsf.o",
+      "expected_mapping": "DTS2PTS_BSF",
+      "function": "h264_queue_frame",
+      "anchor": "libavcodec/bsf/dts2pts.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125205",
+      "path": "libavcodec/av1_frame_merge_bsf.c",
+      "member": "av1_frame_merge_bsf.o",
+      "expected_mapping": "AV1_FRAME_MERGE_BSF",
+      "function": "ff_av1_frame_merge_bsf",
+      "anchor": "libavcodec/bsf/av1_frame_merge.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125206",
+      "path": "libavcodec/proresenc_kostya.c",
+      "member": "proresenc_kostya.o",
+      "expected_mapping": "PRORES_KS_ENCODER",
+      "function": "get_alpha_data",
+      "anchor": "libavcodec/proresenc_kostya.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125209",
+      "path": "libavcodec/dvdsubenc.c",
+      "member": "dvdsubenc.o",
+      "expected_mapping": "DVDSUB_ENCODER",
+      "function": "ff_dvdsub_encoder",
+      "anchor": "libavcodec/dvdsubenc.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125230",
+      "path": "libavcodec/pcm_rechunk_bsf.c",
+      "member": "pcm_rechunk_bsf.o",
+      "expected_mapping": "PCM_RECHUNK_BSF",
+      "function": "ff_pcm_rechunk_bsf",
+      "anchor": "libavcodec/bsf/pcm_rechunk.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125239",
+      "path": "libavcodec/dxva2_hevc.c",
+      "member": "dxva2_hevc.o",
+      "expected_mapping": "HEVC_DXVA2_HWACCEL",
+      "function": "fill_picture_parameters",
+      "anchor": "libavcodec/dxva2_hevc.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125246",
+      "path": "libavcodec/cbs_jpeg.c",
+      "member": "cbs_jpeg.o",
+      "expected_mapping": "CBS_JPEG",
+      "function": "cbs_jpeg_assemble_fragment",
+      "anchor": "libavcodec/cbs_jpeg.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125259",
+      "path": "libavcodec/proresenc_kostya.c",
+      "member": "proresenc_kostya.o",
+      "expected_mapping": "PRORES_KS_ENCODER",
+      "function": "frame_size_upper_bound",
+      "anchor": "libavcodec/proresenc_kostya_common.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-65703",
+      "path": "libavcodec/tdsc.c",
+      "member": "tdsc.o",
+      "expected_mapping": "TDSC_DECODER",
+      "function": "tdsc_parse_tdsf",
+      "anchor": "tdsc_parse_tdsf",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-65704",
+      "path": "libavcodec/shorten.c",
+      "member": "shorten.o",
+      "expected_mapping": "SHORTEN_DECODER",
+      "function": "shorten_decode_frame",
+      "anchor": "shorten_decode_frame",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-66038",
+      "path": "libavcodec/lcldec.c",
+      "member": "lcldec.o",
+      "expected_mapping": "ZLIB_DECODER",
+      "function": "zlib_decomp",
+      "anchor": "lcldec.c",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-66040",
+      "path": "libavcodec/pngenc.c",
+      "member": "pngenc.o",
+      "expected_mapping": "PNG_ENCODER",
+      "function": "png_write_chunk",
+      "anchor": "PNG and APNG encoders",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    },
+    {
+      "id": "CVE-2026-125256",
+      "path": "libavcodec/huffyuvenc.c",
+      "member": "huffyuvenc.o",
+      "expected_mapping": "HUFFYUV_ENCODER",
+      "function": "ff_huffyuv_encoder",
+      "anchor": "Huffyuv encoder",
+      "status": "PENDING_EXACT_MEMBER_VERIFICATION"
+    }
+  ],
+  "excluded_libraries": [
+    {
+      "id": "CVE-2026-65705",
+      "path": "libavfilter/vf_floodfill.c",
+      "anchor": "vf_floodfill",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    },
+    {
+      "id": "CVE-2026-65706",
+      "path": "libavfilter/vf_swaprect.c",
+      "anchor": "vf_swaprect",
+      "status": "PENDING_EXACT_LIBRARY_SCOPE"
+    }
+  ],
+  "fixes": [
+    {
+      "id": "CVE-2026-107677",
+      "path": "libavutil/avstring.c",
+      "blob": "8823492d6fc1bfe4c093e12482777d26b9d08440",
+      "fix": "ed27bfcbbbc0872c0195eaf4dd2c0c93b9f1778e",
+      "basis": "Cited fix protects shared av_strireplace from empty search; exact candidate contains guard."
+    },
+    {
+      "id": "CVE-2026-30999",
+      "path": "tools/zmqsend.c",
+      "blob": "a0142f436a5f67fad58894902f384842e10ccb4c",
+      "fix": "144af8f81abc1385631b4e1f4672cd415a9c6e05",
+      "source": "https://ffmpeg.org/security.html",
+      "basis": "Official FFmpeg security list identifies upstream fix; inspected commit changes caller cleanup only, not shared bprint.c. Pinned tool includes both initialization and free; standalone tool not linked. No general av_bprint_finalize safety claim."
+    }
+  ],
+  "absent_paths": [
+    {
+      "id": "CVE-2026-125185",
+      "path": "libavcodec/aom_film_grain.c",
+      "function": "ff_aom_parse_film_grain_sets",
+      "anchor": "ff_aom_parse_film_grain_sets",
+      "fix": "b8daf520dd03f6139aa053acb768f3c4594599d9"
+    },
+    {
+      "id": "CVE-2026-125240",
+      "path": "libavcodec/libsvtjpegxsdec.c",
+      "function": "svt_jpegxs_dec_decode",
+      "anchor": "libsvtjpegxsdec.c",
+      "flag": "LIBSVTJPEGXS_DECODER"
+    },
+    {
+      "id": "CVE-2026-125254",
+      "path": "libavcodec/vvc/mvs.c",
+      "function": "ff_vvc_slice_rpl",
+      "anchor": "ff_vvc_slice_rpl",
+      "flag": "VVC_DECODER"
+    }
+  ],
+  "retained_open": []
+}
