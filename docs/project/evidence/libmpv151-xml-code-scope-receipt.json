@@ -1,0 +1,689 @@
+{
+  "schema": 1,
+  "run": 51910735648,
+  "job": 160495172730,
+  "commit": "d0064153ce9f4762508d81b60c1ae4217156610c",
+  "artifact": {
+    "id": 17897248302,
+    "bytes": 2950,
+    "sha256": "80f9e4d721a4685564fab5230e91327cec6eddcc4aa9c7ddfc4ffb4cde1040fe",
+    "expires": "2027-01-02T06:42:22Z"
+  },
+  "provider_receipt_blob": "0c28911920798d298d6efa0216b5a1bb8273502b",
+  "security_admission": "OPEN",
+  "function_byte_comparisons": [
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlHasFeature",
+      "source_address": "0x37ae64",
+      "bytes": 56,
+      "sha256": "001b7106e06b1584512b883bdef5b2b13911ef6b75cf4727adacc7ca1b6a9126",
+      "source_match_addresses": [
+        "0x37ae64"
+      ],
+      "avformat_exact_match_addresses": [
+        "0x1ce354"
+      ]
+    },
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlReadMemory",
+      "source_address": "0x38f654",
+      "bytes": 248,
+      "sha256": "8934967d068aaa4edbe12c565f6feaea0b17f3f729857a63e4faa10c68e3daf1",
+      "source_match_addresses": [
+        "0x38f654"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlCreatePushParserCtxt",
+      "source_address": "0x38cd6c",
+      "bytes": 136,
+      "sha256": "9a378517a2c41a67fb90c1adfad7c7f6b2ee308aecea48d29de57565d410a932",
+      "source_match_addresses": [
+        "0x38cd6c"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlParseChunk",
+      "source_address": "0x38b640",
+      "bytes": 5932,
+      "sha256": "d9a77b9fa4f20c85f17ff2e334550fe6c6a087fa1cf4be3aa547cea2c9f82ff4",
+      "source_match_addresses": [
+        "0x38b640"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlFreeParserCtxt",
+      "source_address": "0x3a2bac",
+      "bytes": 1124,
+      "sha256": "05bdde7ff557c624284a907157a85b0b864ab79689b2d3b9008b5e6c0112b202",
+      "source_match_addresses": [
+        "0x3a2bac"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlBufferAddHead",
+      "source_address": "0x399678",
+      "bytes": 616,
+      "sha256": "66d8a76e5746b6d4e9d5cc0ccc60d373427b29cd568f44bc5c96ce0f8e40d095",
+      "source_match_addresses": [
+        "0x399678"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlCtxtReset",
+      "source_address": "0x38d960",
+      "bytes": 668,
+      "sha256": "8319093cb3a188598eec695eecea7f7b427f6fad776e60618697ba23989893c1",
+      "source_match_addresses": [
+        "0x38d960"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "armeabi-v7a",
+      "name": "xmlNewParserCtxt",
+      "source_address": "0x3a3010",
+      "bytes": 112,
+      "sha256": "4739072dbb48d576b46e70df77769d6277c4ba7e583fa41ae81bf551fbe39fcd",
+      "source_match_addresses": [
+        "0x3a3010"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlHasFeature",
+      "source_address": "0x466e24",
+      "bytes": 48,
+      "sha256": "063ebf966168e7cb5b1fdbcfb18ae74042bbd3dbf74b896e986a5fc0dbe32e13",
+      "source_match_addresses": [
+        "0x466e24"
+      ],
+      "avformat_exact_match_addresses": [
+        "0x20c6ec"
+      ]
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlReadMemory",
+      "source_address": "0x47aaf4",
+      "bytes": 260,
+      "sha256": "ce753b06b05928bb9bcc9aacc8bf05c434d253e1a318a279d8fb414bf75f4427",
+      "source_match_addresses": [
+        "0x47aaf4"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlCreatePushParserCtxt",
+      "source_address": "0x4781d4",
+      "bytes": 160,
+      "sha256": "b502ee4b6999dd3f498fd41ce3624e45025cbd2eb5102c87a4a0d2d04ee3fe18",
+      "source_match_addresses": [
+        "0x4781d4"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlParseChunk",
+      "source_address": "0x476c5c",
+      "bytes": 5496,
+      "sha256": "e6cb285a84cf6a025fd374dee763252285b1ca4611d67ddb405a08e2f4d231f1",
+      "source_match_addresses": [
+        "0x476c5c"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlFreeParserCtxt",
+      "source_address": "0x48ced0",
+      "bytes": 656,
+      "sha256": "d9373039b95206335c608da06c05180212143ec4a3182ee3f8d6e63a49318d96",
+      "source_match_addresses": [
+        "0x48ced0"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlBufferAddHead",
+      "source_address": "0x4842b4",
+      "bytes": 676,
+      "sha256": "942162cfc2c6bb6ba9086a81e49bd24700693d7fca536a0bb3c4911c7f7ec40e",
+      "source_match_addresses": [
+        "0x4842b4"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlCtxtReset",
+      "source_address": "0x478dc4",
+      "bytes": 524,
+      "sha256": "ddfc93ed5ef0137cf9d9d58dd4078a4cacc0e5037b9d959411af9ec5f30c14d1",
+      "source_match_addresses": [
+        "0x478dc4"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "arm64-v8a",
+      "name": "xmlNewParserCtxt",
+      "source_address": "0x48d160",
+      "bytes": 124,
+      "sha256": "cef5a83a63890f55a3a68107188f253af1edb615cc9ace779d179d7b7276bc19",
+      "source_match_addresses": [
+        "0x48d160"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86",
+      "name": "xmlHasFeature",
+      "source_address": "0x43d700",
+      "bytes": 28,
+      "sha256": "c9d3bad4e5fb24d846c6ad46a2af2467f4fd171ee276ad585a50cde5f35a17c3",
+      "source_match_addresses": [
+        "0x43d700"
+      ],
+      "avformat_exact_match_addresses": [
+        "0x265050"
+      ]
+    },
+    {
+      "abi": "x86",
+      "name": "xmlReadMemory",
+      "source_address": "0x450530",
+      "bytes": 251,
+      "sha256": "3cd1fc0f2d8634929cc307e09530366bda5a960ba9f1276019c9cb2b1c036d1d",
+      "source_match_addresses": [
+        "0x450530"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86",
+      "name": "xmlCreatePushParserCtxt",
+      "source_address": "0x44dc00",
+      "bytes": 141,
+      "sha256": "93589dba3fb82215c7bff1af4e68fe91c467aa9cf5b6903b87bb796a88b21722",
+      "source_match_addresses": [
+        "0x44dc00"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86",
+      "name": "xmlParseChunk",
+      "source_address": "0x44c550",
+      "bytes": 5795,
+      "sha256": "37dc1b9c9fa283eb1bf86f9d2f91e57a9c76de44d76c1904be1efebebf439f74",
+      "source_match_addresses": [
+        "0x44c550"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86",
+      "name": "xmlFreeParserCtxt",
+      "source_address": "0x462c40",
+      "bytes": 813,
+      "sha256": "b0c5e7d78de34e1a83687cb3e2bf195731d04492dbeb08ab11a6cc8b74418a9f",
+      "source_match_addresses": [
+        "0x462c40"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86",
+      "name": "xmlBufferAddHead",
+      "source_address": "0x459fe0",
+      "bytes": 550,
+      "sha256": "d45b25118c94a4eca0e05fabbf5ea1d789b88a2e0775707d3c191c6f8c7b2ad5",
+      "source_match_addresses": [
+        "0x459fe0"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86",
+      "name": "xmlCtxtReset",
+      "source_address": "0x44e7e0",
+      "bytes": 698,
+      "sha256": "4ea172a5ac5c5c4241d0289051baddcc9d567b365539b0a5284b8ccae9bb5bb1",
+      "source_match_addresses": [
+        "0x44e7e0"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86",
+      "name": "xmlNewParserCtxt",
+      "source_address": "0x462f70",
+      "bytes": 119,
+      "sha256": "90fca79571a42a7023b8e835fa26183cc830c363a6663663b90c06e501961899",
+      "source_match_addresses": [
+        "0x462f70"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlHasFeature",
+      "source_address": "0x46dbc0",
+      "bytes": 24,
+      "sha256": "51b62dfe06d7fca5c933563011dbad36ca98008c7ced742b1efcfe31ed8a9f31",
+      "source_match_addresses": [
+        "0x46dbc0"
+      ],
+      "avformat_exact_match_addresses": [
+        "0x218630"
+      ]
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlReadMemory",
+      "source_address": "0x480a70",
+      "bytes": 278,
+      "sha256": "dbee4a84ddfb1d1e784820aea365d18ec3674afed42041ece91386833da33fcf",
+      "source_match_addresses": [
+        "0x480a70"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlCreatePushParserCtxt",
+      "source_address": "0x47e120",
+      "bytes": 117,
+      "sha256": "b610bef2cc3d5dc81ca229244eae79c6daf54baad5d977926976a8d30ccd560a",
+      "source_match_addresses": [
+        "0x47e120"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlParseChunk",
+      "source_address": "0x47ca90",
+      "bytes": 5766,
+      "sha256": "ff0adbd3022f8a8578f0475c0f4ae4374be51a3b8e3815a25ac38668225320c5",
+      "source_match_addresses": [
+        "0x47ca90"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlFreeParserCtxt",
+      "source_address": "0x493860",
+      "bytes": 793,
+      "sha256": "1a9f28164f90007aeadf2493a01a182835aed5f5a665ab7417a759d0296cbf21",
+      "source_match_addresses": [
+        "0x493860"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlBufferAddHead",
+      "source_address": "0x48aee0",
+      "bytes": 536,
+      "sha256": "8a7ccc48c33b67a4fed4713c988b95d8f0906571bbb4b688d2396522456ff23d",
+      "source_match_addresses": [
+        "0x48aee0"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlCtxtReset",
+      "source_address": "0x47eda0",
+      "bytes": 722,
+      "sha256": "cff6fd8abff20d94540e4340fd368c3fa1eb7074de30d6e4c0f03f4c8725a9a9",
+      "source_match_addresses": [
+        "0x47eda0"
+      ],
+      "avformat_exact_match_addresses": []
+    },
+    {
+      "abi": "x86_64",
+      "name": "xmlNewParserCtxt",
+      "source_address": "0x493b80",
+      "bytes": 84,
+      "sha256": "38eb69888a266e07d0403a71b212e0b8964a13e0d217668bb39e644d76bc7ae5",
+      "source_match_addresses": [
+        "0x493b80"
+      ],
+      "avformat_exact_match_addresses": []
+    }
+  ],
+  "version_literal_inventory": [
+    {
+      "path": "jni/arm64-v8a/libavcodec.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libavdevice.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libavfilter.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libavformat.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libavutil.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libc++_shared.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libmpv.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libplayer.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libswresample.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/arm64-v8a/libswscale.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libavcodec.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libavdevice.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libavfilter.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libavformat.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libavutil.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libc++_shared.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libmpv.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libplayer.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libswresample.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/armeabi-v7a/libswscale.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libavcodec.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libavdevice.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libavfilter.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libavformat.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libavutil.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libc++_shared.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libmpv.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libplayer.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libswresample.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86/libswscale.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libavcodec.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libavdevice.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libavfilter.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libavformat.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libavutil.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libc++_shared.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libmpv.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 1,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libplayer.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libswresample.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    },
+    {
+      "path": "jni/x86_64/libswscale.so",
+      "exact_nul_terminated_version_literals": {
+        "21504-GITv2.15.4": 0,
+        "21400-GITv2.13.0-1355-g03bcb01c7": 0
+      }
+    }
+  ],
+  "fontconfig_calls": [
+    {
+      "nearest_label": "FcConfigParseAndLoadFromMemory",
+      "label_start": "0x467b20",
+      "label_bytes": 20,
+      "call_offset": "0x467c74",
+      "target": "xmlCreatePushParserCtxt",
+      "target_address": "0x47e120",
+      "within_exported_symbol_extent": false
+    },
+    {
+      "nearest_label": "FcConfigParseAndLoadFromMemory",
+      "label_start": "0x467b20",
+      "label_bytes": 20,
+      "call_offset": "0x467cfd",
+      "target": "xmlParseChunk",
+      "target_address": "0x47ca90",
+      "within_exported_symbol_extent": false
+    },
+    {
+      "nearest_label": "FcConfigParseAndLoadFromMemory",
+      "label_start": "0x467b20",
+      "label_bytes": 20,
+      "call_offset": "0x467edc",
+      "target": "xmlFreeParserCtxt",
+      "target_address": "0x493860",
+      "within_exported_symbol_extent": false
+    }
+  ],
+  "limits": "Exact complete exported function byte sequences only. No match does not exclude hidden statically linked code, optimization differences or relocation-dependent bytes. Literal presence is not version or reachability proof. Three x86_64 call targets verified; caller attribution only if instruction is within exported symbol extent.",
+  "evidence_basis": "Successful CI log receipt; artifact ZIP not independently downloaded."
+}
