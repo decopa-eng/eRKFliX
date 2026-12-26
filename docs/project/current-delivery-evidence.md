@@ -517,3 +517,7 @@ F-020 [9f3173f3](https://github.com/decopa-eng/eRKVision/commit/9f3173f360198aab
 ## Revision 207 — TV picker feasibility inventory
 
 F-020 exact observation UI [51873315606](https://github.com/decopa-eng/eRKVision/actions/runs/51873315606) both fixture preparation gates passed, regression/TV assembly active. New scoped media picker inventory [51873818700](https://github.com/decopa-eng/eRKVision/actions/runs/51873818700) queued; six actual shell resolver probes on prior Android TV image, no broad permission or alternative ingress added, no actual selection/playback claim. Prior 1505 and native evidence retained. No product source/package or class change.
+
+## Revision 208 — actual TV Photo Picker candidate inventory and test-only runtime gate
+
+F-020 six TV resolver probes [51873818700](https://github.com/decopa-eng/eRKVision/actions/runs/51873818700) SUCCESS: PICK_IMAGES and GET_CONTENT video/* resolve to Google media module Photo Picker activities, OPEN_DOCUMENT video/* and tree to DocumentsStub, other two absent. No actual grant or playback inferred. Test-only direct PICK_IMAGES D-pad/cancel/transient content URI/hash/ExoPlayer frame gate [51874337352](https://github.com/decopa-eng/eRKVision/actions/runs/51874337352) active, no production manifest/permission change. Observation UI 51873315606 TV safe rejection SUCCESS only, phone regression and APK assembly steps SUCCESS, individual count receipt and actual runtime pending. Prior native and 1505 inspected regression evidence retained. No package or class change.
