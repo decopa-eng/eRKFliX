@@ -497,3 +497,7 @@ F-020 [cb9a6dc1](https://github.com/decopa-eng/eRKVision/commit/cb9a6dc1ceb87646
 ## Revision 202 — exact native source material staging
 
 F-014 runtime evidence archive reverified; exact runtime patch SHA256 e2db546f preserved. Three pinned upstream trees, Git blob/license identities, patch, qualified recipe and configure metadata staging [51870808431](https://github.com/decopa-eng/eRKVision/actions/runs/51870808431) active. Source material only, not complete corresponding source/relink/security admission. F-020 actual phone/TV UI gate 51870249799 still active, prior 1504 regression and exact 16KiB evidence retained. No product/package or class change.
+
+## Revision 203 — verified native source material and 1505 regressions
+
+F-014 first source archive failed on declared FFmpeg CRLF checkout conversion; canonical Git blob correction [51871326043](https://github.com/decopa-eng/eRKVision/actions/runs/51871326043) SUCCESS 14524 tracked blobs, 14529 archive members, source artifact 17881811978, inner SHA256 0c97e7434b3f92d2bb85f3d6fc71c1da80175545c3f36b1424eff4519cf44853. CI verification and upload confirmed, no independent download of large archive or complete corresponding-source/relink/security acceptance. F-020 51870249799 exact 1505 regressions and both APK builds passed, both fixture stages failed missing FFmpeg before Android. Corrected 51871326027 both fixture preflights passed, assembly active. No product source or evidence-class change; current bounded APK unchanged.
