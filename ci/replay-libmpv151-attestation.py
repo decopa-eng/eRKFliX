@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline replay of historical verified Sigstore bundles using a fetched trusted-root snapshot."""
-import hashlib,json,os,subprocess,sys,zipfile
+import hashlib,json,os,socket,subprocess,sys,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; E=ROOT/"docs/project/evidence"
 ARCHIVE=E/"libmpv151-retained/17898300127.zip"
@@ -13,7 +13,9 @@ def digest(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def main(work,out):
     require(digest(ARCHIVE)=="3d44e3a510046e4e0089f2ea0b64c4c5d3e85bbd560ac076d597b29df060f704","retained ZIP")
-    require(set(os.listdir("/sys/class/net"))=={"lo"},"network isolation")
+    interfaces={name for _,name in socket.if_nameindex()}
+    require(interfaces=={"lo"},"network isolation: "+str(sorted(interfaces)))
+    print("NETWORK_NAMESPACE "+json.dumps(sorted(interfaces)),flush=True)
     root=work/"trusted_root.jsonl"
     require(root.is_file() and 0<root.stat().st_size<4*1024*1024,"trusted root snapshot")
     out.mkdir(exist_ok=True)
@@ -48,7 +50,7 @@ def main(work,out):
                     require(rejected.returncode!=0,label+" accepted")
                     print("OFFLINE_NEGATIVE "+label+" rejected",flush=True)
     (out/"trusted_root.jsonl").write_bytes(root.read_bytes())
-    r=dict(schema=1,security_admission="OPEN",network_interfaces=["lo"],trusted_root_sha256=digest(root),rows=rows,negative_cases=3,limits="Offline replay from historical bundle with freshly acquired trust-root snapshot and exact subject bytes. Trust roots may rotate or be revoked; no current revocation check offline. No source-to-binary or vulnerability acceptance.")
+    r=dict(schema=1,security_admission="OPEN",network_interfaces=sorted(interfaces),trusted_root_sha256=digest(root),rows=rows,negative_cases=3,limits="Offline replay from historical bundle with freshly acquired trust-root snapshot and exact subject bytes. Trust roots may rotate or be revoked; no current revocation check offline. No source-to-binary or vulnerability acceptance.")
     (out/"offline-replay.json").write_text(json.dumps(r,indent=2)+"\n")
     print("OFFLINE_REPLAY "+json.dumps(r,separators=(",",":")),flush=True)
 if __name__=="__main__":main(*map(Path,sys.argv[1:]))
