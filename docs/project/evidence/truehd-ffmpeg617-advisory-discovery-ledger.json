@@ -6,25 +6,35 @@
   "triage_run": 51898554024,
   "counts": {
     "total": 230,
-    "scoped_dispositions": 115,
-    "untriaged": 115,
+    "scoped_dispositions": 210,
+    "untriaged": 20,
     "p1_total": 107,
     "p1_scoped": 107,
     "p2_unclassified": 15,
     "p3_other_hint": 100,
-    "previous_selected_overlap": 8
+    "previous_selected_overlap": 8,
+    "p2_scoped": 14,
+    "p2_remaining": 1,
+    "p3_scoped": 81,
+    "p3_remaining": 19
   },
-  "limits": "Derived from exact discovery and priority CI logs and successful selected manifests. P2/P3 individual priority not reproduced from logs; unresolved IDs retain combined P2_OR_P3 designation until original triage artifact is examined. Bounded evidence dispositions are not product security acceptance.",
+  "limits": "Derived from exact successful discovery/triage/recovery CI logs, prior register and successful batch manifests. All individual priorities restored from exact triage artifact via recovery CI. Scoped source/member/library/tool dispositions are not complete reachability, independent security assessment or product acceptance. Remaining IDs retain UNTRIAGED.",
   "rows": [
     {
       "id": "CVE-2023-49502",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/bwdifdsp.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2023-50007",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "CITED_FIX_PRESENT_IN_PINNED_SOURCE",
+      "path": "libavfilter/af_afwtdn.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2023-50008",
@@ -36,43 +46,67 @@
     },
     {
       "id": "CVE-2023-50009",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/edge_template.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2023-50010",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "CITED_FIX_PRESENT_IN_PINNED_SOURCE",
+      "path": "libavfilter/vf_gradfun.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2024-31578",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "CITED_FIX_PRESENT_IN_PINNED_SOURCE",
+      "path": "libavutil/hwcontext.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2024-31582",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_codecview.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2024-31585",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/avf_showspectrum.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2025-10256",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_firequalizer.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2025-12343",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/dnn_backend_tf.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2025-1373",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/mov.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2025-1594",
@@ -100,22 +134,31 @@
     },
     {
       "id": "CVE-2026-107660",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/tls_mbedtls.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-107675",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/libssh.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-107676",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "CITED_FIX_PRESENT_IN_PINNED_SOURCE",
+      "path": "libavutil/hdr_dynamic_metadata.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-107677",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -128,23 +171,35 @@
     },
     {
       "id": "CVE-2026-107695",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/hls.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-107696",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtsp.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-107697",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/hls.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-107698",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtsp.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-125064",
@@ -378,8 +433,11 @@
     },
     {
       "id": "CVE-2026-125182",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "SELECTED_AFFECTED_SOURCE_MEMBER_ABSENT_4_ABIS",
+      "path": "libavcodec/cook.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-125183",
@@ -399,12 +457,12 @@
     },
     {
       "id": "CVE-2026-125185",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-125186",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -521,17 +579,20 @@
     },
     {
       "id": "CVE-2026-125204",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "SELECTED_AFFECTED_SOURCE_MEMBER_ABSENT_4_ABIS",
+      "path": "libavcodec/libwebpenc_common.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-125205",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-125206",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -551,7 +612,7 @@
     },
     {
       "id": "CVE-2026-125209",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -665,8 +726,11 @@
     },
     {
       "id": "CVE-2026-125226",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/sbgdec.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-125227",
@@ -694,7 +758,7 @@
     },
     {
       "id": "CVE-2026-125230",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -755,12 +819,12 @@
     },
     {
       "id": "CVE-2026-125239",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-125240",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -805,13 +869,16 @@
     },
     {
       "id": "CVE-2026-125246",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-125247",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "SELECTED_AFFECTED_SOURCE_MEMBER_ABSENT_4_ABIS",
+      "path": "libavcodec/tiff.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-125250",
@@ -847,7 +914,7 @@
     },
     {
       "id": "CVE-2026-125254",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -860,7 +927,7 @@
     },
     {
       "id": "CVE-2026-125256",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -881,7 +948,7 @@
     },
     {
       "id": "CVE-2026-125259",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -966,23 +1033,35 @@
     },
     {
       "id": "CVE-2026-135703",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtpdec_asf.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135704",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/mxg.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135705",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtpdec_h264.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135706",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/libmodplug.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135707",
@@ -994,53 +1073,83 @@
     },
     {
       "id": "CVE-2026-135709",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/oggenc.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135710",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/sierravmd.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135711",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/ttmlenc.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135712",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/img2enc.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135713",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/mmst.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135714",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtmppkt.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135715",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/movenc.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135716",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/nutenc.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135719",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/dxa.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135721",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtpenc_vc2hq.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135722",
@@ -1052,43 +1161,67 @@
     },
     {
       "id": "CVE-2026-135723",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/imf_cpl.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135724",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/options.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135725",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtmppkt.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135726",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rdt.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135727",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtpdec_rfc4175.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135728",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/dashdec.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135729",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/webmdashenc.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135730",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/vpk.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135731",
@@ -1108,78 +1241,123 @@
     },
     {
       "id": "CVE-2026-135733",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/f_zmq.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135734",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_deflicker.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135735",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/colorchannelmixer_template.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135736",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_deband.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135737",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_tmidequalizer.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135738",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_signalstats.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135740",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_readeia608.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135741",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_lut2.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135742",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/f_zmq.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135743",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_dynaudnorm.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135744",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_lut3d.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-135745",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_curves.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-137905",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/imfdec.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-137906",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/imfdec.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-137907",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_boxblur.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-137909",
@@ -1207,138 +1385,219 @@
     },
     {
       "id": "CVE-2026-151018",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_tremolo.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151019",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/f_drawgraph.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151020",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_v360.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151021",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_v360.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151022",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_ladspa.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151023",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_flanger.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151024",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_vibrato.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151025",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_stereo3d.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151026",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_mcompand.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151028",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_vaguedenoiser.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151029",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/avf_showfreqs.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151031",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/textutils.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151032",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_aecho.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151033",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_hflip.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151034",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/avf_showvolume.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151035",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_removelogo.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151036",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_waveform.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151037",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_smartblur.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151038",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_removegrain.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151039",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_swapuv.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151040",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_headphone.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151041",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_dctdnoiz.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151042",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_dctdnoiz.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151043",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/af_vibrato.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151044",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_histogram.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-151045",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/src_movie.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-30754",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtpenc_h264_hevc.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-30997",
@@ -1350,23 +1609,32 @@
     },
     {
       "id": "CVE-2026-30998",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "NAMED_STANDALONE_TOOL_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "tools/zmqsend.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-30999",
-      "priority": "P2_OR_P3",
+      "priority": "P2_UNCLASSIFIED",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-40962",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/mov.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-52295",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/iamf_writer.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-52296",
@@ -1378,13 +1646,19 @@
     },
     {
       "id": "CVE-2026-52297",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/mov.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-64830",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/mpeg.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-64832",
@@ -1404,8 +1678,11 @@
     },
     {
       "id": "CVE-2026-64834",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/rtpdec_asf.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-64835",
@@ -1416,37 +1693,43 @@
     },
     {
       "id": "CVE-2026-65703",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-65704",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-65705",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-65706",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
       "id": "CVE-2026-66036",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavfilter/vf_hqdn3d.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-66037",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/iamf_parse.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-66038",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -1458,7 +1741,7 @@
     },
     {
       "id": "CVE-2026-66040",
-      "priority": "P2_OR_P3",
+      "priority": "P3_OTHER_COMPONENT_HINT",
       "disposition": "UNTRIAGED"
     },
     {
@@ -1495,18 +1778,25 @@
     },
     {
       "id": "CVE-2026-70632",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P2_UNCLASSIFIED",
+      "disposition": "SELECTED_AFFECTED_SOURCE_MEMBER_ABSENT_4_ABIS",
+      "path": "libavcodec/cfhd.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     },
     {
       "id": "CVE-2026-96611",
-      "priority": "P2_OR_P3",
-      "disposition": "UNTRIAGED"
+      "priority": "P3_OTHER_COMPONENT_HINT",
+      "disposition": "NAMED_AFFECTED_LIBRARY_NOT_IN_EXACT_LINK_INPUTS",
+      "path": "libavformat/mov.c",
+      "evidence": "truehd-ffmpeg617-advisory-member-review-batch04.json",
+      "run": 51900206121
     }
   ],
   "prior_selected_outside_union": [
     "CVE-2026-154766",
     "CVE-2026-154743",
     "CVE-2025-71475"
-  ]
+  ],
+  "recovery_run": 51899895314
 }
