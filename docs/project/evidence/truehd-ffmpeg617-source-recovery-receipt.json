@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
+  "run": 51901982966,
+  "job": 160467336925,
+  "commit": "8d407d48a7edacee412d45e938c63d5b1173df43",
+  "historical_stage_commit": "b7a20edcc89e055c942697222befa316e24737b1",
+  "historical_stage_blob": "abf025561e06bff4040f36c02c47017903616282",
+  "original_run": 51890324708,
+  "original_artifact": 17888504062,
+  "inner_sha256": "e0bf963f27d7a4c66bdabca28a44e9e8105d171fc93a983f2ea20e4207f8d82f",
+  "reconstructed_bytes": 469159802,
+  "source_blobs": {
+    "publisher": 19,
+    "media": 6461,
+    "ffmpeg": 8201,
+    "total": 14681
+  },
+  "archive_members": 14688,
+  "historical_metadata_equal": true,
+  "negative_checks": 6,
+  "security_admission": "OPEN",
+  "artifact": {
+    "id": 17894033074,
+    "bytes": 2497,
+    "sha256": "a50656325476acab90a842023a5e16703a23d5eb327d1ccdcba6afca9439245e",
+    "expires": "2027-01-02T05:19:27Z"
+  },
+  "limits": "Normalized from actual successful CI logs and metadata; receipt ZIP not independently downloaded. Exact reconstructed inner source tar.gz, not original outer Actions ZIP. Requires upstream Git and compatible archive tooling; large archive bytes not durably stored; no relink objects, new native build, licensing or production acceptance."
+}
