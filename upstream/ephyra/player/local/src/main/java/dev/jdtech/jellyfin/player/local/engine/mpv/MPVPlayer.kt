@@ -78,11 +78,13 @@ class MPVPlayer(
     private val matchRefreshRate: Boolean = false,
     subtitleOptions: Map<String, String> = emptyMap(),
     subtitleHttpClient: OkHttpClient? = null,
+    enableAudioDelayPreview: Boolean = false,
 ) : BasePlayer(), MPVLib.EventObserver, AudioManager.OnAudioFocusChangeListener {
     private val mpvLib: MPVLib
 
     /** CE (#460): the libmpv calls after init run here, not on the main thread. */
     private val calls = MpvCallQueue()
+    private val audioDelayPreview = if (enableAudioDelayPreview) MpvAudioDelayPreview(calls) else null
 
     /**
      * CE (#460): every [MPVLib] call after init goes through this, so the main thread never waits
@@ -401,6 +403,10 @@ class MPVPlayer(
         mpvLib.setOptionString("save-position-on-quit", "no")
         mpvLib.setOptionString("ytdl", "no")
         mpvLib.setOptionString("audio-set-media-role", "yes")
+        if (audioDelayPreview != null) {
+            mpvLib.setOptionString("audio-delay", "0")
+            mpvLib.setOptionString("reset-on-next-file", "audio-delay")
+        }
 
         mpvLib.init()
 
@@ -929,6 +935,7 @@ class MPVPlayer(
         post {
             when (eventId) {
                 MpvEvent.MPV_EVENT_START_FILE -> {
+                    resetAudioDelayPreview()
                     reloadingAfterError = false
                     loadState.startFile()
                     streamBreak.reset()
@@ -1771,6 +1778,7 @@ class MPVPlayer(
      * the failure of the file before it ([MpvLoadState]) and drops a report that was still held.
      */
     private fun startNewLoad(index: Int?) {
+        resetAudioDelayPreview()
         clearSeekCompletion()
         seekCompletion.newLoad()
         loadState.newLoad(index)
@@ -2218,6 +2226,7 @@ class MPVPlayer(
      */
     override fun release() {
         if (released) return
+        resetAudioDelayPreview()
         clearSeekCompletion()
         applyFrameRateToSurface(currentSurface, 0f)
         // Detach while mpv still exists; surfaceDestroyed comes later and is a no-op then.
@@ -2719,6 +2728,32 @@ class MPVPlayer(
     /** CE (#619): shifts subtitles by [delayMs] (positive = later, negative = earlier). */
     fun setSubtitleDelayMs(delayMs: Int) {
         mpv.setPropertyDouble("sub-delay", delayMs / 1000.0)
+    }
+
+    // Opt-in diagnostic port only. No UI, network media, playlist, or encoded-output admission.
+    // The Boolean means queued, not applied; the asynchronous value is native readback only.
+    internal fun requestAudioDelayPreview(mediaId: String, delayMs: Int, result: (Int?) -> Unit): Boolean {
+        check(Looper.myLooper() == handler.looper)
+        val preview = audioDelayPreview ?: return false
+        val item = internalMediaItems.singleOrNull() ?: return false
+        val uri = item.localConfiguration?.uri ?: return false
+        if (released || !isPlayerReady || playbackState != STATE_READY || playerError != null ||
+            currentMediaItemIndex != 0 || item.mediaId != mediaId || mediaId.isBlank() ||
+            uri.scheme != "file") return false
+        val path = uri.path?.takeIf { it.isNotBlank() } ?: return false
+        return preview.request(
+            paths = setOf(path, uri.toString()), delayMs = delayMs,
+            nativePath = { mpvLib.getPropertyString("path") },
+            nativeCount = { mpvLib.getPropertyInt("playlist-count") },
+            format = { mpvLib.getPropertyString("audio-out-params/format") },
+            set = { mpvLib.setPropertyDouble("audio-delay", it) },
+            read = { mpvLib.getPropertyDouble("audio-delay") },
+            deliver = { action -> post(action) }, result = result,
+        )
+    }
+
+    private fun resetAudioDelayPreview() {
+        audioDelayPreview?.reset { mpvLib.setPropertyDouble("audio-delay", 0.0) }
     }
 
     fun updateZoomMode(enabled: Boolean) {
