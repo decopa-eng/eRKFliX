@@ -1,0 +1,381 @@
+{
+  "schema": 1,
+  "scope": "Publisher-declared libmpv 1.5.1 CycloneDX inventory, not a complete product SBOM or verified individual linked component identities",
+  "publisher_release": 483674338,
+  "source_commit": "c876346b5cc502f9acd40ae8ff372d8f68881d8f",
+  "evidence_zip": "libmpv151-retained/17872348128.zip",
+  "evidence_sha256": "0eceb91cf790df8e71144308abc1f45ba554f2f1c539b94865fa7df895c7e1fa",
+  "publisher_authentication": "OPEN",
+  "security_admission": "OPEN",
+  "license_admission": "OPEN",
+  "distribution_admission": "OPEN",
+  "rows": [
+    {
+      "name": "mpv",
+      "version": "0.42.0",
+      "purl": "pkg:github/mpv-player/mpv@v0.42.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-2.0-or-later"
+          }
+        }
+      ],
+      "bom-ref": "mpv",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "ffmpeg",
+      "version": "9.1",
+      "purl": "pkg:github/FFmpeg/FFmpeg@n9.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-or-later"
+          }
+        }
+      ],
+      "bom-ref": "ffmpeg",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "libplacebo",
+      "version": "7.387.0",
+      "purl": "pkg:generic/libplacebo@7.387.0?vcs_url=git+https://code.videolan.org/videolan/libplacebo.git%40v7.387.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "bom-ref": "libplacebo",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "libass",
+      "version": "0.17.5",
+      "purl": "pkg:github/libass/libass@0.17.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "bom-ref": "libass",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "lua",
+      "version": "5.2.4",
+      "purl": "pkg:generic/lua@5.2.4?download_url=https://www.lua.org/ftp/lua-5.2.4.tar.gz&checksum=sha256:b9e2e4aad6789b3b63a056d442f7b39f0ecfca3ae0f1fc0ae4e9614401b69f4b",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "bom-ref": "lua",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "curl",
+      "version": "8.24.0",
+      "purl": "pkg:generic/curl@8.24.0?download_url=https://curl.se/download/curl-8.24.0.tar.gz&checksum=sha256:879678355aba249bff88332d297dae28c606dbd435720faa52d166c2abf15ef4",
+      "licenses": [
+        {
+          "license": {
+            "id": "curl"
+          }
+        }
+      ],
+      "bom-ref": "curl",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "mbedtls",
+      "version": "3.6.8",
+      "purl": "pkg:github/Mbed-TLS/mbedtls@v3.6.8",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR GPL-2.0-or-later"
+        }
+      ],
+      "bom-ref": "mbedtls",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "freetype",
+      "version": "2.15.0",
+      "purl": "pkg:generic/freetype@2.15.0?vcs_url=git+https://gitlab.freedesktop.org/freetype/freetype.git%40VER-2-15-0",
+      "licenses": [
+        {
+          "expression": "FTL OR GPL-2.0-or-later"
+        }
+      ],
+      "bom-ref": "freetype",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "fontconfig",
+      "version": "2.18.4",
+      "purl": "pkg:generic/fontconfig@2.18.4?vcs_url=git+https://gitlab.freedesktop.org/fontconfig/fontconfig.git%402.18.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "fontconfig license (MIT-style)"
+          }
+        }
+      ],
+      "bom-ref": "fontconfig",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "fribidi",
+      "version": "1.0.18",
+      "purl": "pkg:github/fribidi/fribidi@v1.0.18",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-2.1-or-later"
+          }
+        }
+      ],
+      "bom-ref": "fribidi",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "harfbuzz",
+      "version": "15.2.0",
+      "purl": "pkg:github/harfbuzz/harfbuzz@15.2.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT-Modern-Variant"
+          }
+        }
+      ],
+      "bom-ref": "harfbuzz",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "libunibreak",
+      "version": "8.0",
+      "purl": "pkg:generic/libunibreak@8.0?download_url=https://github.com/adah1972/libunibreak/releases/download/libunibreak_8_0/libunibreak-8.0.tar.gz&checksum=sha256:9c4fad6e517338a098373acc9f35579ae2c325e6446666fb9ac2666ba15ceba4",
+      "licenses": [
+        {
+          "license": {
+            "id": "Zlib"
+          }
+        }
+      ],
+      "bom-ref": "libunibreak",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "dav1d",
+      "version": "1.5.5",
+      "purl": "pkg:generic/dav1d@1.5.5?vcs_url=git+https://code.videolan.org/videolan/dav1d.git%401.5.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-2-Clause"
+          }
+        }
+      ],
+      "bom-ref": "dav1d",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "libxml2",
+      "version": "2.15.4",
+      "purl": "pkg:generic/libxml2@2.15.4?vcs_url=git+https://gitlab.gnome.org/GNOME/libxml2.git%40v2.15.4",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "bom-ref": "libxml2",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "libc++_shared",
+      "version": "30.0.16248370",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 WITH LLVM-exception"
+        }
+      ],
+      "bom-ref": "libc++",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "NOT_DECLARED"
+    },
+    {
+      "name": "libplayer",
+      "version": "1.5.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "bom-ref": "player",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "NOT_DECLARED"
+    },
+    {
+      "name": "jni-sys",
+      "version": "0.4.1",
+      "purl": "pkg:cargo/jni-sys@0.4.1",
+      "bom-ref": "crate:jni-sys@0.4.1",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "NOT_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "jni-sys-macros",
+      "version": "0.4.1",
+      "purl": "pkg:cargo/jni-sys-macros@0.4.1",
+      "bom-ref": "crate:jni-sys-macros@0.4.1",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "NOT_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "bom-ref": "crate:proc-macro2@1.0.107",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "NOT_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "quote",
+      "version": "1.0.47",
+      "purl": "pkg:cargo/quote@1.0.47",
+      "bom-ref": "crate:quote@1.0.47",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "NOT_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "syn",
+      "version": "2.0.119",
+      "purl": "pkg:cargo/syn@2.0.119",
+      "bom-ref": "crate:syn@2.0.119",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "NOT_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "bom-ref": "crate:unicode-ident@1.0.27",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "NOT_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "kotlinx-coroutines-core",
+      "version": "1.11.0",
+      "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core@1.11.0",
+      "group": "org.jetbrains.kotlinx",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "bom-ref": "maven:org.jetbrains.kotlinx:kotlinx-coroutines-core@1.11.0",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    },
+    {
+      "name": "kotlin-stdlib",
+      "version": "2.2.10",
+      "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.2.10",
+      "group": "org.jetbrains.kotlin",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "bom-ref": "maven:org.jetbrains.kotlin:kotlin-stdlib@2.2.10",
+      "security_review": "UNREVIEWED",
+      "license_review": "UNREVIEWED",
+      "license_metadata": "PUBLISHER_DECLARED",
+      "purl_metadata": "PUBLISHER_DECLARED"
+    }
+  ],
+  "counts": {
+    "components": 24,
+    "license_declared": 18,
+    "purl_declared": 22,
+    "security_reviewed": 0,
+    "license_reviewed": 0
+  }
+}
