@@ -9,6 +9,23 @@ root="$PWD"
 mkdir -p evidence "$RUNNER_TEMP/truehd-ffmpeg617-candidate"
 work="$RUNNER_TEMP/truehd-ffmpeg617-candidate"
 test ! -e "$work/media" && test ! -e "$work/ffmpeg"
+# Acquire and validate the exact stock dependency before expensive native work.
+# Reuse Gradle's previously downloaded artifact only when its full digest matches.
+python3 - "$work/stock.aar" <<'PY'
+import hashlib, pathlib, shutil, sys
+root=pathlib.Path.home()/".gradle/caches/modules-2/files-2.1/org.jellyfin.media3/media3-ffmpeg-decoder/1.9.0+1"
+expected="dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181"
+matches=[p for p in root.glob("*/media3-ffmpeg-decoder-1.9.0+1.aar") if p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==expected]
+if matches:
+    shutil.copyfile(sorted(matches)[0],sys.argv[1])
+    print("PASS exact stock AAR from existing Gradle cache")
+PY
+if [ ! -s "$work/stock.aar" ]; then
+  url='https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.aar'
+  curl --fail --silent --show-error --retry 2 --retry-max-time 120 --max-time 90 --proto '=https' "$url" -o "$work/stock.aar"
+fi
+echo "dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181  $work/stock.aar" | sha256sum -c -
+sha256sum "$work/stock.aar" > evidence/stock-aar.sha256
 fetch_exact() {
   git init "$1"
   git -C "$1" fetch --depth=1 --no-tags "$2" "$3"
@@ -85,19 +102,14 @@ test -s "$lib"
 "$toolchain/llvm-readelf" -h -l -d "$lib" > evidence/candidate-elf.txt
 grep -q 'Advanced Micro Devices X86-64' evidence/candidate-elf.txt
 "$toolchain/llvm-strip" --strip-unneeded "$lib"
-# Official Maven artifact, same Java classes and same non-x86_64 entries.
-url='https://repo.maven.apache.org/maven2/org/jellyfin/media3/media3-ffmpeg-decoder/1.9.0%2B1/media3-ffmpeg-decoder-1.9.0%2B1.aar'
-curl --fail --silent --show-error --retry 3 --proto '=https' "$url" -o "$work/stock.aar"
-curl --fail --silent --show-error --retry 3 --proto '=https' "$url.sha1" -o "$work/stock.sha1"
+# Reuse already verified exact stock AAR; no second Maven request.
+sha256sum "$lib" > evidence/candidate-native.sha256
 python3 - "$work" "$lib" "$root" <<'PY'
 import hashlib,json,re,sys,zipfile
 from pathlib import Path
 work,lib,root=map(Path,sys.argv[1:])
 def sha(data): return hashlib.sha256(data).hexdigest()
 stock=work/'stock.aar'
-published=(work/'stock.sha1').read_text().strip()
-assert re.fullmatch(r'[a-fA-F0-9]{40}',published)
-assert hashlib.sha1(stock.read_bytes()).hexdigest()==published.lower()
 assert sha(stock.read_bytes())=='dfc726c8bc9d9db02e15b160f886a03bdd6dd51e88ba2de89aa74caf5e8cd181'
 name='jni/x86_64/libffmpegJNI.so'
 output=work/'candidate.aar'

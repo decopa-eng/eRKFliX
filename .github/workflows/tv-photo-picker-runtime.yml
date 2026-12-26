@@ -13,7 +13,7 @@ jobs:
   telemetry:
     if: github.repository == 'decopa-eng/eRKVision' && github.ref == 'refs/heads/main'
     env:
-      SOURCE_SHA: a498e0ba8ff6a578ca812178f223e92441f89670
+      SOURCE_SHA: 44d17945bfb39691fffdff5c13d1e649ce2d952e
       ANDROID_SERIAL: emulator-5554
     runs-on: ubuntu-24.04
     timeout-minutes: 55
@@ -37,16 +37,13 @@ jobs:
           restore-keys: |
             erkvision-gradle-modules-v1-Linux-X64-48c94b5af7df5dc17e12a62904d4bc0516263bcd5ef7992e35f07e4dd8538fe8
             erkvision-gradle-modules-v1-Linux-X64-d546410dedeefd36856b10c6cdff6055a80fcaa5917261e9c2342b14ebc7e1bb
-      - name: Verify exact test-only two-path delta
+      - name: Verify exact test-only foreground stabilization delta
         working-directory: project
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "9f3173f360198aabbc16c9ba571a95e2c80dd18e"
+          test "$(git rev-parse HEAD^)" = "a498e0ba8ff6a578ca812178f223e92441f89670"
           git diff --name-status HEAD^ HEAD | LC_ALL=C sort > "$RUNNER_TEMP/actual-paths.txt"
-          {
-            printf 'A\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/TvPhotoPickerInstrumentedTest.kt'
-            printf 'M\t%s\n' 'upstream/ephyra/player/local/src/androidTest/AndroidManifest.xml'
-          } | LC_ALL=C sort > "$RUNNER_TEMP/expected-paths.txt"
+          printf 'M\t%s\n' 'upstream/ephyra/player/local/src/androidTest/java/dev/jdtech/jellyfin/player/local/engine/TvPhotoPickerInstrumentedTest.kt' > "$RUNNER_TEMP/expected-paths.txt"
           diff -u "$RUNNER_TEMP/expected-paths.txt" "$RUNNER_TEMP/actual-paths.txt"
       - name: Generate and independently probe one synthetic video
         run: |
@@ -129,6 +126,8 @@ jobs:
           assert re.findall(r"(?m)^INSTRUMENTATION_STATUS_CODE: (-?\d+)\s*$",s)==["1","0"]
           assert re.search(r"(?m)^INSTRUMENTATION_CODE: -1\s*$",s)
           assert t.count("PASS actual picker cancellation without URI")==1
+          assert t.count("PASS stable caller foreground stage=initial")==1
+          assert t.count("PASS stable caller foreground stage=after_cancel")==1
           assert t.count("PASS actual picker transient read grant and exact fixture bytes=")==1
           assert "DPAD_ACTIVATE provider focus=" in t
           rows=re.findall(r"PASS actual picker URI video frames=(\d+) progress_ms=(\d+)",t)
@@ -141,7 +140,7 @@ jobs:
         run: |
           mkdir -p evidence
           timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
-          timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
+          timeout 25 adb logcat -d -t 12000 > evidence/android-logcat.txt 2>&1 || true
           adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
           cp "$RUNNER_TEMP/emulator.log" evidence/emulator.log 2>/dev/null || true
           adb emu kill || true

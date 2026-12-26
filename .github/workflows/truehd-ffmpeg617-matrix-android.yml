@@ -208,6 +208,7 @@ jobs:
         if: always()
         run: |
           mkdir -p evidence
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           timeout 25 adb logcat -d -b crash > evidence/android-crash.txt 2>&1 || true
           timeout 25 adb logcat -d -t 2500 > evidence/android-logcat.txt 2>&1 || true
           adb shell pm list instrumentation > evidence/instrumentation-runners.txt 2>&1 || true
