@@ -561,3 +561,7 @@ F-019 [51879713185](https://github.com/decopa-eng/eRKVision/actions/runs/5187971
 ## Revision 218 — newer exact archive relink and corrected actual adapter accepted
 
 F-014 [51880697238](https://github.com/decopa-eng/eRKVision/actions/runs/51880697238) SUCCESS four exact archive-derived native builds and unchanged-input relinks; evidence 17885287310 independently hash verified. New actual configure scope [51881397832](https://github.com/decopa-eng/eRKVision/actions/runs/51881397832) SUCCESS four exact summaries, 11 decoders, two parsers, 15 negative cases; raw audit artifact independently verified, not CVE clearance. F-019 [51879713205](https://github.com/decopa-eng/eRKVision/actions/runs/51879713205) SUCCESS on corrected 6800a89f nine actual native readbacks and release rejection, evidence 17884209976 independently verified, empty crash capture. Durable [receipt](evidence/wp02-ffmpeg617-relink-delay-receipt.json). No UI/physical timing or native product acceptance, no class/package change.
+
+## Revision 219 — selected native advisory source/scope review
+
+F-014 six selected CVEs recorded with exact candidate and actual configure binding: one upstream source fix present, four components disabled in configure, one published version range excludes candidate. [51882136484](https://github.com/decopa-eng/eRKVision/actions/runs/51882136484) SUCCESS six dispositions and six negative checks, security admission OPEN. Not exhaustive, not linked binary or exploitability clearance. Prior evidence retained, no product/package/class change.
