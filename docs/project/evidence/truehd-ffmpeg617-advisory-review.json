@@ -4,12 +4,14 @@
   "candidate": "64f08760e20e4b48b5278f1cc1f8829f3c198f5c",
   "scope_record": "docs/project/evidence/truehd-ffmpeg617-configure-scope.json",
   "security_admission": "OPEN",
-  "coverage": "Six selected published advisories; not exhaustive, no linked binary exclusion or exploitability conclusion; does not cover stock or libmpv FFmpeg, Android platform, Media3 or JNI generally.",
+  "coverage": "Eleven selected published advisories; not exhaustive. Four original configure-disabled exclusions separately checked on exact hardened linked scope in revision 229; new rows are configure/source review only. No overall exploitability conclusion; excludes stock or libmpv FFmpeg, Android platform, Media3 or JNI generally.",
   "source_blobs": {
     "libavcodec/mpegaudiodec_template.c": "d4ae765f2f4e173ffd128ca6b71c98b5d25f254e",
     "libavcodec/mpegaudiodec_fixed.c": "b5b6822a19b4f2ac21f7918a1ea8c3eaa916a88c",
     "libavcodec/Makefile": "477dcc016b19f5fe017147df6e950951f45c46ab",
-    "libavcodec/dcadec.c": "1fee49cf4df47b53d29131a43a0620a702752b95"
+    "libavcodec/dcadec.c": "1fee49cf4df47b53d29131a43a0620a702752b95",
+    "libavcodec/aacdec.c": "55ff3c2862d49fa84a3c02f609bc2bd0ff6e9531",
+    "libavcodec/aacdec_template.c": "3b17a23aac1c7043c43b547bab91aebf4c8d4ffe"
   },
   "rows": [
     {
@@ -54,12 +56,47 @@
       "status": "COMPONENT_DISABLED_IN_CONFIGURE",
       "source": "https://access.redhat.com/security/cve/cve-2026-125214",
       "basis": "PCM Blu-ray decoder absent, only pcm_alaw/pcm_mulaw enabled among PCM decoders; four target ABIs little-endian. Binary exclusion pending."
+    },
+    {
+      "id": "CVE-2025-71475",
+      "component": "AAC USAC decoder initialization",
+      "status": "VERSION_RANGE_EXCLUDES_CANDIDATE",
+      "source": "https://www.vulncheck.io/advisories/ffmpeg-7.1-before-7.1.2-null-pointer-dereference-via-aac-usac-decoder-initialization",
+      "basis": "CNA identifies 7.1 through before 7.1.2. Candidate is 6.1.7; pinned AAC decoder/template are separate earlier source files and contain no USAC identifier. Ordinary AAC remains enabled. No general AAC safety conclusion."
+    },
+    {
+      "id": "CVE-2026-66039",
+      "component": "MACE6 decoder",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://access.redhat.com/security/cve/cve-2026-66039",
+      "basis": "Both MACE6 and MACE3 share mace.o in exact Makefile and both are absent from configured decoder sets. Actual linked object exclusion not verified for this new row."
+    },
+    {
+      "id": "CVE-2026-64835",
+      "component": "ADX audio decoder",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://euvd.enisa.europa.eu/advisory/RHSA-2026%3A76041",
+      "basis": "Published affected versions include 6.1.7. Exact ADPCM_ADX_DECODER maps to adxdec.o and adx.o; neither ADPCM_ADX decoder nor ADX parser is enabled. No actual binary exclusion verified for this row."
+    },
+    {
+      "id": "CVE-2026-125171",
+      "component": "Musepack SV7 decoder",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://www.suse.com/support/update/announcement/2026/suse-su-20266191-1/",
+      "basis": "MPC7_DECODER maps to mpc7.o and mpc.o and is absent in all four configured decoder sets. Not a claim about shared Musepack code or other product libraries."
+    },
+    {
+      "id": "CVE-2026-125207",
+      "component": "Interplay ACM decoder",
+      "status": "COMPONENT_DISABLED_IN_CONFIGURE",
+      "source": "https://www.suse.com/support/update/announcement/2026/suse-su-20266233-1/",
+      "basis": "INTERPLAY_ACM_DECODER maps to interplayacm.o and is absent in all four configured decoder sets. Actual linked object exclusion pending."
     }
   ],
   "remaining": [
     "Complete current advisory inventory including shared avcodec/avutil/swresample code and enabled decoders/parsers",
-    "Prove actual linked objects and relevant symbols for each excluded component",
-    "Review JNI packet size and buffer contracts, malformed-input regression under sanitizers",
-    "Separate product dependencies and final APK admission"
+    "Prove actual linked objects and relevant symbols for newly excluded components; original selected exclusions retain separate revision 229 evidence",
+    "Broaden JNI and malformed-input regression beyond currently accepted bounded sanitizer tests",
+    "Separate product dependencies, durable distribution and final APK admission"
   ]
 }
